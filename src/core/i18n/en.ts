@@ -12,7 +12,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"error.unexpected": "The action failed: {detail}",
 	"toolbar.label": "Tools",
 	"toolbar.open": "Open",
-	"toolbar.open.title": "Open a PDF file (Ctrl+O)",
+	"toolbar.open.title": "Open a PDF or images (Ctrl+O)",
 	"toolbar.save": "Save",
 	"toolbar.save.title": "Save to the original file (Ctrl+S)",
 	"toolbar.save.nothing": "No changes to save",
@@ -90,10 +90,13 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"pages.delete": "Delete",
 	"pages.delete.title": "Delete selected pages (Delete)",
 	"pages.insert": "Insert",
-	"pages.insert.title": "Insert pages from another PDF",
+	"pages.insert.title": "Insert pages from another PDF or from images",
 	"pages.extract": "Extract",
 	"pages.extract.title": "Save selected pages as a new file",
 	"pages.menu.insert": "Insert from PDF…",
+	"pages.menu.insertImages": "Insert from image…",
+	"pages.insertMenu.pdf": "From PDF…",
+	"pages.insertMenu.images": "From image…",
 	"pages.menu.extract": "Extract to a new file…",
 
 	// Document and welcome screen
@@ -107,7 +110,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"welcome.feature.password": "Password-protect a file",
 	"welcome.feature.ocr": "Search in scanned documents",
 	"welcome.note": "Your files never leave your computer.",
-	"drop.hint": "Drop the PDF file",
+	"drop.hint": "Drop the PDF file or images",
 
 	// Dialog: password to open
 	"passwordDialog.title": "The document is password protected",
@@ -134,6 +137,22 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"insertDialog.start": "At the beginning",
 	"insertDialog.end": "At the end",
 	"insertDialog.confirm": "Insert",
+	"imagesDialog.titleInsert": "Insert images",
+	"imagesDialog.titleNew": "PDF from images",
+	"imagesDialog.files": "Images:",
+	"imagesDialog.pageSize": "Page size",
+	"imagesDialog.a4": "A4 (the image fits with margins)",
+	"imagesDialog.image": "Same as the image (no margins)",
+	"imagesDialog.keepQuality": "Keep the original quality (larger file)",
+	"imagesDialog.confirmInsert": "Insert",
+	"imagesDialog.confirmNew": "Create PDF",
+	"images.progress": "Processing images… {current} of {total}",
+	"images.unsupported":
+		"“{file}”: This file is not a JPG or PNG image and can't be inserted.",
+	"images.corrupted": "“{file}”: The image is damaged and can't be read.",
+	"images.heic":
+		"“{file}”: HEIC photos from an iPhone aren't supported. On the iPhone choose Settings → Camera → Formats → “Most Compatible”, or send the photo as a JPG.",
+	"images.none": "None of the selected images could be read.",
 
 	// Dialog: split
 	"splitDialog.title": "Split document",
@@ -160,6 +179,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 
 	// Opening a file
 	"load.notPdf": "“{file}”: This file is not a PDF. Please choose a PDF file.",
+	"load.notPdfOrImage":
+		"“{file}”: This file is not a PDF or an image. Please choose a PDF, JPG or PNG file.",
 	"load.corrupted": "“{file}”: The PDF file is damaged and can't be opened.",
 	"load.readFailed":
 		"“{file}”: The file couldn't be read from disk. Check that it exists and isn't open in another program.",

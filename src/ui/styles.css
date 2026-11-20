@@ -383,6 +383,12 @@ fieldset {
 	border-radius: var(--radius-large);
 }
 
+/* A checkbox under the fieldsets of a dialog (images, 019). */
+label.checkbox {
+	display: block;
+	margin-top: 0.75rem;
+}
+
 .small-input {
 	width: 3rem;
 }

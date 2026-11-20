@@ -34,6 +34,28 @@ describe("relace dokumentu", () => {
 		assert.equal(s.canUndo, false);
 	});
 
+	it("nový dokument z obrázků je neuložený hned a zůstane i po Zpět; po uložení ne (019)", async () => {
+		const doc = await PDFDocument.create();
+		doc.addPage();
+		const s = new DocumentSession(
+			"uctenka.pdf",
+			{
+				bytes: await doc.save(),
+				pageCount: 1,
+				signed: false,
+				wasEncrypted: false,
+			},
+			null,
+			{ unsaved: true },
+		);
+		assert.equal(s.isDirty, true);
+		await s.apply((bytes) => rotatePages(bytes, [0], 90));
+		s.undo();
+		assert.equal(s.isDirty, true);
+		s.markSaved("uctenka.pdf");
+		assert.equal(s.isDirty, false);
+	});
+
 	it("úprava změní stav a počet stránek; Zpět a Znovu ho přepínají", async () => {
 		const s = await session();
 		const result = await s.apply((bytes) => deletePages(bytes, [0]));

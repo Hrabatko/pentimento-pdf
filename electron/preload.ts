@@ -11,7 +11,9 @@ contextBridge.exposeInMainWorld("pentimento", {
 	runtime: "electron",
 	files: {
 		pickPdf: (multiple: boolean) => invoke("files:pick-pdf", multiple),
+		pickDocuments: () => invoke("files:pick-documents"),
 		pickImage: () => invoke("files:pick-image"),
+		pickImages: () => invoke("files:pick-images"),
 		pickSave: (suggestedName: string) =>
 			invoke("files:pick-save", suggestedName),
 		write: (token: string, bytes: Uint8Array) =>

@@ -1,6 +1,6 @@
 # 019 – Obrázky do PDF
 
-- **Stav:** pripraveno
+- **Stav:** rozpracovano
 - **Priorita:** P2
 - **Závisí na:** 003 (práce se stránkami, Vložit), 004 (sloučení), 012 (načtení obrázku podpisu), 014 (otevírání z Průzkumníku)
 
@@ -92,3 +92,17 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Vložení obrázku do PDF umí stávající `@cantoo/pdf-lib` (`embedJpg`, `embedPng`); rozpoznání typu souboru už je v `src/core/signature/signature-image.ts` (012). Zmenšení a natočení podle EXIF jde v rozhraní přes vestavěné API prohlížeče (`createImageBitmap` s `imageOrientation: "from-image"`, `OffscreenCanvas`) — bez nové knihovny. Čtení DPI a orientace z hlavičky souboru patří do jádra (testovatelné v Node.js).
 - „Otevřít v programu“ u obrázků: doplnit do registru v instalátoru MSI (`installer/open-with.ts`) a do `fileAssociations` balíčku pro Store; ověřit, že tím program nepřebere výchozí program pro obrázky.
 - Odhad: 2 dávky — (1) jádro: obrázek → stránka (A4 / podle obrázku, zmenšení, EXIF) a „Vložit z obrázku“, (2) nové PDF z obrázků a otevírání z Průzkumníku.
+
+2026-11-20 (rozhodnutí vlastníka): staví se hned, před úpravou odstavce (M5) a záložkami (M16). Dokud nejsou záložky, otevření obrázků při rozpracovaném dokumentu se ptá na neuložené změny jako dnešní otevření jiného souboru.
+
+2026-11-20 (volby Claude Code při stavbě, pravidlo 4 v `CLAUDE.md`):
+
+- **Tlačítko Vložit** v panelu stránek teď otevře malou nabídku „Z PDF…“ / „Z obrázku…“ (dřív rovnou vybíralo PDF); v nabídce pravého tlačítka přibyla položka „Vložit z obrázku…“.
+- **Otevřít** nabízí v dialogu PDF i obrázky a dovolí vybrat víc souborů najednou (kvůli víc obrázkům). O druhu rozhoduje **první** vybraný soubor: je-li to PDF, otevře se jako dřív (u víc PDF první a hláška o ostatních); je-li to obrázek, vznikne z vybraných souborů nové PDF a soubory, které nejsou JPG/PNG (i PDF), se ohlásí jako nepodporované.
+- Pořadí stránek při výběru víc obrázků najednou (dialog i přetažení) je podle názvu souboru, jako u vkládání PDF (003).
+- „Nikdy nezvětšený nad původní rozlišení“ = obrázek na A4 se zmenší, aby se vešel, ale malý obrázek se nezvětší nad svou přirozenou velikost (podle DPI ze souboru, jinak 96 DPI) a zůstane vystředěný.
+- Obrázek, který na stránce nepřekročí 300 DPI o víc než 10 %, se nepřekódovává (vloží se beze změny). Zmenšený JPG má kvalitu 0,9. „Malý počet barev“ u PNG = nejvýš 256 barev.
+- Natočení podle EXIF: obrázek vložený beze změny se natočí maticí v PDF (data fotky zůstanou původní); zmenšený obrázek natočí už prohlížeč při dekódování.
+- Stránka „podle obrázku“ je nejvýš 200 palců (limit PDF); větší se zmenší.
+- Kvůli kritériu 20 fotek do 10 s se obrázky zpracovávají po čtyřech současně (20 fotek 4032 × 3024 v testu asi 3 s).
+- Nový dokument z obrázků nemá v popisných údajích nic o programu (Producer, Creator, data) — v souladu s 021.

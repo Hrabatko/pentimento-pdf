@@ -43,7 +43,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 016 | [Zveřejnění (GitHub a Microsoft Store)](016-zverejneni.md)             | hotovo                  | P2       |
 | 017 | [Viditelné neuložené změny](017-neulozene-zmeny.md)                    | hotovo                  | P2       |
 | 018 | [Úprava odstavce](018-uprava-odstavce.md)                              | pripraveno              | P1       |
-| 019 | [Obrázky do PDF](019-obrazky-do-pdf.md)                                | pripraveno              | P2       |
+| 019 | [Obrázky do PDF](019-obrazky-do-pdf.md)                                | rozpracovano            | P2       |
 | 020 | [Přidání nového textu](020-pridani-textu.md)                           | pripraveno              | P2       |
 | 021 | [Vlastnosti dokumentu a skryté údaje](021-vlastnosti-dokumentu.md)     | pripraveno              | P2       |
 
@@ -74,7 +74,7 @@ Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) ote
 | **M18 – Přidání textu**              | Nový text na prázdné místo stránky s volbou písma a formátu; přesun a úprava přidaného textu.                                                             | 020         |
 | **M19 – Vlastnosti dokumentu**       | Vlastnosti dokumentu (Ctrl+D) s úpravou; odstranění skrytých údajů, příloh a skriptů.                                                                     | 021         |
 
-Po zveřejnění (016) se staví úprava odstavce (M5, 018), potom záložky (M16, 015), obrázky do PDF (M17, 019), přidání textu (M18, 020) a vlastnosti dokumentu (M19, 021).
+Po zveřejnění (016) se staví obrázky do PDF (M17, 019), potom úprava odstavce (M5, 018), záložky (M16, 015), přidání textu (M18, 020) a vlastnosti dokumentu (M19, 021).
 
 Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější milníky může vlastník přeřadit.
 
@@ -155,3 +155,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-11-18 (rozhodnutí vlastníka): specifikace 021 schválena (stav `pripraveno`) jako milník M19; staví se po přidání textu (M18).
 
 2026-11-19 (rozhodnutí vlastníka): zveřejnění (016, M15) je hotové — verze 1.0.0 v Microsoft Storu (Store ID `9NP5BND7MLFS`) a na GitHubu, oprava 1.0.1 čeká na schválení ve Storu. Další na řadě je úprava odstavce (M5, 018).
+
+2026-11-20 (rozhodnutí vlastníka): obrázky do PDF (019, M17) se staví hned, před úpravou odstavce (M5) a záložkami (M16) — jsou nejjednodušší ze schválených požadavků. Dokud nejsou záložky, otevření obrázků při rozpracovaném dokumentu se chová jako dnešní otevření jiného souboru.

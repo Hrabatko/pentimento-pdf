@@ -73,6 +73,7 @@ Všechny funkce a požadavky žijí ve složce [`specs/`](specs/README.md).
   - 2026-11-18 (rozhodnutí vlastníka): **vlastnosti dokumentu a odstranění skrytých údajů** (popisné údaje, přílohy, skripty; program o sobě nic nezapisuje; specifikace [021](specs/021-vlastnosti-dokumentu.md)) schváleny jako milník M19; staví se po přidání textu (M18).
   - 2026-11-18 (rozhodnutí vlastníka): **přidání nového textu** na prázdné místo stránky (etapa 3 přepsání textu; specifikace [020](specs/020-pridani-textu.md)) schváleno jako milník M18; staví se po obrázcích do PDF (M17).
   - 2026-11-18 (rozhodnutí vlastníka): **obrázky do PDF** (JPG a PNG jako nové stránky nebo nové PDF, bez HEIC; specifikace [019](specs/019-obrazky-do-pdf.md)) schváleny jako milník M17; staví se po záložkách (M16).
+  - 2026-11-20 (rozhodnutí vlastníka): obrázky do PDF (019, M17) se staví **hned**, před úpravou odstavce (M5) a záložkami (M16) — nejjednodušší ze schválených požadavků.
   - 2026-11-18 (rozhodnutí vlastníka): **záložky** (víc dokumentů v jednom okně, nejvýš 10; specifikace [015](specs/015-zalozky.md)) schváleny jako milník M16; nahrazují otevírání dalšího souboru v novém okně a staví se po úpravě odstavce (M5).
   - 2026-11-18 (rozhodnutí vlastníka): **úprava odstavce** (etapa 2 přepsání textu) má vlastní specifikaci [018](specs/018-uprava-odstavce.md), schválenou jako milník M5; staví se po dokončení 016.
   - 2026-11-16 (rozhodnutí vlastníka): **viditelné neuložené změny** (017: Uložit neaktivní bez změn, zvýrazněné po změně) jsou milník M14 a staví se hned po 014.

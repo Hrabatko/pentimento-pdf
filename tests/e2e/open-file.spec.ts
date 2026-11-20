@@ -14,15 +14,26 @@ test.beforeEach(async ({ page }) => {
 	await gotoApp(page);
 });
 
-test("tlačítko Otevřít otevře dialog pro výběr jednoho souboru PDF", async ({
+test("tlačítko Otevřít otevře dialog pro výběr PDF nebo obrázků (019)", async ({
 	page,
 }) => {
 	await openViaPicker(page, DATA_FILES.czech);
 	await expectOpened(page, DATA_FILES.czech, 3);
-	// The Windows dialog got a filter for PDF files and single-file selection.
+	// The Windows dialog got a filter for PDF files and images; several images
+	// can be picked at once (a new PDF from images, 019).
 	expect(await fsState(page, "lastOpenOptions")).toMatchObject({
-		multiple: false,
-		types: [{ accept: { "application/pdf": [".pdf"] } }],
+		multiple: true,
+		types: [
+			{
+				accept: {
+					"application/pdf": [".pdf"],
+					"image/png": [".png"],
+					"image/jpeg": [".jpg", ".jpeg"],
+				},
+			},
+			{ accept: { "application/pdf": [".pdf"] } },
+			{ accept: { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"] } },
+		],
 	});
 });
 

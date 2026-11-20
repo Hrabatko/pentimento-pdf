@@ -7,12 +7,19 @@
 //   - the document type PentimentoPDF.Document (open command, program name
 //     and icon in the menu — the program file is the unmodified Electron and
 //     by itself would show as "Electron");
-//   - .pdf\OpenWithProgids (the item in the Open with menu);
-//   - Applications\<exe> (the program name and PDF as the only supported type);
+//   - the same for images (PentimentoPDF.Image, 019): JPG and PNG open as a
+//     new PDF; the default program for images doesn't change either;
+//   - .pdf (.jpg, .jpeg, .png)\OpenWithProgids (the item in the Open with menu);
+//   - Applications\<exe> (the program name and PDF and images as the only
+//     supported types);
 //   - Capabilities and RegisteredApplications (Settings → Default apps).
 // Uninstalling the MSI removes the entries by itself.
 
 export const PROG_ID = "PentimentoPDF.Document";
+/** Document type for JPG and PNG images (019). */
+export const IMAGE_PROG_ID = "PentimentoPDF.Image";
+/** Image types offered in Open with (019). */
+export const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png"] as const;
 export const CAPABILITIES_KEY = "Software\\PentimentoPDF\\Capabilities";
 /** Ikona programu v instalaci (public/icons/icon.ico → dist/icons). */
 export const ICON_IN_INSTALL = "resources\\app\\dist\\icons\\icon.ico";
@@ -38,21 +45,38 @@ export function openWithValues(appName: string, exeName: string): Value[] {
 	const open = '"[#mainExecutable]" "%1"';
 	const icon = `[APPLICATIONFOLDER]${ICON_IN_INSTALL}`;
 	const progId = `Software\\Classes\\${PROG_ID}`;
+	const imageProgId = `Software\\Classes\\${IMAGE_PROG_ID}`;
 	const application = `Software\\Classes\\Applications\\${exeName}`;
+	const documentType = (key: string, description: string): Value[] => [
+		{ key, value: description },
+		{ key: `${key}\\DefaultIcon`, value: icon },
+		{ key: `${key}\\Application`, name: "ApplicationName", value: appName },
+		{ key: `${key}\\Application`, name: "ApplicationIcon", value: icon },
+		{ key: `${key}\\shell\\open\\command`, value: open },
+	];
+	const images = (entry: (extension: string) => Value): Value[] =>
+		IMAGE_EXTENSIONS.map(entry);
 	return [
-		{ key: progId, value: "PDF" },
-		{ key: `${progId}\\DefaultIcon`, value: icon },
-		{ key: `${progId}\\Application`, name: "ApplicationName", value: appName },
-		{ key: `${progId}\\Application`, name: "ApplicationIcon", value: icon },
-		{ key: `${progId}\\shell\\open\\command`, value: open },
+		...documentType(progId, "PDF"),
+		...documentType(imageProgId, "JPG, PNG"),
 		// For OpenWithProgids and SupportedTypes Windows reads only the value name.
 		{
 			key: "Software\\Classes\\.pdf\\OpenWithProgids",
 			name: PROG_ID,
 			value: PROG_ID,
 		},
+		...images((extension) => ({
+			key: `Software\\Classes\\${extension}\\OpenWithProgids`,
+			name: IMAGE_PROG_ID,
+			value: IMAGE_PROG_ID,
+		})),
 		{ key: application, name: "FriendlyAppName", value: appName },
 		{ key: `${application}\\SupportedTypes`, name: ".pdf", value: PROG_ID },
+		...images((extension) => ({
+			key: `${application}\\SupportedTypes`,
+			name: extension,
+			value: IMAGE_PROG_ID,
+		})),
 		{ key: `${application}\\DefaultIcon`, value: icon },
 		{ key: `${application}\\shell\\open\\command`, value: open },
 		{ key: CAPABILITIES_KEY, name: "ApplicationName", value: appName },
@@ -62,6 +86,11 @@ export function openWithValues(appName: string, exeName: string): Value[] {
 			name: ".pdf",
 			value: PROG_ID,
 		},
+		...images((extension) => ({
+			key: `${CAPABILITIES_KEY}\\FileAssociations`,
+			name: extension,
+			value: IMAGE_PROG_ID,
+		})),
 		{
 			key: "Software\\RegisteredApplications",
 			name: appName,

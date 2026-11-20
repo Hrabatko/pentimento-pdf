@@ -75,7 +75,7 @@ test.describe("hlášky a dialogy v angličtině", () => {
 		await openViaPicker(page, DATA_FILES.notPdf);
 		const alert = page.getByRole("alert");
 		await expect(alert).toContainText(
-			`“${DATA_FILES.notPdf}”: This file is not a PDF.`,
+			`“${DATA_FILES.notPdf}”: This file is not a PDF or an image.`,
 		);
 		await more(page).click();
 		await page.getByRole("menuitemradio", { name: "Čeština" }).click();

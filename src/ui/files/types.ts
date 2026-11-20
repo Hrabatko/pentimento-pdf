@@ -30,8 +30,12 @@ export type WriteError = WriteFailure;
 export interface Files {
 	/** Windows dialog for picking a PDF; null = cancelled. */
 	pickPdfFiles(multiple: boolean): Promise<OpenedFile[] | null>;
+	/** Windows dialog for Open: PDFs and images (019), several at once; null = cancelled. */
+	pickDocuments(): Promise<OpenedFile[] | null>;
 	/** Windows dialog for picking a signature image (012); null = cancelled. */
 	pickImageFile(): Promise<File | null>;
+	/** Windows dialog for picking images to insert (019), several at once; null = cancelled. */
+	pickImageFiles(): Promise<File[] | null>;
 	/** Files dropped onto the window. */
 	droppedFiles(transfer: DataTransfer): Promise<OpenedFile[]>;
 	/** Windows "Save as" dialog; null = cancelled. */

@@ -261,6 +261,7 @@ test.describe("úpravy stránek", () => {
 		await thumb(page, 1).click();
 		await setNextOpen(page, ["b.pdf", "a.pdf"]);
 		await tool(page, "Vložit").click();
+		await page.getByRole("menuitem", { name: "Z PDF…" }).click();
 		const dialog = page.getByRole("dialog", { name: "Vložit stránky" });
 		await expect(dialog).toContainText("a.pdf, b.pdf");
 		await expect(dialog.getByLabel("Za vybranou stránku")).toBeChecked();
@@ -282,6 +283,7 @@ test.describe("úpravy stránek", () => {
 			await thumb(page, 2).click();
 			await setNextOpen(page, ["a.pdf"]);
 			await tool(page, "Vložit").click();
+			await page.getByRole("menuitem", { name: "Z PDF…" }).click();
 			const dialog = page.getByRole("dialog", { name: "Vložit stránky" });
 			await dialog.getByLabel(label).check();
 			await dialog.getByRole("button", { name: "Vložit" }).click();
@@ -297,6 +299,7 @@ test.describe("úpravy stránek", () => {
 		await seedDataFile(page, DATA_FILES.password);
 		await setNextOpen(page, [DATA_FILES.password]);
 		await tool(page, "Vložit").click();
+		await page.getByRole("menuitem", { name: "Z PDF…" }).click();
 		await page
 			.getByRole("dialog", { name: "Vložit stránky" })
 			.getByRole("button", { name: "Vložit" })
@@ -322,6 +325,7 @@ test.describe("úpravy stránek", () => {
 			await seedDataFile(page, name);
 			await setNextOpen(page, [name]);
 			await tool(page, "Vložit").click();
+			await page.getByRole("menuitem", { name: "Z PDF…" }).click();
 			await page
 				.getByRole("dialog", { name: "Vložit stránky" })
 				.getByRole("button", { name: "Vložit" })
@@ -360,6 +364,7 @@ test.describe("úpravy stránek", () => {
 			"Otočit vpravo",
 			"Smazat",
 			"Vložit z PDF…",
+			"Vložit z obrázku…",
 			"Vyjmout do nového souboru…",
 		]);
 		await menu.getByRole("menuitem", { name: "Otočit vpravo" }).click();
@@ -431,6 +436,7 @@ test("celý postup úprav a uložení proběhne bez chyb v konzoli", async ({
 	await seedFile(page, "a.pdf", await numberedPdf(1, 10));
 	await setNextOpen(page, ["a.pdf"]);
 	await tool(page, "Vložit").click();
+	await page.getByRole("menuitem", { name: "Z PDF…" }).click();
 	await page
 		.getByRole("dialog", { name: "Vložit stránky" })
 		.getByRole("button", { name: "Vložit" })

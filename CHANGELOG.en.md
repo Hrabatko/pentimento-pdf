@@ -4,6 +4,10 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+### In preparation – Images to PDF (M17)
+
+- JPG and PNG photos and scans can be inserted into a document as new pages (Insert → From image…, also by right-clicking a thumbnail) or turned into a new PDF (Open, Ctrl+O, dragging into the window, “Open with” in File Explorer); A4 pages or pages the size of the image, large photos are scaled down to print quality and phone photos are turned the right way up.
+
 ### 1.0.1 – Version label fix
 
 - Fixed: the Microsoft Store version wrongly showed “(rozpracovaná)” (work in progress) next to the version number (in the toolbar and in “⋯ → About”).

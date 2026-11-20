@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
 	addOpenWith,
+	IMAGE_PROG_ID,
 	openWithComponent,
 	openWithValues,
 	PROG_ID,
@@ -28,6 +29,36 @@ describe("Otevřít v programu (MSI)", () => {
 				value: PROG_ID,
 			},
 		]);
+	});
+
+	it("obrázky JPG a PNG (019): jen OpenWithProgids, výchozí program pro obrázky se nemění", () => {
+		const values = openWithValues("Pentimento PDF", "Pentimento PDF.exe");
+		for (const extension of [".jpg", ".jpeg", ".png"]) {
+			const keys = values.filter((value) =>
+				value.key.startsWith(`Software\\Classes\\${extension}`),
+			);
+			assert.deepEqual(keys, [
+				{
+					key: `Software\\Classes\\${extension}\\OpenWithProgids`,
+					name: IMAGE_PROG_ID,
+					value: IMAGE_PROG_ID,
+				},
+			]);
+			assert.ok(
+				values.some(
+					(value) =>
+						value.key.endsWith("\\SupportedTypes") &&
+						value.name === extension &&
+						value.value === IMAGE_PROG_ID,
+				),
+			);
+		}
+		const open = values.find(
+			(value) =>
+				value.key ===
+				`Software\\Classes\\${IMAGE_PROG_ID}\\shell\\open\\command`,
+		);
+		assert.equal(open?.value, '"[#mainExecutable]" "%1"');
 	});
 
 	it("v nabídce se ukáže jméno programu, ne „Electron“, a otevře soubor", () => {

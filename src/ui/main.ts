@@ -2,12 +2,17 @@
 // document viewer (pdf-view.ts), editing (editor.ts) and the logic in
 // src/core/. Specs 002 (viewing), 003 and 004 (editing, saving, splitting).
 import { APP_VERSION, versionText } from "../core/app-info.ts";
+import { editErrorMessage } from "../core/edit-messages.ts";
 import {
 	chooseFile,
 	multipleFilesMessage,
 	windowTitle,
 } from "../core/file-choice.ts";
-import { type Message, message } from "../core/i18n/index.ts";
+import { joinMessages, type Message, message } from "../core/i18n/index.ts";
+import {
+	createPdfFromImages,
+	pdfNameForImage,
+} from "../core/images/image-pages.ts";
 import { loadErrorMessage } from "../core/load-error.ts";
 import {
 	formatPageIndicatorTotal,
@@ -16,7 +21,7 @@ import {
 import { hasPdfSignature } from "../core/pdf-signature.ts";
 import { formatZoom, zoomIn, zoomOut } from "../core/zoom.ts";
 import { setupAboutDialog } from "./about-dialog.ts";
-import { askPassword } from "./dialogs.ts";
+import { askPassword, showProgress } from "./dialogs.ts";
 import { Editor, isPageAction } from "./editor.ts";
 import { files, type OpenedFile } from "./files/index.ts";
 import {
@@ -29,6 +34,12 @@ import {
 	trm,
 } from "./i18n.ts";
 import { insertIcons } from "./icons.ts";
+import {
+	askImageOptions,
+	looksLikeImage,
+	prepareImages,
+	sortByName,
+} from "./image-import.ts";
 import { MoreMenu } from "./more-menu.ts";
 import { type FindResult, PdfView } from "./pdf-view.ts";
 import { SignatureMenu } from "./signature-menu.ts";
@@ -103,6 +114,7 @@ const ui = {
 	insertPages: element("insert-pages", HTMLButtonElement),
 	extractPages: element("extract-pages", HTMLButtonElement),
 	contextMenu: element("context-menu", HTMLDivElement),
+	insertMenu: element("insert-menu", HTMLDivElement),
 };
 
 /** Zoom in the toolbar — written again after a language change (011). */
@@ -167,6 +179,8 @@ const editor = new Editor({
 			ui.extractPages,
 		],
 		contextMenu: ui.contextMenu,
+		insertButton: ui.insertPages,
+		insertMenu: ui.insertMenu,
 	},
 });
 
@@ -259,52 +273,109 @@ window.addEventListener("error", (event) => {
 
 // --- Opening a file ----------------------------------------------------------
 
-/** Opens the first of the picked files; asks about unsaved changes first. */
+/**
+ * Opens the first of the picked files; asks about unsaved changes first.
+ * When the first file is an image, all picked files become one new
+ * document, one image per page (019).
+ */
 async function openFiles(files: readonly OpenedFile[]): Promise<void> {
 	const choice = chooseFile(files);
 	if (choice.kind === "none" || opening) {
 		return;
 	}
-	if (!(await editor.confirmDiscard())) {
-		return;
-	}
-	const opened = await openFile(choice.file);
-	if (opened && choice.kind === "first-of-many") {
-		showMessage(multipleFilesMessage(choice.count), "info");
+	opening = true;
+	try {
+		const images = await looksLikeImage(choice.file.file);
+		if (!(await editor.confirmDiscard())) {
+			return;
+		}
+		if (images) {
+			// Several images at once in the order of their names (019, as when inserting).
+			await openImages(sortByName(files.map((f) => f.file)));
+			return;
+		}
+		const opened = await openFile(choice.file);
+		if (opened && choice.kind === "first-of-many") {
+			showMessage(multipleFilesMessage(choice.count), "info");
+		}
+	} finally {
+		opening = false;
 	}
 }
 
 async function openFile({ file, ref }: OpenedFile): Promise<boolean> {
-	opening = true;
+	let bytes: Uint8Array;
 	try {
-		let bytes: Uint8Array;
-		try {
-			bytes = new Uint8Array(await file.arrayBuffer());
-		} catch {
-			showMessage(loadErrorMessage("read-failed", file.name), "error");
-			return false;
+		bytes = new Uint8Array(await file.arrayBuffer());
+	} catch {
+		showMessage(loadErrorMessage("read-failed", file.name), "error");
+		return false;
+	}
+	if (!hasPdfSignature(bytes)) {
+		showMessage(message("load.notPdfOrImage", { file: file.name }), "error");
+		return false;
+	}
+	return showOpenedPdf(file.name, bytes, ref);
+}
+
+/** Shows PDF bytes in the viewer and prepares them for editing. */
+async function showOpenedPdf(
+	name: string,
+	bytes: Uint8Array,
+	ref: OpenedFile["ref"],
+	options: { readonly unsaved?: boolean } = {},
+): Promise<boolean> {
+	const result = await view.open(bytes, (incorrect) => askPassword(incorrect));
+	if (!result.ok) {
+		if (result.reason === "error") {
+			showMessage(loadErrorMessage(result.kind, name), "error");
 		}
-		if (!hasPdfSignature(bytes)) {
-			showMessage(loadErrorMessage("not-pdf", file.name), "error");
-			return false;
-		}
-		const result = await view.open(bytes, (incorrect) =>
-			askPassword(incorrect),
+		return false;
+	}
+	hideMessage();
+	textMode.reset();
+	signatureMode.reset();
+	showDocument(result.pageCount);
+	await editor.documentOpened(name, bytes, result.password, ref, options);
+	return true;
+}
+
+/**
+ * A new unsaved document from images (019), named after the first image;
+ * the images on disk don't change. Images that can't be used are reported.
+ */
+async function openImages(images: readonly File[]): Promise<void> {
+	const options = await askImageOptions(
+		images.map((f) => f.name),
+		false,
+	);
+	if (options === null) {
+		return;
+	}
+	let prepared: Awaited<ReturnType<typeof prepareImages>>;
+	try {
+		prepared = await prepareImages(images, options, (current, total) =>
+			showProgress(tr("images.progress", { current, total })),
 		);
-		if (!result.ok) {
-			if (result.reason === "error") {
-				showMessage(loadErrorMessage(result.kind, file.name), "error");
-			}
-			return false;
-		}
-		hideMessage();
-		textMode.reset();
-		signatureMode.reset();
-		showDocument(result.pageCount);
-		await editor.documentOpened(file.name, bytes, result.password, ref);
-		return true;
 	} finally {
-		opening = false;
+		showProgress(null);
+	}
+	const [first] = images;
+	const errors = [...prepared.errors];
+	if (prepared.images.length > 0 && first !== undefined) {
+		const created = await createPdfFromImages(prepared.images);
+		if (created.ok) {
+			await showOpenedPdf(pdfNameForImage(first.name), created.value, null, {
+				unsaved: true,
+			});
+		} else {
+			errors.push(editErrorMessage(created.error));
+		}
+	} else if (errors.length === 0) {
+		errors.push(message("images.none"));
+	}
+	if (errors.length > 0) {
+		showMessage(joinMessages(errors), "error");
 	}
 }
 
@@ -325,7 +396,7 @@ function showDocument(pageCount: number): void {
 }
 
 async function pickAndOpen(): Promise<void> {
-	const picked = await files.pickPdfFiles(false);
+	const picked = await files.pickDocuments();
 	if (picked !== null) {
 		await openFiles(picked);
 	}
@@ -400,7 +471,6 @@ for (const [button, action] of [
 	[ui.rotateLeft, "rotate-left"],
 	[ui.rotateRight, "rotate-right"],
 	[ui.deletePages, "delete"],
-	[ui.insertPages, "insert"],
 	[ui.extractPages, "extract"],
 ] as const) {
 	button.addEventListener("click", () => void editor.runAction(action));
