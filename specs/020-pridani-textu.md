@@ -90,3 +90,11 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Místo kliknutí = levý horní roh prvního řádku (začátek velkých písmen); další řádky jsou pod ním s řádkováním 1,2.
 - Přidaný text je samostatná vrstva obsahu stránky ve značce `/PentimentoText <</Id (…)>> BDC … EMC` (marked content). Značka zůstane, i když se pak řádek upraví dvojklikem (006) — úprava píše do stejné značky. Původní obsah stránky se jednou obalí `q … Q` (jako u podpisů 012).
 - V dávce 1 je formát pevný: Noto Sans 11 bodů černě; lišta formátu a výchozí formát podle okolí přijdou v dávce 2.
+
+2026-11-30 (dávka 2, volby Claude Code podle pravidla 4 v `CLAUDE.md`):
+
+- Lišta formátu je **nad polem** (nezakrývá místo, kam se píše). Předvolené barvy: černá, tmavě modrá, modrá, červená, zelená; „Jiná barva…“ otevře výběr barvy Windows. Velikost: seznam 6–72 bodů nebo libovolné číslo 1–500 (i s desetinnou čárkou).
+- **Písmo dokumentu** se nabízí jen z obsahu samotné stránky (ne z vnořených objektů 007) a jen když jeho tvary znaků jdou ověřit (stejné pravidlo jako 006). U písma dokumentu se tučné a kurzíva nemění (písmo má svůj řez); tlačítka jsou neaktivní s vysvětlením. Když uživatel napíše znak, který zvolené písmo dokumentu nemá, přepne se pole samo na odpovídající Noto (patkové / bezpatkové).
+- „Nejbližší text“ = řádek, jehož obdélník je nejblíž místu kliknutí. Barva se čte z operací obsahu (RGB, šedá, CMYK); jiný barevný prostor = černá.
+- Náhled v poli písmo dokumentu jen napodobuje (patkové / bezpatkové); vložený text má písmo skutečné.
+- Lišta i pole jdou ovládat klávesnicí; Ctrl+Enter vloží text i z lišty, Esc zruší pole odkudkoli.

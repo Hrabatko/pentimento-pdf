@@ -6,7 +6,8 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ### Připravuje se – Přidání textu (M18)
 
-- Do PDF jde dopsat nový text, třeba jméno a adresu do formuláře: v režimu „Upravit text“ tlačítko **Přidat text**, klik na místo na stránce, psaní (Enter = nový řádek) a Ctrl+Enter nebo klik mimo pole; text se zapíše přímo do stránky jako běžný text (zatím písmem Noto Sans 11 bodů černě).
+- Do PDF jde dopsat nový text, třeba jméno a adresu do formuláře: v režimu „Upravit text“ tlačítko **Přidat text**, klik na místo na stránce, psaní (Enter = nový řádek) a Ctrl+Enter nebo klik mimo pole; text se zapíše přímo do stránky jako běžný text.
+- U pole pro nový text je lišta formátu: písmo (bezpatkové, patkové nebo písmo dokumentu, které má všechny napsané znaky), velikost, barva, tučné (Ctrl+B) a kurzíva (Ctrl+I); výchozí písmo, velikost a barva se převezmou z nejbližšího textu na stránce.
 
 ### 1.0.1 – Oprava značky verze
 

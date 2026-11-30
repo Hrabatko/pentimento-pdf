@@ -412,9 +412,88 @@ fieldset {
 	cursor: text;
 }
 
+/* New text (020): the box sits at the clicked point; the format bar is above
+   the field, so that it doesn't cover the place being written to. */
+.text-add-box {
+	position: absolute;
+	width: 0;
+	height: 0;
+	z-index: 6;
+}
+
+.text-add-bar {
+	position: absolute;
+	bottom: calc(100% + 6px);
+	left: 0;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-large);
+	background: var(--bg-raised);
+	box-shadow: var(--shadow-flyout);
+	white-space: nowrap;
+}
+
+.text-add-bar select {
+	max-width: 12rem;
+}
+
+.text-add-size {
+	width: 3.5rem;
+}
+
+.text-add-swatch {
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
+	min-width: 0;
+	min-height: 0;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: 50%;
+}
+
+.text-add-swatch[aria-pressed="true"] {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.text-add-bar input[type="color"] {
+	width: 28px;
+	height: 24px;
+	padding: 0;
+	border: none;
+	background: transparent;
+}
+
+.text-add-bold,
+.text-add-italic {
+	min-width: 28px;
+	padding: 2px 6px;
+}
+
+.text-add-bold {
+	font-weight: 700;
+}
+
+.text-add-italic {
+	font-style: italic;
+	font-family: "Times New Roman", serif;
+}
+
+.text-add-bold[aria-pressed="true"],
+.text-add-italic[aria-pressed="true"] {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
 /* The field for new text: grows with the text, lies on the white page. */
 .text-add-editor {
 	position: absolute;
+	left: 0;
 	box-sizing: content-box;
 	padding: 0;
 	margin: 0;

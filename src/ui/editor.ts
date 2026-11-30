@@ -82,13 +82,19 @@ import {
 	type Rotation,
 	removeSignature,
 } from "../core/signature/signature-pdf.ts";
-import { addText, DEFAULT_TEXT_FORMAT } from "../core/text/add-text.ts";
+import { addText } from "../core/text/add-text.ts";
 import {
 	replaceNotice,
 	replaceTextLine,
 	type TextEditError,
 	textEditErrorMessage,
 } from "../core/text/text-edit.ts";
+import {
+	DEFAULT_TEXT_FORMAT,
+	type FormatOptions,
+	formatOptions,
+	type TextFormat,
+} from "../core/text/text-format.ts";
 import { ChangeHighlighter } from "./change-highlight.ts";
 import {
 	askInsertPosition,
@@ -886,11 +892,28 @@ export class Editor {
 		});
 	}
 
+	/**
+	 * Fonts of the page and the default format for new text at a point (020).
+	 * On an error the default format (the field still opens).
+	 */
+	async formatOptions(
+		pageIndex: number,
+		at: readonly [number, number],
+	): Promise<FormatOptions> {
+		const bytes = this.currentBytes();
+		const result =
+			bytes === null ? null : await formatOptions(bytes, pageIndex, at);
+		return result?.ok === true
+			? result.value
+			: { fonts: [], defaultFormat: DEFAULT_TEXT_FORMAT };
+	}
+
 	/** Adds new text to a page (020; in the edit queue, can be undone). */
 	addText(
 		pageIndex: number,
 		at: readonly [number, number],
 		text: string,
+		format: TextFormat,
 	): Promise<void> {
 		return this.enqueue(async () => {
 			const session = this.session;
@@ -907,7 +930,7 @@ export class Editor {
 							pageIndex,
 							at,
 							text,
-							format: DEFAULT_TEXT_FORMAT,
+							format,
 							id: crypto.randomUUID(),
 						},
 						loadFallbackFont,

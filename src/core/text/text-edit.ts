@@ -212,7 +212,11 @@ function removalEdits(records: readonly ShowRecord[]): Edit[] {
 	});
 }
 
-function encodeWithFont(font: FontInfo, text: string): Uint8Array | null {
+/** Text in the font's codes; null = the font lacks a character. */
+export function encodeWithFont(
+	font: FontInfo,
+	text: string,
+): Uint8Array | null {
 	const codes: number[] = [];
 	for (const char of text) {
 		const code = font.encode(char);

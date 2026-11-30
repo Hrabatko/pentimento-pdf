@@ -176,7 +176,9 @@ const textMode = new TextEditMode({
 	container: ui.viewerContainer,
 	button: ui.editText,
 	addButton: ui.addText,
-	addText: (pageIndex, at, text) => editor.addText(pageIndex, at, text),
+	addText: (pageIndex, at, text, format) =>
+		editor.addText(pageIndex, at, text, format),
+	formatOptions: (pageIndex, at) => editor.formatOptions(pageIndex, at),
 	currentBytes: () => editor.currentBytes(),
 	commit: (pageIndex, lineIndex, text) =>
 		editor.editText(pageIndex, lineIndex, text),

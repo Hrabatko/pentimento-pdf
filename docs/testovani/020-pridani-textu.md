@@ -27,6 +27,20 @@ Specifikace: [`specs/020-pridani-textu.md`](../../specs/020-pridani-textu.md)
 | 14  | Na dokumentu s heslem přidat text a uložit                                                 | Uloží se se stejným heslem                                                                                     | Návaznost 3 |
 | 15  | ⋯ → Jazyk → English; tmavý režim                                                           | „Add text“, nápověda anglicky; pole je dobře vidět i v tmavém režimu                                           | Návaznost 4 |
 
+## Kroky – dávka 2 (lišta formátu)
+
+| #   | Krok                                                                                            | Očekávaný výsledek                                                                                                         | Kritérium        |
+| --- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 16  | Přidat text → kliknout těsně vedle existujícího řádku formuláře                                 | Nad polem je lišta; velikost a barva odpovídají nejbližšímu textu; písmo je písmo dokumentu (pokud má češtinu), jinak Noto | Písmo a formát 4 |
+| 17  | Na prázdném místě prázdné stránky                                                               | Bezpatkové (Noto Sans), 11, černá                                                                                          | Písmo a formát 4 |
+| 18  | Napsat text a změnit velikost (vybrat ze seznamu i napsat vlastní, např. 13,5)                  | Text v poli se hned zvětší / zmenší                                                                                        | Písmo a formát 2 |
+| 19  | Kliknout na červenou, pak „Jiná barva…“ a vybrat třeba fialovou                                 | Barva textu v poli se hned změní                                                                                           | Písmo a formát 2 |
+| 20  | Ctrl+B a Ctrl+I (i tlačítky B a I)                                                              | Tučné a kurzíva se zapínají a vypínají                                                                                     | Písmo a formát 2 |
+| 21  | Písmo → Patkové (Noto Serif); pak písmo dokumentu                                               | Pole přepne písmo; u písma dokumentu jsou B a I šedé s vysvětlením                                                         | Písmo a formát 1 |
+| 22  | Se zvoleným písmem dokumentu napsat znak, který dokument jinde nemá (např. „ř“ v anglickém PDF) | Písmo dokumentu v nabídce zešedne s nápovědou „Písmo nemá všechny napsané znaky“; pole přejde na Noto                      | Písmo a formát 1 |
+| 23  | Vložit (Ctrl+Enter), uložit a otevřít v Adobe Readeru                                           | Text má zvolené písmo, velikost a barvu; soubor nenarostl o celé písmo (jen desítky kB)                                    | Písmo a formát 5 |
+| 24  | Tmavý režim; ⋯ → Jazyk → English                                                                | Lišta je dobře čitelná; popisky anglicky (Font, Font size, Bold…)                                                          | Návaznost 4      |
+
 ## Výsledky
 
 | Datum | Verze | Kroky | Výsledek |

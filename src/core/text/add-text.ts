@@ -5,6 +5,7 @@
 // it again (moving and deleting, later batches); other readers ignore the tag.
 import fontkit from "@cantoo/fontkit";
 import { PDFDocument } from "@cantoo/pdf-lib";
+import { message } from "../i18n/index.ts";
 import { fail, ok, type Result } from "../result.ts";
 import {
 	normalizeRotation,
@@ -12,25 +13,16 @@ import {
 	wrapOnce,
 } from "../signature/signature-pdf.ts";
 import { formatNumber, hexString } from "./content-stream.ts";
-import type { Box } from "./content-units.ts";
-import type { FontStyle } from "./fonts.ts";
-import type { FallbackFontLoader, TextEditError } from "./text-edit.ts";
+import { type Box, readPageText } from "./content-units.ts";
+import type { FontInfo } from "./fonts.ts";
+import {
+	encodeWithFont,
+	type FallbackFontLoader,
+	type TextEditError,
+} from "./text-edit.ts";
+import type { TextFormat } from "./text-format.ts";
 
-/** Colour as red, green, blue in 0–1. */
-export type Rgb = readonly [number, number, number];
-
-export interface TextFormat {
-	readonly size: number;
-	readonly color: Rgb;
-	readonly style: FontStyle;
-}
-
-/** Format of new text until the format bar exists (batch 2): Noto Sans 11 pt black. */
-export const DEFAULT_TEXT_FORMAT: TextFormat = {
-	size: 11,
-	color: [0, 0, 0],
-	style: { serif: false, bold: false, italic: false },
-};
+export { DEFAULT_TEXT_FORMAT, type TextFormat } from "./text-format.ts";
 
 /** Distance between baselines of lines, as a multiple of the font size. */
 export const LINE_HEIGHT = 1.2;
@@ -154,6 +146,50 @@ function hexToBytes(hex: string): Uint8Array {
 	return out;
 }
 
+/** How the lines are written in the chosen font. */
+interface LineWriter {
+	readonly fontName: string;
+	encode(line: string): Uint8Array;
+	/** Width of the line in points. */
+	width(line: string): number;
+}
+
+/** A font of the page content by its resource name (null = not usable). */
+function documentFontOf(
+	doc: PDFDocument,
+	pageIndex: number,
+	name: string,
+): FontInfo | null {
+	const pageText = readPageText(doc, doc.getPage(pageIndex));
+	for (const { unit } of pageText?.lines ?? []) {
+		const font = unit.form === null ? unit.fonts.get(name) : undefined;
+		if (font != null && font.unsupported === null) {
+			return font;
+		}
+	}
+	return null;
+}
+
+/** Width of encoded text in a document font (points). */
+function advance(
+	font: FontInfo,
+	encoded: Uint8Array | null,
+	size: number,
+): number {
+	if (encoded === null) {
+		return 0;
+	}
+	let width = 0;
+	for (let i = 0; i + font.codeLength <= encoded.length; i += font.codeLength) {
+		const code =
+			font.codeLength === 2
+				? ((encoded[i] ?? 0) << 8) | (encoded[i + 1] ?? 0)
+				: (encoded[i] ?? 0);
+		width += (font.width(code) / 1000) * size;
+	}
+	return width;
+}
+
 /**
  * Writes new text onto a page. Empty text (or only spaces) is not added. On
  * error the document doesn't change.
@@ -176,17 +212,42 @@ export async function addText(
 	if (added.pageIndex < 0 || added.pageIndex >= doc.getPageCount()) {
 		return fail({ kind: "load-failed" });
 	}
-	const { size, color, style } = added.format;
+	const { size, color, style, documentFont } = added.format;
 	if (!(size > 0) || !color.every((c) => c >= 0 && c <= 1)) {
 		return fail({ kind: "load-failed" });
 	}
 	try {
 		const page = doc.getPage(added.pageIndex);
 		const rotation = normalizeRotation(page.getRotation().angle);
-		doc.registerFontkit(fontkit);
-		const font = await doc.embedFont(await loadFont(style), { subset: true });
-		const fontName = page.node.newFontDictionary("Noto", font.ref).decodeText();
-		const widths = lines.map((line) => font.widthOfTextAtSize(line, size));
+		let writer: LineWriter;
+		if (documentFont === null) {
+			doc.registerFontkit(fontkit);
+			const font = await doc.embedFont(await loadFont(style), {
+				subset: true,
+			});
+			writer = {
+				fontName: page.node.newFontDictionary("Noto", font.ref).decodeText(),
+				encode: (line) => hexToBytes(font.encodeText(line).toString()),
+				width: (line) => font.widthOfTextAtSize(line, size),
+			};
+		} else {
+			// Read before the page is changed (wrapping normalises its resources).
+			const font = documentFontOf(doc, added.pageIndex, documentFont);
+			const encoded =
+				font === null ? null : lines.map((line) => encodeWithFont(font, line));
+			if (font === null || encoded === null || encoded.includes(null)) {
+				return fail({
+					kind: "not-editable",
+					reason: message("addText.fontLacksCharacters"),
+				});
+			}
+			writer = {
+				fontName: documentFont,
+				encode: (line) => encodeWithFont(font, line) ?? new Uint8Array(),
+				width: (line) => advance(font, encodeWithFont(font, line), size),
+			};
+		}
+		const widths = lines.map(writer.width);
 		const shown = lines.flatMap((line, index) =>
 			line === ""
 				? []
@@ -194,9 +255,10 @@ export async function addText(
 						`${lineMatrix(lineOrigin(added.at, size, rotation, index), rotation)
 							.map(formatNumber)
 							.join(" ")} Tm`,
-						`${hexString(hexToBytes(font.encodeText(line).toString()))} Tj`,
+						`${hexString(writer.encode(line))} Tj`,
 					],
 		);
+		const fontName = writer.fontName;
 		const content = [
 			"q",
 			`/${ADDED_TEXT_TAG} <</Id (${markerId(added.id)})>> BDC`,

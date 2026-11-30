@@ -5,7 +5,6 @@
 // user clicks.
 import type { PageViewport } from "pdfjs-dist";
 import type { Message } from "../core/i18n/index.ts";
-import { DEFAULT_TEXT_FORMAT } from "../core/text/add-text.ts";
 import {
 	areaAt,
 	type LineInfo,
@@ -15,6 +14,8 @@ import {
 	type PageLines,
 	textEditErrorMessage,
 } from "../core/text/text-edit.ts";
+import type { FormatOptions, TextFormat } from "../core/text/text-format.ts";
+import { openAddTextField } from "./add-text-field.ts";
 import { screenBox } from "./change-highlight.ts";
 import { tr } from "./i18n.ts";
 import type { PdfView } from "./pdf-view.ts";
@@ -34,7 +35,13 @@ export interface TextEditModeDeps {
 		pageIndex: number,
 		at: readonly [number, number],
 		text: string,
+		format: TextFormat,
 	): Promise<void>;
+	/** Fonts of the page and the default format at the clicked point (020). */
+	formatOptions(
+		pageIndex: number,
+		at: readonly [number, number],
+	): Promise<FormatOptions>;
 	showMessage(text: Message, kind: "error" | "info"): void;
 }
 
@@ -200,7 +207,7 @@ export class TextEditMode {
 				}
 				event.preventDefault();
 				event.stopPropagation();
-				this.openNewText(target);
+				void this.openNewText(target);
 			},
 			true,
 		);
@@ -395,77 +402,41 @@ export class TextEditMode {
 	}
 
 	/**
-	 * A field for new text with its top left corner at the clicked point.
-	 * Enter = a new line, Ctrl+Enter or a click outside = add, Esc = cancel.
-	 * The field stays horizontal for the user also on a rotated page (the page
-	 * is drawn rotated, the text is written to read horizontally, 020).
+	 * A field for new text at the clicked point, with the format bar (020).
+	 * The default format comes from the nearest text on the page.
 	 */
-	private openNewText(target: Target): void {
-		const { viewport, pageElement, pdfX, pdfY } = target;
-		const [left, top] = viewport.convertToViewportPoint(pdfX, pdfY) as [
-			number,
-			number,
-		];
-		const { size, style } = DEFAULT_TEXT_FORMAT;
-		const fontSize = size * viewport.scale;
-		const input = document.createElement("textarea");
-		input.className = "text-add-editor";
-		input.rows = 1;
-		input.wrap = "off";
-		input.spellcheck = false;
-		input.setAttribute("aria-label", tr("addText.input"));
-		Object.assign(input.style, {
-			left: `${left}px`,
-			// The line box is taller than the letters: the capitals start at the click.
-			top: `${top - fontSize * 0.18}px`,
-			fontSize: `${fontSize}px`,
-			fontFamily: style.serif
-				? '"Noto Serif", "Times New Roman", serif'
-				: 'Arial, "Noto Sans", sans-serif',
+	private async openNewText(target: Target): Promise<void> {
+		const { pageIndex, pageElement, viewport, pdfX, pdfY } = target;
+		// Taken right away, so that a second click doesn't open another field.
+		this.input = document.createElement("textarea");
+		const options = await this.deps.formatOptions(pageIndex, [pdfX, pdfY]);
+		if (!this.adding) {
+			this.input = null;
+			return;
+		}
+		let field: HTMLTextAreaElement | null = null;
+		const cancel = openAddTextField({
+			pageElement,
+			viewport,
+			at: [pdfX, pdfY],
+			options,
+			onFinish: (text, format) => {
+				if (this.input === field) {
+					this.input = null;
+				}
+				this.cancelCurrent = null;
+				if (text !== null && text.trim() !== "") {
+					// After adding, the button turns off (more text = the button again).
+					this.setAdding(false);
+					void this.deps.addText(pageIndex, [pdfX, pdfY], text, format);
+				}
+			},
 		});
-		const grow = (): void => {
-			const lines = input.value.split("\n");
-			input.rows = Math.max(1, lines.length);
-			const longest = Math.max(1, ...lines.map((line) => line.length));
-			input.style.width = `${(longest + 1) * fontSize * 0.6}px`;
-		};
-		grow();
-		pageElement.append(input);
-		this.input = input;
-
-		let finished = false;
-		const finish = (save: boolean): void => {
-			if (finished) {
-				return;
-			}
-			finished = true;
-			const text = input.value;
-			input.remove();
-			if (this.input === input) {
-				this.input = null;
-			}
-			this.cancelCurrent = null;
-			if (save && text.trim() !== "") {
-				// After adding, the button turns off (more text = the button again).
-				this.setAdding(false);
-				void this.deps.addText(target.pageIndex, [pdfX, pdfY], text);
-			}
-		};
-		input.addEventListener("input", grow);
-		input.addEventListener("keydown", (keyEvent) => {
-			if (keyEvent.key === "Enter" && (keyEvent.ctrlKey || keyEvent.metaKey)) {
-				keyEvent.preventDefault();
-				finish(true);
-			} else if (keyEvent.key === "Escape") {
-				keyEvent.preventDefault();
-				keyEvent.stopPropagation();
-				finish(false);
-			}
-		});
-		// A click outside the field adds the text (as Acrobat does).
-		input.addEventListener("blur", () => finish(true));
-		this.cancelCurrent = () => finish(false);
-		input.focus();
+		field = pageElement.querySelector<HTMLTextAreaElement>(
+			".text-add-box:last-of-type .text-add-editor",
+		);
+		this.input = field;
+		this.cancelCurrent = cancel;
 	}
 
 	private cancelEditing(): void {
