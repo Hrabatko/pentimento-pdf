@@ -41,6 +41,20 @@ Specifikace: [`specs/020-pridani-textu.md`](../../specs/020-pridani-textu.md)
 | 23  | Vložit (Ctrl+Enter), uložit a otevřít v Adobe Readeru                                           | Text má zvolené písmo, velikost a barvu; soubor nenarostl o celé písmo (jen desítky kB)                                    | Písmo a formát 5 |
 | 24  | Tmavý režim; ⋯ → Jazyk → English                                                                | Lišta je dobře čitelná; popisky anglicky (Font, Font size, Bold…)                                                          | Návaznost 4      |
 
+## Kroky – dávka 3 (přesun a smazání)
+
+| #   | Krok                                                                | Očekávaný výsledek                                                          | Kritérium             |
+| --- | ------------------------------------------------------------------- | --------------------------------------------------------------------------- | --------------------- |
+| 25  | V režimu Upravit text najet myší na přidaný text                    | Text se orámuje, ukazatel má tvar přesunu; nápověda „Přetažením přesunout…“ | Úpravy 2              |
+| 26  | Přidaný text přetáhnout na jiné místo stránky                       | Text je na novém místě; hvězdička v titulku                                 | Úpravy 2              |
+| 27  | Ctrl+Z, Ctrl+Y                                                      | Zpět vrátí text na původní místo, Znovu ho přesune zpět; ukáže místo        | Návaznost 1           |
+| 28  | Začít táhnout a během tažení stisknout Esc                          | Přesun se zruší, text zůstane, kde byl                                      | Úpravy 2              |
+| 29  | Kliknout na přidaný text (plný rámeček) a stisknout Delete          | Text zmizí; Ctrl+Z ho vrátí                                                 | Úpravy 4, Návaznost 1 |
+| 30  | Kliknout na text, který v dokumentu byl původně, a stisknout Delete | Nic se nesmaže (původní text se jen upravuje dvojklikem)                    | Úpravy 4              |
+| 31  | Uložit, zavřít, znovu otevřít; přidaný text přetáhnout a pak smazat | Obojí funguje i po znovuotevření                                            | Úpravy 3              |
+| 32  | Dvojklik na přidaný text, opravit ho, pak ho přetáhnout             | Úprava i přesun fungují (text zůstává „přidaný“)                            | Úpravy 1–2            |
+| 33  | Na stránce s vloženým podpisem (012) přesunout přidaný text         | Podpis zůstane na místě a jde dál přesouvat                                 | Návaznost 3           |
+
 ## Výsledky
 
 | Datum | Verze | Kroky | Výsledek |

@@ -179,6 +179,9 @@ const textMode = new TextEditMode({
 	addText: (pageIndex, at, text, format) =>
 		editor.addText(pageIndex, at, text, format),
 	formatOptions: (pageIndex, at) => editor.formatOptions(pageIndex, at),
+	moveAddedText: (pageIndex, id, dx, dy) =>
+		editor.moveAddedText(pageIndex, id, dx, dy),
+	removeAddedText: (pageIndex, id) => editor.removeAddedText(pageIndex, id),
 	currentBytes: () => editor.currentBytes(),
 	commit: (pageIndex, lineIndex, text) =>
 		editor.editText(pageIndex, lineIndex, text),
@@ -583,11 +586,12 @@ window.addEventListener("keydown", (event) => {
 	if (!hasDocument || isTyping(event.target)) {
 		return;
 	}
-	// Delete on a selected signature deletes it (012); in the thumbnail panel it deletes pages.
+	// Delete on a selected signature (012) or added text (020) deletes it; in the
+	// thumbnail panel it deletes pages.
 	if (
 		(event.key === "Delete" || event.key === "Backspace") &&
 		!inThumbnailPanel(event.target) &&
-		signatureMode.handleDelete()
+		(signatureMode.handleDelete() || textMode.handleDelete())
 	) {
 		event.preventDefault();
 		return;

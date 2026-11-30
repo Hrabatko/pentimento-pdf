@@ -2,7 +2,7 @@
 import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import { expect, type Page, test } from "@playwright/test";
 import { DATA_FILES } from "../data/test-data.ts";
-import { readSimulatedFile } from "./fs-mock.ts";
+import { readSimulatedFile, setNextOpen } from "./fs-mock.ts";
 import {
 	collectErrors,
 	expectOpened,
@@ -222,5 +222,119 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 			"title",
 			"Písmo nemá všechny napsané znaky",
 		);
+	});
+});
+
+test.describe("přesun a smazání přidaného textu (020, dávka 3)", () => {
+	const span = (page: Page, text: string) =>
+		firstPage(page)
+			.locator(".textLayer span:not(.markedContent)")
+			.filter({ hasText: text })
+			.first();
+
+	/** Adds "Jan Novák" near the top of page 1 and leaves the edit mode on. */
+	async function addName(page: Page): Promise<void> {
+		await clickToAdd(page);
+		await page.keyboard.type("Jan Novák");
+		await page.keyboard.press("Control+Enter");
+		await expect(span(page, "Jan Novák")).toBeAttached();
+	}
+
+	async function centerOf(page: Page, text: string): Promise<[number, number]> {
+		// The text layer is drawn again after every edit: wait for a box.
+		for (let attempt = 0; attempt < 50; attempt++) {
+			const box = await span(page, text).boundingBox();
+			if (box !== null) {
+				return [box.x + box.width / 2, box.y + box.height / 2];
+			}
+			await page.waitForTimeout(100);
+		}
+		throw new Error(`Text „${text}“ is not on the page.`);
+	}
+
+	test("tažením se přidaný text přesune; jde vrátit Zpět", async ({ page }) => {
+		await openDoc(page);
+		await addName(page);
+		const [x, y] = await centerOf(page, "Jan Novák");
+		await page.mouse.move(x, y);
+		await expect(page.locator(".text-line-outline")).toBeVisible();
+		await page.mouse.down();
+		await page.mouse.move(x + 60, y + 40, { steps: 5 });
+		await page.mouse.up();
+		await expect
+			.poll(async () => (await centerOf(page, "Jan Novák"))[0])
+			.toBeGreaterThan(x + 50);
+		const [, movedY] = await centerOf(page, "Jan Novák");
+		expect(movedY).toBeGreaterThan(y + 30);
+		await page.keyboard.press("Control+Z");
+		await expect
+			.poll(async () => (await centerOf(page, "Jan Novák"))[0])
+			.toBeLessThan(x + 5);
+	});
+
+	test("Esc během tažení přesun zruší", async ({ page }) => {
+		await openDoc(page);
+		await addName(page);
+		await expect(page).toHaveTitle(`*${DATA_FILES.textEdit} – Pentimento PDF`);
+		await page.keyboard.press("Control+S");
+		await expect(page).toHaveTitle(`${DATA_FILES.textEdit} – Pentimento PDF`);
+		const [x, y] = await centerOf(page, "Jan Novák");
+		await page.mouse.move(x, y);
+		await expect(page.locator(".text-line-outline")).toBeVisible();
+		await page.mouse.down();
+		await page.mouse.move(x + 80, y, { steps: 5 });
+		await page.keyboard.press("Escape");
+		await page.mouse.up();
+		await expect(page.locator(".added-text-frame")).toBeHidden();
+		await expect(page).toHaveTitle(`${DATA_FILES.textEdit} – Pentimento PDF`);
+		expect((await centerOf(page, "Jan Novák"))[0]).toBeCloseTo(x, 0);
+	});
+
+	test("klik vybere přidaný text a Delete ho smaže; původní text nejde", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await addName(page);
+		const [x, y] = await centerOf(page, "Jan Novák");
+		await page.mouse.move(x, y);
+		await expect(page.locator(".text-line-outline")).toBeVisible();
+		await page.mouse.click(x, y);
+		await expect(page.locator(".added-text-frame")).toBeVisible();
+		await page.keyboard.press("Delete");
+		await expect(span(page, "Jan Novák")).not.toBeAttached();
+		// The document's own text is not "added": a click doesn't select it.
+		const [tx, ty] = await centerOf(page, "Total: 1250 CZK");
+		await page.mouse.move(tx, ty);
+		await page.mouse.click(tx, ty);
+		await expect(page.locator(".added-text-frame")).toBeHidden();
+		await page.keyboard.press("Delete");
+		await expect(span(page, "Total: 1250 CZK")).toBeAttached();
+		await page.keyboard.press("Control+Z");
+		await expect(span(page, "Jan Novák")).toBeAttached();
+	});
+
+	test("přesun funguje i po uložení a znovuotevření dokumentu", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await addName(page);
+		await page.keyboard.press("Control+S");
+		await expect(page).toHaveTitle(`${DATA_FILES.textEdit} – Pentimento PDF`);
+		await setNextOpen(page, [DATA_FILES.textEdit]);
+		await page.locator("#open-button").click();
+		await expectOpened(page, DATA_FILES.textEdit, 5);
+		// Opening turns the edit mode off: that shows the file was opened again.
+		await expect(modeButton(page)).toHaveAttribute("aria-pressed", "false");
+		await modeButton(page).click();
+		const [x, y] = await centerOf(page, "Jan Novák");
+		await page.mouse.move(x + 200, y + 200);
+		await page.mouse.move(x, y);
+		await expect(page.locator(".text-line-outline")).toBeVisible();
+		await page.mouse.down();
+		await page.mouse.move(x, y + 60, { steps: 5 });
+		await page.mouse.up();
+		await expect
+			.poll(async () => (await centerOf(page, "Jan Novák"))[1])
+			.toBeGreaterThan(y + 50);
 	});
 });

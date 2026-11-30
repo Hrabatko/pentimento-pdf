@@ -98,3 +98,10 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - „Nejbližší text“ = řádek, jehož obdélník je nejblíž místu kliknutí. Barva se čte z operací obsahu (RGB, šedá, CMYK); jiný barevný prostor = černá.
 - Náhled v poli písmo dokumentu jen napodobuje (patkové / bezpatkové); vložený text má písmo skutečné.
 - Lišta i pole jdou ovládat klávesnicí; Ctrl+Enter vloží text i z lišty, Esc zruší pole odkudkoli.
+
+2026-11-30 (dávka 3, volby Claude Code podle pravidla 4 v `CLAUDE.md`):
+
+- Přidaný text se pod myší orámuje a ukazatel má tvar „přesunout“. **Stisk a tažení** = přesun, **klik** = výběr (plný rámeček), **Delete / Backspace** smaže vybraný text, **dvojklik** upraví řádek (006). Esc během tažení přesun zruší; Esc u vybraného textu výběr zruší.
+- Přesun = jedna posunutí (`1 0 0 1 dx dy cm`) hned za značkou; další přesun ho přepíše, nehromadí se. Smazání odstraní celou značku s textem. Mění se jen vrstva obsahu se značkou; ostatní vrstvy stránky (např. podpisy 012) zůstanou bajt po bajtu stejné.
+- Přidaný text se pozná podle značky v souboru, takže přesun i smazání fungují i po uložení a znovuotevření. Text, který v dokumentu byl, se jako přidaný nevybere a Delete ho nesmaže.
+- Při smazání zůstane vložená podmnožina písma v prostředcích stránky (nepoužitá, desítky kB); úklid nepoužitých písem by mohl patřit do 021.

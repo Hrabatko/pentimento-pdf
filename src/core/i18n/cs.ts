@@ -275,6 +275,8 @@ export const CS = {
 		"Nejde upravit: vnořený objekt stránky, který aplikace neumí přečíst",
 	"textEdit.input": "Upravit řádek textu",
 	"addText.empty": "Prázdný text se nevkládá.",
+	"addText.hintAdded":
+		"Přetažením přesunout, kliknutím vybrat (Delete smaže), dvojklikem upravit",
 	"addText.bar": "Formát nového textu",
 	"addText.font": "Písmo",
 	"addText.fontSans": "Bezpatkové (Noto Sans)",

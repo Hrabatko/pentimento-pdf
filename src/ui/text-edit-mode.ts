@@ -2,9 +2,14 @@
 // double click → a text field right where the line is, Enter/click outside
 // confirms, Esc cancels. The rewriting itself is done by the core
 // (src/core/text/). In the mode, "Add text" (020) places new text where the
-// user clicks.
+// user clicks; added text can be dragged to another place or selected with a
+// click and deleted with Delete.
 import type { PageViewport } from "pdfjs-dist";
 import type { Message } from "../core/i18n/index.ts";
+import {
+	type AddedTextInfo,
+	listAddedTexts,
+} from "../core/text/added-texts.ts";
 import {
 	areaAt,
 	type LineInfo,
@@ -37,12 +42,29 @@ export interface TextEditModeDeps {
 		text: string,
 		format: TextFormat,
 	): Promise<void>;
+	/** Moves an added text by (dx, dy) in page coordinates (020). */
+	moveAddedText(
+		pageIndex: number,
+		id: string,
+		dx: number,
+		dy: number,
+	): Promise<void>;
+	/** Deletes an added text (020). */
+	removeAddedText(pageIndex: number, id: string): Promise<void>;
 	/** Fonts of the page and the default format at the clicked point (020). */
 	formatOptions(
 		pageIndex: number,
 		at: readonly [number, number],
 	): Promise<FormatOptions>;
 	showMessage(text: Message, kind: "error" | "info"): void;
+}
+
+type Box = readonly [number, number, number, number];
+
+/** Dragging an added text in progress. */
+interface Drag {
+	/** Stops following the mouse. */
+	stop(): void;
 }
 
 interface Target {
@@ -64,12 +86,22 @@ export class TextEditMode {
 	private cancelCurrent: (() => void) | null = null;
 	private lines = new Map<number, Promise<PageLines>>();
 	private linesFor: Uint8Array | null = null;
+	/** Added texts per page (020); `addedReady` holds the already known ones. */
+	private added = new Map<number, Promise<AddedTextInfo[]>>();
+	private addedReady = new Map<number, AddedTextInfo[]>();
+	/** Frame of the selected or dragged added text. */
+	private readonly frame: HTMLDivElement;
+	private selected: { pageIndex: number; id: string } | null = null;
+	private drag: Drag | null = null;
 
 	constructor(deps: TextEditModeDeps) {
 		this.deps = deps;
 		this.outline = document.createElement("div");
 		this.outline.className = "text-line-outline";
 		this.outline.hidden = true;
+		this.frame = document.createElement("div");
+		this.frame.className = "added-text-frame";
+		this.frame.hidden = true;
 		deps.button.addEventListener("click", () => this.setActive(!this.active));
 		deps.addButton.addEventListener("click", () =>
 			this.setAdding(!this.adding),
@@ -86,6 +118,8 @@ export class TextEditMode {
 			return;
 		}
 		this.cancelEditing();
+		this.cancelDrag();
+		this.deselect();
 		this.active = active;
 		this.outline.hidden = true;
 		this.deps.container.classList.toggle("text-edit-mode", active);
@@ -114,6 +148,14 @@ export class TextEditMode {
 			this.cancelEditing();
 			return true;
 		}
+		if (this.drag !== null) {
+			this.cancelDrag();
+			return true;
+		}
+		if (this.selected !== null) {
+			this.deselect();
+			return true;
+		}
 		if (this.adding) {
 			this.setAdding(false);
 			return true;
@@ -129,6 +171,145 @@ export class TextEditMode {
 	reset(): void {
 		this.setActive(false);
 		this.lines.clear();
+		this.added.clear();
+		this.addedReady.clear();
+	}
+
+	/** Delete / Backspace: deletes the selected added text (020). */
+	handleDelete(): boolean {
+		const selected = this.selected;
+		if (!this.active || this.input !== null || selected === null) {
+			return false;
+		}
+		this.deselect();
+		void this.deps.removeAddedText(selected.pageIndex, selected.id);
+		return true;
+	}
+
+	/** Added texts of the page (cached for the current document bytes). */
+	private addedOf(pageIndex: number): Promise<AddedTextInfo[]> {
+		const bytes = this.deps.currentBytes();
+		if (bytes === null) {
+			return Promise.resolve([]);
+		}
+		this.forget(bytes);
+		const cached = this.added.get(pageIndex);
+		if (cached !== undefined) {
+			return cached;
+		}
+		const pending = listAddedTexts(bytes, pageIndex).then((result) => {
+			const texts = result.ok ? result.value : [];
+			if (this.linesFor === bytes) {
+				this.addedReady.set(pageIndex, texts);
+			}
+			return texts;
+		});
+		this.added.set(pageIndex, pending);
+		return pending;
+	}
+
+	/** After an edit (new bytes) everything read from the page is forgotten. */
+	private forget(bytes: Uint8Array): void {
+		if (bytes !== this.linesFor) {
+			this.lines.clear();
+			this.added.clear();
+			this.addedReady.clear();
+			this.linesFor = bytes;
+			this.deselect();
+		}
+	}
+
+	private addedAt(target: Target): AddedTextInfo | null {
+		const texts = this.addedReady.get(target.pageIndex) ?? [];
+		return (
+			texts.find(({ box }) => areaAt([box], target.pdfX, target.pdfY)) ?? null
+		);
+	}
+
+	private showFrame(
+		target: Pick<Target, "pageElement" | "viewport">,
+		box: Box,
+		offset: readonly [number, number] = [0, 0],
+	): void {
+		const screen = screenBox(target.viewport, box);
+		target.pageElement.append(this.frame);
+		Object.assign(this.frame.style, {
+			left: `${screen.left + offset[0]}px`,
+			top: `${screen.top + offset[1]}px`,
+			width: `${screen.width}px`,
+			height: `${screen.height}px`,
+		});
+		this.frame.hidden = false;
+	}
+
+	private deselect(): void {
+		this.selected = null;
+		if (this.drag === null) {
+			this.frame.hidden = true;
+		}
+	}
+
+	/** Esc during dragging: the text stays where it was. */
+	private cancelDrag(): void {
+		const drag = this.drag;
+		this.drag = null;
+		if (drag !== null) {
+			drag.stop();
+			this.frame.hidden = this.selected === null;
+		}
+	}
+
+	/** A press on an added text: a click selects it, a drag moves it. */
+	private startDrag(
+		event: MouseEvent,
+		target: Target,
+		text: AddedTextInfo,
+	): void {
+		const start: [number, number] = [event.clientX, event.clientY];
+		const moved = (e: MouseEvent): [number, number] => [
+			e.clientX - start[0],
+			e.clientY - start[1],
+		];
+		const onMove = (e: MouseEvent): void => {
+			this.outline.hidden = true;
+			this.showFrame(target, text.box, moved(e));
+		};
+		const onUp = (e: MouseEvent): void => {
+			const drag = this.drag;
+			this.drag = null;
+			drag?.stop();
+			const [mx, my] = moved(e);
+			if (Math.hypot(mx, my) < 3) {
+				this.selected = { pageIndex: target.pageIndex, id: text.id };
+				this.showFrame(target, text.box);
+				return;
+			}
+			this.frame.hidden = true;
+			this.deselect();
+			const wrapper = target.pageElement.querySelector(".canvasWrapper");
+			const rect = wrapper?.getBoundingClientRect();
+			if (rect === undefined) {
+				return;
+			}
+			const pdf = (x: number, y: number) =>
+				target.viewport.convertToPdfPoint(x - rect.left, y - rect.top) as [
+					number,
+					number,
+				];
+			const [x0, y0] = pdf(start[0], start[1]);
+			const [x1, y1] = pdf(e.clientX, e.clientY);
+			void this.deps.moveAddedText(target.pageIndex, text.id, x1 - x0, y1 - y0);
+		};
+		window.addEventListener("mousemove", onMove);
+		window.addEventListener("mouseup", onUp);
+		this.drag = {
+			stop: () => {
+				window.removeEventListener("mousemove", onMove);
+				window.removeEventListener("mouseup", onUp);
+			},
+		};
+		this.selected = null;
+		this.showFrame(target, text.box);
 	}
 
 	private linesOf(pageIndex: number): Promise<PageLines> {
@@ -137,10 +318,7 @@ export class TextEditMode {
 		if (bytes === null) {
 			return Promise.resolve(empty);
 		}
-		if (bytes !== this.linesFor) {
-			this.lines.clear();
-			this.linesFor = bytes;
-		}
+		this.forget(bytes);
 		const cached = this.lines.get(pageIndex);
 		if (cached !== undefined) {
 			return cached;
@@ -180,10 +358,40 @@ export class TextEditMode {
 	private listen(): void {
 		const { container } = this.deps;
 		container.addEventListener("mousemove", (event) => {
-			if (this.active && !this.adding && this.input === null) {
+			if (
+				this.active &&
+				!this.adding &&
+				this.input === null &&
+				this.drag === null
+			) {
 				void this.hover(event);
 			}
 		});
+		// Added text (020): press = select or start moving it; a press elsewhere
+		// deselects. Only the first press of a double click (that one edits).
+		container.addEventListener(
+			"mousedown",
+			(event) => {
+				if (
+					!this.active ||
+					this.adding ||
+					this.input !== null ||
+					event.button !== 0 ||
+					event.detail > 1
+				) {
+					return;
+				}
+				const target = this.targetAt(event);
+				const text = target === null ? null : this.addedAt(target);
+				if (target === null || text === null) {
+					this.deselect();
+					return;
+				}
+				event.preventDefault();
+				this.startDrag(event, target, text);
+			},
+			true,
+		);
 		// Adding text (020): a click on the page opens a field there. The mouse
 		// press must not start selecting text or take the focus away.
 		container.addEventListener(
@@ -244,10 +452,19 @@ export class TextEditMode {
 			this.outline.hidden = true;
 			return;
 		}
-		const page = await this.linesOf(target.pageIndex);
+		const [page] = await Promise.all([
+			this.linesOf(target.pageIndex),
+			this.addedOf(target.pageIndex),
+		]);
 		const line = lineAt(page.lines, target.pdfX, target.pdfY);
-		if (this.input !== null) {
+		if (this.input !== null || this.drag !== null) {
 			this.outline.hidden = true;
+			return;
+		}
+		const added = this.addedAt(target);
+		this.deps.container.classList.toggle("over-added-text", added !== null);
+		if (added !== null) {
+			this.showOutline(target, added.box, tr("addText.hintAdded"), false);
 			return;
 		}
 		if (line !== null) {
@@ -293,6 +510,7 @@ export class TextEditMode {
 	}
 
 	private async startEditing(event: MouseEvent): Promise<void> {
+		this.deselect();
 		const target = this.targetAt(event);
 		if (target === null) {
 			return;

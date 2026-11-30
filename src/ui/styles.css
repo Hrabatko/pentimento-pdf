@@ -510,6 +510,19 @@ fieldset {
 	z-index: 6;
 }
 
+/* An added text (020) can be moved: the cursor shows it. */
+.text-edit-mode.over-added-text .textLayer {
+	cursor: move;
+}
+
+/* Frame of a selected or dragged added text. */
+.added-text-frame {
+	position: absolute;
+	border: 2px solid var(--accent);
+	pointer-events: none;
+	z-index: 5;
+}
+
 .text-line-outline {
 	position: absolute;
 	border: 1px dashed var(--accent);

@@ -8,6 +8,7 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 - Do PDF jde dopsat nový text, třeba jméno a adresu do formuláře: v režimu „Upravit text“ tlačítko **Přidat text**, klik na místo na stránce, psaní (Enter = nový řádek) a Ctrl+Enter nebo klik mimo pole; text se zapíše přímo do stránky jako běžný text.
 - U pole pro nový text je lišta formátu: písmo (bezpatkové, patkové nebo písmo dokumentu, které má všechny napsané znaky), velikost, barva, tučné (Ctrl+B) a kurzíva (Ctrl+I); výchozí písmo, velikost a barva se převezmou z nejbližšího textu na stránce.
+- Přidaný text jde v režimu „Upravit text“ přesunout tažením (Esc během tažení přesun zruší) a po kliknutí smazat klávesou Delete, i po uložení a znovuotevření dokumentu.
 
 ### 1.0.1 – Oprava značky verze
 

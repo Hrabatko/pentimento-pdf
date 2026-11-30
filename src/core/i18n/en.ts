@@ -276,6 +276,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"Can't be edited: a nested page object that the app can't read",
 	"textEdit.input": "Edit text line",
 	"addText.empty": "Empty text is not added.",
+	"addText.hintAdded":
+		"Drag to move, click to select (Delete removes it), double-click to edit",
 	"addText.bar": "Format of the new text",
 	"addText.font": "Font",
 	"addText.fontSans": "Sans serif (Noto Sans)",
