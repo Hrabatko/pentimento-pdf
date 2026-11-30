@@ -1,6 +1,6 @@
 # 020 – Přidání nového textu
 
-- **Stav:** pripraveno
+- **Stav:** rozpracovano
 - **Priorita:** P2
 - **Závisí na:** 006 (přepsání textu), 018 (úprava odstavce), 010 (vzhled)
 
@@ -38,7 +38,7 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 ### Další úpravy a přesun
 
-- [ ] Přidaný text jde znovu upravit dvojklikem jako ostatní text (006, víceřádkový jako odstavec 018).
+- [ ] Přidaný text jde znovu upravit dvojklikem jako ostatní text (006); víceřádkový jako odstavec (po 018) — do té doby po řádcích.
 - [ ] V režimu úprav se přidaný text pod myší orámuje a jde ho tažením přesunout na jiné místo na stejné stránce; Esc během tažení přesun zruší. **(A)**
 - [ ] Přesouvat jde přidaný text i po uložení a znovuotevření dokumentu v Pentimento PDF.
 - [ ] Delete nebo Backspace u orámovaného (vybraného) přidaného textu ho smaže. **(A)**
@@ -79,3 +79,14 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Přesun = změna polohy v matici textu uvnitř značky; ostatní obsah stránky zůstane bajt po bajtu stejný.
 - Písma dokumentu: jen vložená písma, u kterých jdou ověřit tvary všech znaků (stejné pravidlo jako oprava 006 z 2026-11-06); podmnožiny písem bývají neúplné, proto je výchozí volba často Noto.
 - Odhad: 2–3 dávky — (1) přidání textu jedním formátem, (2) lišta formátu a výchozí formát z okolí, (3) přesun, smazání a znovuotevření.
+
+2026-11-30 (rozhodnutí vlastníka): staví se **hned**, ve vlastní větvi z `main`, před úpravou odstavce (M5) a záložkami (M16); obrázky do PDF (019) mezitím čekají na ruční test ve své větvi. Důvod: vlastník potřebuje vepisovat do formulářů jméno, příjmení a další údaje. Předává se po dávkách — první dávka (přidání textu jedním písmem) jde k vyzkoušení samostatně.
+
+2026-11-30 (rozhodnutí vlastníka, změna kritéria): úprava víceřádkového přidaného textu **jako odstavce** čeká na 018 (označeno „(po 018)“); do té doby jde víceřádkový přidaný text upravit po řádcích (006), jednořádkový normálně.
+
+2026-11-30 (dávka 1, volby Claude Code podle pravidla 4 v `CLAUDE.md`):
+
+- Tlačítko **Přidat text** je v liště hned vedle „Upravit text“ a ukáže se jen v režimu úprav. Esc postupně zruší rozepsané pole, pak vypne Přidat text, pak režim úprav. Po Esc v poli zůstává Přidat text zapnuté (nic se nevložilo); vypne se až po vložení.
+- Místo kliknutí = levý horní roh prvního řádku (začátek velkých písmen); další řádky jsou pod ním s řádkováním 1,2.
+- Přidaný text je samostatná vrstva obsahu stránky ve značce `/PentimentoText <</Id (…)>> BDC … EMC` (marked content). Značka zůstane, i když se pak řádek upraví dvojklikem (006) — úprava píše do stejné značky. Původní obsah stránky se jednou obalí `q … Q` (jako u podpisů 012).
+- V dávce 1 je formát pevný: Noto Sans 11 bodů černě; lišta formátu a výchozí formát podle okolí přijdou v dávce 2.

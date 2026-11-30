@@ -32,6 +32,9 @@ export const CS = {
 	"toolbar.lock.title":
 		"Dokument se uloží s heslem. Kliknutím heslo změníte nebo odstraníte.",
 	"toolbar.editText": "Upravit text",
+	"toolbar.addText": "Přidat text",
+	"toolbar.addText.title":
+		"Klikněte na místo na stránce a napište text (Ctrl+Enter vloží, Esc zruší)",
 	"toolbar.editText.title":
 		"Režim úprav textu: dvojklikem na řádek ho upravíte (Esc vypne)",
 	"toolbar.ocr": "Rozpoznat text",
@@ -271,6 +274,8 @@ export const CS = {
 	"textEdit.hintNested":
 		"Nejde upravit: vnořený objekt stránky, který aplikace neumí přečíst",
 	"textEdit.input": "Upravit řádek textu",
+	"addText.empty": "Prázdný text se nevkládá.",
+	"addText.input": "Nový text (Enter = nový řádek, Ctrl+Enter = vložit)",
 	"reason.invisible":
 		"text je neviditelný (typicky rozpoznaný text skenu) — úprava by změnila jen text pro hledání a kopírování, ne to, co je na stránce vidět",
 	"reason.fontMissing": "písmo řádku není ve zdrojích stránky",

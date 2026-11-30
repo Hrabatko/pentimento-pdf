@@ -25,7 +25,9 @@ export type TextEditError =
 	| { kind: "not-editable"; reason: Message }
 	| { kind: "nested-object" }
 	| { kind: "image" }
-	| { kind: "page-not-readable" };
+	| { kind: "page-not-readable" }
+	/** Adding text (020): there is nothing to add. */
+	| { kind: "empty-text" };
 
 /** A line as the UI needs it (without internal details). */
 export interface LineInfo {
@@ -385,6 +387,8 @@ export function textEditErrorMessage(error: TextEditError): Message {
 			return message("textEdit.nestedObject");
 		case "image":
 			return message("textEdit.image");
+		case "empty-text":
+			return message("addText.empty");
 		case "load-failed":
 			return message("textEdit.failed");
 	}

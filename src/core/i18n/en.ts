@@ -33,6 +33,9 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"toolbar.lock.title":
 		"The document will be saved with a password. Click to change or remove it.",
 	"toolbar.editText": "Edit text",
+	"toolbar.addText": "Add text",
+	"toolbar.addText.title":
+		"Click a place on the page and type the text (Ctrl+Enter adds it, Esc cancels)",
 	"toolbar.editText.title":
 		"Text editing mode: double-click a line to edit it (Esc turns it off)",
 	"toolbar.ocr": "Recognize text",
@@ -272,6 +275,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"textEdit.hintNested":
 		"Can't be edited: a nested page object that the app can't read",
 	"textEdit.input": "Edit text line",
+	"addText.empty": "Empty text is not added.",
+	"addText.input": "New text (Enter = new line, Ctrl+Enter = add)",
 	"reason.invisible":
 		"the text is invisible (typically recognized text of a scan) — editing it would only change the text used for searching and copying, not what you see on the page",
 	"reason.fontMissing": "the line's font is missing from the page resources",

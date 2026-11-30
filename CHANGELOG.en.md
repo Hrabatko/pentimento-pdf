@@ -4,6 +4,10 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+### In preparation – Adding text (M18)
+
+- New text can be added to a PDF, for example a name and address in a form: in “Edit text” mode press **Add text**, click a place on the page, type (Enter = new line) and press Ctrl+Enter or click outside the field; the text is written into the page as ordinary text (for now in Noto Sans 11 pt black).
+
 ### 1.0.1 – Version label fix
 
 - Fixed: the Microsoft Store version wrongly showed “(rozpracovaná)” (work in progress) next to the version number (in the toolbar and in “⋯ → About”).

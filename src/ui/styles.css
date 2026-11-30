@@ -393,7 +393,8 @@ fieldset {
 
 /* --- Rewriting text (006) --- */
 
-#edit-text-button[aria-pressed="true"] {
+#edit-text-button[aria-pressed="true"],
+#add-text-button[aria-pressed="true"] {
 	border-color: var(--accent);
 	background: var(--accent);
 	color: var(--on-accent);
@@ -403,6 +404,31 @@ fieldset {
 	/* In edit mode a double click edits a line instead of selecting a word. */
 	user-select: none;
 	cursor: text;
+}
+
+/* Adding text (020): a click anywhere on the page places the text there. */
+.add-text-mode .page,
+.add-text-mode .textLayer {
+	cursor: text;
+}
+
+/* The field for new text: grows with the text, lies on the white page. */
+.text-add-editor {
+	position: absolute;
+	box-sizing: content-box;
+	padding: 0;
+	margin: 0;
+	border: none;
+	outline: 1px dashed var(--accent);
+	outline-offset: 1px;
+	background: transparent;
+	color: #000;
+	line-height: 1.2;
+	white-space: pre;
+	overflow: hidden;
+	resize: none;
+	transform-origin: 0 0;
+	z-index: 6;
 }
 
 .text-line-outline {

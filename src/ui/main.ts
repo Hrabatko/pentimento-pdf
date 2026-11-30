@@ -94,6 +94,7 @@ const ui = {
 	moreButton: element("more-button", HTMLButtonElement),
 	moreMenu: element("more-menu", HTMLElement),
 	editText: element("edit-text-button", HTMLButtonElement),
+	addText: element("add-text-button", HTMLButtonElement),
 	sign: element("sign-button", HTMLButtonElement),
 	signatureMenu: element("signature-menu", HTMLElement),
 	ocr: element("ocr-button", HTMLButtonElement),
@@ -174,6 +175,8 @@ const textMode = new TextEditMode({
 	view,
 	container: ui.viewerContainer,
 	button: ui.editText,
+	addButton: ui.addText,
+	addText: (pageIndex, at, text) => editor.addText(pageIndex, at, text),
 	currentBytes: () => editor.currentBytes(),
 	commit: (pageIndex, lineIndex, text) =>
 		editor.editText(pageIndex, lineIndex, text),

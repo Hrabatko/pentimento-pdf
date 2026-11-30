@@ -82,6 +82,7 @@ import {
 	type Rotation,
 	removeSignature,
 } from "../core/signature/signature-pdf.ts";
+import { addText, DEFAULT_TEXT_FORMAT } from "../core/text/add-text.ts";
 import {
 	replaceNotice,
 	replaceTextLine,
@@ -882,6 +883,55 @@ export class Editor {
 			if (notice !== null) {
 				this.deps.showMessage(notice, "info");
 			}
+		});
+	}
+
+	/** Adds new text to a page (020; in the edit queue, can be undone). */
+	addText(
+		pageIndex: number,
+		at: readonly [number, number],
+		text: string,
+	): Promise<void> {
+		return this.enqueue(async () => {
+			const session = this.session;
+			if (session === null) {
+				return;
+			}
+			let change: Change | null = null;
+			let textError: TextEditError | null = null;
+			const result = await session.apply(
+				async (bytes) => {
+					const added = await addText(
+						bytes,
+						{
+							pageIndex,
+							at,
+							text,
+							format: DEFAULT_TEXT_FORMAT,
+							id: crypto.randomUUID(),
+						},
+						loadFallbackFont,
+					);
+					if (!added.ok) {
+						textError = added.error;
+						return fail("load-failed");
+					}
+					change = textChange(pageIndex, added.value.box, added.value.box);
+					return ok(added.value.bytes);
+				},
+				() => change,
+				{ samePageCount: true },
+			);
+			if (!result.ok) {
+				this.deps.showMessage(
+					textError === null
+						? editErrorMessage(result.error)
+						: textEditErrorMessage(textError),
+					"error",
+				);
+				return;
+			}
+			await this.showState(pageIndex, true);
 		});
 	}
 
