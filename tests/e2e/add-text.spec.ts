@@ -210,6 +210,27 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 		);
 	});
 
+	test("výběr velikosti ze seznamu nabídek nehlásí chybu (oprava 2026-12-01)", async ({
+		page,
+	}) => {
+		const errors = collectErrors(page);
+		await openDoc(page);
+		await clickToAdd(page);
+		await page.keyboard.type("Jan");
+		const size = bar(page).getByLabel("Velikost písma (body)");
+		await size.click();
+		// Picking an item of the suggestion list: Chrome sends a "keydown" event
+		// without a key, then the new value.
+		await size.evaluate((input: HTMLInputElement) => {
+			input.dispatchEvent(new Event("keydown", { bubbles: true }));
+			input.value = "16";
+			input.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		await expect(field(page)).toHaveCSS("font-size", /^2[0-9].?[0-9]*px$/);
+		await expect(page.getByRole("alert")).toBeHidden();
+		expect(errors).toEqual([]);
+	});
+
 	test("písmo dokumentu bez napsaného znaku nejde zvolit", async ({ page }) => {
 		await openDoc(page);
 		await clickNextTo(page, "Total: 1250 CZK");

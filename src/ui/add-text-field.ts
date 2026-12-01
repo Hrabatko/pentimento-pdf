@@ -12,6 +12,7 @@ import {
 	type TextFormat,
 } from "../core/text/text-format.ts";
 import { tr } from "./i18n.ts";
+import { keyName } from "./keys.ts";
 
 export interface AddTextFieldOptions {
 	readonly pageElement: HTMLElement;
@@ -296,7 +297,7 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 		updateFonts();
 	});
 	box.addEventListener("keydown", (event) => {
-		const key = event.key.toLowerCase();
+		const key = keyName(event);
 		if (event.key === "Escape") {
 			event.preventDefault();
 			event.stopPropagation();

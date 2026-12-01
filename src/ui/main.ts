@@ -29,6 +29,7 @@ import {
 	trm,
 } from "./i18n.ts";
 import { insertIcons } from "./icons.ts";
+import { keyName } from "./keys.ts";
 import { MoreMenu } from "./more-menu.ts";
 import { type FindResult, PdfView } from "./pdf-view.ts";
 import { SignatureMenu } from "./signature-menu.ts";
@@ -527,7 +528,7 @@ function inThumbnailPanel(target: EventTarget | null): boolean {
 
 /** Shortcuts with Ctrl; returns true when they handled the key. */
 function handleCtrlShortcut(event: KeyboardEvent): boolean {
-	const key = event.key.toLowerCase();
+	const key = keyName(event);
 	if (key === "o") {
 		void pickAndOpen();
 	} else if (key === "f") {

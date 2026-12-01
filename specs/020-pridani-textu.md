@@ -105,3 +105,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Přesun = jedna posunutí (`1 0 0 1 dx dy cm`) hned za značkou; další přesun ho přepíše, nehromadí se. Smazání odstraní celou značku s textem. Mění se jen vrstva obsahu se značkou; ostatní vrstvy stránky (např. podpisy 012) zůstanou bajt po bajtu stejné.
 - Přidaný text se pozná podle značky v souboru, takže přesun i smazání fungují i po uložení a znovuotevření. Text, který v dokumentu byl, se jako přidaný nevybere a Delete ho nesmaže.
 - Při smazání zůstane vložená podmnožina písma v prostředcích stránky (nepoužitá, desítky kB); úklid nepoužitých písem by mohl patřit do 021.
+
+2026-12-01 (ruční test vlastníka, oprava): po výběru velikosti písma ze seznamu nabídek program hlásil „Akce se nepovedla: Cannot read properties of undefined (reading 'toLowerCase')“. Příčina: Chrome při výběru položky ze seznamu pošle událost „stisk klávesy“ bez klávesy. Opraveno (`src/ui/keys.ts`, i v hlavní obsluze klávesnice); test „výběr velikosti ze seznamu nabídek nehlásí chybu“ před opravou selhal.
