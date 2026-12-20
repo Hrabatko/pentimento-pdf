@@ -20,26 +20,44 @@ export interface ModelPage {
 	readonly height: number;
 	readonly rotation: number;
 	readonly texts: readonly ModelText[];
+	/** Pictures drawn on the page: a photo page (019), signatures (012). */
+	readonly images: number;
 }
 
 export type ModelPages = readonly ModelPage[];
+
+/** One state of the document in the Undo/Redo history. */
+export interface ModelState {
+	readonly pages: ModelPages;
+	/** The opening password the document is saved with (005); null = none. */
+	readonly password: string | null;
+}
 
 /** The app remembers this many steps back (003). */
 const UNDO_STEPS = 50;
 
 /** The document with Undo/Redo and the last saved state. */
 export class DocumentModel {
-	#states: ModelPages[];
+	#states: ModelState[];
 	#position = 0;
-	#saved: ModelPages;
+	#saved: ModelState;
 
-	constructor(pages: ModelPages) {
-		this.#states = [pages];
-		this.#saved = pages;
+	constructor(pages: ModelPages, password: string | null = null) {
+		const state = { pages, password };
+		this.#states = [state];
+		this.#saved = state;
+	}
+
+	get state(): ModelState {
+		return this.#states[this.#position] ?? { pages: [], password: null };
 	}
 
 	get pages(): ModelPages {
-		return this.#states[this.#position] ?? [];
+		return this.state.pages;
+	}
+
+	get password(): string | null {
+		return this.state.password;
 	}
 
 	get canUndo(): boolean {
@@ -51,11 +69,19 @@ export class DocumentModel {
 	}
 
 	get dirty(): boolean {
-		return this.pages !== this.#saved;
+		return this.state !== this.#saved;
 	}
 
 	edit(pages: ModelPages): void {
-		this.#states = [...this.#states.slice(0, this.#position + 1), pages].slice(
+		this.#push({ pages, password: this.password });
+	}
+
+	setPassword(password: string | null): void {
+		this.#push({ pages: this.pages, password });
+	}
+
+	#push(state: ModelState): void {
+		this.#states = [...this.#states.slice(0, this.#position + 1), state].slice(
 			-(UNDO_STEPS + 1),
 		);
 		this.#position = this.#states.length - 1;
@@ -75,7 +101,7 @@ export class DocumentModel {
 	}
 
 	save(): void {
-		this.#saved = this.pages;
+		this.#saved = this.state;
 	}
 }
 
@@ -105,6 +131,7 @@ export function startPages(): ModelPages {
 			{ added: false, lines: [`Nadpis strany ${index + 1}`] },
 			{ added: false, lines: [`Castka ${index + 1}00 CZK`] },
 		],
+		images: 0,
 	}));
 }
 
@@ -115,7 +142,31 @@ export function insertedPages(n: number): ModelPages {
 		height: 650,
 		rotation: 0,
 		texts: [{ added: false, lines: [`Vlozeno ${n} ${i + 1}`] }],
+		images: 0,
 	}));
+}
+
+/** Pixel sizes of photos for inserting (019); multiples of 4 give whole points. */
+export const PHOTO_SIZES = [
+	[400, 300],
+	[300, 400],
+	[800, 600],
+	[240, 640],
+] as const;
+
+/** A photo page as the app creates it: A4 by the photo's shape, or the photo's size at 96 DPI. */
+export function photoPage(
+	[width, height]: readonly [number, number],
+	mode: "a4" | "image",
+): ModelPage {
+	const landscape = width > height;
+	const size =
+		mode === "image"
+			? { width: (width * 72) / 96, height: (height * 72) / 96 }
+			: landscape
+				? { width: 842, height: 595 }
+				: { width: 595, height: 842 };
+	return { ...size, rotation: 0, texts: [], images: 1 };
 }
 
 /** Creates the PDF the model describes. */

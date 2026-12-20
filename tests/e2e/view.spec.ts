@@ -9,6 +9,7 @@ import {
 	openViaPicker,
 	zoomPercent,
 } from "./helpers.ts";
+import { numberedPdf } from "./pdf-inspect.ts";
 import { expect, type Page, test } from "./test.ts";
 
 async function openCzech(page: Page): Promise<void> {
@@ -118,6 +119,74 @@ test.describe("pohyb v dokumentu", () => {
 		);
 		await expect(page.locator('.page[data-page-number="3"]')).toBeInViewport();
 		expect(await zoomPercent(page)).toBe(before);
+	});
+
+	test("po zmenšení okna patří číslo nahoře ke straně, která je vidět (náhodné klikání 2026-12-20)", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1200, height: 1000 });
+		await openBytes(page, "cisla.pdf", await numberedPdf(10, 200, 300));
+		await expectOpened(page, "cisla.pdf", 10);
+		await (await fromMenu(page, "100 %")).click();
+		// At the end several pages are in the window; the last one at its bottom.
+		await page.keyboard.press("End");
+		await expect(pageInput(page)).toHaveValue("10");
+		await page.setViewportSize({ width: 1200, height: 450 });
+		await expect(async () => {
+			const shown = await pageInput(page).inputValue();
+			await expect(
+				page.locator(`.page[data-page-number="${shown}"]`),
+			).toBeInViewport({ timeout: 100 });
+		}).toPass({ timeout: 3000 });
+	});
+
+	test("Celá stránka ukáže celou stránku, jejíž číslo je nahoře (náhodné klikání 2026-12-20)", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1200, height: 800 });
+		await openBytes(page, "cisla.pdf", await numberedPdf(8, 200, 300));
+		await expectOpened(page, "cisla.pdf", 8);
+		for (let i = 0; i < 2; i++) {
+			await page.getByRole("button", { name: "Oddálit" }).click();
+		}
+		const container = page.locator("#viewer-container");
+		for (const step of [250, 330, 410]) {
+			await container.evaluate((el, top) => {
+				el.scrollTop = top;
+			}, step);
+			await page.waitForTimeout(150);
+			const shown = await pageInput(page).inputValue();
+			await (await fromMenu(page, "Celá stránka")).click();
+			await expect(pageInput(page)).toHaveValue(shown);
+			await expect(
+				page.locator(`.page[data-page-number="${shown}"]`),
+			).toBeInViewport({ ratio: 0.9 });
+			await (await fromMenu(page, "Na šířku")).click();
+			for (let i = 0; i < 2; i++) {
+				await page.getByRole("button", { name: "Oddálit" }).click();
+			}
+		}
+	});
+
+	test("posun do strany u široké stránky se nevrací zpět, i když je číslo nahoře u úzké (náhodné klikání 2026-12-20)", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1024, height: 800 });
+		const doc = await PDFDocument.create();
+		doc.addPage([500, 650]);
+		doc.addPage([1500, 1125]);
+		await openBytes(page, "siroka.pdf", await doc.save());
+		await expectOpened(page, "siroka.pdf", 2);
+		await (await fromMenu(page, "100 %")).click();
+		await expect(pageInput(page)).toHaveValue("1");
+		const container = page.locator("#viewer-container");
+		// Page 1 stays current, the wide page 2 is seen below it.
+		await container.evaluate((el) => {
+			el.scrollTop = 200;
+			el.scrollLeft = 500;
+		});
+		await page.waitForTimeout(400);
+		expect(await container.evaluate((el) => el.scrollLeft)).toBe(500);
 	});
 
 	test("malé stránky vedle velké: posouvání projde všechny stránky, číslo i náhled (oprava 2026-12-20)", async ({

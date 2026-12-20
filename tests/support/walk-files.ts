@@ -1,0 +1,97 @@
+// Checks of files saved during the random walk (walk.ts) against the model
+// (walk-model.ts): pages, their order, rotation, texts and pictures, also in
+// files with a password.
+import { expect } from "@playwright/test";
+import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
+import type { ModelPages } from "./walk-model.ts";
+
+/** What a page of a file has (read by pdf.js, with the password if given). */
+interface FilePage {
+	readonly width: number;
+	readonly height: number;
+	readonly rotation: number;
+	readonly text: string;
+	readonly images: number;
+}
+
+const PICTURES = new Set<number>([
+	OPS.paintImageXObject,
+	OPS.paintInlineImageXObject,
+	OPS.paintImageXObjectRepeat,
+]);
+
+/** The pages of a file; an error when it doesn't open with the password. */
+export async function filePages(
+	bytes: Uint8Array,
+	password: string | null = null,
+): Promise<FilePage[]> {
+	const data = new Uint8Array(bytes);
+	const task = getDocument(password === null ? { data } : { data, password });
+	try {
+		const pdf = await task.promise;
+		const pages: FilePage[] = [];
+		for (let number = 1; number <= pdf.numPages; number++) {
+			const page = await pdf.getPage(number);
+			const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = page.view;
+			const content = await page.getTextContent();
+			const operators = await page.getOperatorList();
+			pages.push({
+				width: Math.round(x1 - x0),
+				height: Math.round(y1 - y0),
+				rotation: page.rotate,
+				text: content.items
+					.map((item) => ("str" in item ? item.str : ""))
+					.join(" "),
+				images: operators.fnArray.filter((op) => PICTURES.has(op)).length,
+			});
+		}
+		return pages;
+	} finally {
+		await task.destroy();
+	}
+}
+
+const sortedLetters = (text: string): string =>
+	[...text.replace(/\s/g, "")].sort().join("");
+
+/**
+ * The saved file has exactly the pages, texts and pictures of the model, and
+ * opens only with its password.
+ */
+export async function expectFile(
+	bytes: Uint8Array,
+	pages: ModelPages,
+	password: string | null = null,
+): Promise<void> {
+	if (password !== null) {
+		await expect(filePages(bytes), "soubor bez hesla").rejects.toThrow();
+	}
+	const found = await filePages(bytes, password);
+	expect(
+		found.map(({ width, height, rotation, images }) => ({
+			width,
+			height,
+			rotation,
+			images,
+		})),
+		"stránky v souboru",
+	).toEqual(
+		pages.map(({ width, height, rotation, images }) => ({
+			width: Math.round(width),
+			height: Math.round(height),
+			rotation,
+			images,
+		})),
+	);
+	pages.forEach((page, index) => {
+		const lines = page.texts.flatMap((text) => text.lines);
+		const text = found[index]?.text ?? "";
+		expect(
+			sortedLetters(text),
+			`text strany ${index + 1} v souboru: „${text}“`,
+		).toEqual(sortedLetters(lines.join("")));
+		for (const line of lines) {
+			expect(text.replace(/\s/g, "")).toContain(line.replace(/\s/g, ""));
+		}
+	});
+}
