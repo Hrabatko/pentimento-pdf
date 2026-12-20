@@ -4,7 +4,9 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
-### In preparation – Library maintenance
+Nothing yet.
+
+### 1.1.1 – Library maintenance
 
 - The program runs on the updated Electron 45.6.1 with security fixes for the built-in browser; the build and test tools are updated too (security fixes in the development server).
 
