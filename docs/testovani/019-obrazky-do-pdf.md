@@ -43,5 +43,6 @@ Specifikace: [`specs/019-obrazky-do-pdf.md`](../../specs/019-obrazky-do-pdf.md)
 
 ## Výsledky
 
-| Datum | Verze | Kroky | Výsledek |
-| ----- | ----- | ----- | -------- |
+| Datum      | Verze                                                    | Kroky | Výsledek                                                                                                                              |
+| ---------- | -------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | 1.1.1 + větev `019-obrazky-do-pdf` (po opravách z testu) | 1–24  | Prošlo (vlastník); chyby nalezené během testu opraveny a znovu ověřeny. Krok 20 (Otevřít v programu po instalaci) se ověří po vydání. |
