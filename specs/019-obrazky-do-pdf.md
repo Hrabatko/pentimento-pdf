@@ -38,7 +38,7 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 - [x] Otevření jednoho nebo víc obrázků (tlačítko Otevřít, Ctrl+O, přetažení do okna, „Otevřít v programu“ u obrázku v Průzkumníku) vytvoří nový dokument s jednou stránkou na obrázek, po stejném dialogu velikosti stránky. **(A)**
 - [x] Nový dokument je neuložený (hvězdička); název v titulku je podle prvního obrázku (např. „uctenka.pdf“). Ctrl+S i Uložit nabídnou dialog Uložit jako s tímto názvem; původní obrázky se nemění. **(A)**
-- [ ] Program se v Průzkumníku nabízí v „Otevřít v programu“ i u JPG a PNG; výchozí program pro obrázky se nemění (jako u PDF, 014).
+- [x] Program se v Průzkumníku nabízí v „Otevřít v programu“ i u JPG a PNG; výchozí program pro obrázky se nemění (jako u PDF, 014).
 - [x] Když je otevřený jiný dokument s neuloženými změnami, platí stejný dotaz jako dnes při otevření jiného souboru (po záložkách 015: nová záložka).
 
 ### Velikost stránky
@@ -114,3 +114,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-20 (ruční test vlastníka, druhé kolo): okraj a mezera stránek hlášenou chybu nevyřešily. Podstatou bylo, že se při posouvání přes různě velké obrázky neměnilo číslo stránky ani označený náhled (ukazatel zůstal např. na 4 z 5). Opraveno v zobrazení, podrobnosti ve specifikaci 002.
 
 2026-12-20 (rozhodnutí vlastníka): ruční test prošel, specifikace je **hotová** (milník M17) a vychází ve verzi 1.2.0. Nabídka „Otevřít v programu“ u obrázků v Průzkumníku se ověří po instalaci vydané verze (krok 20 checklistu), proto zatím není odškrtnutá.
+
+2026-12-20 (po vydání): verze 1.2.0 je v Microsoft Storu a vlastník ji má nainstalovanou („sedí to, už to běží“). V jeho Windows ověřeno, že je program ze Storu 1.2.0 zaregistrovaný pro „Otevřít v programu“ u PDF, JPG, JPEG a PNG a že výchozím programem pro JPG a PNG zůstaly Fotky. Tím je splněné i poslední kritérium.

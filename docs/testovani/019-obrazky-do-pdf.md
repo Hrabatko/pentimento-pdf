@@ -43,6 +43,7 @@ Specifikace: [`specs/019-obrazky-do-pdf.md`](../../specs/019-obrazky-do-pdf.md)
 
 ## Výsledky
 
-| Datum      | Verze                                                    | Kroky | Výsledek                                                                                                                              |
-| ---------- | -------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-20 | 1.1.1 + větev `019-obrazky-do-pdf` (po opravách z testu) | 1–24  | Prošlo (vlastník); chyby nalezené během testu opraveny a znovu ověřeny. Krok 20 (Otevřít v programu po instalaci) se ověří po vydání. |
+| Datum      | Verze                                                    | Kroky | Výsledek                                                                                                                                |
+| ---------- | -------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | 1.1.1 + větev `019-obrazky-do-pdf` (po opravách z testu) | 1–24  | Prošlo (vlastník); chyby nalezené během testu opraveny a znovu ověřeny. Krok 20 (Otevřít v programu po instalaci) se ověří po vydání.   |
+| 2026-12-20 | 1.2.0 z Microsoft Storu                                  | 20    | Prošlo: vlastník potvrdil, že vydaná verze běží; nabídka pro JPG a PNG i nezměněný výchozí program (Fotky) ověřeny v nastavení Windows. |
