@@ -67,5 +67,6 @@ Specifikace: [`specs/020-pridani-textu.md`](../../specs/020-pridani-textu.md)
 
 ## Výsledky
 
-| Datum | Verze | Kroky | Výsledek |
-| ----- | ----- | ----- | -------- |
+| Datum      | Verze                                                   | Kroky | Výsledek                                                                                                            |
+| ---------- | ------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | 1.0.1 + větev `020-pridani-textu` (po opravách z testu) | 1–38  | Prošlo (vlastník); chyby nalezené během testu opraveny a znovu ověřeny. Víceřádkový text jako odstavec čeká na 018. |

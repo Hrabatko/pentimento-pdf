@@ -44,7 +44,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 017 | [Viditelné neuložené změny](017-neulozene-zmeny.md)                      | hotovo                  | P2       |
 | 018 | [Úprava odstavce](018-uprava-odstavce.md)                                | pripraveno              | P1       |
 | 019 | [Obrázky do PDF](019-obrazky-do-pdf.md)                                  | pripraveno              | P2       |
-| 020 | [Přidání nového textu](020-pridani-textu.md)                             | rozpracovano            | P2       |
+| 020 | [Přidání nového textu](020-pridani-textu.md)                             | hotovo                  | P2       |
 | 021 | [Vlastnosti dokumentu a skryté údaje](021-vlastnosti-dokumentu.md)       | pripraveno              | P2       |
 | 022 | [Úprava přidaného textu s lištou formátu](022-uprava-pridaneho-textu.md) | napad                   | P2       |
 
@@ -160,3 +160,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-11-30 (rozhodnutí vlastníka): přidání textu (020, M18) se staví hned, před úpravou odstavce (M5) a záložkami (M16) — vlastník potřebuje vepisovat údaje do formulářů. Obrázky do PDF (019) mezitím čekají na ruční test ve větvi `019-obrazky-do-pdf`. Kritérium úpravy víceřádkového přidaného textu jako odstavce čeká na 018.
 
 2026-12-20 (rozhodnutí vlastníka): nový požadavek 022 (úprava přidaného textu s lištou formátu, dvojklikem) zapsán jako nápad bez milníku; zpracuje se později.
+
+2026-12-20 (rozhodnutí vlastníka): přidání textu 020 je hotové (milník M18) a vychází jako verze 1.1.0. Úprava odstavce (M5) tím dostane verzi 1.2.0 a záložky (M16) 1.3.0.

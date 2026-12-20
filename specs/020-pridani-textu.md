@@ -1,6 +1,6 @@
 # 020 – Přidání nového textu
 
-- **Stav:** rozpracovano
+- **Stav:** hotovo
 - **Priorita:** P2
 - **Závisí na:** 006 (přepsání textu), 018 (úprava odstavce), 010 (vzhled)
 
@@ -22,33 +22,33 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 ### Přidání
 
-- [ ] V režimu „Upravit text“ je tlačítko „Přidat text“ (jen u dokumentu, který jde upravovat). Po zapnutí má ukazatel myši nad stránkou tvar textového kurzoru. **(A)**
-- [ ] Klik na stránku vytvoří na tom místě prázdné textové pole s kurzorem; první řádek textu začíná v místě kliknutí. **(A)**
-- [ ] Enter začne nový řádek; šířka pole se řídí nejdelším řádkem (text se sám nezalamuje). Klik mimo pole nebo Ctrl+Enter text vloží, Esc pole zruší a nic nezmění. Prázdné pole se nevloží. **(A)**
-- [ ] Po vložení se tlačítko „Přidat text“ vypne (další text = znovu tlačítko); režim úprav zůstává zapnutý. **(A)**
-- [ ] Vložený text je opravdový text stránky: hledání (Ctrl+F) a kopírování ho najdou, Adobe Reader ho zobrazí stejně a nejde v něm o komentář (anotaci).
+- [x] V režimu „Upravit text“ je tlačítko „Přidat text“ (jen u dokumentu, který jde upravovat). Po zapnutí má ukazatel myši nad stránkou tvar textového kurzoru. **(A)**
+- [x] Klik na stránku vytvoří na tom místě prázdné textové pole s kurzorem; první řádek textu začíná v místě kliknutí. **(A)**
+- [x] Enter začne nový řádek; šířka pole se řídí nejdelším řádkem (text se sám nezalamuje). Klik mimo pole nebo Ctrl+Enter text vloží, Esc pole zruší a nic nezmění. Prázdné pole se nevloží. **(A)**
+- [x] Po vložení se tlačítko „Přidat text“ vypne (další text = znovu tlačítko); režim úprav zůstává zapnutý. **(A)**
+- [x] Vložený text je opravdový text stránky: hledání (Ctrl+F) a kopírování ho najdou, Adobe Reader ho zobrazí stejně a nejde v něm o komentář (anotaci).
 
 ### Písmo a formát
 
-- [ ] Lišta u pole nabízí písmo: **bezpatkové** (Noto Sans), **patkové** (Noto Serif) a písma dokumentu na stránce, která obsahují všechny znaky napsaného textu (jiná jsou nedostupná s vysvětlením v nápovědě). **(A)**
-- [ ] Velikost písma (výběr 6–72 bodů i vlastní hodnota), barva (několik předvoleb a výběr libovolné barvy), tučné (Ctrl+B), kurzíva (Ctrl+I) a podtržení (Ctrl+U; doplněno se souhlasem vlastníka 2026-12-20). Změna se hned projeví v poli. **(A)**
-- [ ] Formát platí pro celý přidaný text (viz Mimo rozsah).
-- [ ] Výchozí písmo, velikost a barva jsou podle nejbližšího textu na stránce (u písma dokumentu jen když obsahuje české znaky, jinak odpovídající Noto Sans / Noto Serif podle toho, zda je patkové); na prázdné stránce Noto Sans 11 bodů černě. **(A)**
-- [ ] Funguje čeština a angličtina včetně diakritiky; písma Noto (OFL-1.1, už součástí programu) se do dokumentu vloží jen s použitými znaky, aby soubor nenarostl zbytečně.
+- [x] Lišta u pole nabízí písmo: **bezpatkové** (Noto Sans), **patkové** (Noto Serif) a písma dokumentu na stránce, která obsahují všechny znaky napsaného textu (jiná jsou nedostupná s vysvětlením v nápovědě). **(A)**
+- [x] Velikost písma (výběr 6–72 bodů i vlastní hodnota), barva (několik předvoleb a výběr libovolné barvy), tučné (Ctrl+B), kurzíva (Ctrl+I) a podtržení (Ctrl+U; doplněno se souhlasem vlastníka 2026-12-20). Změna se hned projeví v poli. **(A)**
+- [x] Formát platí pro celý přidaný text (viz Mimo rozsah).
+- [x] Výchozí písmo, velikost a barva jsou podle nejbližšího textu na stránce (u písma dokumentu jen když obsahuje české znaky, jinak odpovídající Noto Sans / Noto Serif podle toho, zda je patkové); na prázdné stránce Noto Sans 11 bodů černě. **(A)**
+- [x] Funguje čeština a angličtina včetně diakritiky; písma Noto (OFL-1.1, už součástí programu) se do dokumentu vloží jen s použitými znaky, aby soubor nenarostl zbytečně.
 
 ### Další úpravy a přesun
 
 - [ ] Přidaný text jde znovu upravit dvojklikem jako ostatní text (006); víceřádkový jako odstavec (po 018) — do té doby po řádcích.
-- [ ] V režimu úprav se přidaný text pod myší orámuje a jde ho tažením přesunout na jiné místo na stejné stránce; Esc během tažení přesun zruší. **(A)**
-- [ ] Přesouvat jde přidaný text i po uložení a znovuotevření dokumentu v Pentimento PDF.
-- [ ] Delete nebo Backspace u orámovaného (vybraného) přidaného textu ho smaže. **(A)**
+- [x] V režimu úprav se přidaný text pod myší orámuje a jde ho tažením přesunout na jiné místo na stejné stránce; Esc během tažení přesun zruší. **(A)**
+- [x] Přesouvat jde přidaný text i po uložení a znovuotevření dokumentu v Pentimento PDF.
+- [x] Delete nebo Backspace u orámovaného (vybraného) přidaného textu ho smaže. **(A)**
 
 ### Návaznost
 
-- [ ] Přidání, úprava, přesun i smazání jsou neuložené změny (hvězdička, zvýrazněné Uložit, 017); každá jde vrátit jedním Zpět a provést znovu Znovu a 009 ukáže místo. **(A)**
-- [ ] Funguje na otočené stránce (003): text se píše vodorovně z pohledu uživatele.
-- [ ] Uložení funguje jako u ostatních úprav, včetně hesla (005).
-- [ ] Funguje česky i anglicky (011), ve světlém i tmavém režimu (010), v programu i ve webové verzi pro vývoj.
+- [x] Přidání, úprava, přesun i smazání jsou neuložené změny (hvězdička, zvýrazněné Uložit, 017); každá jde vrátit jedním Zpět a provést znovu Znovu a 009 ukáže místo. **(A)**
+- [x] Funguje na otočené stránce (003): text se píše vodorovně z pohledu uživatele.
+- [x] Uložení funguje jako u ostatních úprav, včetně hesla (005).
+- [x] Funguje česky i anglicky (011), ve světlém i tmavém režimu (010), v programu i ve webové verzi pro vývoj.
 
 ## Mimo rozsah
 
@@ -121,3 +121,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Podtržení se v PDF kreslí jako tenký obdélník v barvě textu pod každým neprázdným řádkem (0,1 velikosti písma pod účaří, tloušťka 0,05 velikosti), uvnitř značky přidaného textu. Proto se přesune a smaže spolu s textem a funguje i s písmem dokumentu (tučné a kurzíva tam nejdou). Hledání a kopírování textu neovlivní.
 - Do pole písma nejde psát, jen vybírat (klik na pole nebo na šipku otevře seznam). Písmo dokumentu, které nemá některý napsaný znak, je v seznamu šedé s vysvětlením a nejde vybrat.
 - ~~Při úpravě přidaného textu dvojklikem (006) se podtržení nemění.~~ Opraveno téhož dne po ručním testu vlastníka (čára po úpravě nebo smazání textu zůstávala): podtržení každého řádku je ve vlastní značce `/PentimentoUnderline` a kreslí se v prostoru svého řádku (matice řádku jako `cm`). Po každé úpravě řádku dvojklikem program čáru najde podle matice řádku a přizpůsobí ji nové délce textu; když je řádek prázdný, čáru smaže. Úprava textu i čáry je jeden krok pro Zpět. Test „podtržení se po úpravě textu dvojklikem zkrátí a po smazání zmizí“ před opravou selhal.
+
+2026-12-20 (rozhodnutí vlastníka): ruční test prošel (kroky 1–38), specifikace je **hotová** (milník M18) a sloučí se do `main` jako verze 1.1.0. Otevřené zůstává jen kritérium „víceřádkový jako odstavec (po 018)“. Úprava přidaného textu s lištou formátu je samostatný nápad 022.
