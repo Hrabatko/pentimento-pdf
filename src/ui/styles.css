@@ -393,7 +393,8 @@ fieldset {
 
 /* --- Rewriting text (006) --- */
 
-#edit-text-button[aria-pressed="true"] {
+#edit-text-button[aria-pressed="true"],
+#add-text-button[aria-pressed="true"] {
 	border-color: var(--accent);
 	background: var(--accent);
 	color: var(--on-accent);
@@ -403,6 +404,195 @@ fieldset {
 	/* In edit mode a double click edits a line instead of selecting a word. */
 	user-select: none;
 	cursor: text;
+}
+
+/* Adding text (020): a click anywhere on the page places the text there. */
+.add-text-mode .page,
+.add-text-mode .textLayer {
+	cursor: text;
+}
+
+/* New text (020): the box sits at the clicked point; the format bar is above
+   the field, so that it doesn't cover the place being written to. */
+.text-add-box {
+	position: absolute;
+	width: 0;
+	height: 0;
+	z-index: 6;
+}
+
+.text-add-bar {
+	position: absolute;
+	bottom: calc(100% + 6px);
+	left: 0;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 4px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-large);
+	background: var(--bg-raised);
+	box-shadow: var(--shadow-flyout);
+	white-space: nowrap;
+}
+
+/* Near the top of the page the bar goes under the field. */
+.text-add-bar.below {
+	top: calc(1.6em + 10px);
+	bottom: auto;
+}
+
+/* Font and font size: a field with an arrow and its own list (as in Word);
+   both look the same (owner's decision 2026-12-20). */
+.text-add-combo {
+	position: relative;
+	display: inline-flex;
+	align-items: stretch;
+}
+
+.text-add-combo > input {
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+.text-add-combo > input[readonly] {
+	cursor: default;
+	text-overflow: ellipsis;
+}
+
+.text-add-combo-arrow {
+	min-width: 0;
+	padding: 0 6px;
+	border-left: none;
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.text-add-combo-list {
+	position: absolute;
+	top: calc(100% + 2px);
+	left: 0;
+	min-width: 100%;
+	max-height: 14rem;
+	overflow-y: auto;
+	padding: 4px 0;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-large);
+	background: var(--bg-raised);
+	box-shadow: var(--shadow-flyout);
+	z-index: 7;
+}
+
+.text-add-combo-option {
+	padding: 2px 12px;
+	cursor: default;
+	color: var(--text);
+	white-space: nowrap;
+}
+
+.text-add-combo-option:hover,
+.text-add-combo-option[aria-selected="true"] {
+	background: var(--control-hover);
+}
+
+/* A document font without a typed character can't be chosen. */
+.text-add-combo-option[aria-disabled="true"] {
+	background: none;
+	color: var(--text-secondary);
+	opacity: 0.6;
+}
+
+.text-add-size {
+	width: 3.5rem;
+}
+
+.text-add-font {
+	width: 11rem;
+}
+
+.text-add-swatch {
+	box-sizing: border-box;
+	width: 20px;
+	height: 20px;
+	min-width: 0;
+	min-height: 0;
+	padding: 0;
+	border: 1px solid var(--border);
+	border-radius: 50%;
+}
+
+.text-add-swatch[aria-pressed="true"] {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.text-add-bar input[type="color"] {
+	width: 28px;
+	height: 24px;
+	padding: 0;
+	border: none;
+	background: transparent;
+}
+
+.text-add-bold,
+.text-add-italic,
+.text-add-underline {
+	min-width: 28px;
+	padding: 2px 6px;
+}
+
+.text-add-underline {
+	text-decoration: underline;
+}
+
+.text-add-bold {
+	font-weight: 700;
+}
+
+.text-add-italic {
+	font-style: italic;
+	font-family: "Times New Roman", serif;
+}
+
+.text-add-bold[aria-pressed="true"],
+.text-add-italic[aria-pressed="true"],
+.text-add-underline[aria-pressed="true"] {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+/* The field for new text: grows with the text, lies on the white page. */
+.text-add-editor {
+	position: absolute;
+	left: 0;
+	box-sizing: content-box;
+	padding: 0;
+	margin: 0;
+	border: none;
+	outline: 1px dashed var(--accent);
+	outline-offset: 1px;
+	background: transparent;
+	color: #000;
+	line-height: 1.2;
+	white-space: pre;
+	overflow: hidden;
+	resize: none;
+	transform-origin: 0 0;
+	z-index: 6;
+}
+
+/* An added text (020) can be moved: the cursor shows it. */
+.text-edit-mode.over-added-text .textLayer {
+	cursor: move;
+}
+
+/* Frame of a selected or dragged added text. */
+.added-text-frame {
+	position: absolute;
+	border: 2px solid var(--accent);
+	pointer-events: none;
+	z-index: 5;
 }
 
 .text-line-outline {

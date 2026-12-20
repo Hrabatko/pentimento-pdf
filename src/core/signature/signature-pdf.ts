@@ -245,7 +245,7 @@ function markerDict(
  * The original page content is wrapped in q … Q (once per page), so that the
  * signature isn't drawn with a transformation the page content left set.
  */
-function wrapOnce(page: PDFPage): void {
+export function wrapOnce(page: PDFPage): void {
 	const { context } = page.doc;
 	const wrapped = contentRefs(page).some(
 		(ref) => streamDict(context, ref)?.get(KEY_WRAP) !== undefined,

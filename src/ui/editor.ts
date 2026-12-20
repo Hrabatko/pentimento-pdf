@@ -82,12 +82,25 @@ import {
 	type Rotation,
 	removeSignature,
 } from "../core/signature/signature-pdf.ts";
+import { addText } from "../core/text/add-text.ts";
+import {
+	type ChangedText,
+	fitUnderlines,
+	moveAddedText,
+	removeAddedText,
+} from "../core/text/added-texts.ts";
 import {
 	replaceNotice,
 	replaceTextLine,
 	type TextEditError,
 	textEditErrorMessage,
 } from "../core/text/text-edit.ts";
+import {
+	DEFAULT_TEXT_FORMAT,
+	type FormatOptions,
+	formatOptions,
+	type TextFormat,
+} from "../core/text/text-format.ts";
 import { ChangeHighlighter } from "./change-highlight.ts";
 import {
 	askInsertPosition,
@@ -858,13 +871,19 @@ export class Editor {
 						textError = replaced.error;
 						return fail("load-failed");
 					}
+					// An underline of added text (020) follows the edited line.
+					const fitted = await fitUnderlines(replaced.value.bytes, pageIndex);
+					if (!fitted.ok) {
+						textError = fitted.error;
+						return fail("load-failed");
+					}
 					notice = replaceNotice(replaced.value);
 					change = textChange(
 						pageIndex,
 						replaced.value.oldBox,
 						replaced.value.newBox,
 					);
-					return ok(replaced.value.bytes);
+					return ok(fitted.value);
 				},
 				() => change,
 				{ samePageCount: true },
@@ -882,6 +901,132 @@ export class Editor {
 			if (notice !== null) {
 				this.deps.showMessage(notice, "info");
 			}
+		});
+	}
+
+	/**
+	 * Fonts of the page and the default format for new text at a point (020).
+	 * On an error the default format (the field still opens).
+	 */
+	async formatOptions(
+		pageIndex: number,
+		at: readonly [number, number],
+	): Promise<FormatOptions> {
+		const bytes = this.currentBytes();
+		const result =
+			bytes === null ? null : await formatOptions(bytes, pageIndex, at);
+		return result?.ok === true
+			? result.value
+			: { fonts: [], defaultFormat: DEFAULT_TEXT_FORMAT };
+	}
+
+	/** Moves an added text (020; in the edit queue, can be undone). */
+	moveAddedText(
+		pageIndex: number,
+		id: string,
+		dx: number,
+		dy: number,
+	): Promise<void> {
+		return this.changeAddedText(pageIndex, (bytes) =>
+			moveAddedText(bytes, pageIndex, id, dx, dy),
+		);
+	}
+
+	/** Deletes an added text (020; in the edit queue, can be undone). */
+	removeAddedText(pageIndex: number, id: string): Promise<void> {
+		return this.changeAddedText(pageIndex, (bytes) =>
+			removeAddedText(bytes, pageIndex, id),
+		);
+	}
+
+	private changeAddedText(
+		pageIndex: number,
+		change: (bytes: Uint8Array) => Promise<Result<ChangedText, TextEditError>>,
+	): Promise<void> {
+		return this.enqueue(async () => {
+			const session = this.session;
+			if (session === null) {
+				return;
+			}
+			let place: Change | null = null;
+			let textError: TextEditError | null = null;
+			const result = await session.apply(
+				async (bytes) => {
+					const changed = await change(bytes);
+					if (!changed.ok) {
+						textError = changed.error;
+						return fail("load-failed");
+					}
+					place = textChange(
+						pageIndex,
+						changed.value.oldBox,
+						changed.value.newBox,
+					);
+					return ok(changed.value.bytes);
+				},
+				() => place,
+				{ samePageCount: true },
+			);
+			if (!result.ok) {
+				this.deps.showMessage(
+					textError === null
+						? editErrorMessage(result.error)
+						: textEditErrorMessage(textError),
+					"error",
+				);
+				return;
+			}
+			await this.showState(pageIndex, true);
+		});
+	}
+
+	/** Adds new text to a page (020; in the edit queue, can be undone). */
+	addText(
+		pageIndex: number,
+		at: readonly [number, number],
+		text: string,
+		format: TextFormat,
+	): Promise<void> {
+		return this.enqueue(async () => {
+			const session = this.session;
+			if (session === null) {
+				return;
+			}
+			let change: Change | null = null;
+			let textError: TextEditError | null = null;
+			const result = await session.apply(
+				async (bytes) => {
+					const added = await addText(
+						bytes,
+						{
+							pageIndex,
+							at,
+							text,
+							format,
+							id: crypto.randomUUID(),
+						},
+						loadFallbackFont,
+					);
+					if (!added.ok) {
+						textError = added.error;
+						return fail("load-failed");
+					}
+					change = textChange(pageIndex, added.value.box, added.value.box);
+					return ok(added.value.bytes);
+				},
+				() => change,
+				{ samePageCount: true },
+			);
+			if (!result.ok) {
+				this.deps.showMessage(
+					textError === null
+						? editErrorMessage(result.error)
+						: textEditErrorMessage(textError),
+					"error",
+				);
+				return;
+			}
+			await this.showState(pageIndex, true);
 		});
 	}
 

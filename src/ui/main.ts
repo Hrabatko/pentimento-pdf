@@ -29,6 +29,7 @@ import {
 	trm,
 } from "./i18n.ts";
 import { insertIcons } from "./icons.ts";
+import { keyName } from "./keys.ts";
 import { MoreMenu } from "./more-menu.ts";
 import { type FindResult, PdfView } from "./pdf-view.ts";
 import { SignatureMenu } from "./signature-menu.ts";
@@ -94,6 +95,7 @@ const ui = {
 	moreButton: element("more-button", HTMLButtonElement),
 	moreMenu: element("more-menu", HTMLElement),
 	editText: element("edit-text-button", HTMLButtonElement),
+	addText: element("add-text-button", HTMLButtonElement),
 	sign: element("sign-button", HTMLButtonElement),
 	signatureMenu: element("signature-menu", HTMLElement),
 	ocr: element("ocr-button", HTMLButtonElement),
@@ -174,6 +176,13 @@ const textMode = new TextEditMode({
 	view,
 	container: ui.viewerContainer,
 	button: ui.editText,
+	addButton: ui.addText,
+	addText: (pageIndex, at, text, format) =>
+		editor.addText(pageIndex, at, text, format),
+	formatOptions: (pageIndex, at) => editor.formatOptions(pageIndex, at),
+	moveAddedText: (pageIndex, id, dx, dy) =>
+		editor.moveAddedText(pageIndex, id, dx, dy),
+	removeAddedText: (pageIndex, id) => editor.removeAddedText(pageIndex, id),
 	currentBytes: () => editor.currentBytes(),
 	commit: (pageIndex, lineIndex, text) =>
 		editor.editText(pageIndex, lineIndex, text),
@@ -519,7 +528,7 @@ function inThumbnailPanel(target: EventTarget | null): boolean {
 
 /** Shortcuts with Ctrl; returns true when they handled the key. */
 function handleCtrlShortcut(event: KeyboardEvent): boolean {
-	const key = event.key.toLowerCase();
+	const key = keyName(event);
 	if (key === "o") {
 		void pickAndOpen();
 	} else if (key === "f") {
@@ -578,11 +587,12 @@ window.addEventListener("keydown", (event) => {
 	if (!hasDocument || isTyping(event.target)) {
 		return;
 	}
-	// Delete on a selected signature deletes it (012); in the thumbnail panel it deletes pages.
+	// Delete on a selected signature (012) or added text (020) deletes it; in the
+	// thumbnail panel it deletes pages.
 	if (
 		(event.key === "Delete" || event.key === "Backspace") &&
 		!inThumbnailPanel(event.target) &&
-		signatureMode.handleDelete()
+		(signatureMode.handleDelete() || textMode.handleDelete())
 	) {
 		event.preventDefault();
 		return;

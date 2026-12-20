@@ -32,6 +32,9 @@ export const CS = {
 	"toolbar.lock.title":
 		"Dokument se uloží s heslem. Kliknutím heslo změníte nebo odstraníte.",
 	"toolbar.editText": "Upravit text",
+	"toolbar.addText": "Přidat text",
+	"toolbar.addText.title":
+		"Klikněte na místo na stránce a napište text (Ctrl+Enter vloží, Esc zruší)",
 	"toolbar.editText.title":
 		"Režim úprav textu: dvojklikem na řádek ho upravíte (Esc vypne)",
 	"toolbar.ocr": "Rozpoznat text",
@@ -271,6 +274,30 @@ export const CS = {
 	"textEdit.hintNested":
 		"Nejde upravit: vnořený objekt stránky, který aplikace neumí přečíst",
 	"textEdit.input": "Upravit řádek textu",
+	"addText.empty": "Prázdný text se nevkládá.",
+	"addText.hintAdded":
+		"Přetažením přesunout, kliknutím vybrat (Delete smaže), dvojklikem upravit",
+	"addText.bar": "Formát nového textu",
+	"addText.font": "Písmo",
+	"addText.fontList": "Vybrat písmo ze seznamu",
+	"addText.fontSans": "Bezpatkové (Noto Sans)",
+	"addText.fontSerif": "Patkové (Noto Serif)",
+	"addText.fontUnavailable": "Písmo nemá všechny napsané znaky",
+	"addText.size": "Velikost písma (body)",
+	"addText.sizeList": "Vybrat velikost ze seznamu",
+	"addText.colorCustom": "Jiná barva…",
+	"addText.color.black": "Černá",
+	"addText.color.darkBlue": "Tmavě modrá",
+	"addText.color.blue": "Modrá",
+	"addText.color.red": "Červená",
+	"addText.color.green": "Zelená",
+	"addText.bold": "Tučné (Ctrl+B)",
+	"addText.italic": "Kurzíva (Ctrl+I)",
+	"addText.underline": "Podtržené (Ctrl+U)",
+	"addText.styleFromFont": "U písma dokumentu se tučné a kurzíva nemění",
+	"addText.fontLacksCharacters":
+		"Zvolené písmo dokumentu nemá všechny napsané znaky; zvolte jiné písmo.",
+	"addText.input": "Nový text (Enter = nový řádek, Ctrl+Enter = vložit)",
 	"reason.invisible":
 		"text je neviditelný (typicky rozpoznaný text skenu) — úprava by změnila jen text pro hledání a kopírování, ne to, co je na stránce vidět",
 	"reason.fontMissing": "písmo řádku není ve zdrojích stránky",

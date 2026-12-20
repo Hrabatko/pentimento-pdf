@@ -30,6 +30,7 @@ import scissors from "@tabler/icons/outline/scissors.svg?raw";
 import search from "@tabler/icons/outline/search.svg?raw";
 import signature from "@tabler/icons/outline/signature.svg?raw";
 import sun from "@tabler/icons/outline/sun.svg?raw";
+import textPlus from "@tabler/icons/outline/text-plus.svg?raw";
 import textRecognition from "@tabler/icons/outline/text-recognition.svg?raw";
 import trash from "@tabler/icons/outline/trash.svg?raw";
 import x from "@tabler/icons/outline/x.svg?raw";
@@ -67,6 +68,7 @@ const ICONS: Readonly<Record<string, string>> = {
 	search,
 	signature,
 	sun,
+	"text-plus": textPlus,
 	"text-recognition": textRecognition,
 	trash,
 	x,
