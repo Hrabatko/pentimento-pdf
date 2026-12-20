@@ -103,12 +103,16 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 	size.className = "text-add-size";
 	size.setAttribute("aria-label", tr("addText.size"));
 	size.title = tr("addText.size");
-	const sizes = document.createElement("datalist");
-	sizes.id = `text-add-sizes-${Math.random().toString(36).slice(2)}`;
+	// The list of sizes is its own drop-down: a suggestion list (datalist)
+	// of the field doesn't open in the program (owner's test 2026-12-20).
+	const sizes = document.createElement("select");
+	sizes.className = "text-add-sizes";
+	sizes.setAttribute("aria-label", tr("addText.sizeList"));
+	sizes.title = tr("addText.sizeList");
+	sizes.append(new Option("", ""));
 	for (const choice of SIZE_CHOICES) {
-		sizes.append(new Option(String(choice)));
+		sizes.append(new Option(String(choice), String(choice)));
 	}
-	size.setAttribute("list", sizes.id);
 
 	const swatches = PRESET_COLORS.map((color, index) => {
 		const swatch = button(tr(COLOR_NAMES[index] ?? "addText.color.black"), "");
@@ -147,6 +151,33 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 	box.append(bar, input);
 	pageElement.append(box);
 
+	/**
+	 * The bar stays within the page and the visible part of the window: near
+	 * the right edge it moves left, near the top it goes under the field
+	 * (owner's test 2026-12-20: at the right edge it was hidden).
+	 */
+	function placeBar(): void {
+		bar.style.left = "0px";
+		bar.classList.remove("below");
+		const visible = pageElement.closest(".viewer-container") ?? pageElement;
+		const area = visible.getBoundingClientRect();
+		const page = pageElement.getBoundingClientRect();
+		const right = Math.min(area.right, page.right) - 4;
+		const left = Math.max(area.left, page.left) + 4;
+		const rect = bar.getBoundingClientRect();
+		let shift = 0;
+		if (rect.right > right) {
+			shift = right - rect.right;
+		}
+		if (rect.left + shift < left) {
+			shift = left - rect.left;
+		}
+		bar.style.left = `${shift}px`;
+		if (rect.top < Math.max(area.top, page.top)) {
+			bar.classList.add("below");
+		}
+	}
+
 	const sameColor = (a: Rgb, b: Rgb) =>
 		a.every((value, i) => Math.abs(value - (b[i] ?? 0)) < 0.01);
 
@@ -167,6 +198,7 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 		if (document.activeElement !== size) {
 			size.value = String(format.size).replace(".", ",");
 		}
+		sizes.value = SIZE_CHOICES.includes(format.size) ? String(format.size) : "";
 		for (const { swatch, color } of swatches) {
 			swatch.setAttribute(
 				"aria-pressed",
@@ -259,6 +291,13 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 		}
 	};
 	size.addEventListener("change", applySize);
+	sizes.addEventListener("change", () => {
+		const value = parseSize(sizes.value);
+		if (value !== null) {
+			setFormat({ size: value });
+		}
+		input.focus();
+	});
 	// A new size replaces the old one (as in a font size box of Word).
 	size.addEventListener("focus", () => size.select());
 	size.addEventListener("keydown", (event) => {
@@ -329,6 +368,7 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 
 	render();
 	updateFonts();
+	placeBar();
 	input.focus();
 	return () => finish(false);
 }

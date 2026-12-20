@@ -8,6 +8,7 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 - New text can be added to a PDF, for example a name and address in a form: in “Edit text” mode press **Add text**, click a place on the page, type (Enter = new line) and press Ctrl+Enter or click outside the field; the text is written into the page as ordinary text.
 - The field for new text has a format bar: font (sans serif, serif, or a document font that has all the typed characters), size, colour, bold (Ctrl+B) and italic (Ctrl+I); the default font, size and colour are taken from the nearest text on the page.
+- Text the program can’t edit (a Type3 font, where every letter is a drawing — e.g. a PDF “printed” from a browser) is outlined in red with an explanation in “Edit text” mode, instead of nothing happening.
 - In “Edit text” mode added text can be moved by dragging (Esc while dragging cancels the move) and, after clicking it, deleted with Delete — also after saving and reopening the document.
 
 ### 1.0.1 – Version label fix

@@ -107,3 +107,8 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Při smazání zůstane vložená podmnožina písma v prostředcích stránky (nepoužitá, desítky kB); úklid nepoužitých písem by mohl patřit do 021.
 
 2026-12-01 (ruční test vlastníka, oprava): po výběru velikosti písma ze seznamu nabídek program hlásil „Akce se nepovedla: Cannot read properties of undefined (reading 'toLowerCase')“. Příčina: Chrome při výběru položky ze seznamu pošle událost „stisk klávesy“ bez klávesy. Opraveno (`src/ui/keys.ts`, i v hlavní obsluze klávesnice); test „výběr velikosti ze seznamu nabídek nehlásí chybu“ před opravou selhal.
+
+2026-12-20 (ruční test vlastníka, opravy):
+
+- Lišta formátu u pravého okraje stránky byla schovaná: lišta se teď posune doleva, aby byla celá na stránce a ve viditelné části okna; u horního okraje je pod polem.
+- Velikost nešla vybrat ze seznamu: seznam nabídek u pole (datalist) se v programu neotevřel. Teď je vedle pole s velikostí samostatný rozbalovací seznam 6–72; vlastní hodnota jde dál napsat.

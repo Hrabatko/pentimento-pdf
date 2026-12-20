@@ -231,6 +231,57 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 		expect(errors).toEqual([]);
 	});
 
+	test("velikost jde vybrat ze seznamu (oprava 2026-12-20)", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await clickToAdd(page);
+		await page.keyboard.type("Jan");
+		const before = await field(page).evaluate((element) =>
+			Number.parseFloat(getComputedStyle(element).fontSize),
+		);
+		await bar(page).getByLabel("Vybrat velikost ze seznamu").selectOption("24");
+		await expect(bar(page).getByLabel("Velikost písma (body)")).toHaveValue(
+			"24",
+		);
+		await expect(field(page)).toBeFocused();
+		const after = await field(page).evaluate((element) =>
+			Number.parseFloat(getComputedStyle(element).fontSize),
+		);
+		expect(after).toBeGreaterThan(before);
+	});
+
+	test("u pravého okraje stránky je lišta celá vidět (oprava 2026-12-20)", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await modeButton(page).click();
+		await addButton(page).click();
+		const pageBox = await firstPage(page).boundingBox();
+		const viewer = await page.locator("#viewer-container").boundingBox();
+		const right = Math.min(
+			(pageBox?.x ?? 0) + (pageBox?.width ?? 0),
+			(viewer?.x ?? 0) + (viewer?.width ?? 0),
+		);
+		await page.mouse.click(right - 15, (pageBox?.y ?? 0) + 200);
+		await expect(field(page)).toBeFocused();
+		const barBox = await bar(page).boundingBox();
+		expect((barBox?.x ?? 0) + (barBox?.width ?? 0)).toBeLessThanOrEqual(right);
+		expect(barBox?.x ?? 0).toBeGreaterThanOrEqual(pageBox?.x ?? 0);
+	});
+
+	test("u horního okraje stránky je lišta pod polem", async ({ page }) => {
+		await openDoc(page);
+		await modeButton(page).click();
+		await addButton(page).click();
+		const pageBox = await firstPage(page).boundingBox();
+		await page.mouse.click((pageBox?.x ?? 0) + 100, (pageBox?.y ?? 0) + 25);
+		await expect(field(page)).toBeFocused();
+		const barBox = await bar(page).boundingBox();
+		const fieldBox = await field(page).boundingBox();
+		expect(barBox?.y ?? 0).toBeGreaterThan(fieldBox?.y ?? 0);
+	});
+
 	test("písmo dokumentu bez napsaného znaku nejde zvolit", async ({ page }) => {
 		await openDoc(page);
 		await clickNextTo(page, "Total: 1250 CZK");

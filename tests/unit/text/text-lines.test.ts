@@ -61,6 +61,23 @@ describe("kdy řádek upravit nejde", () => {
 		assert.equal(lines.length, 0);
 	});
 
+	it("písmo Type3 (znaky jako kresby): řádek se nabídne jako neupravitelný s důvodem (oprava 2026-12-20)", () => {
+		// PDF "printed" from a browser: every letter is a drawing without its
+		// meaning. Before the fix the line vanished, so hovering it showed nothing
+		// and the user didn't learn why the text can't be edited.
+		const type3: FontInfo = {
+			...simpleFont,
+			unsupported: message("reason.type3"),
+			decode: () => undefined,
+			encode: () => undefined,
+		};
+		const lines = linesOf("BT /F3 11 Tf 10 10 Td (Ahoj) Tj ET", { F3: type3 });
+		assert.equal(lines.length, 1);
+		assert.match(cs(lines[0]?.notEditable), /Type3/);
+		// Spaces alone are still not a line.
+		assert.equal(linesOf("BT /F1 11 Tf 10 10 Td (   ) Tj ET", { F1: simpleFont }).length, 0);
+	});
+
 	it("šikmý nebo otočený text", () => {
 		const [line] = linesOf(
 			"BT /F1 12 Tf 0.7 0.7 -0.7 0.7 100 100 Tm (Ahoj) Tj ET",

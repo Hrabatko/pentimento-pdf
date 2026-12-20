@@ -283,6 +283,7 @@ export const CS = {
 	"addText.fontSerif": "Patkové (Noto Serif)",
 	"addText.fontUnavailable": "Písmo nemá všechny napsané znaky",
 	"addText.size": "Velikost písma (body)",
+	"addText.sizeList": "Vybrat velikost ze seznamu",
 	"addText.colorCustom": "Jiná barva…",
 	"addText.color.black": "Černá",
 	"addText.color.darkBlue": "Tmavě modrá",

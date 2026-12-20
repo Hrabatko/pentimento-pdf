@@ -284,6 +284,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"addText.fontSerif": "Serif (Noto Serif)",
 	"addText.fontUnavailable": "The font lacks some of the typed characters",
 	"addText.size": "Font size (points)",
+	"addText.sizeList": "Choose a size from the list",
 	"addText.colorCustom": "Other colour…",
 	"addText.color.black": "Black",
 	"addText.color.darkBlue": "Dark blue",

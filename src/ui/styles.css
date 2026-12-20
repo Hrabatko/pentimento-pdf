@@ -440,6 +440,17 @@ fieldset {
 	max-width: 12rem;
 }
 
+/* Near the top of the page the bar goes under the field. */
+.text-add-bar.below {
+	top: calc(1.6em + 10px);
+	bottom: auto;
+}
+
+.text-add-bar select.text-add-sizes {
+	width: 2.2rem;
+	padding-inline: 0;
+}
+
 .text-add-size {
 	width: 3.5rem;
 }
