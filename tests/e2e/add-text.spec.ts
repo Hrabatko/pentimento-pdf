@@ -231,48 +231,83 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 		expect(errors).toEqual([]);
 	});
 
-	test("velikost jde vybrat ze seznamu (oprava 2026-12-20)", async ({
+	const fontSizeOf = (page: Page) =>
+		field(page).evaluate((element) =>
+			Number.parseFloat(getComputedStyle(element).fontSize),
+		);
+
+	test("velikost: jedno pole se šipkou, výběr ze seznamu myší (2026-12-20)", async ({
 		page,
 	}) => {
 		await openDoc(page);
 		await clickToAdd(page);
 		await page.keyboard.type("Jan");
-		const before = await field(page).evaluate((element) =>
-			Number.parseFloat(getComputedStyle(element).fontSize),
-		);
-		await bar(page).getByLabel("Vybrat velikost ze seznamu").selectOption("24");
-		await expect(bar(page).getByLabel("Velikost písma (body)")).toHaveValue(
-			"24",
-		);
+		// Only one size control (no second drop-down next to the field).
+		await expect(bar(page).locator("select")).toHaveCount(1);
+		const before = await fontSizeOf(page);
+		await bar(page)
+			.getByRole("button", { name: "Vybrat velikost ze seznamu" })
+			.click();
+		const list = bar(page).getByRole("listbox", {
+			name: "Vybrat velikost ze seznamu",
+		});
+		await expect(list).toBeVisible();
+		await expect(list.getByRole("option")).toHaveCount(18);
+		await expect(list.getByRole("option", { name: "72" })).toBeAttached();
+		await list.getByRole("option", { name: "24", exact: true }).click();
+		await expect(list).toBeHidden();
+		await expect(
+			bar(page).getByRole("combobox", { name: "Velikost písma (body)" }),
+		).toHaveValue("24");
 		await expect(field(page)).toBeFocused();
-		const after = await field(page).evaluate((element) =>
-			Number.parseFloat(getComputedStyle(element).fontSize),
-		);
-		expect(after).toBeGreaterThan(before);
+		expect(await fontSizeOf(page)).toBeGreaterThan(before);
 	});
 
-	test("seznam velikostí je dost široký i na dvouciferné hodnoty (oprava 2026-12-20)", async ({
+	test("velikost: klávesnice – šipky a Enter vyberou, Esc zavře jen seznam", async ({
 		page,
 	}) => {
 		await openDoc(page);
 		await clickToAdd(page);
-		const list = bar(page).getByLabel("Vybrat velikost ze seznamu");
-		await list.selectOption("72");
-		// The value and the drop-down arrow must fit: text width + about 24 px.
-		const fits = await list.evaluate((select: HTMLSelectElement) => {
-			const style = getComputedStyle(select);
-			const context = document.createElement("canvas").getContext("2d");
-			if (context === null) {
-				return false;
-			}
-			context.font = `${style.fontSize} ${style.fontFamily}`;
-			const text = context.measureText("72").width;
-			const padding =
-				Number.parseFloat(style.paddingLeft) +
-				Number.parseFloat(style.paddingRight);
-			return select.clientWidth - padding >= text + 24;
+		await page.keyboard.type("Jan");
+		const size = bar(page).getByRole("combobox", {
+			name: "Velikost písma (body)",
 		});
-		expect(fits).toBe(true);
+		await size.focus();
+		await page.keyboard.press("ArrowDown");
+		const list = bar(page).getByRole("listbox");
+		await expect(list).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(list).toBeHidden();
+		// The new text is still being written (Esc closed only the list).
+		await expect(field(page)).toBeAttached();
+		await expect(field(page)).toHaveValue("Jan");
+		await page.keyboard.press("ArrowDown");
+		await page.keyboard.press("ArrowDown");
+		await page.keyboard.press("Enter");
+		await expect(size).not.toHaveValue("");
+		const chosen = Number((await size.inputValue()).replace(",", "."));
+		expect([6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24]).toContain(chosen);
+		await expect(field(page)).toBeFocused();
+	});
+
+	test("velikost: vlastní hodnota s desetinnou čárkou; nesmysl se vrátí", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await clickToAdd(page);
+		await page.keyboard.type("Jan");
+		const size = bar(page).getByRole("combobox", {
+			name: "Velikost písma (body)",
+		});
+		await size.click();
+		await page.keyboard.type("13,5");
+		await page.keyboard.press("Enter");
+		await expect(field(page)).toBeFocused();
+		await expect(size).toHaveValue("13,5");
+		await size.click();
+		await page.keyboard.type("abc");
+		await page.keyboard.press("Enter");
+		await expect(size).toHaveValue("13,5");
 	});
 
 	test("u pravého okraje stránky je lišta celá vidět (oprava 2026-12-20)", async ({

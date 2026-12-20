@@ -6,13 +6,12 @@ import type { PageViewport } from "pdfjs-dist";
 import {
 	type FormatOptions,
 	PRESET_COLORS,
-	parseSize,
 	type Rgb,
-	SIZE_CHOICES,
 	type TextFormat,
 } from "../core/text/text-format.ts";
 import { tr } from "./i18n.ts";
 import { keyName } from "./keys.ts";
+import { createSizeCombo } from "./size-combo.ts";
 
 export interface AddTextFieldOptions {
 	readonly pageElement: HTMLElement;
@@ -97,22 +96,12 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 		return { option, pageFont };
 	});
 
-	const size = document.createElement("input");
-	size.type = "text";
-	size.inputMode = "decimal";
-	size.className = "text-add-size";
-	size.setAttribute("aria-label", tr("addText.size"));
-	size.title = tr("addText.size");
-	// The list of sizes is its own drop-down: a suggestion list (datalist)
-	// of the field doesn't open in the program (owner's test 2026-12-20).
-	const sizes = document.createElement("select");
-	sizes.className = "text-add-sizes";
-	sizes.setAttribute("aria-label", tr("addText.sizeList"));
-	sizes.title = tr("addText.sizeList");
-	sizes.append(new Option("", ""));
-	for (const choice of SIZE_CHOICES) {
-		sizes.append(new Option(String(choice), String(choice)));
-	}
+	const sizeCombo = createSizeCombo({
+		label: tr("addText.size"),
+		listLabel: tr("addText.sizeList"),
+		onChange: (value) => setFormat({ size: value }),
+		onChosen: () => input.focus(),
+	});
 
 	const swatches = PRESET_COLORS.map((color, index) => {
 		const swatch = button(tr(COLOR_NAMES[index] ?? "addText.color.black"), "");
@@ -133,8 +122,7 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 
 	bar.append(
 		font,
-		size,
-		sizes,
+		sizeCombo.element,
 		...swatches.map(({ swatch }) => swatch),
 		custom,
 		bold,
@@ -195,10 +183,7 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 				: format.style.serif
 					? SERIF
 					: SANS;
-		if (document.activeElement !== size) {
-			size.value = String(format.size).replace(".", ",");
-		}
-		sizes.value = SIZE_CHOICES.includes(format.size) ? String(format.size) : "";
+		sizeCombo.show(format.size);
 		for (const { swatch, color } of swatches) {
 			swatch.setAttribute(
 				"aria-pressed",
@@ -282,31 +267,6 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 		}
 		input.focus();
 	});
-	const applySize = (): void => {
-		const value = parseSize(size.value);
-		if (value !== null) {
-			setFormat({ size: value });
-		} else {
-			size.value = String(format.size).replace(".", ",");
-		}
-	};
-	size.addEventListener("change", applySize);
-	sizes.addEventListener("change", () => {
-		const value = parseSize(sizes.value);
-		if (value !== null) {
-			setFormat({ size: value });
-		}
-		input.focus();
-	});
-	// A new size replaces the old one (as in a font size box of Word).
-	size.addEventListener("focus", () => size.select());
-	size.addEventListener("keydown", (event) => {
-		if (event.key === "Enter") {
-			event.preventDefault();
-			applySize();
-			input.focus();
-		}
-	});
 	custom.addEventListener("input", () => {
 		const color = parseCssColor(custom.value);
 		if (color !== null) {
@@ -342,8 +302,8 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 			event.stopPropagation();
 			finish(false);
 		} else if (key === "enter" && event.ctrlKey) {
-			if (event.target === size) {
-				applySize();
+			if (event.target === sizeCombo.input) {
+				sizeCombo.applyTyped();
 			}
 			event.preventDefault();
 			finish(true);

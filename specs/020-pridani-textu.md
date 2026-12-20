@@ -113,3 +113,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Lišta formátu u pravého okraje stránky byla schovaná: lišta se teď posune doleva, aby byla celá na stránce a ve viditelné části okna; u horního okraje je pod polem.
 - Velikost nešla vybrat ze seznamu: seznam nabídek u pole (datalist) se v programu neotevřel. Teď je vedle pole s velikostí samostatný rozbalovací seznam 6–72; vlastní hodnota jde dál napsat.
 - Rozbalovací seznam velikostí byl moc úzký a dvouciferné hodnoty nebyly vidět (ruční test vlastníka 2026-12-20): seznam je teď široký aspoň 4 rem, test hlídá, že se vejde „72“ i se šipkou.
+
+2026-12-20 (rozhodnutí vlastníka): velikost písma je **jedno pole se šipkou** jako ve Wordu, místo pole a samostatného rozbalovacího seznamu vedle sebe. Do pole jde napsat vlastní hodnotu (i s desetinnou čárkou); šipka otevře vlastní seznam 6–72 (kreslí ho program, takže funguje i v programu). Ovládání klávesnicí: šipka dolů / nahoru otevře seznam a posouvá výběr, Enter vybere, Esc zavře jen seznam (rozepsaný text zůstane).
