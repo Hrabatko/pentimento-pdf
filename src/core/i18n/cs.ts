@@ -11,7 +11,7 @@ export const CS = {
 	"error.unexpected": "Akce se nepovedla: {detail}",
 	"toolbar.label": "Nástroje",
 	"toolbar.open": "Otevřít",
-	"toolbar.open.title": "Otevřít soubor PDF (Ctrl+O)",
+	"toolbar.open.title": "Otevřít PDF nebo obrázky (Ctrl+O)",
 	"toolbar.save": "Uložit",
 	"toolbar.save.title": "Uložit do původního souboru (Ctrl+S)",
 	"toolbar.save.nothing": "Žádné změny k uložení",
@@ -93,10 +93,13 @@ export const CS = {
 	"pages.delete": "Smazat",
 	"pages.delete.title": "Smazat vybrané stránky (Delete)",
 	"pages.insert": "Vložit",
-	"pages.insert.title": "Vložit stránky z jiného PDF",
+	"pages.insert.title": "Vložit stránky z jiného PDF nebo z obrázků",
 	"pages.extract": "Vyjmout",
 	"pages.extract.title": "Uložit vybrané stránky jako nový soubor",
 	"pages.menu.insert": "Vložit z PDF…",
+	"pages.menu.insertImages": "Vložit z obrázku…",
+	"pages.insertMenu.pdf": "Z PDF…",
+	"pages.insertMenu.images": "Z obrázku…",
 	"pages.menu.extract": "Vyjmout do nového souboru…",
 
 	// Dokument a úvodní plocha
@@ -110,7 +113,7 @@ export const CS = {
 	"welcome.feature.password": "Heslo k souboru",
 	"welcome.feature.ocr": "Hledání ve skenech",
 	"welcome.note": "Soubory nikdy neopustí počítač.",
-	"drop.hint": "Pusťte soubor PDF",
+	"drop.hint": "Pusťte soubor PDF nebo obrázky",
 
 	// Dialog: heslo pro otevření
 	"passwordDialog.title": "Dokument je chráněný heslem",
@@ -137,6 +140,22 @@ export const CS = {
 	"insertDialog.start": "Na začátek",
 	"insertDialog.end": "Na konec",
 	"insertDialog.confirm": "Vložit",
+	"imagesDialog.titleInsert": "Vložit obrázky",
+	"imagesDialog.titleNew": "PDF z obrázků",
+	"imagesDialog.files": "Obrázky:",
+	"imagesDialog.pageSize": "Velikost stránky",
+	"imagesDialog.a4": "A4 (obrázek se vejde s okraji)",
+	"imagesDialog.image": "Podle obrázku (bez okrajů)",
+	"imagesDialog.keepQuality": "Zachovat původní kvalitu (větší soubor)",
+	"imagesDialog.confirmInsert": "Vložit",
+	"imagesDialog.confirmNew": "Vytvořit PDF",
+	"images.progress": "Zpracovávám obrázky… {current} z {total}",
+	"images.unsupported":
+		"„{file}“: Soubor není obrázek JPG ani PNG, nedá se vložit.",
+	"images.corrupted": "„{file}“: Obrázek je poškozený a nedá se načíst.",
+	"images.heic":
+		"„{file}“: Fotky HEIC z iPhonu program neumí. V iPhonu zvolte Nastavení → Fotoaparát → Formáty → „Nejvíce kompatibilní“, nebo fotku pošlete jako JPG.",
+	"images.none": "Žádný z vybraných obrázků se nepodařilo načíst.",
 
 	// Dialog: rozdělení
 	"splitDialog.title": "Rozdělit dokument",
@@ -163,6 +182,8 @@ export const CS = {
 
 	// Otevření souboru
 	"load.notPdf": "„{file}“: Soubor není PDF. Vyberte prosím soubor PDF.",
+	"load.notPdfOrImage":
+		"„{file}“: Soubor není PDF ani obrázek. Vyberte prosím PDF nebo obrázek JPG či PNG.",
 	"load.corrupted": "„{file}“: Soubor PDF je poškozený a nedá se otevřít.",
 	"load.readFailed":
 		"„{file}“: Soubor se nepodařilo načíst z disku. Zkontrolujte, že existuje a není otevřený jinde.",

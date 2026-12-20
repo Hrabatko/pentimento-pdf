@@ -25,6 +25,7 @@ import {
 	message,
 	pluralMessage,
 } from "../core/i18n/index.ts";
+import { insertImagePages } from "../core/images/image-pages.ts";
 import { loadErrorMessage } from "../core/load-error.ts";
 import {
 	addTextLayer,
@@ -113,6 +114,7 @@ import {
 import { loadFallbackFont } from "./fallback-fonts.ts";
 import { type FileRef, files } from "./files/index.ts";
 import { currentLanguage, onLanguageChange, tr, trm } from "./i18n.ts";
+import { askImageOptions, prepareImages, sortByName } from "./image-import.ts";
 import { recognizePage } from "./ocr.ts";
 import type { PdfView } from "./pdf-view.ts";
 import { ThumbnailPanel } from "./thumbnails.ts";
@@ -142,6 +144,9 @@ export interface EditorDeps {
 		readonly ocr: HTMLButtonElement;
 		readonly pageTools: readonly HTMLButtonElement[];
 		readonly contextMenu: HTMLElement;
+		/** The Insert button and its menu: from PDF / from image (019). */
+		readonly insertButton: HTMLButtonElement;
+		readonly insertMenu: HTMLElement;
 	};
 }
 
@@ -150,6 +155,7 @@ export type PageAction =
 	| "rotate-right"
 	| "delete"
 	| "insert"
+	| "insert-images"
 	| "extract";
 
 export class Editor {
@@ -230,9 +236,10 @@ export class Editor {
 		bytes: Uint8Array,
 		password: string | undefined,
 		handle: FileRef | null,
+		options: { readonly unsaved?: boolean } = {},
 	): Promise<void> {
 		return this.enqueue(() =>
-			this.prepareDocument(fileName, bytes, password, handle),
+			this.prepareDocument(fileName, bytes, password, handle, options),
 		);
 	}
 
@@ -241,13 +248,14 @@ export class Editor {
 		bytes: Uint8Array,
 		password: string | undefined,
 		handle: FileRef | null,
+		options: { readonly unsaved?: boolean },
 	): Promise<void> {
 		this.fileName = fileName;
 		this.handle = handle;
 		this.selection = singleSelection(0);
 		const prepared = await prepareForEditing(bytes, password);
 		this.session = prepared.ok
-			? new DocumentSession(fileName, prepared.value, password ?? null)
+			? new DocumentSession(fileName, prepared.value, password ?? null, options)
 			: null;
 		this.frozenSignatures = new Set();
 		await this.freezeShownSignatures();
@@ -328,6 +336,28 @@ export class Editor {
 
 	closeContextMenu(): void {
 		this.deps.elements.contextMenu.hidden = true;
+		this.closeInsertMenu();
+	}
+
+	/** The Insert button menu (019): from PDF or from image. */
+	toggleInsertMenu(): void {
+		const { insertButton, insertMenu } = this.deps.elements;
+		if (!insertMenu.hidden) {
+			this.closeInsertMenu();
+			return;
+		}
+		const box = insertButton.getBoundingClientRect();
+		insertMenu.style.left = `${box.left}px`;
+		insertMenu.style.top = `${box.bottom + 4}px`;
+		insertMenu.hidden = false;
+		insertButton.setAttribute("aria-expanded", "true");
+		insertMenu.querySelector("button")?.focus();
+	}
+
+	private closeInsertMenu(): void {
+		const { insertButton, insertMenu } = this.deps.elements;
+		insertMenu.hidden = true;
+		insertButton.setAttribute("aria-expanded", "false");
 	}
 
 	// --- Page edits ------------------------------------------------------------
@@ -346,6 +376,8 @@ export class Editor {
 					return this.deletePages(pages);
 				case "insert":
 					return this.insert(pages);
+				case "insert-images":
+					return this.insertImages(pages);
 				case "extract":
 					return this.extract(pages);
 			}
@@ -429,6 +461,48 @@ export class Editor {
 				change: insertChange(count, at, inserted),
 			},
 		);
+	}
+
+	/** Inserts images as new pages (019). */
+	private async insertImages(selected: readonly number[]): Promise<void> {
+		if (this.session === null) {
+			return;
+		}
+		const picked = await files.pickImageFiles();
+		if (picked === null || picked.length === 0) {
+			return;
+		}
+		const sorted = sortByName(picked);
+		const options = await askImageOptions(
+			sorted.map((f) => f.name),
+			true,
+		);
+		if (options === null) {
+			return;
+		}
+		let prepared: Awaited<ReturnType<typeof prepareImages>>;
+		try {
+			prepared = await prepareImages(sorted, options, (current, total) =>
+				showProgress(tr("images.progress", { current, total })),
+			);
+		} finally {
+			showProgress(null);
+		}
+		const { images, errors } = prepared;
+		if (images.length > 0) {
+			const count = this.deps.view.pageCount;
+			const at = insertIndex(options.position, count, selected);
+			const newPages = Array.from({ length: images.length }, (_, i) => at + i);
+			await this.applyEdit((bytes) => insertImagePages(bytes, images, at), {
+				page: pageAfterInsert(at, images.length, this.currentIndex()),
+				selection: { selected: newPages, anchor: at },
+				change: insertChange(count, at, images.length),
+			});
+		}
+		if (errors.length > 0) {
+			// After the edit, so that its own message doesn't hide which files were skipped.
+			this.deps.showMessage(joinMessages(errors), "error");
+		}
 	}
 
 	/** Loads the file being inserted; asks for a password as when opening (003). */
@@ -1336,17 +1410,27 @@ export class Editor {
 		saveAs.addEventListener("click", () => void this.saveAs());
 		split.addEventListener("click", () => void this.split());
 		panelToggle.addEventListener("click", () => this.togglePanel());
-		contextMenu.addEventListener("click", (event) => {
-			const target = event.target;
-			const action =
-				target instanceof HTMLElement ? target.dataset["action"] : undefined;
-			if (isPageAction(action)) {
-				void this.runAction(action);
-			}
-		});
+		const { insertButton, insertMenu } = this.deps.elements;
+		for (const menu of [contextMenu, insertMenu]) {
+			menu.addEventListener("click", (event) => {
+				const target = event.target;
+				const action =
+					target instanceof HTMLElement ? target.dataset["action"] : undefined;
+				if (isPageAction(action)) {
+					void this.runAction(action);
+				}
+			});
+		}
+		insertButton.addEventListener("click", () => this.toggleInsertMenu());
 		document.addEventListener("click", (event) => {
 			const target = event.target;
-			if (!(target instanceof Node) || !contextMenu.contains(target)) {
+			const inside = (element: HTMLElement) =>
+				target instanceof Node && element.contains(target);
+			if (
+				!inside(contextMenu) &&
+				!inside(insertMenu) &&
+				!inside(insertButton)
+			) {
 				this.closeContextMenu();
 			}
 		});
@@ -1359,6 +1443,7 @@ export function isPageAction(value: unknown): value is PageAction {
 		value === "rotate-right" ||
 		value === "delete" ||
 		value === "insert" ||
+		value === "insert-images" ||
 		value === "extract"
 	);
 }

@@ -14,7 +14,9 @@ import type {
 
 interface Bridge {
 	pickPdf(multiple: boolean): Promise<unknown>;
+	pickDocuments(): Promise<unknown>;
 	pickImage(): Promise<unknown>;
+	pickImages(): Promise<unknown>;
 	pickSave(suggestedName: string): Promise<unknown>;
 	write(token: string, bytes: Uint8Array): Promise<unknown>;
 	pickFolder(): Promise<unknown>;
@@ -26,7 +28,9 @@ interface Bridge {
 
 const BRIDGE_METHODS = [
 	"pickPdf",
+	"pickDocuments",
 	"pickImage",
+	"pickImages",
 	"pickSave",
 	"write",
 	"pickFolder",
@@ -64,6 +68,19 @@ function isPicked(value: unknown): value is Picked {
 		value !== null &&
 		"token" in value &&
 		typeof value.token === "string" &&
+		"name" in value &&
+		typeof value.name === "string" &&
+		"bytes" in value &&
+		value.bytes instanceof Uint8Array
+	);
+}
+
+function isNamedBytes(
+	value: unknown,
+): value is { name: string; bytes: Uint8Array } {
+	return (
+		typeof value === "object" &&
+		value !== null &&
 		"name" in value &&
 		typeof value.name === "string" &&
 		"bytes" in value &&
@@ -135,6 +152,23 @@ export function createProgramFiles(bridge: Bridge): Files {
 		async pickPdfFiles(multiple) {
 			const value = await bridge.pickPdf(multiple);
 			return value === null ? null : openedList(value, "výběr PDF");
+		},
+		async pickDocuments() {
+			const value = await bridge.pickDocuments();
+			return value === null ? null : openedList(value, "Otevřít");
+		},
+		async pickImageFiles() {
+			const value = await bridge.pickImages();
+			if (value === null) {
+				return null;
+			}
+			if (!Array.isArray(value) || !value.every(isNamedBytes)) {
+				throw unexpected("výběr obrázků");
+			}
+			return value.map(
+				(image) =>
+					new File([image.bytes as Uint8Array<ArrayBuffer>], image.name),
+			);
 		},
 		async pickImageFile() {
 			const value = await bridge.pickImage();

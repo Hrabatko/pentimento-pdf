@@ -39,6 +39,7 @@ async function insertFiles(page: Page, names: string[]): Promise<void> {
 		.locator("#thumbnail-panel")
 		.getByRole("button", { name: "Vložit", exact: true })
 		.click();
+	await page.getByRole("menuitem", { name: "Z PDF…" }).click();
 	await page
 		.getByRole("dialog", { name: "Vložit stránky" })
 		.getByLabel("Na konec")

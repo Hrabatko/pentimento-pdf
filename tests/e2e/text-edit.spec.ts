@@ -132,7 +132,10 @@ test.describe("úprava řádku", () => {
 		});
 		await expect(line).toBeInViewport();
 		const before = await container.evaluate((element) => element.scrollTop);
-		expect(before).toBeGreaterThan(200);
+		// Clearly below the top of the page (scrollTop about 10). Not 200: "Page
+		// width" now fits the widest page (the landscape page 3), so the zoom
+		// starts lower (2026-12-20).
+		expect(before).toBeGreaterThan(100);
 		await line.dblclick();
 		await expect(editor(page)).toBeVisible();
 		await editor(page).fill("Serif line stays here");

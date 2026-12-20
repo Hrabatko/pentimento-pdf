@@ -37,7 +37,8 @@ export function stepPlace(
 
 export class DocumentSession {
 	private readonly history: History<DocumentState>;
-	private savedState: DocumentState;
+	/** null = a new document that has never been saved (from images, 019). */
+	private savedState: DocumentState | null;
 	fileName: string;
 	/** The document contains a digital signature that an edit invalidates. */
 	readonly signed: boolean;
@@ -46,12 +47,14 @@ export class DocumentSession {
 	/**
 	 * `password` = the password the user opened the document with (null for a
 	 * document without a password). The edited document is then saved with the
-	 * same password (005).
+	 * same password (005). `unsaved`: a new document (from images, 019) —
+	 * it has unsaved changes right away.
 	 */
 	constructor(
 		fileName: string,
 		document: EditableDocument,
 		password: string | null,
+		options: { readonly unsaved?: boolean } = {},
 	) {
 		const initial: DocumentState = {
 			bytes: document.bytes,
@@ -60,7 +63,7 @@ export class DocumentSession {
 			change: null,
 		};
 		this.history = new History<DocumentState>(initial);
-		this.savedState = initial;
+		this.savedState = options.unsaved === true ? null : initial;
 		this.fileName = fileName;
 		this.signed = document.signed;
 	}

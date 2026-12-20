@@ -17,6 +17,22 @@ async function openCzech(page: Page): Promise<void> {
 
 const pageInput = (page: Page) => page.getByLabel("Číslo stránky");
 
+/** Widths of the pages and whether the document is wider than the window. */
+function layout(page: Page) {
+	return page.evaluate(() => {
+		const container = document.getElementById("viewer-container");
+		const widths = [...document.querySelectorAll(".page .canvasWrapper")].map(
+			(wrapper) => wrapper.getBoundingClientRect().width,
+		);
+		return {
+			widths,
+			containerWidth: container?.clientWidth ?? 0,
+			overflow:
+				container === null || container.scrollWidth > container.clientWidth,
+		};
+	});
+}
+
 test.describe("pohyb v dokumentu", () => {
 	test.beforeEach(async ({ page }) => openCzech(page));
 
@@ -41,6 +57,78 @@ test.describe("pohyb v dokumentu", () => {
 		await expect
 			.poll(() => container.evaluate((el) => el.scrollTop))
 			.toBeGreaterThan(0);
+	});
+
+	test("End těsně před přepočtem přiblížení se neztratí (oprava 2026-12-20)", async ({
+		page,
+	}) => {
+		// The window gets narrower (as when the thumbnail panel appears after
+		// opening) and End comes before the zoom is recomputed in the next frame.
+		await page.evaluate(
+			() =>
+				new Promise<void>((resolve, reject) => {
+					const container = document.getElementById("viewer-container");
+					if (container === null) {
+						reject(new Error("viewer not found"));
+						return;
+					}
+					let first = true;
+					new ResizeObserver((_, observer) => {
+						// The first call comes right after observing, the second on resize.
+						if (first) {
+							first = false;
+							container.style.right = "200px";
+							return;
+						}
+						observer.disconnect();
+						container.dispatchEvent(
+							new KeyboardEvent("keydown", { key: "End", bubbles: true }),
+						);
+						setTimeout(resolve, 500);
+					}).observe(container);
+				}),
+		);
+		await expect(pageInput(page)).toHaveValue("3");
+	});
+
+	test("malé stránky vedle velké: posouvání projde všechny stránky, číslo i náhled (oprava 2026-12-20)", async ({
+		page,
+	}) => {
+		// Zoomed out, all pages but the first few pixels fit into the window, as
+		// with photos of very different sizes (019).
+		for (let i = 0; i < 3; i++) {
+			await page.getByRole("button", { name: "Oddálit" }).click();
+		}
+		await page.setViewportSize({ width: 1280, height: 640 });
+		const container = page.locator("#viewer-container");
+		const range = await container.evaluate(
+			(el) => el.scrollHeight - el.clientHeight,
+		);
+		expect(range).toBeGreaterThan(50);
+		const seen = new Set<string>();
+		const steps = 20;
+		for (let i = 0; i <= steps; i++) {
+			await container.evaluate(
+				(el, top) =>
+					new Promise<void>((resolve) => {
+						el.scrollTop = top;
+						requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+					}),
+				(range * i) / steps,
+			);
+			seen.add(await pageInput(page).inputValue());
+		}
+		await expect(pageInput(page)).toHaveValue("3");
+		expect([...seen]).toEqual(["1", "2", "3"]);
+		await expect(page.locator('.thumb[data-index="2"]')).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		// A jump to a page that can't be scrolled to the top stays on it.
+		await pageInput(page).fill("2");
+		await pageInput(page).press("Enter");
+		await page.waitForTimeout(300);
+		await expect(pageInput(page)).toHaveValue("2");
 	});
 
 	test("ukazatel stránek: skok na číslo, neplatné číslo se vrátí", async ({
@@ -125,17 +213,40 @@ test("dokument s 200 stránkami ukáže první stránku do 2 sekund a vykresluje
 test.describe("přiblížení", () => {
 	test.beforeEach(async ({ page }) => openCzech(page));
 
-	test("výchozí přiblížení je Na šířku", async ({ page }) => {
-		const { pageWidth, containerWidth } = await page.evaluate(() => {
-			const container = document.getElementById("viewer-container");
-			const first = document.querySelector(".page");
-			return {
-				pageWidth: first?.getBoundingClientRect().width ?? 0,
-				containerWidth: container?.clientWidth ?? 0,
-			};
+	test("výchozí přiblížení je Na šířku – podle nejširší stránky (2026-12-20)", async ({
+		page,
+	}) => {
+		// cesky.pdf: page 1 portrait A4, page 2 landscape A4 (the widest).
+		await expect.poll(() => layout(page)).toMatchObject({ overflow: false });
+		const { widths, containerWidth } = await layout(page);
+		const [portrait = 0, landscape = 0] = widths;
+		expect(landscape).toBeGreaterThan(containerWidth * 0.9);
+		expect(landscape).toBeLessThanOrEqual(containerWidth);
+		expect(portrait).toBeLessThan(landscape);
+	});
+
+	test("Na šířku: otočení stránky ani přechod na jinou stránku přiblížení nezmění, žádný vodorovný posuvník (oprava 2026-12-20)", async ({
+		page,
+	}) => {
+		await expect.poll(() => layout(page)).toMatchObject({ overflow: false });
+		const before = await zoomPercent(page);
+		// Rotate page 1 (portrait → landscape): the widest page stays as wide.
+		await page.getByRole("option", { name: "Stránka 1" }).click();
+		await page.getByRole("button", { name: "Otočit vpravo" }).click();
+		await expect(page).toHaveTitle(/^\*/);
+		await expect.poll(() => zoomPercent(page)).toBe(before);
+		// On the narrower page 3 (A5) a change of the window size keeps the zoom.
+		await pageInput(page).fill("3");
+		await pageInput(page).press("Enter");
+		await expect(pageInput(page)).toHaveValue("3");
+		const size = page.viewportSize() ?? { width: 1280, height: 720 };
+		await page.setViewportSize({
+			width: size.width - 120,
+			height: size.height,
 		});
-		expect(pageWidth).toBeGreaterThan(containerWidth * 0.9);
-		expect(pageWidth).toBeLessThanOrEqual(containerWidth);
+		await page.setViewportSize(size);
+		await expect.poll(() => zoomPercent(page)).toBe(before);
+		await expect.poll(() => layout(page)).toMatchObject({ overflow: false });
 	});
 
 	test("tlačítka +/−, 100 %, Celá stránka a Na šířku", async ({ page }) => {
@@ -159,8 +270,11 @@ test.describe("přiblížení", () => {
 		});
 		expect(fit.pageHeight).toBeLessThanOrEqual(fit.containerHeight);
 
+		// "Page width" again: the widest (landscape) page fills the window.
 		await (await fromMenu(page, "Na šířku")).click();
-		expect(await zoomPercent(page)).toBeGreaterThan(100);
+		const { widths, containerWidth } = await layout(page);
+		expect(Math.max(...widths)).toBeGreaterThan(containerWidth * 0.9);
+		expect(Math.max(...widths)).toBeLessThanOrEqual(containerWidth);
 	});
 
 	test("klávesy Ctrl+plus, Ctrl+minus a Ctrl+0", async ({ page }) => {

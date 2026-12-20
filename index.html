@@ -22,7 +22,7 @@
 			     Icon buttons have their name in aria-label; labels (.label) are only
 			     visually hidden in a narrower window, the name for screen readers stays. -->
 			<div class="group">
-				<button id="open-button" type="button" class="labelled" data-icon="folder-open" title="Otevřít soubor PDF (Ctrl+O)" data-i18n-title="toolbar.open.title">
+				<button id="open-button" type="button" class="labelled" data-icon="folder-open" title="Otevřít PDF nebo obrázky (Ctrl+O)" data-i18n-title="toolbar.open.title">
 					<span class="label" data-i18n="toolbar.open">Otevřít</span>
 				</button>
 				<button id="save-button" type="button" class="labelled" data-icon="device-floppy" data-needs-document hidden aria-disabled="true" title="Žádné změny k uložení" data-i18n-title="toolbar.save.nothing">
@@ -207,7 +207,7 @@
 				<button id="rotate-left" type="button" class="icon-button" data-icon="rotate" aria-label="Otočit vlevo" title="Otočit vybrané stránky vlevo" data-i18n-label="pages.rotateLeft" data-i18n-title="pages.rotateLeft.title"></button>
 				<button id="rotate-right" type="button" class="icon-button" data-icon="rotate-clockwise" aria-label="Otočit vpravo" title="Otočit vybrané stránky vpravo" data-i18n-label="pages.rotateRight" data-i18n-title="pages.rotateRight.title"></button>
 				<button id="delete-pages" type="button" class="icon-button" data-icon="trash" aria-label="Smazat" title="Smazat vybrané stránky (Delete)" data-i18n-label="pages.delete" data-i18n-title="pages.delete.title"></button>
-				<button id="insert-pages" type="button" class="icon-button" data-icon="file-plus" aria-label="Vložit" title="Vložit stránky z jiného PDF" data-i18n-label="pages.insert" data-i18n-title="pages.insert.title"></button>
+				<button id="insert-pages" type="button" class="icon-button" data-icon="file-plus" aria-label="Vložit" aria-haspopup="menu" aria-expanded="false" aria-controls="insert-menu" title="Vložit stránky z jiného PDF nebo z obrázků" data-i18n-label="pages.insert" data-i18n-title="pages.insert.title"></button>
 				<button id="extract-pages" type="button" class="icon-button" data-icon="scissors" aria-label="Vyjmout" title="Uložit vybrané stránky jako nový soubor" data-i18n-label="pages.extract" data-i18n-title="pages.extract.title"></button>
 			</div>
 			<div
@@ -251,10 +251,16 @@
 			<button type="button" role="menuitem" data-action="rotate-right" data-i18n="pages.rotateRight">Otočit vpravo</button>
 			<button type="button" role="menuitem" data-action="delete" data-i18n="pages.delete">Smazat</button>
 			<button type="button" role="menuitem" data-action="insert" data-i18n="pages.menu.insert">Vložit z PDF…</button>
+			<button type="button" role="menuitem" data-action="insert-images" data-i18n="pages.menu.insertImages">Vložit z obrázku…</button>
 			<button type="button" role="menuitem" data-action="extract" data-i18n="pages.menu.extract">Vyjmout do nového souboru…</button>
 		</div>
 
-		<div id="drop-overlay" class="drop-overlay" hidden data-i18n="drop.hint">Pusťte soubor PDF</div>
+		<div id="insert-menu" class="context-menu" role="menu" aria-label="Vložit" data-i18n-label="pages.insert" hidden>
+			<button type="button" role="menuitem" data-action="insert" data-i18n="pages.insertMenu.pdf">Z PDF…</button>
+			<button type="button" role="menuitem" data-action="insert-images" data-i18n="pages.insertMenu.images">Z obrázku…</button>
+		</div>
+
+		<div id="drop-overlay" class="drop-overlay" hidden data-i18n="drop.hint">Pusťte soubor PDF nebo obrázky</div>
 
 		<dialog id="password-dialog" aria-labelledby="password-title">
 			<form method="dialog">
@@ -356,6 +362,30 @@
 				</fieldset>
 				<div class="dialog-buttons">
 					<button type="submit" value="ok" class="primary" data-i18n="insertDialog.confirm">Vložit</button>
+					<button type="submit" value="cancel" formnovalidate data-i18n="common.cancel">Zrušit</button>
+				</div>
+			</form>
+		</dialog>
+
+		<dialog id="images-dialog" aria-labelledby="images-title">
+			<form method="dialog">
+				<h2 id="images-title" data-i18n="imagesDialog.titleInsert">Vložit obrázky</h2>
+				<p><span data-i18n="imagesDialog.files">Obrázky:</span> <span id="images-files"></span></p>
+				<fieldset id="images-position">
+					<legend data-i18n="insertDialog.position">Kam vložit</legend>
+					<label><input type="radio" name="images-position" value="before" /> <span data-i18n="insertDialog.before">Před vybranou stránku</span></label>
+					<label><input id="images-after" type="radio" name="images-position" value="after" checked /> <span data-i18n="insertDialog.after">Za vybranou stránku</span></label>
+					<label><input type="radio" name="images-position" value="start" /> <span data-i18n="insertDialog.start">Na začátek</span></label>
+					<label><input type="radio" name="images-position" value="end" /> <span data-i18n="insertDialog.end">Na konec</span></label>
+				</fieldset>
+				<fieldset>
+					<legend data-i18n="imagesDialog.pageSize">Velikost stránky</legend>
+					<label><input type="radio" name="images-page-size" value="a4" checked /> <span data-i18n="imagesDialog.a4">A4 (obrázek se vejde s okraji)</span></label>
+					<label><input type="radio" name="images-page-size" value="image" /> <span data-i18n="imagesDialog.image">Podle obrázku (bez okrajů)</span></label>
+				</fieldset>
+				<label class="checkbox"><input id="images-keep-quality" type="checkbox" /> <span data-i18n="imagesDialog.keepQuality">Zachovat původní kvalitu (větší soubor)</span></label>
+				<div class="dialog-buttons">
+					<button id="images-confirm" type="submit" value="ok" class="primary" data-i18n="imagesDialog.confirmInsert">Vložit</button>
 					<button type="submit" value="cancel" formnovalidate data-i18n="common.cancel">Zrušit</button>
 				</div>
 			</form>

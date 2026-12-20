@@ -16,6 +16,21 @@ const PDF_TYPES: FilePickerAcceptType[] = [
 	{ description: "Dokumenty PDF", accept: { "application/pdf": [".pdf"] } },
 ];
 
+const IMAGE_ACCEPT: Record<string, string[]> = {
+	"image/png": [".png"],
+	"image/jpeg": [".jpg", ".jpeg"],
+};
+
+/** Open (019): PDFs and images together, or each kind on its own. */
+const DOCUMENT_TYPES: FilePickerAcceptType[] = [
+	{
+		description: "PDF, JPG, PNG",
+		accept: { "application/pdf": [".pdf"], ...IMAGE_ACCEPT },
+	},
+	...PDF_TYPES,
+	{ description: "PNG, JPG", accept: IMAGE_ACCEPT },
+];
+
 /** Reference → browser handle (WeakMap: a forgotten reference holds nothing). */
 const fileHandles = new WeakMap<FileRef, FileSystemFileHandle>();
 const folderHandles = new WeakMap<FolderRef, FileSystemDirectoryHandle>();
@@ -58,6 +73,38 @@ async function pickPdfFiles(multiple: boolean): Promise<OpenedFile[] | null> {
 			id: "pdf",
 		});
 		return await Promise.all(handles.map(opened));
+	} catch (error) {
+		if (isAbort(error)) {
+			return null;
+		}
+		throw error;
+	}
+}
+
+async function pickDocuments(): Promise<OpenedFile[] | null> {
+	try {
+		const handles = await window.showOpenFilePicker({
+			multiple: true,
+			types: DOCUMENT_TYPES,
+			id: "pdf",
+		});
+		return await Promise.all(handles.map(opened));
+	} catch (error) {
+		if (isAbort(error)) {
+			return null;
+		}
+		throw error;
+	}
+}
+
+async function pickImageFiles(): Promise<File[] | null> {
+	try {
+		const handles = await window.showOpenFilePicker({
+			multiple: true,
+			types: [{ description: "PNG, JPG", accept: IMAGE_ACCEPT }],
+			id: "images",
+		});
+		return await Promise.all(handles.map((handle) => handle.getFile()));
 	} catch (error) {
 		if (isAbort(error)) {
 			return null;
@@ -239,7 +286,9 @@ async function writeIntoFolder(
 /** Implementation for the browser (Chrome). */
 export const webFiles: Files = {
 	pickPdfFiles,
+	pickDocuments,
 	pickImageFile,
+	pickImageFiles,
 	droppedFiles,
 	pickSaveTarget,
 	write,

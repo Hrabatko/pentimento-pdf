@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { isPlainFileName } from "../../../electron/file-names.ts";
 import {
+	filePathsFromArgs,
 	parseLaunchData,
-	pdfPathsFromArgs,
 } from "../../../electron/launch-args.ts";
 
 describe("soubory z příkazové řádky", () => {
 	it("nainstalovaný program: první argument je program, pak soubory", () => {
 		assert.deepEqual(
-			pdfPathsFromArgs(
+			filePathsFromArgs(
 				[
 					"C:\\Programy\\Pentimento PDF.exe",
 					"C:\\Dokumenty\\smlouva.PDF",
@@ -25,16 +25,34 @@ describe("soubory z příkazové řádky", () => {
 	});
 
 	it("program ze složky projektu: přeskočí i složku „.“", () => {
-		assert.deepEqual(pdfPathsFromArgs(["electron.exe", ".", "C:\\a.pdf"], 2), [
+		assert.deepEqual(filePathsFromArgs(["electron.exe", ".", "C:\\a.pdf"], 2), [
 			"C:\\a.pdf",
 		]);
-		assert.deepEqual(pdfPathsFromArgs(["electron.exe", "."], 2), []);
+		assert.deepEqual(filePathsFromArgs(["electron.exe", "."], 2), []);
 	});
 
-	it("data od druhého spuštění přijme jen seznam cest k PDF", () => {
-		assert.deepEqual(parseLaunchData({ files: ["C:\\a.pdf", 1, "b.exe"] }), [
-			"C:\\a.pdf",
-		]);
+	it("obrázky JPG a PNG z Průzkumníku se otevřou taky (019), jiné ne", () => {
+		assert.deepEqual(
+			filePathsFromArgs(
+				[
+					"Pentimento PDF.exe",
+					"C:\\Fotky\\uctenka.JPG",
+					"C:\\Fotky\\b.jpeg",
+					"C:\\Fotky\\sken.png",
+					"C:\\Fotky\\IMG_1.HEIC",
+					"C:\\Fotky\\a.gif",
+				],
+				1,
+			),
+			["C:\\Fotky\\uctenka.JPG", "C:\\Fotky\\b.jpeg", "C:\\Fotky\\sken.png"],
+		);
+	});
+
+	it("data od druhého spuštění přijme jen seznam cest k PDF a obrázkům", () => {
+		assert.deepEqual(
+			parseLaunchData({ files: ["C:\\a.pdf", 1, "b.exe", "C:\\c.png"] }),
+			["C:\\a.pdf", "C:\\c.png"],
+		);
 		for (const bad of [null, "C:\\a.pdf", {}, { files: "C:\\a.pdf" }]) {
 			assert.deepEqual(parseLaunchData(bad), [], JSON.stringify(bad));
 		}

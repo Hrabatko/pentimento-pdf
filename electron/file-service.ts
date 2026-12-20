@@ -13,6 +13,7 @@ import {
 } from "electron";
 import { isAppUrl } from "./app-files.ts";
 import { isPlainFileName } from "./file-names.ts";
+import { isOpenablePath } from "./launch-args.ts";
 
 /** A file for the page: a token (to write back), the name and the content. */
 export interface PickedFile {
@@ -26,6 +27,12 @@ export type WriteResult = "ok" | "write-failed";
 const PDF_FILTERS = [{ name: "PDF", extensions: ["pdf"] }];
 const IMAGE_FILTERS = [
 	{ name: "PNG, JPG", extensions: ["png", "jpg", "jpeg"] },
+];
+/** Open (019): PDFs and images together, or each kind on its own. */
+const DOCUMENT_FILTERS = [
+	{ name: "PDF, JPG, PNG", extensions: ["pdf", "png", "jpg", "jpeg"] },
+	...PDF_FILTERS,
+	...IMAGE_FILTERS,
 ];
 
 /** Token → path. Only files and folders the user picked. */
@@ -131,6 +138,34 @@ export function registerFileService(
 		return picked.filter((file) => file !== null);
 	});
 
+	handle("files:pick-documents", async (event) => {
+		const paths = await open(event, {
+			title: language() === "cs" ? "Otevřít" : "Open",
+			filters: DOCUMENT_FILTERS,
+			properties: ["openFile", "multiSelections"],
+		});
+		if (paths === null) {
+			return null;
+		}
+		const picked = await Promise.all(paths.map(pickedFile));
+		return picked.filter((file) => file !== null);
+	});
+
+	// Images to insert (019): only read, never written, so without a token.
+	handle("files:pick-images", async (event) => {
+		const paths = await open(event, {
+			filters: IMAGE_FILTERS,
+			properties: ["openFile", "multiSelections"],
+		});
+		if (paths === null) {
+			return null;
+		}
+		const picked = await Promise.all(paths.map(pickedFile));
+		return picked
+			.filter((file) => file !== null)
+			.map(({ name, bytes }) => ({ name, bytes }));
+	});
+
 	handle("files:pick-image", async (event) => {
 		const paths = await open(event, {
 			filters: IMAGE_FILTERS,
@@ -220,9 +255,9 @@ export function registerFileService(
 	});
 
 	// A dropped file: the bridge finds out the path (webUtils), the program checks
-	// it is an existing PDF and issues a token as for a dialog.
+	// it is an existing PDF or image (019) and issues a token as for a dialog.
 	handle("files:dropped", async (_event, path) => {
-		if (typeof path !== "string" || !/\.pdf$/i.test(path)) {
+		if (typeof path !== "string" || !isOpenablePath(path)) {
 			return null;
 		}
 		return pickedFile(path);

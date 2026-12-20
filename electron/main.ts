@@ -26,7 +26,7 @@ import {
 	START_URL,
 } from "./app-files.ts";
 import { registerFileService } from "./file-service.ts";
-import { parseLaunchData, pdfPathsFromArgs } from "./launch-args.ts";
+import { filePathsFromArgs, parseLaunchData } from "./launch-args.ts";
 
 /** Identita programu ve Windows = appId v electron-builder.yml. */
 const APP_ID = "com.electron.pentimento-pdf";
@@ -75,10 +75,10 @@ if (userData !== null) {
 }
 
 /**
- * PDFs Windows started the program with. The program started from the
+ * PDFs and images (019) Windows started the program with. The program started from the
  * project folder ("electron.exe .") has an extra argument with the folder.
  */
-const launchedPaths = pdfPathsFromArgs(
+const launchedPaths = filePathsFromArgs(
 	process.argv,
 	process.defaultApp ? 2 : 1,
 );

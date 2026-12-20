@@ -3,7 +3,7 @@
 #   - the Store signs the package on submission, so Windows Smart App Control
 #     trusts it — the program may carry its own icon and file details
 #     (signAndEditExecutable) and use app.asar again;
-#   - "Open with" for PDF is declared in the package manifest
+#   - "Open with" for PDF and images (019) is declared in the package manifest
 #     (fileAssociations); a packaged app can't change the default PDF program.
 # Run via `npm.cmd run store` → release/store/Pentimento PDF <version>.appx (its own
 # folder, so that it doesn't overwrite release/win-unpacked of the MSI build).
@@ -20,6 +20,10 @@ fileAssociations:
   - ext: pdf
     name: PDF
     description: PDF
+  # Images open as a new PDF (019).
+  - ext: [jpg, jpeg, png]
+    name: Image
+    description: JPG, PNG
 
 win:
   target:
