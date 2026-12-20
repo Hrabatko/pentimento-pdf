@@ -75,6 +75,21 @@ Testovací soubory v `tests/data/` (heslo k `heslo.pdf`: `testovaci-heslo`, jen 
 
 Testy UI nahrazují dialogy Windows pro výběr souboru a složky (Playwright je neovládá) simulací v paměti: `tests/e2e/fs-mock.ts`. Uložené soubory testy znovu načtou a zkontrolují (`tests/e2e/pdf-inspect.ts`). Skutečné dialogy ověřuje ruční test.
 
+### Systémové testy (od 2026-12-20)
+
+Testy celé aplikace mají tři pojistky, které hlídají i to, na co se jednotlivý test neptá:
+
+- **Nečekané chyby** (`tests/support/error-watch.ts`): test neprojde, když aplikace nebo hlavní proces programu ohlásí jakoukoliv chybu. Testy proto berou `test` z `tests/e2e/test.ts` nebo `tests/program/test.ts`, ne přímo z Playwrightu (hlídá jednotkový test). Chybu, kterou test vyvolá schválně, povolí `errorWatch.allow(/…/)`.
+- **Náhodné klikání** (`tests/e2e/random-walk.spec.ts`, `tests/support/walk.ts`): desítky náhodných kroků za sebou. Test si vede vlastní model dokumentu a po každém kroku porovná okno s modelem; na konci uloží, vrátí vše zpět a znovu provede. Druhá varianta kliká bez čekání. Součástí `verify` je 6 pevných procházek.
+- **Čtečka PDF ve Windows** (`tests/support/windows-reader.ts`): uložený soubor vykreslí i Windows a stránky musí vypadat stejně jako v aplikaci. Neumí soubory s heslem (AES-256); ty ověřuje ruční test v Adobe Readeru.
+
+| Příkaz                              | Co dělá                                                                          |
+| ----------------------------------- | -------------------------------------------------------------------------------- |
+| `npm.cmd run walk`                  | 20 nových náhodných procházek po 50 krocích (s číslem, např. 100, jich bude 100) |
+| `npm.cmd run walk -- opakovat 1234` | zopakuje přesně procházku číslo 1234                                             |
+
+Když procházka selže, vypíše své číslo a všechny kroky; snímek okna a záznam jsou v `test-results/` (další spuštění testů je smaže). Nalezená chyba dostane vlastní test. **Test, který jednou spadne a podruhé projde, se neodkládá:** hned se prohlédne záznam a hledá příčina (klávesa End, která se v testu 16. 11. jednou ztratila, byla podle všeho skutečná chyba programu opravená až ve verzi 1.2.0).
+
 Před `dev` a `build` se automaticky zkopírují pomocná data pdf.js do `public/pdfjs/` a knihovna pro rozpoznání textu s jazykovými daty do `public/tesseract/` (`npm.cmd run pdfjs-assets`), aby se nic nenačítalo z internetu.
 
 ## Kontroly kvality
@@ -122,7 +137,7 @@ Plán podle roadmapy: přidání textu (M18) = 1.1.0, obrázky do PDF (M17) = 1.
 2. **Číslo verze** na všech místech: `package.json`, `package-lock.json` (u `pentimento-pdf`, dvakrát nahoře) a `src/core/app-info.ts` (`APP_VERSION`, zobrazuje ho „⋯ → O programu“). Shodu hlídá test.
 3. **Kontrola knihoven:** `npm.cmd run deps:check` (viz „Údržba knihoven“); bezpečnostní chyby v knihovnách programu se opraví před vydáním.
 4. **Texty pro Store:** do [`docs/microsoft-store.md`](microsoft-store.md) doplnit „Novinky ve verzi X.Y.Z“ česky i anglicky (jedna až tři věty z CHANGELOGu). Když se změnil vzhled nebo přibyla viditelná funkce, nové snímky obrazovky: `npm.cmd run store:screenshots`; jinak se staré nechají.
-5. **Ověření:** `npm.cmd run verify` — sestaví i instalátor MSI a zkušební balíček pro Store a otestuje je.
+5. **Ověření:** `npm.cmd run walk -- 50` (nové náhodné procházky) a `npm.cmd run verify` — sestaví i instalátor MSI a zkušební balíček pro Store a otestuje je.
 6. **Commit** „Vydání X.Y.Z – …“ v `main` a značka `git tag -a vX.Y.Z -m "…"`.
 7. **Balíček pro Store:** `npm.cmd run store:release` v `main` bez neuložených změn → `release\store\Pentimento PDF X.Y.Z.appx`. Jinde příkaz sestavení odmítne, aby balíček neukazoval „(rozpracovaná)“ (chyba verze 1.0.0, 2026-11-19). Zkušební balíček z `npm.cmd run store` (součást `verify`) se do Storu nenahrává.
 8. **GitHub:** `node scripts/public-check.ts` musí projít; potom **jen s výslovným souhlasem vlastníka** nahrát `main` i značku (`git push origin main` a `git push origin vX.Y.Z`).

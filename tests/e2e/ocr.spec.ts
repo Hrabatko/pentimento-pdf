@@ -1,9 +1,11 @@
 // Spec 008 – Text recognition in scans (OCR).
-import { expect, type Page, test } from "@playwright/test";
+
 import { DATA_FILES, SCAN_TEXT, TEST_PASSWORD } from "../data/test-data.ts";
+import { expectSameInWindows } from "../support/windows-reader.ts";
 import { readSimulatedFile } from "./fs-mock.ts";
 import { expectOpened, fromMenu, gotoApp, openViaPicker } from "./helpers.ts";
 import { opensWith, pageTexts } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const ocrButton = (page: Page) =>
 	page.getByRole("button", { name: "Rozpoznat text" });
@@ -89,6 +91,8 @@ test("uložený soubor má rozpoznaný text (najde ho i jiný program)", async (
 	for (const word of SCAN_TEXT.searchable) {
 		expect(first).toContain(word);
 	}
+	// The recognised text is only for searching, nothing new is visible.
+	await expectSameInWindows(page, saved ?? new Uint8Array());
 	// The ordinary page stayed as it was.
 	expect((await pageTexts(saved ?? new Uint8Array()))[1]).toContain(
 		SCAN_TEXT.normalPage,

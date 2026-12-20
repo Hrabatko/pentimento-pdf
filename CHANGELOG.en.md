@@ -4,7 +4,12 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
-Nothing yet.
+- Fixed: with pages of different widths (e.g. photos of various sizes) “Page width” sometimes enlarged the view several times – after choosing it, after resizing the window and after page edits.
+- Fixed: in the “Edit text” mode the “⋯” menu didn't fit into a window narrower than about 1240 points. In a narrower window the version number is hidden (it is in “⋯ → About”) and the button labels disappear a little sooner.
+- Fixed: resizing the window or zooming while typing into a line reported “The action failed”; now the typed text is saved.
+- Fixed: double-clicking another line right after editing the previous one opened a field that disappeared at once.
+- Fixed: after Undo or a zoom change the page number at the top sometimes didn't match the page in the window.
+- Fixed: End or a click on a thumbnail right after a page edit could cause an error message.
 
 ### 1.2.0 – Images to PDF (M17)
 

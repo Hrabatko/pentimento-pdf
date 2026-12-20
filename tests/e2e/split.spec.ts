@@ -1,5 +1,5 @@
 // Spec 004 – Merging and splitting files.
-import { expect, type Page, test } from "@playwright/test";
+
 import { DATA_FILES, TEST_PASSWORD } from "../data/test-data.ts";
 import {
 	listDirectory,
@@ -18,6 +18,7 @@ import {
 	openViaPicker,
 } from "./helpers.ts";
 import { numberedPdf, pageFacts, pageIds, pageTexts } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const NAME = "cisla.pdf";
 const DIR = "vystup";

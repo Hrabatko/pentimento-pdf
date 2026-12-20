@@ -133,3 +133,9 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 2026-11-18 (rozhodnutí vlastníka): etapa 2 (úprava odstavce, M5) má vlastní specifikaci [018](018-uprava-odstavce.md); tato specifikace zůstává uzavřená po etapě 1.
 
 2026-12-20 (zjištění při ručním testu 020, oprava): text v písmu Type3 (každé písmeno je kresba, často bez údaje, jaký je to znak — typicky PDF „vytištěné“ do PDF z prohlížeče) se dřív vůbec nenabízel: po najetí myší nic, dvojklik hlásil „Na tomto místě není text“. Vlastník tak nevěděl, proč text upravit nejde. Teď se takový řádek orámuje červeně s důvodem „písmo typu Type3 (znaky jako kresby)“. Text v písmu, které ve zdrojích stránky úplně chybí, zůstává skrytý jako dřív. Rozpoznání skenů (008) takový text dál nepočítá jako text, takže stránku jde zpřístupnit hledání přes „Rozpoznat text“.
+
+2026-12-20 (nalezeno náhodným klikáním, opravy; chyby byly i ve vydané 1.2.0):
+
+- Změna velikosti okna nebo přiblížení při psaní do řádku hlásila „Akce se nepovedla“. Teď se napsané potvrdí, stejně jako klikem mimo pole.
+- Dvojklik na další řádek hned po úpravě předchozího otevřel pole na stránce, která se právě nahrazovala, a pole zmizelo. Teď se pole otevře, až je předchozí úprava vidět.
+- Kód: `src/ui/text-edit-mode.ts`; testy s „náhodné klikání 2026-12-20“ v `tests/e2e/text-edit.spec.ts`, před opravou selhaly.

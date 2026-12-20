@@ -1,7 +1,7 @@
 // Spec 014 – the desktop program: startup and security (batch 2).
 import { rm } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
 import { launchProgram, type Program } from "./helpers.ts";
+import { expect, test } from "./test.ts";
 
 let program: Program;
 
@@ -62,7 +62,10 @@ test("stránka nemá přístup k Node.js; most dává jen akce se soubory", asyn
 	});
 });
 
-test("okno nic nenačte z internetu, nejde přesměrovat ani otevřít nové", async () => {
+test("okno nic nenačte z internetu, nejde přesměrovat ani otevřít nové", async ({
+	errorWatch,
+}) => {
+	errorWatch.allow(/https:\/\/example\.com\//);
 	program = await launchProgram();
 	const page = program.window;
 	await expect(page.locator("#app-title")).toBeVisible();
@@ -84,7 +87,11 @@ test("okno nic nenačte z internetu, nejde přesměrovat ani otevřít nové", a
 	expect(program.app.windows()).toHaveLength(1);
 });
 
-test("soubory aplikace se načtou (i data pro rozpoznání a WebAssembly); nic mimo složku", async () => {
+test("soubory aplikace se načtou (i data pro rozpoznání a WebAssembly); nic mimo složku", async ({
+	errorWatch,
+}) => {
+	// The file outside the folder.
+	errorWatch.allow(/status of 404/);
 	program = await launchProgram();
 	const page = program.window;
 	await expect(page.locator("#app-title")).toBeVisible();

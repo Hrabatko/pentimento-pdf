@@ -1,6 +1,7 @@
 // Spec 019 – images to PDF: inserting images as pages and a new PDF from images.
+
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream } from "@cantoo/pdf-lib";
-import { expect, type Page, test } from "@playwright/test";
+import { expectSameInWindows } from "../support/windows-reader.ts";
 import {
 	fsState,
 	readSimulatedFile,
@@ -10,6 +11,7 @@ import {
 } from "./fs-mock.ts";
 import { expectOpened, gotoApp, openBytes } from "./helpers.ts";
 import { numberedPdf, pageFacts } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 interface ImageSpec {
 	readonly name: string;
@@ -121,6 +123,7 @@ async function saveAs(page: Page, name: string): Promise<Uint8Array> {
 	if (bytes === null) {
 		throw new Error(`${name} se neuložil.`);
 	}
+	await expectSameInWindows(page, bytes);
 	return bytes;
 }
 

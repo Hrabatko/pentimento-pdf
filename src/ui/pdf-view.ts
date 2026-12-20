@@ -10,6 +10,7 @@ import {
 	PasswordResponses,
 	type PDFDocumentLoadingTask,
 	type PDFDocumentProxy,
+	PixelsPerInch,
 } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
 import {
@@ -116,10 +117,16 @@ export class PdfView {
 	private document: PDFDocumentProxy | null = null;
 	private lastQuery = "";
 	private restoreView: {
-		scaleValue: string;
+		scaleMode: string;
+		scale: number;
 		page: number;
 		place: ViewPlace | null;
 	} | null = null;
+	/**
+	 * A page the user went to (End, a thumbnail…) while a document was opened
+	 * but pdf.js had no pages yet; shown once it has them.
+	 */
+	private jumpWhenReady: number | null = null;
 	/** The last known view place (from the pdf.js updateviewarea event). */
 	private place: ViewPlace | null = null;
 	/** The place restored after loading — repeated once pdf.js knows the sizes of all pages. */
@@ -134,12 +141,20 @@ export class PdfView {
 	 * Kept here, because "page-width" is applied as a number (fitWidestPage).
 	 */
 	private scaleMode = "page-width";
+	/**
+	 * What pdf.js leaves free beside a page fitted to the width (px); known
+	 * after the first fitting.
+	 */
+	private widthPadding: number | null = null;
 	/** The program itself is changing the zoom (not the user). */
 	private applyingScale = false;
 	/** The page just jumped to, until pdf.js notices the new view place. */
 	private jumpedTo: number | null = null;
-	/** The current page shown to the user (see scrolledByUser). */
-	private shownPage = 1;
+	/**
+	 * The current page shown to the user (see scrolledByUser); null = of a just
+	 * opened document, not reported yet.
+	 */
+	private shownPage: number | null = null;
 	/** The last known scroll position and zoom. */
 	private settled = { scrollTop: 0, scale: 0 };
 	private readonly viewerElement: HTMLDivElement;
@@ -209,9 +224,10 @@ export class PdfView {
 		const jumpedTo = this.jumpedTo;
 		this.applyingScale = true;
 		try {
-			this.viewer.currentScaleValue = value;
 			if (value === "page-width") {
 				this.fitWidestPage();
+			} else {
+				this.viewer.currentScaleValue = value;
 			}
 		} finally {
 			this.applyingScale = false;
@@ -230,18 +246,31 @@ export class PdfView {
 	 * one (owner's decision 2026-12-20, spec 002): with pages of different
 	 * widths (e.g. photos turned to portrait, 019) the zoom no longer jumps with
 	 * the current page, wider pages don't overflow the window and narrower ones
-	 * are centred. pdf.js fits the current page; the zoom is scaled from it.
+	 * are centred. Pages are drawn again only when the zoom really changes.
 	 */
 	private fitWidestPage(): void {
-		const current = unitWidth(
-			this.viewer.getPageView(this.viewer.currentPageNumber - 1),
-		);
-		let widest = 0;
-		for (let i = 0; i < this.viewer.pagesCount; i++) {
-			widest = Math.max(widest, unitWidth(this.viewer.getPageView(i)));
+		const { viewer } = this;
+		if (this.widthPadding === null) {
+			// pdf.js fits the page that is current now (the zoom change itself may
+			// make another page current); this shows what it leaves free beside it.
+			const fitted = unitWidth(
+				viewer.getPageView(viewer.currentPageNumber - 1),
+			);
+			viewer.currentScaleValue = "page-width";
+			if (fitted === 0) {
+				return;
+			}
+			this.widthPadding =
+				viewer.container.clientWidth -
+				viewer.currentScale * fitted * PixelsPerInch.PDF_TO_CSS_UNITS;
 		}
-		if (current > 0 && widest > current * 1.001) {
-			this.viewer.currentScale = (this.viewer.currentScale * current) / widest;
+		let widest = 0;
+		for (let i = 0; i < viewer.pagesCount; i++) {
+			widest = Math.max(widest, unitWidth(viewer.getPageView(i)));
+		}
+		const width = viewer.container.clientWidth - this.widthPadding;
+		if (widest > 0 && width > 0) {
+			viewer.currentScale = width / (widest * PixelsPerInch.PDF_TO_CSS_UNITS);
 		}
 	}
 
@@ -250,7 +279,16 @@ export class PdfView {
 	}
 
 	get currentPage(): number {
-		return this.shownPage;
+		// Until the view is restored: the page it will return to.
+		return this.shownPage ?? this.jumpWhenReady ?? this.restoreView?.page ?? 1;
+	}
+
+	/**
+	 * A document is opened, but pdf.js hasn't created its pages yet (for a
+	 * moment after every edit). It would fail on any jump or zoom change.
+	 */
+	private get isWithoutPages(): boolean {
+		return this.document !== null && this.shownPage === null;
 	}
 
 	/** Remembers the current place; a different one later means scrolling. */
@@ -282,6 +320,16 @@ export class PdfView {
 		return pageAtScroll(pages, scrollTop, clientHeight, scrollHeight);
 	}
 
+	private isPageVisible(pageNumber: number): boolean {
+		const page = this.pageElement(pageNumber - 1);
+		const { scrollTop, clientHeight } = this.viewer.container;
+		return (
+			page !== null &&
+			page.offsetTop < scrollTop + clientHeight &&
+			page.offsetTop + page.offsetHeight > scrollTop
+		);
+	}
+
 	private showPage(pageNumber: number): void {
 		if (pageNumber !== this.shownPage) {
 			this.shownPage = pageNumber;
@@ -290,7 +338,9 @@ export class PdfView {
 	}
 
 	get zoom(): number {
-		return this.viewer.currentScale;
+		return this.isWithoutPages && this.restoreView !== null
+			? this.restoreView.scale
+			: this.viewer.currentScale;
 	}
 
 	get pdfDocument(): PDFDocumentProxy | null {
@@ -395,19 +445,28 @@ export class PdfView {
 		}
 
 		const previous = this.loadingTask;
+		// Edits quickly one after another: the previous state may not have been
+		// shown yet (and pdf.js has no zoom and place); continue from its view.
+		const waiting = this.restoreView;
+		const place =
+			this.jumpWhenReady !== null
+				? null
+				: waiting === null
+					? this.place
+					: waiting.place;
 		const samePlace =
-			keepView?.samePlace === true &&
-			this.place !== null &&
-			document.numPages === this.pageCount;
+			keepView?.samePlace === true && document.numPages === this.pageCount;
 		this.restoreView =
 			keepView === undefined
 				? null
 				: {
-						scaleValue: this.scaleMode,
+						scaleMode: this.scaleMode,
+						scale: waiting?.scale ?? this.viewer.currentScale,
 						page: Math.min(Math.max(keepView.page, 1), document.numPages),
-						place: samePlace ? this.place : null,
+						place: samePlace ? place : null,
 					};
 		this.pendingPlace = null;
+		this.jumpWhenReady = null;
 		this.jumpedTo = null;
 		this.restoring = true;
 		this.laidOut = new Promise((resolve) => {
@@ -419,8 +478,9 @@ export class PdfView {
 		this.loadingTask = task;
 		this.document = document;
 		this.lastQuery = "";
-		// pdf.js starts every loaded document on page 1 without reporting it.
-		this.shownPage = 1;
+		// pdf.js starts every loaded document on page 1 without reporting it; the
+		// page is reported once the view is restored (pagesinit).
+		this.shownPage = null;
 		this.viewer.setDocument(document);
 		this.linkService.setDocument(document);
 		await previous?.destroy();
@@ -432,11 +492,20 @@ export class PdfView {
 	}
 
 	setZoom(zoom: number): void {
-		this.viewer.currentScale = clampZoom(zoom);
+		const scale = clampZoom(zoom);
+		if (this.isWithoutPages) {
+			this.zoomWhenReady({ scale, scaleMode: String(scale) });
+			return;
+		}
+		this.viewer.currentScale = scale;
 	}
 
 	/** Zoom around a point (for Ctrl+wheel), so that the place under the mouse stays put. */
 	setZoomAround(zoom: number, clientX: number, clientY: number): void {
+		if (this.isWithoutPages) {
+			this.setZoom(zoom);
+			return;
+		}
 		const target = clampZoom(zoom);
 		this.viewer.updateScale({
 			scaleFactor: target / this.viewer.currentScale,
@@ -445,10 +514,30 @@ export class PdfView {
 	}
 
 	setZoomPreset(preset: ZoomPreset): void {
+		if (this.isWithoutPages) {
+			this.zoomWhenReady({ scaleMode: preset, place: null });
+			return;
+		}
 		this.applyScale(preset);
 	}
 
+	/** A zoom change for the moment when pdf.js has the pages. */
+	private zoomWhenReady(change: {
+		scale?: number;
+		scaleMode: string;
+		place?: null;
+	}): void {
+		// Right after opening a file (nothing to restore) the zoom is being chosen.
+		if (this.restoreView !== null) {
+			this.restoreView = { ...this.restoreView, ...change };
+		}
+	}
+
 	goToPage(pageNumber: number): void {
+		if (this.isWithoutPages) {
+			this.jumpWhenReady = Math.min(pageNumber, this.pageCount);
+			return;
+		}
 		this.jumpedTo = pageNumber;
 		// pdf.js reports only a change of its own page, which may differ.
 		this.settle();
@@ -489,28 +578,44 @@ export class PdfView {
 		this.eventBus.dispatch("findbarclose", { source: this });
 	}
 
+	/** pdf.js has the pages: the zoom and the place from before the edit (003). */
+	private restoreViewNow(): void {
+		const restore = this.restoreView;
+		this.restoreView = null;
+		if (restore === null) {
+			// The default zoom after opening is "Page width" (002).
+			this.applyScale("page-width");
+			this.showPage(1);
+			return;
+		}
+		// After an edit stay at the same place with the same zoom (003). The
+		// number, not the mode: only the size of page 1 is known so far.
+		this.applyScale(String(restore.scale));
+		this.scaleMode = restore.scaleMode;
+		if (restore.place === null) {
+			this.viewer.currentPageNumber = restore.page;
+			this.showPage(restore.page);
+			return;
+		}
+		// Just the page number would scroll the view to the top of the page and the
+		// edited line could disappear from view — restore the exact place.
+		this.scrollToPlace(restore.place);
+		this.showPage(restore.page);
+		this.pendingPlace = {
+			place: restore.place,
+			scrollTop: this.viewer.container.scrollTop,
+		};
+	}
+
 	private listen(): void {
 		this.eventBus.on("pagesinit", () => {
-			const restore = this.restoreView;
-			this.restoreView = null;
-			if (restore === null) {
-				// The default zoom after opening is "Page width" (002).
-				this.applyScale("page-width");
-				return;
+			const jump = this.jumpWhenReady;
+			this.restoreViewNow();
+			this.jumpWhenReady = null;
+			if (jump !== null) {
+				this.pendingPlace = null;
+				this.goToPage(jump);
 			}
-			// After an edit stay at the same place with the same zoom (003).
-			this.applyScale(restore.scaleValue);
-			if (restore.place === null) {
-				this.viewer.currentPageNumber = restore.page;
-				return;
-			}
-			// Just the page number would scroll the view to the top of the page and the
-			// edited line could disappear from view — restore the exact place.
-			this.scrollToPlace(restore.place);
-			this.pendingPlace = {
-				place: restore.place,
-				scrollTop: this.viewer.container.scrollTop,
-			};
 		});
 		this.eventBus.on("pagesloaded", () => {
 			// All pages have their final size: the document is laid out (009).
@@ -526,9 +631,17 @@ export class PdfView {
 			// Only now all page widths are known: fit the widest one again.
 			if (this.scaleMode === "page-width") {
 				this.applyScale("page-width");
+			} else if (this.scaleMode === "page-fit" && pending === null) {
+				// The page may have another size now (rotated, another page).
+				this.applyScale("page-fit");
 			}
 			if (pending !== null && !scrolledByUser) {
 				this.scrollToPlace(pending.place);
+			}
+			if (!this.isPageVisible(this.currentPage)) {
+				// The same place of a document whose pages have changed (Undo of a
+				// rotation or a move) may show other pages than before.
+				this.showPage(this.pageByScroll());
 			}
 		});
 		this.eventBus.on("updateviewarea", (event: { location?: unknown }) => {
@@ -537,7 +650,11 @@ export class PdfView {
 			// pdf.js keeps the current page as long as it is fully visible, so small
 			// pages visible at once never got their turn and the last page might not
 			// be reached at all (owner's test 2026-12-20).
-			if (this.scrolledByUser()) {
+			// After a zoom change the page may no longer be in the window.
+			if (
+				this.scrolledByUser() ||
+				(!this.restoring && !this.isPageVisible(this.currentPage))
+			) {
 				this.showPage(this.pageByScroll());
 			}
 			this.settle();

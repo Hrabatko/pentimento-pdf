@@ -1,7 +1,8 @@
 // Spec 012 – Placing a signature: preparing and managing signatures (batch 1).
+
 import { PDFDocument, PDFName, PDFStream } from "@cantoo/pdf-lib";
-import { expect, type Page, test } from "@playwright/test";
 import { DATA_FILES, TEST_PASSWORD } from "../data/test-data.ts";
+import { expectSameInWindows } from "../support/windows-reader.ts";
 import {
 	readSimulatedFile,
 	seedDataFile,
@@ -11,6 +12,7 @@ import {
 } from "./fs-mock.ts";
 import { expectOpened, gotoApp, openBytes, openViaPicker } from "./helpers.ts";
 import { numberedPdf, opensWith } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const signButton = (page: Page) =>
 	page.getByRole("button", { name: "Podepsat" });
@@ -687,6 +689,7 @@ test("uložení natvrdo: po novém otevření je podpis na stejném místě a ne
 	}
 	// The file opens without errors (pdf.js), the signature is one image without markers.
 	expect(await opensWith(saved)).toBe(2);
+	await expectSameInWindows(page, saved);
 	expect(await savedSignatures(page, "cisla.pdf")).toEqual({
 		images: 1,
 		markers: 0,

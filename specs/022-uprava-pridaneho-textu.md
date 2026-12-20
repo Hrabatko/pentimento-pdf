@@ -44,3 +44,5 @@ Návrh Claude Code (2026-12-20), zatím neschválený:
 2026-12-20 (rozhodnutí vlastníka): zapsat jako samostatný požadavek a zpracovat později; 020 se kvůli tomu nemění.
 
 2026-12-20 (technická poznámka Claude Code): formát (písmo, velikost, barva, řez, podtržení) a text se zapíšou do slovníku značky přidaného textu (`/PentimentoText <</Id … >> BDC`); ostatní programy ho ignorují. Úprava = nahrazení obsahu značky novým zápisem se zachováním posunutí (`cm`) z přesunu.
+
+2026-12-20 (zjištění z náhodného klikání): text přidaný na **otočené stránce** nejde dvojklikem upravit vůbec – program ohlásí „šikmý nebo otočený text“, protože text je vůči stránce natočený (006 takové řádky neupravuje). Jde ho jen přesunout a smazat. Znovuotevření pole s lištou to vyřeší i pro otočené stránky; přidat do kritérií.

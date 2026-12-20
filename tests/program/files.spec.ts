@@ -3,7 +3,6 @@
 // from File Explorer (also into the running program).
 import { copyFile, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { expect, type Page, test } from "@playwright/test";
 import { DATA_FILES } from "../data/test-data.ts";
 import { dataFile, expectOpened, fromMenu } from "../e2e/helpers.ts";
 import { numberedPdf, pageIds } from "../e2e/pdf-inspect.ts";
@@ -14,6 +13,7 @@ import {
 	type Program,
 	tempFolder,
 } from "./helpers.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const NAME = "cisla.pdf";
 
@@ -171,7 +171,10 @@ test("další soubor z Průzkumníku se otevře v novém okně běžícího prog
 	await expectOpened(running.window, NAME, 2);
 });
 
-test("stránka nesmí zapisovat mimo soubory vybrané uživatelem", async () => {
+test("stránka nesmí zapisovat mimo soubory vybrané uživatelem", async ({
+	errorWatch,
+}) => {
+	errorWatch.allow(/Zápis (do souboru, který uživatel nevybral|mimo složku)/);
 	const running = await start();
 	const attempts = await running.window.evaluate(async () => {
 		const bridge = (

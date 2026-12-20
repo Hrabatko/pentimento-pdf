@@ -1,8 +1,9 @@
 // Spec 011 – English: language choice and the UI's static texts.
-import { expect, type Page, test } from "@playwright/test";
+
 import { DATA_FILES } from "../data/test-data.ts";
 import { expectOpened, gotoApp, openBytes, openViaPicker } from "./helpers.ts";
 import { numberedPdf } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const more = (page: Page) => page.locator("#more-button");
 

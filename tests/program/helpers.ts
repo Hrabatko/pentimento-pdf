@@ -10,6 +10,7 @@ import {
 	_electron as electron,
 	type Page,
 } from "@playwright/test";
+import { programErrorWatch } from "./test.ts";
 
 export interface Program {
 	readonly app: ElectronApplication;
@@ -42,6 +43,7 @@ export async function launchProgram(
 		args: [".", "--lang=cs", ...files],
 		env: programEnv(userData),
 	});
+	programErrorWatch().watchProgram(app);
 	const window = await app.firstWindow();
 	return { app, window, userData };
 }

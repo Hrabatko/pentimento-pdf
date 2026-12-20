@@ -5,7 +5,7 @@
 // and, since 014, also the message "The action failed". pdf.js registers the
 // handler right at load, but the annotation editing tools (which the app
 // doesn't use) only later.
-import { expect, test } from "@playwright/test";
+
 import { DATA_FILES } from "../data/test-data.ts";
 import {
 	collectErrors,
@@ -13,6 +13,7 @@ import {
 	gotoApp,
 	openViaPicker,
 } from "./helpers.ts";
+import { expect, test } from "./test.ts";
 
 test("tažení přes okno během otevírání dokumentu nevyvolá chybu ani hlášku", async ({
 	page,

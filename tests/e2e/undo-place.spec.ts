@@ -1,5 +1,5 @@
 // Spec 009 – Undo/Redo shows the place of the change.
-import { expect, type Page, test } from "@playwright/test";
+
 import { DATA_FILES, TEST_PASSWORD, TEXT_EDIT } from "../data/test-data.ts";
 import {
 	expectOpened,
@@ -9,6 +9,7 @@ import {
 	openViaPicker,
 } from "./helpers.ts";
 import { numberedPdf } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const container = (page: Page) => page.locator("#viewer-container");
 const highlight = (page: Page) => page.locator(".change-highlight");

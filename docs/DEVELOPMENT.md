@@ -28,12 +28,13 @@ Verified on 2026-11-17 with a fresh clone from GitHub: `npm ci`, the MSI install
 
 ## Common commands
 
-| Command                 | What it does                                                                                                      |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `npm.cmd run dev`       | web version for development at http://127.0.0.1:5173 (hot reload)                                                 |
-| `npm.cmd run program`   | builds and starts the desktop program from the project folder (same as `spustit.cmd`)                             |
-| `npm.cmd run installer` | builds the MSI installer into `release/` (same as `sestavit-instalator.cmd`)                                      |
-| `npm.cmd run verify`    | everything that must pass before any change is handed over: type check, lint, unit, UI, program and package tests |
+| Command                 | What it does                                                                                                               |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `npm.cmd run dev`       | web version for development at http://127.0.0.1:5173 (hot reload)                                                          |
+| `npm.cmd run program`   | builds and starts the desktop program from the project folder (same as `spustit.cmd`)                                      |
+| `npm.cmd run walk`      | random walks through the app (combinations of actions checked against a model); a failed one can be repeated by its number |
+| `npm.cmd run installer` | builds the MSI installer into `release/` (same as `sestavit-instalator.cmd`)                                               |
+| `npm.cmd run verify`    | everything that must pass before any change is handed over: type check, lint, unit, UI, program and package tests          |
 
 ## Architecture
 
@@ -44,7 +45,7 @@ src/ui/files/  file access as one interface: web (File System Access) or desktop
 electron/      main process and preload bridge of the desktop program
 installer/     additions to the MSI installer ("Open with" without changing the default PDF program)
 scripts/       build helpers (pdf.js / OCR assets, third-party licenses, test PDFs, icons)
-tests/         unit (node --test), e2e (Playwright in Chrome), program (Playwright + Electron), package (built program and MSI)
+tests/         unit (node --test), e2e (Playwright in Chrome), program (Playwright + Electron), package (built program and MSI), support (shared parts: error watch, random walk, Windows PDF reader)
 ```
 
 Key points:
@@ -58,6 +59,7 @@ Key points:
 
 - TypeScript in `strict` mode with erasable syntax only (no `enum`, no `namespace`); no `any`, no non-null `!`.
 - Biome formats and lints; warnings are errors.
+- System tests import `test` from `tests/e2e/test.ts` or `tests/program/test.ts` (not from Playwright): they fail on any unexpected error of the app. Saved files are also drawn by the PDF reader built into Windows (`tests/support/windows-reader.ts`).
 - Every change comes with tests; every bug fix adds a test that failed before the fix.
 - Code identifiers and code comments are in English; requirements, decisions and the Czech changelog are in Czech. Both Czech and English UI texts live in `src/core/i18n/` (`cs.ts`, `en.ts`).
 - Dependencies are pinned to exact versions and listed in [docs/zavislosti.md](zavislosti.md) (licenses must be permissive; the program itself is GPL-3.0-or-later).

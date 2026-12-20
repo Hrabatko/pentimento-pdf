@@ -198,6 +198,7 @@ const textMode = new TextEditMode({
 		editor.moveAddedText(pageIndex, id, dx, dy),
 	removeAddedText: (pageIndex, id) => editor.removeAddedText(pageIndex, id),
 	currentBytes: () => editor.currentBytes(),
+	ready: () => editor.ready(),
 	commit: (pageIndex, lineIndex, text) =>
 		editor.editText(pageIndex, lineIndex, text),
 	showMessage,

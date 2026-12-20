@@ -183,6 +183,7 @@ tests/unit/           jednotkové testy core (node --test), soubory *.test.ts
 tests/e2e/            testy UI v Chrome (Playwright), soubory *.spec.ts
 tests/program/        testy samotného programu (Playwright + Electron, 014)
 tests/package/        testy sestaveného programu release/win-unpacked (014)
+tests/support/        společné části systémových testů: hlídání chyb, náhodné klikání, čtečka PDF ve Windows (2026-12-20)
 tests/data/           ukázková PDF bez citlivých údajů; generuje je scripts/generate-test-pdfs.ts podle tests/data/test-data.ts
 ```
 
