@@ -104,12 +104,14 @@ export const CS = {
 
 	// Dokument a úvodní plocha
 	"document.label": "Dokument",
-	"welcome.title": "Otevřete soubor PDF",
-	"welcome.text": "Přetáhněte ho sem, nebo ho vyberte tlačítkem.",
+	"welcome.title": "Otevřete PDF nebo obrázky",
+	"welcome.text": "Přetáhněte je sem, nebo je vyberte tlačítkem.",
 	"welcome.open": "Otevřít soubor…",
 	"welcome.feature.editText": "Přepsání textu přímo v PDF",
-	"welcome.feature.pages": "Otočení, mazání, přesun a vkládání stránek",
-	"welcome.feature.mergeSplit": "Sloučení a rozdělení souborů",
+	"welcome.feature.addText": "Doplnění textu, třeba do formuláře",
+	"welcome.feature.images": "PDF z fotek a obrázků",
+	"welcome.feature.signature": "Vložení podpisu",
+	"welcome.feature.pages": "Úpravy stránek, sloučení a rozdělení souborů",
 	"welcome.feature.password": "Heslo k souboru",
 	"welcome.feature.ocr": "Hledání ve skenech",
 	"welcome.note": "Soubory nikdy neopustí počítač.",

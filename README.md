@@ -4,11 +4,13 @@
 
 _Pentimento_ is a painting term for a place where the artist painted over the picture — just as this program rewrites text in a PDF.
 
-A free Windows program for the PDF edits that the free Adobe Reader can't do: rewriting existing text, working with pages, merging and splitting files, password protection. It works offline — **your files never leave your computer.**
+A free Windows program for the PDF edits that the free Adobe Reader can't do: rewriting and adding text, making PDFs from images, working with pages, merging and splitting files, password protection. It works offline — **your files never leave your computer.**
 
 ## What it can do
 
 - **Rewrite existing text** in a PDF, line by line — the old text is really removed and the new one is written in the same font, size and colour. It also works inside embedded objects (e.g. PDFs exported from PowerPoint).
+- **Add new text**, for example your name and address in a form — choose the font, size and colour, move it by dragging or delete it.
+- **Images to PDF:** turn photos and scans (JPG, PNG) into a new PDF, or insert them into an open document.
 - **Pages:** rotate, delete, reorder by drag and drop, insert pages from another PDF, extract pages to a new file.
 - **Merge and split** files (after every page, every N pages or by page ranges).
 - **Password:** lock a document with a password (AES-256), change or remove it.
@@ -20,7 +22,7 @@ A free Windows program for the PDF edits that the free Adobe Reader can't do: re
 
 - Text in a scan can't be rewritten (a scan is a picture; recognised text is only for searching and copying).
 - Rotated or slanted text, and editing whole paragraphs with text reflow.
-- Annotations, forms and certificate-based digital signatures — use the free Adobe Reader for those.
+- Annotations, fillable form fields and certificate-based digital signatures — use the free Adobe Reader for those.
 
 ## Install
 

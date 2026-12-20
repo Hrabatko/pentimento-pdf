@@ -9,6 +9,7 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Fotky a skeny JPG a PNG jde vložit do dokumentu jako nové stránky (Vložit → Z obrázku…, i pravým tlačítkem na náhledu) nebo z nich udělat nové PDF (Otevřít, Ctrl+O, přetažení do okna, „Otevřít v programu“ v Průzkumníku); stránka A4 nebo podle obrázku, velké fotky se zmenší na kvalitu pro tisk a fotky z mobilu se natočí správně.
 - „Na šířku“ se u dokumentu s různě širokými stránkami (např. fotky na výšku i na šířku) počítá podle nejširší stránky: přiblížení po otočení stránky ani při změně velikosti okna neskáče, nic nepřetéká okno a obraz neproblikává.
 - Stránky v dokumentu mají viditelný okraj a větší mezeru, takže fotky bez okrajů ani bílé stránky nesplývají do jedné.
+- Úvodní stránka ukazuje i novější funkce: doplnění textu, PDF z fotek a obrázků a vložení podpisu.
 - Opraveno: když je v okně vidět víc stránek najednou (třeba různě velké fotky), číslo stránky a označený náhled se při posouvání mění správně a dojdou až k poslední stránce.
 - Opraveno: klávesa End nebo skok na stránku hned po otevření dlouhého dokumentu se občas ztratily a dokument zůstal na první stránce.
 

@@ -104,12 +104,14 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 
 	// Document and welcome screen
 	"document.label": "Document",
-	"welcome.title": "Open a PDF file",
-	"welcome.text": "Drag it here, or choose it with the button.",
+	"welcome.title": "Open a PDF or images",
+	"welcome.text": "Drag them here, or choose them with the button.",
 	"welcome.open": "Open file…",
 	"welcome.feature.editText": "Edit existing text right in the PDF",
-	"welcome.feature.pages": "Rotate, delete, move and insert pages",
-	"welcome.feature.mergeSplit": "Merge and split files",
+	"welcome.feature.addText": "Add new text, for example to a form",
+	"welcome.feature.images": "Make a PDF from photos and images",
+	"welcome.feature.signature": "Place your signature",
+	"welcome.feature.pages": "Edit pages, merge and split files",
 	"welcome.feature.password": "Password-protect a file",
 	"welcome.feature.ocr": "Search in scanned documents",
 	"welcome.note": "Your files never leave your computer.",

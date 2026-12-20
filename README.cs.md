@@ -4,11 +4,13 @@
 
 _Pentimento_ je v malířství místo, kde malíř obraz přemaloval — jako tenhle program přepisuje text v PDF.
 
-Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader neumí: přepsání existujícího textu, práce se stránkami, sloučení a rozdělení souborů, heslo k souboru. Běží offline — **vaše soubory nikdy neopustí počítač.**
+Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader neumí: přepsání a doplnění textu, PDF z obrázků, práce se stránkami, sloučení a rozdělení souborů, heslo k souboru. Běží offline — **vaše soubory nikdy neopustí počítač.**
 
 ## Co umí
 
 - **Přepsat existující text** v PDF po řádcích — starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou. Funguje i uvnitř vnořených objektů (např. PDF z PowerPointu).
+- **Doplnit nový text**, třeba jméno a adresu do formuláře — s volbou písma, velikosti a barvy; text jde přesunout tažením nebo smazat.
+- **Obrázky do PDF:** z fotek a skenů (JPG, PNG) udělat nové PDF, nebo je vložit do otevřeného dokumentu.
 - **Stránky:** otočit, smazat, přeřadit přetažením, vložit stránky z jiného PDF, vyjmout stránky do nového souboru.
 - **Sloučit a rozdělit** soubory (po každé stránce, po N stránkách nebo podle rozsahů).
 - **Heslo:** zamknout dokument heslem (AES-256), heslo změnit nebo odstranit.
@@ -20,7 +22,7 @@ Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader ne
 
 - Text ve skenu nejde přepsat (sken je obrázek; rozpoznaný text slouží jen k hledání a kopírování).
 - Otočený nebo šikmý text a úprava celých odstavců s přelitím textu.
-- Anotace, formuláře a elektronické podpisy certifikátem — na ty je bezplatný Adobe Reader.
+- Anotace, vyplňovací pole formulářů a elektronické podpisy certifikátem — na ty je bezplatný Adobe Reader.
 
 ## Instalace
 

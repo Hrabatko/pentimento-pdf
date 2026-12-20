@@ -120,3 +120,5 @@ Návrh Claude Code ze dne 2026-11-12, schválený vlastníkem 2026-11-12. **(A)*
 - Ověřeno: `npm.cmd run verify` — 179 jednotkových testů, 149 testů UI. Všechny dávky hotové; čeká na ruční test vlastníka (`docs/testovani/010-vzhled.md`), pak `hotovo`.
 
 2026-11-12 (rozhodnutí vlastníka): ruční test vlastníka prošel (`docs/testovani/010-vzhled.md`); specifikace 010 je **hotová**, milník M9 dokončen.
+
+2026-12-20 (rozhodnutí vlastníka): nové texty úvodní obrazovky, protože program umí víc než na začátku. Nadpis „Otevřete PDF nebo obrázky“; v přehledu přibylo doplnění textu (020), PDF z fotek a obrázků (019) a vložení podpisu (012), úpravy stránek a sloučení/rozdělení jsou v jednom řádku (celkem 7 řádků). Rozložení se nemění. Zároveň se upravily texty pro Microsoft Store (`docs/microsoft-store.md`) a README.

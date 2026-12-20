@@ -7,9 +7,9 @@ import { numberedPdf } from "./pdf-inspect.ts";
 const more = (page: Page) => page.locator("#more-button");
 
 for (const [locale, language, open, title] of [
-	["cs-CZ", "cs", "Otevřít", "Otevřete soubor PDF"],
-	["en-US", "en", "Open", "Open a PDF file"],
-	["de-DE", "en", "Open", "Open a PDF file"],
+	["cs-CZ", "cs", "Otevřít", "Otevřete PDF nebo obrázky"],
+	["en-US", "en", "Open", "Open a PDF or images"],
+	["de-DE", "en", "Open", "Open a PDF or images"],
 ] as const) {
 	test.describe(`prohlížeč v jazyce ${locale}`, () => {
 		test.use({ locale });
@@ -53,14 +53,16 @@ test("přepnutí jazyka v nabídce: hned, bez zavření dokumentu a s pamětí",
 
 	await page.reload();
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
-	await expect(page.locator(".welcome-title")).toHaveText("Open a PDF file");
+	await expect(page.locator(".welcome-title")).toHaveText(
+		"Open a PDF or images",
+	);
 
 	await more(page).click();
 	await page.locator("#more-menu [data-language-option='system']").click();
 	// The browser in tests is Czech.
 	await expect(page.locator("html")).toHaveAttribute("lang", "cs");
 	await expect(page.locator(".welcome-title")).toHaveText(
-		"Otevřete soubor PDF",
+		"Otevřete PDF nebo obrázky",
 	);
 });
 

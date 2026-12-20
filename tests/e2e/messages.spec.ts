@@ -57,8 +57,10 @@ test("úvodní plocha: nadpis, přehled funkcí a tlačítko, které otevře sou
 }) => {
 	await gotoApp(page);
 	const welcome = page.locator("#empty-state");
-	await expect(welcome.getByRole("heading")).toHaveText("Otevřete soubor PDF");
-	await expect(welcome.getByRole("listitem")).toHaveCount(5);
+	await expect(welcome.getByRole("heading")).toHaveText(
+		"Otevřete PDF nebo obrázky",
+	);
+	await expect(welcome.getByRole("listitem")).toHaveCount(7);
 	await seedDataFile(page, DATA_FILES.czech);
 	await setNextOpen(page, [DATA_FILES.czech]);
 	await welcome.getByRole("button", { name: /Otevřít soubor/ }).click();

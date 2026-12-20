@@ -1,7 +1,7 @@
 // Microsoft Store screenshots (spec 016): creates a made-up but realistic demo
 // document (a quote from the fictional company Contoso for "Client A", Czech
 // and English) and takes screenshots of the real program with it at 1366×768
-// — viewing, rewriting text, adding text, splitting and dark mode. No personal data: only
+// — rewriting text, adding text, images to PDF, viewing, splitting, dark mode. No personal data: only
 // placeholder names (CLAUDE.md). Output: release/store/screenshots/.
 // Usage: npm.cmd run store:screenshots (builds the app first).
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
@@ -29,6 +29,9 @@ interface DemoText {
 	/** A form line on page 1 and the name added to it (020). */
 	readonly signLine: string;
 	readonly signName: string;
+	/** Title and lines of the made-up receipts (images to PDF, 019). */
+	readonly receiptTitle: string;
+	readonly receipts: readonly (readonly string[])[];
 	readonly page2Title: string;
 	readonly page2: readonly string[];
 	readonly page3Title: string;
@@ -62,6 +65,19 @@ const DEMO: Record<Language, DemoText> = {
 		],
 		signLine: "Za odběratele objednává:",
 		signName: "Jana Nováková",
+		receiptTitle: "ÚČTENKA",
+		receipts: [
+			[
+				"Papír A4, 5 balení",
+				"625 Kč",
+				"Tonery",
+				"1 890 Kč",
+				"Celkem",
+				"2 515 Kč",
+			],
+			["Oběd, 2 osoby", "378 Kč", "Káva", "110 Kč", "Celkem", "488 Kč"],
+			["Jízdenka", "259 Kč", "Místenka", "35 Kč", "Celkem", "294 Kč"],
+		],
 		page2Title: "Harmonogram",
 		page2: [
 			"1. týden: úvodní schůzka a zadání",
@@ -102,6 +118,12 @@ const DEMO: Record<Language, DemoText> = {
 		],
 		signLine: "Ordered for the customer by:",
 		signName: "Jane Smith",
+		receiptTitle: "RECEIPT",
+		receipts: [
+			["A4 paper, 5 packs", "GBP 22", "Toner", "GBP 64", "Total", "GBP 86"],
+			["Lunch for two", "GBP 31", "Coffee", "GBP 7", "Total", "GBP 38"],
+			["Train ticket", "GBP 42", "Seat", "GBP 4", "Total", "GBP 46"],
+		],
 		page2Title: "Schedule",
 		page2: [
 			"Week 1: kick-off meeting and brief",
@@ -126,6 +148,8 @@ interface Labels {
 	readonly split: string;
 	readonly splitTitle: string;
 	readonly dark: string;
+	readonly light: string;
+	readonly createPdf: string;
 }
 
 const LABELS: Record<Language, Labels> = {
@@ -137,6 +161,8 @@ const LABELS: Record<Language, Labels> = {
 		split: "Rozdělit",
 		splitTitle: "Rozdělit dokument",
 		dark: "Tmavý",
+		light: "Světlý",
+		createPdf: "Vytvořit PDF",
 	},
 	en: {
 		more: "More options",
@@ -146,6 +172,8 @@ const LABELS: Record<Language, Labels> = {
 		split: "Split",
 		splitTitle: "Split document",
 		dark: "Dark",
+		light: "Light",
+		createPdf: "Create PDF",
 	},
 };
 
@@ -283,6 +311,69 @@ async function shot(
 	await page.screenshot({ path: join(OUT, `${language}-${name}.png`) });
 }
 
+/** Drops made-up photos of receipts on the window (as from File Explorer). */
+async function dropReceipts(page: Page, text: DemoText): Promise<void> {
+	await page.evaluate(
+		async ({ title, receipts }) => {
+			const transfer = new DataTransfer();
+			for (const [index, lines] of receipts.entries()) {
+				const canvas = document.createElement("canvas");
+				canvas.width = 1500;
+				canvas.height = 2000;
+				const g = canvas.getContext("2d");
+				if (g === null) {
+					throw new Error("canvas not available");
+				}
+				// A desk with a slightly turned paper receipt lying on it.
+				g.fillStyle = ["#8a6d52", "#5d6b78", "#7a7f6a"][index % 3] ?? "#777";
+				g.fillRect(0, 0, canvas.width, canvas.height);
+				g.translate(750, 1000);
+				g.rotate([-0.03, 0.025, -0.015][index % 3] ?? 0);
+				g.shadowColor = "rgb(0 0 0 / 45%)";
+				g.shadowBlur = 50;
+				g.shadowOffsetY = 18;
+				g.fillStyle = "#faf8f3";
+				g.fillRect(-480, -800, 960, 1600);
+				g.shadowColor = "transparent";
+				g.fillStyle = "#222";
+				g.textAlign = "center";
+				g.font = "bold 92px Consolas, monospace";
+				g.fillText("CONTOSO", 0, -620);
+				g.font = "56px Consolas, monospace";
+				g.fillText(title, 0, -520);
+				for (let i = 0; i < lines.length; i += 2) {
+					const y = -330 + i * 70 + (i === lines.length - 2 ? 90 : 0);
+					g.font = `${i === lines.length - 2 ? "bold " : ""}52px Consolas, monospace`;
+					g.textAlign = "left";
+					g.fillText(lines[i] ?? "", -410, y);
+					g.textAlign = "right";
+					g.fillText(lines[i + 1] ?? "", 410, y);
+				}
+				const blob = await new Promise<Blob | null>((resolve) =>
+					canvas.toBlob(resolve, "image/jpeg", 0.92),
+				);
+				if (blob !== null) {
+					transfer.items.add(
+						new File([blob], `${title.toLowerCase()}-${index + 1}.jpg`, {
+							type: "image/jpeg",
+						}),
+					);
+				}
+			}
+			for (const type of ["dragenter", "dragover", "drop"]) {
+				document.querySelector("main")?.dispatchEvent(
+					new DragEvent(type, {
+						bubbles: true,
+						cancelable: true,
+						dataTransfer: transfer,
+					}),
+				);
+			}
+		},
+		{ title: text.receiptTitle, receipts: text.receipts },
+	);
+}
+
 await mkdir(OUT, { recursive: true });
 const documents = await mkdtemp(join(tmpdir(), "pentimento-demo-"));
 for (const language of ["cs", "en"] as const) {
@@ -292,7 +383,7 @@ for (const language of ["cs", "en"] as const) {
 	await writeFile(file, await demoDocument(language));
 
 	const { app, page } = await launch(language, file);
-	await shot(page, language, "1-viewing");
+	await shot(page, language, "4-viewing");
 	await page.getByRole("button", { name: label.editText }).click();
 	await page
 		.locator('.page[data-page-number="1"] .textLayer span')
@@ -302,7 +393,7 @@ for (const language of ["cs", "en"] as const) {
 	const field = page.getByLabel(label.editor);
 	await field.fill(text.totalEdited);
 	await page.waitForTimeout(400);
-	await shot(page, language, "2-edit-text");
+	await shot(page, language, "1-edit-text");
 	await page.keyboard.press("Escape");
 	// Adding text (020): a name written next to a form line.
 	await page.getByRole("button", { name: label.addText }).click();
@@ -322,7 +413,7 @@ for (const language of ["cs", "en"] as const) {
 	);
 	await page.keyboard.type(text.signName);
 	await page.waitForTimeout(400);
-	await shot(page, language, "5-add-text");
+	await shot(page, language, "2-add-text");
 	// Esc cancels the field, then Add text; the edit mode is turned off below.
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
@@ -331,13 +422,28 @@ for (const language of ["cs", "en"] as const) {
 	await page.getByRole("menuitem", { name: label.split, exact: true }).click();
 	await page.getByRole("dialog", { name: label.splitTitle }).waitFor();
 	await page.waitForTimeout(400);
-	await shot(page, language, "3-split");
+	await shot(page, language, "5-split");
 	await page.keyboard.press("Escape");
 	await page.getByRole("button", { name: label.more }).click();
 	await page.getByRole("menuitemradio", { name: label.dark }).click();
 	await page.keyboard.press("Escape");
 	await page.waitForTimeout(800);
-	await shot(page, language, "4-dark");
-	await app.close();
+	await shot(page, language, "6-dark");
+	// Images to PDF (019): the created document, whole pages, in light mode.
+	await page.getByRole("button", { name: label.more }).click();
+	await page.getByRole("menuitemradio", { name: label.light }).click();
+	await page.keyboard.press("Escape");
+	await dropReceipts(page, text);
+	await page.getByRole("button", { name: label.createPdf }).click();
+	await page.locator(".page").nth(2).waitFor({ state: "attached" });
+	// Only once the document is laid out: opening sets its own zoom.
+	await page.waitForTimeout(1500);
+	await page.keyboard.press("Control+0");
+	await page.waitForTimeout(1200);
+	await shot(page, language, "3-images");
+	// The new document isn't saved: end without the question about changes.
+	await app
+		.evaluate(({ app: program }) => program.exit(0))
+		.catch(() => undefined);
 }
 console.log(`Snímky pro Microsoft Store: ${OUT}`);
