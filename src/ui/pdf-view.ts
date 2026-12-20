@@ -129,8 +129,18 @@ export class PdfView {
 	private jumpWhenReady: number | null = null;
 	/** The last known view place (from the pdf.js updateviewarea event). */
 	private place: ViewPlace | null = null;
-	/** The place restored after loading — repeated once pdf.js knows the sizes of all pages. */
-	private pendingPlace: { place: ViewPlace; scrollTop: number } | null = null;
+	/**
+	 * The page or place restored after loading — repeated once pdf.js knows the
+	 * sizes of all pages (until then it guesses them from page 1, so with pages
+	 * of different sizes the view would end up elsewhere).
+	 */
+	private pendingView: { page: number; place: ViewPlace | null } | null = null;
+	/**
+	 * The user moved the view (wheel, keys, scrollbar, touch) since the view was
+	 * restored. The scroll position alone doesn't say it: the browser shifts it
+	 * by itself when pages above change their size.
+	 */
+	private movedByUser = false;
 	/** Resolves once the most recently opened document has all pages laid out. */
 	private laidOut: Promise<void> = Promise.resolve();
 	private markLaidOut: () => void = () => undefined;
@@ -193,6 +203,11 @@ export class PdfView {
 		this.linkService.setViewer(this.viewer);
 		this.listen();
 		this.refitOnResize(container);
+		for (const type of ["wheel", "keydown", "pointerdown", "touchstart"]) {
+			container.addEventListener(type, () => {
+				this.movedByUser = true;
+			});
+		}
 	}
 
 	/**
@@ -330,7 +345,31 @@ export class PdfView {
 		);
 	}
 
+	/**
+	 * Pages narrower than the window are centred in it, a wider one sticks out
+	 * to the right. When the view is moved to the right for the wide page, a
+	 * narrow page would be (almost) outside the window – an empty grey window
+	 * (random walk 2026-12-20). When less than half of it is seen, the page
+	 * moves into the middle.
+	 */
+	private revealHorizontally(pageNumber: number): void {
+		const page = this.pageElement(pageNumber - 1);
+		const container = this.viewer.container;
+		const { scrollLeft, clientWidth } = container;
+		if (page === null) {
+			return;
+		}
+		const left = page.offsetLeft;
+		const right = left + page.offsetWidth;
+		const seen =
+			Math.min(right, scrollLeft + clientWidth) - Math.max(left, scrollLeft);
+		if (seen < Math.min(page.offsetWidth, clientWidth) / 2) {
+			container.scrollLeft = (left + right) / 2 - clientWidth / 2;
+		}
+	}
+
 	private showPage(pageNumber: number): void {
+		this.revealHorizontally(pageNumber);
 		if (pageNumber !== this.shownPage) {
 			this.shownPage = pageNumber;
 			this.callbacks.onPageChange(pageNumber, this.pageCount, !this.restoring);
@@ -465,7 +504,7 @@ export class PdfView {
 						page: Math.min(Math.max(keepView.page, 1), document.numPages),
 						place: samePlace ? place : null,
 					};
-		this.pendingPlace = null;
+		this.pendingView = null;
 		this.jumpWhenReady = null;
 		this.jumpedTo = null;
 		this.restoring = true;
@@ -594,17 +633,18 @@ export class PdfView {
 		this.scaleMode = restore.scaleMode;
 		if (restore.place === null) {
 			this.viewer.currentPageNumber = restore.page;
-			this.showPage(restore.page);
-			return;
+		} else {
+			// Just the page number would scroll the view to the top of the page and
+			// the edited line could disappear from view — restore the exact place.
+			this.scrollToPlace(restore.place);
 		}
-		// Just the page number would scroll the view to the top of the page and the
-		// edited line could disappear from view — restore the exact place.
-		this.scrollToPlace(restore.place);
 		this.showPage(restore.page);
-		this.pendingPlace = {
-			place: restore.place,
-			scrollTop: this.viewer.container.scrollTop,
-		};
+		this.remember(restore.page, restore.place);
+	}
+
+	private remember(page: number, place: ViewPlace | null): void {
+		this.pendingView = { page, place };
+		this.movedByUser = false;
 	}
 
 	private listen(): void {
@@ -613,8 +653,8 @@ export class PdfView {
 			this.restoreViewNow();
 			this.jumpWhenReady = null;
 			if (jump !== null) {
-				this.pendingPlace = null;
 				this.goToPage(jump);
+				this.remember(jump, null);
 			}
 		});
 		this.eventBus.on("pagesloaded", () => {
@@ -623,26 +663,32 @@ export class PdfView {
 			// pdf.js first estimates page sizes from the first page and refines them once
 			// it has loaded all of them; if the user hasn't scrolled meanwhile,
 			// repeat the place.
-			const pending = this.pendingPlace;
-			this.pendingPlace = null;
-			const scrolledByUser =
-				pending !== null &&
-				this.viewer.container.scrollTop !== pending.scrollTop;
+			const pending = this.pendingView;
+			this.pendingView = null;
+			const back = this.movedByUser ? null : pending;
 			// Only now all page widths are known: fit the widest one again.
 			if (this.scaleMode === "page-width") {
 				this.applyScale("page-width");
-			} else if (this.scaleMode === "page-fit" && pending === null) {
-				// The page may have another size now (rotated, another page).
+			} else if (this.scaleMode === "page-fit" && pending?.place === null) {
+				// The page may have another size now (rotated, another page); pdf.js
+				// fits the current page.
+				if (back !== null) {
+					this.viewer.currentPageNumber = back.page;
+				}
 				this.applyScale("page-fit");
 			}
-			if (pending !== null && !scrolledByUser) {
-				this.scrollToPlace(pending.place);
+			if (back?.place === null) {
+				this.goToPage(back.page);
+			} else if (back !== null && back.place !== null) {
+				this.scrollToPlace(back.place);
 			}
-			if (!this.isPageVisible(this.currentPage)) {
-				// The same place of a document whose pages have changed (Undo of a
-				// rotation or a move) may show other pages than before.
-				this.showPage(this.pageByScroll());
-			}
+			// The same place of a document whose pages have changed (Undo of a
+			// rotation or a move) may show other pages than before.
+			this.showPage(
+				this.isPageVisible(this.currentPage)
+					? this.currentPage
+					: this.pageByScroll(),
+			);
 		});
 		this.eventBus.on("updateviewarea", (event: { location?: unknown }) => {
 			this.place = viewPlace(event.location);

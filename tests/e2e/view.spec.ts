@@ -304,6 +304,45 @@ test.describe("přiblížení", () => {
 		}
 	});
 
+	for (const zoom of ["Celá stránka", "Na šířku", "100 %"]) {
+		test(`${zoom}: po otočení zůstane v okně otočená stránka i mezi různě velkými (náhodné klikání 2026-12-20)`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ width: 1024, height: 700 });
+			const doc = await PDFDocument.create();
+			for (const size of [
+				[650, 500],
+				[500, 650],
+				[1500, 1125],
+				[842, 596],
+				[300, 700],
+				[500, 650],
+				[612, 792],
+			] as const) {
+				doc.addPage([...size]);
+			}
+			await openBytes(page, "ruzne.pdf", await doc.save());
+			await expectOpened(page, "ruzne.pdf", 7);
+			await (await fromMenu(page, zoom)).click();
+			await page.getByRole("option", { name: "Stránka 5" }).click();
+			for (const title of [/^\*/, /^[^*]/]) {
+				// First the rotation, then Undo.
+				if (title.source.startsWith("^\\*")) {
+					await page.getByRole("button", { name: "Otočit vlevo" }).click();
+				} else {
+					await page.keyboard.press("Control+Z");
+				}
+				await expect(page).toHaveTitle(title);
+				// Also after the sizes of all pages are known.
+				await page.waitForTimeout(400);
+				await expect(pageInput(page)).toHaveValue("5");
+				await expect(
+					page.locator('.page[data-page-number="5"]'),
+				).toBeInViewport({ ratio: 0.5 });
+			}
+		});
+	}
+
 	test("tlačítka +/−, 100 %, Celá stránka a Na šířku", async ({ page }) => {
 		await (await fromMenu(page, "100 %")).click();
 		await expect(page.locator("#zoom-value")).toHaveText("100 %");

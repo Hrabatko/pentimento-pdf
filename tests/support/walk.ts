@@ -2,7 +2,7 @@
 // steps like a user who tries everything, keeps its own model of the document
 // (walk-model.ts) and after every step checks that the app matches it.
 // Elements are found by ids, so that the walk may also switch the language.
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import {
 	readSimulatedFile,
 	seedFile,
@@ -56,7 +56,7 @@ interface Shown {
 	readonly thumbs: Array<number | null>;
 	readonly pageInput: number;
 	readonly currentThumbs: number[];
-	/** The page with the shown number is at least partly in the window. */
+	/** The page with the shown number is in the window (up and down partly, sideways at least half). */
 	readonly currentVisible: boolean;
 	/** Things outside the window, covered or overflowing. */
 	readonly layout: string[];
@@ -73,6 +73,10 @@ function readShown(fitsWidth: boolean): Shown {
 	const thumbs = [...document.querySelectorAll<HTMLElement>(".thumb")];
 	const pageInput = Number(one<HTMLInputElement>("page-input").value);
 	const current = pages[pageInput - 1]?.getBoundingClientRect();
+	const across =
+		current === undefined
+			? 0
+			: Math.min(current.right, area.right) - Math.max(current.left, area.left);
 	const layout: string[] = [];
 	const name = (element: Element) =>
 		element.id || element.getAttribute("aria-label") || element.className;
@@ -132,7 +136,9 @@ function readShown(fitsWidth: boolean): Shown {
 		currentVisible:
 			current !== undefined &&
 			current.bottom > area.top &&
-			current.top < area.bottom,
+			current.top < area.bottom &&
+			// Also sideways: at least half of it, or half of the window.
+			across >= Math.min(current.width, area.width) / 2 - 1,
 		layout,
 		errorMessage:
 			message.hidden || message.classList.contains("info")
@@ -901,16 +907,20 @@ export class Walk {
 		}
 	}
 
+	#lineSpan(index: number, line: string): Locator {
+		return this.#page
+			.locator(`.page[data-page-number="${index + 1}"] .textLayer`)
+			.getByText(line, { exact: true })
+			.first();
+	}
+
 	/** Scrolls a line of text into the window; returns its middle. */
 	async #lineOnScreen(
 		index: number,
 		line: string,
-	): Promise<{ x: number; y: number; inside: { x: number; y: number } }> {
+	): Promise<{ x: number; y: number }> {
 		await this.#showTexts(index);
-		const span = this.#page
-			.locator(`.page[data-page-number="${index + 1}"] .textLayer`)
-			.getByText(line, { exact: true })
-			.first();
+		const span = this.#lineSpan(index, line);
 		await span.scrollIntoViewIfNeeded();
 		// A notice in the corner may cover the line; a user would close it.
 		const close = this.#page.locator("#message-close");
@@ -921,8 +931,7 @@ export class Walk {
 		if (box === null) {
 			throw new Error(`Řádek „${line}“ není na obrazovce.`);
 		}
-		const inside = { x: box.width / 2, y: box.height / 2 };
-		return { x: box.x + inside.x, y: box.y + inside.y, inside };
+		return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 	}
 
 	/** Moves the mouse over a random added text of the page; returns its order and where in it. */
@@ -934,7 +943,14 @@ export class Walk {
 		const t = this.#random.pick(
 			texts.flatMap((text, i) => (text.added ? [i] : [])),
 		);
-		const at = await this.#lineOnScreen(index, texts[t]?.lines[0] ?? "");
+		const lines = texts[t]?.lines ?? [];
+		const at = await this.#lineOnScreen(index, lines[0] ?? "");
+		// All its lines must stay on the page when it is moved (020).
+		const boxes = await Promise.all(
+			lines.map((line) => this.#lineSpan(index, line).boundingBox()),
+		);
+		const left = Math.min(...boxes.map((box) => box?.x ?? at.x));
+		const top = Math.min(...boxes.map((box) => box?.y ?? at.y));
 		// The text shows it can be grabbed once the app knows about it.
 		await expect(async () => {
 			await this.#page.mouse.move(at.x + 1, at.y);
@@ -944,7 +960,7 @@ export class Walk {
 				{ timeout: 300 },
 			);
 		}).toPass({ timeout: 5000 });
-		return { t, grabbed: at.inside };
+		return { t, grabbed: { x: at.x - left, y: at.y - top } };
 	}
 
 	/** A visible place on the page for a text, clear of the others; null = none. */

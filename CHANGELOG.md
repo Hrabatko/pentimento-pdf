@@ -4,12 +4,17 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+Zatím nic.
+
+### 1.2.1 – Opravy zobrazení a psaní do řádku
+
 - Opraveno: „Na šířku“ u dokumentu s různě širokými stránkami (např. fotky různých velikostí) někdy zobrazení několikanásobně zvětšilo – po volbě z nabídky, po změně velikosti okna i po úpravě stránek.
 - Opraveno: v režimu „Upravit text“ se v okně užším než asi 1240 bodů nevešla nabídka „⋯“ do okna. Číslo verze se v užším okně skryje (je v „⋯ → O programu“) a popisky tlačítek zmizí o něco dřív.
 - Opraveno: změna velikosti okna nebo přiblížení při psaní do řádku hlásila „Akce se nepovedla“; teď se napsaný text uloží.
 - Opraveno: dvojklik na další řádek hned po úpravě předchozího otevřel pole, které vzápětí zmizelo.
 - Opraveno: číslo stránky nahoře po Zpět nebo po změně přiblížení někdy neodpovídalo stránce v okně.
 - Opraveno: End nebo klik na náhled těsně po úpravě stránek mohly vyvolat chybovou hlášku.
+- Opraveno: po otočení stránky nebo po Zpět v dokumentu s různě velkými stránkami zobrazení někdy skočilo na jinou stránku, nebo ukázalo prázdné šedé okno.
 
 ### 1.2.0 – Obrázky do PDF (M17)
 

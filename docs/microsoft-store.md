@@ -82,6 +82,8 @@ Přepište text v PDF, doplňte formulář, vložte podpis nebo udělejte PDF z 
 
 **Klíčová slova** (nejvýš 7): PDF, upravit PDF, přepsat text, vyplnit PDF, obrázky do PDF, sloučit PDF, podpis
 
+**Novinky ve verzi 1.2.1:** Opravy: „Na šířku“ už nezvětší dokument s různě velkými stránkami (třeba z fotek), nabídka „⋯“ se při úpravě textu vejde i do užšího okna, změna velikosti okna při psaní nehlásí chybu a po otočení stránky zůstane zobrazení na místě.
+
 **Novinky ve verzi 1.2.0:** Z fotek a skenů (JPG, PNG) jde udělat nové PDF, nebo je vložit do otevřeného dokumentu. Do PDF jde dopsat nový text, třeba jméno a adresu do formuláře, s volbou písma, velikosti a barvy. Lepší zobrazení dokumentů s různě velkými stránkami, bezpečnostní opravy zabudovaného prohlížeče a další drobné opravy.
 
 **Novinky ve verzi 1.1.1:** Do PDF jde dopsat nový text, třeba jméno a adresu do formuláře: zapíše se přímo do stránky jako běžný text, s volbou písma, velikosti, barvy, tučného, kurzívy a podtržení; přidaný text jde přesunout tažením a smazat. Bezpečnostní opravy zabudovaného prohlížeče. (Verze 1.1.0 a 1.1.1 do Storu nešly.)
@@ -128,6 +130,8 @@ Rewrite text in a PDF, fill in a form, place your signature or make a PDF from p
 - Fully offline, no accounts, no telemetry
 
 **Keywords:** PDF, edit PDF, rewrite text, fill PDF, images to PDF, merge PDF, signature
+
+**What's new in 1.2.1:** Fixes: “Page width” no longer enlarges documents with pages of different sizes (e.g. made from photos), the “⋯” menu fits into a narrower window while editing text, resizing the window while typing no longer reports an error, and the view stays in place after rotating a page.
 
 **What's new in 1.2.0:** Turn photos and scans (JPG, PNG) into a new PDF, or insert them into an open document. Add new text to a PDF, for example your name and address in a form, with a choice of font, size and colour. Better display of documents with pages of different sizes, security fixes for the built-in browser and other small fixes.
 

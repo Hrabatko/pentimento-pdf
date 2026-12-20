@@ -54,7 +54,7 @@ async function pageDifference({
 	const canvas = document.querySelector<HTMLCanvasElement>(
 		`#viewer .page[data-page-number="${number}"] .canvasWrapper canvas`,
 	);
-	if (canvas === null || canvas.width === 0) {
+	if (canvas === null || canvas.width === 0 || canvas.height === 0) {
 		return Number.POSITIVE_INFINITY;
 	}
 	const picture = new Image();
