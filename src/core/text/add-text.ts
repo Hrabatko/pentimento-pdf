@@ -46,6 +46,9 @@ export const UNDERLINE_THICKNESS = 0.05;
 /** Marked-content tag of added text. */
 export const ADDED_TEXT_TAG = "PentimentoText";
 
+/** Marked-content tag of the underline of one line (inside added text). */
+export const UNDERLINE_TAG = "PentimentoUnderline";
+
 export interface NewText {
 	readonly pageIndex: number;
 	/** Where the user clicked (page coordinates): top left of the first line as seen. */
@@ -140,28 +143,37 @@ export function addedTextBox(
 }
 
 /**
- * Rectangle (x, y, width, height for the "re" operator) of the underline of a
- * line of `width` starting at `origin` (baseline). Text is always axis-aligned
- * (page rotation is a multiple of 90°), so a plain rectangle is enough.
+ * Rectangle (x, y, width, height for the "re" operator) of an underline in
+ * the space of its line: x along the line from its start, y up from the
+ * baseline.
  */
 export function underlineRect(
-	origin: readonly [number, number],
 	width: number,
 	size: number,
-	rotation: Rotation,
 ): [number, number, number, number] {
-	const { along, down } = directions(rotation);
-	const offset = UNDERLINE_OFFSET * size;
 	const thickness = UNDERLINE_THICKNESS * size;
-	const x0 = origin[0] + down[0] * offset;
-	const y0 = origin[1] + down[1] * offset;
-	const x1 = x0 + along[0] * width + down[0] * thickness;
-	const y1 = y0 + along[1] * width + down[1] * thickness;
+	return [0, -(UNDERLINE_OFFSET * size + thickness), width, thickness];
+}
+
+/**
+ * Operations drawing the underline of one line. It is drawn in the space of
+ * the line (the line's text matrix as "cm"), so it lies right on any rotated
+ * page, and it has its own tag: after the line is edited (006) the program
+ * finds the underline by the same matrix and fits it to the new text
+ * (owner's test 2026-12-20: the line stayed after the text was edited).
+ */
+export function underlineOperations(
+	matrix: readonly number[],
+	width: number,
+	size: number,
+): string[] {
 	return [
-		Math.min(x0, x1),
-		Math.min(y0, y1),
-		Math.abs(x1 - x0),
-		Math.abs(y1 - y0),
+		`/${UNDERLINE_TAG} BMC`,
+		"q",
+		`${matrix.map(formatNumber).join(" ")} cm`,
+		`${underlineRect(width, size).map(formatNumber).join(" ")} re f`,
+		"Q",
+		"EMC",
 	];
 }
 
@@ -298,16 +310,14 @@ export async function addText(
 			? lines.flatMap((line, index) =>
 					line.trim() === ""
 						? []
-						: [
-								`${underlineRect(
+						: underlineOperations(
+								lineMatrix(
 									lineOrigin(added.at, size, rotation, index),
-									widths[index] ?? 0,
-									size,
 									rotation,
-								)
-									.map(formatNumber)
-									.join(" ")} re f`,
-							],
+								),
+								widths[index] ?? 0,
+								size,
+							),
 				)
 			: [];
 		const content = [

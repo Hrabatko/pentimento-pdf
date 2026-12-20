@@ -85,6 +85,7 @@ import {
 import { addText } from "../core/text/add-text.ts";
 import {
 	type ChangedText,
+	fitUnderlines,
 	moveAddedText,
 	removeAddedText,
 } from "../core/text/added-texts.ts";
@@ -870,13 +871,19 @@ export class Editor {
 						textError = replaced.error;
 						return fail("load-failed");
 					}
+					// An underline of added text (020) follows the edited line.
+					const fitted = await fitUnderlines(replaced.value.bytes, pageIndex);
+					if (!fitted.ok) {
+						textError = fitted.error;
+						return fail("load-failed");
+					}
 					notice = replaceNotice(replaced.value);
 					change = textChange(
 						pageIndex,
 						replaced.value.oldBox,
 						replaced.value.newBox,
 					);
-					return ok(replaced.value.bytes);
+					return ok(fitted.value);
 				},
 				() => change,
 				{ samePageCount: true },

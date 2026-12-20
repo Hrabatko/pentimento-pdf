@@ -17,9 +17,13 @@ import {
 	lineOrigin,
 	type NewText,
 	textLines,
+	UNDERLINE_TAG,
 	underlineRect,
 } from "../../../src/core/text/add-text.ts";
-import { removeAddedText } from "../../../src/core/text/added-texts.ts";
+import {
+	fitUnderlines,
+	removeAddedText,
+} from "../../../src/core/text/added-texts.ts";
 import { replaceTextLine } from "../../../src/core/text/text-edit.ts";
 import { find, lines, loadFallback, pdfJsText, value } from "./helpers.ts";
 
@@ -197,17 +201,25 @@ describe("přidání textu (020)", () => {
 			content.indexOf(`/${ADDED_TEXT_TAG}`),
 			content.lastIndexOf("EMC"),
 		);
-		const rects = [
-			...marked.matchAll(/([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+) re f/g),
+		const underlines = [
+			...marked.matchAll(
+				new RegExp(
+					`/${UNDERLINE_TAG} BMC\\s+q\\s+([-\\d. ]+) cm\\s+([-\\d. ]+) re f\\s+Q\\s+EMC`,
+					"g",
+				),
+			),
 		];
-		assert.equal(rects.length, 2);
+		assert.equal(underlines.length, 2);
 		const all = await lines(added.bytes, 0);
 		const first = find(all, "Jan");
-		const [x, y, width, height] = (rects[0]?.slice(1) ?? []).map(Number);
-		// Just under the baseline of the first line, as wide as the line.
+		// Drawn in the space of the first line: its text matrix, just under the
+		// baseline, as wide as the line.
 		const baseline = 700 - 0.8 * 11;
-		assert.ok(Math.abs((x ?? 0) - 100) < 0.01);
-		assert.ok(Math.abs((y ?? 0) + (height ?? 0) - (baseline - 1.1)) < 0.01);
+		assert.equal(underlines[0]?.[1], `1 0 0 1 100 ${baseline}`);
+		const [x, y, width, height] = (underlines[0]?.[2] ?? "")
+			.split(" ")
+			.map(Number);
+		assert.deepEqual([x, y, height], [0, -1.65, 0.55]);
 		assert.ok(Math.abs((width ?? 0) - (first.bbox[2] - first.bbox[0])) < 0.5);
 		assert.match(await pdfJsText(added.bytes, 1), /Jan/);
 		// Deleting the text deletes its underline too.
@@ -220,20 +232,63 @@ describe("přidání textu (020)", () => {
 		assert.doesNotMatch(await allContent(plain.bytes), / re f/);
 	});
 
-	it("podtržení na otočené stránce leží pod řádkem pro uživatele", () => {
-		// 90°: text runs up (+y), "down" for the user is +x.
-		assert.deepEqual(
-			underlineRect([100, 100], 50, 10, 90).map(
-				(n) => Math.round(n * 100) / 100,
+	it("podtržení na otočené stránce leží pod řádkem pro uživatele", async () => {
+		const added = value(
+			await addText(
+				await blankPage(90),
+				newText({
+					at: [300, 100],
+					format: { ...DEFAULT_TEXT_FORMAT, underline: true },
+				}),
+				loadFallback,
 			),
-			[101, 100, 0.5, 50],
 		);
-		assert.deepEqual(
-			underlineRect([100, 100], 50, 10, 0).map(
-				(n) => Math.round(n * 100) / 100,
+		// The underline uses the line's own (rotated) matrix: under the text for
+		// the user, whatever the page rotation.
+		const content = await allContent(added.bytes);
+		const matrix = lineMatrix(lineOrigin([300, 100], 11, 90, 0), 90);
+		assert.match(content, new RegExp(`${matrix.join(" ")} cm\\s+0 -1.65 `));
+		assert.deepEqual(underlineRect(50, 10), [0, -1.5, 50, 0.5]);
+	});
+
+	it("po úpravě řádku dvojklikem (006) se podtržení zkrátí, prodlouží, nebo zmizí (oprava 2026-12-20)", async () => {
+		const added = value(
+			await addText(
+				await blankPage(),
+				newText({
+					text: "Jan Novák\nPraha",
+					format: { ...DEFAULT_TEXT_FORMAT, underline: true },
+				}),
+				loadFallback,
 			),
-			[100, 98.5, 50, 0.5],
 		);
+		const widthOf = async (bytes: Uint8Array): Promise<number[]> =>
+			[
+				...(await allContent(bytes)).matchAll(
+					/0 [-\d.]+ ([\d.]+) [\d.]+ re f/g,
+				),
+			].map((match) => Number(match[1]));
+		const edit = async (bytes: Uint8Array, from: string, to: string) => {
+			const line = find(await lines(bytes, 0), from);
+			const replaced = value(
+				await replaceTextLine(bytes, 0, line.index, to, loadFallback),
+			);
+			return value(await fitUnderlines(replaced.bytes, 0));
+		};
+		const before = await widthOf(added.bytes);
+		const shorter = await edit(added.bytes, "Jan Novák", "Jan");
+		const jan = find(await lines(shorter, 0), "Jan");
+		const [first, second] = await widthOf(shorter);
+		assert.ok(Math.abs((first ?? 0) - (jan.bbox[2] - jan.bbox[0])) < 0.5);
+		assert.ok((first ?? 0) < (before[0] ?? 0));
+		assert.equal(second, before[1]);
+		const longer = await edit(shorter, "Jan", "Jan Novák Nováček");
+		assert.ok(((await widthOf(longer))[0] ?? 0) > (before[0] ?? 0));
+		// The whole line deleted: its underline is gone, the other one stays.
+		const emptied = await edit(longer, "Jan Novák Nováček", "");
+		assert.deepEqual(await widthOf(emptied), [before[1]]);
+		// Nothing to fit: the same bytes.
+		assert.equal(value(await fitUnderlines(emptied, 0)), emptied);
 	});
 
 	it("řádky textu: konce řádků Windows i prázdné řádky na konci", () => {

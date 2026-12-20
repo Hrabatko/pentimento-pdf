@@ -1,5 +1,12 @@
 // Spec 020 – adding new text (batch 1: one format).
-import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
+import {
+	decodePDFRawStream,
+	PDFArray,
+	PDFDict,
+	PDFDocument,
+	PDFName,
+	PDFRawStream,
+} from "@cantoo/pdf-lib";
 import { expect, type Page, test } from "@playwright/test";
 import { DATA_FILES } from "../data/test-data.ts";
 import { readSimulatedFile, setNextOpen } from "./fs-mock.ts";
@@ -541,5 +548,63 @@ test.describe("přesun a smazání přidaného textu (020, dávka 3)", () => {
 		await expect
 			.poll(async () => (await centerOf(page, "Jan Novák"))[1])
 			.toBeGreaterThan(y + 50);
+	});
+
+	/** Widths of the underlines on page 1 of the saved file. */
+	async function savedUnderlines(page: Page): Promise<number[]> {
+		await page.keyboard.press("Control+S");
+		await expect(page).toHaveTitle(`${DATA_FILES.textEdit} – Pentimento PDF`);
+		const bytes = await readSimulatedFile(page, DATA_FILES.textEdit);
+		const doc = await PDFDocument.load(bytes ?? new Uint8Array());
+		const contents = doc.getPage(0).node.Contents();
+		const streams =
+			contents instanceof PDFArray
+				? contents.asArray().map((ref) => doc.context.lookup(ref))
+				: [contents];
+		const text = streams
+			.filter((s): s is PDFRawStream => s instanceof PDFRawStream)
+			.map((s) =>
+				new TextDecoder("latin1").decode(decodePDFRawStream(s).decode()),
+			)
+			.join("\n");
+		return [...text.matchAll(/0 [-\d.]+ ([\d.]+) [\d.]+ re f/g)].map((match) =>
+			Number(match[1]),
+		);
+	}
+
+	test("podtržení se po úpravě textu dvojklikem zkrátí a po smazání zmizí (oprava 2026-12-20)", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await clickToAdd(page);
+		await page.keyboard.type("Jan Novák");
+		await page.keyboard.press("Control+U");
+		await page.keyboard.press("Control+Enter");
+		await expect(span(page, "Jan Novák")).toBeAttached();
+		const [before = 0] = await savedUnderlines(page);
+		expect(before).toBeGreaterThan(0);
+		const editLine = page.getByLabel("Upravit řádek textu");
+		const exactly = (text: string) =>
+			firstPage(page)
+				.locator(".textLayer span:not(.markedContent)")
+				.filter({ hasText: new RegExp(`^${text}$`) });
+		const edit = async (from: string, to: string) => {
+			await exactly(from).first().dblclick();
+			await editLine.fill(to);
+			await editLine.press("Enter");
+			// The edit is done (unsaved change) before the file is saved.
+			await expect(page).toHaveTitle(
+				`*${DATA_FILES.textEdit} – Pentimento PDF`,
+			);
+		};
+		await edit("Jan Novák", "Jan");
+		await expect(exactly("Jan")).toHaveCount(1);
+		const [after = 0] = await savedUnderlines(page);
+		expect(after).toBeGreaterThan(0);
+		expect(after).toBeLessThan(before * 0.6);
+		// Deleting the whole text by editing removes its underline too.
+		await edit("Jan", "");
+		await expect(exactly("Jan")).toHaveCount(0);
+		expect(await savedUnderlines(page)).toEqual([]);
 	});
 });

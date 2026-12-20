@@ -57,12 +57,13 @@ Specifikace: [`specs/020-pridani-textu.md`](../../specs/020-pridani-textu.md)
 
 ## Kroky – podtržení a jednotný vzhled lišty (2026-12-20)
 
-| #   | Krok                                                                          | Očekávaný výsledek                                                                       | Kritérium        |
-| --- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------- |
-| 34  | Podívat se na lištu; kliknout na pole písma, pak na jeho šipku ▾              | Písmo i velikost vypadají stejně (pole se šipkou); obojí otevře stejně vypadající seznam | Písmo a formát 1 |
-| 35  | V poli písma šipkami dolů / nahoru vybrat písmo a Enter                       | Písmo se změní, kurzor se vrátí do textu; Esc zavře jen seznam                           | Písmo a formát 1 |
-| 36  | Napsat text, Ctrl+U (i tlačítkem U), vložit, uložit a otevřít v Adobe Readeru | Text je podtržený v poli i v uloženém PDF; podtržení je i u každého dalšího řádku        | Písmo a formát 2 |
-| 37  | Podtržený text přetáhnout a pak smazat (Delete)                               | Čára se přesune i smaže spolu s textem                                                   | Úpravy 2, 4      |
+| #   | Krok                                                                                                        | Očekávaný výsledek                                                                       | Kritérium        |
+| --- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------- |
+| 34  | Podívat se na lištu; kliknout na pole písma, pak na jeho šipku ▾                                            | Písmo i velikost vypadají stejně (pole se šipkou); obojí otevře stejně vypadající seznam | Písmo a formát 1 |
+| 35  | V poli písma šipkami dolů / nahoru vybrat písmo a Enter                                                     | Písmo se změní, kurzor se vrátí do textu; Esc zavře jen seznam                           | Písmo a formát 1 |
+| 36  | Napsat text, Ctrl+U (i tlačítkem U), vložit, uložit a otevřít v Adobe Readeru                               | Text je podtržený v poli i v uloženém PDF; podtržení je i u každého dalšího řádku        | Písmo a formát 2 |
+| 37  | Podtržený text přetáhnout a pak smazat (Delete)                                                             | Čára se přesune i smaže spolu s textem                                                   | Úpravy 2, 4      |
+| 38  | Podtržený text upravit dvojklikem: zkrátit, pak prodloužit, pak celý smazat (prázdný řádek + Enter); Ctrl+Z | Čára má vždy délku textu; po smazání textu zmizí; Zpět vrátí text i čáru najednou        | Úpravy 1         |
 
 ## Výsledky
 

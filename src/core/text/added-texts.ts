@@ -12,6 +12,7 @@ import {
 	PDFRef,
 } from "@cantoo/pdf-lib";
 import { fail, ok, type Result } from "../result.ts";
+import { UNDERLINE_TAG } from "./add-text.ts";
 import {
 	ContentSyntaxError,
 	formatNumber,
@@ -287,6 +288,108 @@ export function moveAddedText(
 			newBox: (old) => [old[0] + dx, old[1] + dy, old[2] + dx, old[3] + dy],
 		};
 	});
+}
+
+function sameMatrix(a: readonly number[], b: readonly number[]): boolean {
+	return (
+		a.length === 6 &&
+		a.every((value, i) => Math.abs(value - (b[i] ?? Number.NaN)) < 0.001)
+	);
+}
+
+/** Numbers of an operation's operands (NaN for anything else). */
+function numbers(operation: Operation | undefined): number[] {
+	return (operation?.operands ?? []).map((o) =>
+		o.kind === "number" ? o.value : Number.NaN,
+	);
+}
+
+/**
+ * Fits the underlines of added texts (020) to their lines after a line was
+ * edited (006): each underline is found by the text matrix of its line; it
+ * gets the line's new width, or is removed when the line is gone or empty.
+ * Returns the same bytes when nothing had to change.
+ */
+export async function fitUnderlines(
+	bytes: Uint8Array,
+	pageIndex: number,
+): Promise<Result<Uint8Array, TextEditError>> {
+	const loaded = await load(bytes, pageIndex);
+	if (loaded === null) {
+		return fail({ kind: "load-failed" });
+	}
+	const { doc, page } = loaded;
+	const marked = findMarked(doc, page);
+	const lines =
+		readPageText(doc, page)?.lines.filter(({ unit }) => unit.form === null) ??
+		[];
+	const editsByStream = new Map<PDFRef, { marked: Marked; edits: Edit[] }>();
+	for (const text of marked) {
+		const ops = text.operations;
+		for (let i = text.begin + 1; i < text.end; i++) {
+			const op = ops[i];
+			const [tag] = op?.operands ?? [];
+			if (
+				op?.operator !== "BMC" ||
+				tag?.kind !== "name" ||
+				tag.value !== UNDERLINE_TAG
+			) {
+				continue;
+			}
+			const close = matchingEnd(ops, i);
+			const inner = ops.slice(i, close + 1);
+			const matrix = numbers(inner.find((o) => o.operator === "cm"));
+			const rect = inner.find((o) => o.operator === "re");
+			const last = ops[close];
+			if (close === -1 || rect === undefined || last === undefined) {
+				continue;
+			}
+			const line = lines.find(
+				({ line }) =>
+					line.records.some(
+						({ operation }) =>
+							operation.start >= text.joinedStart &&
+							operation.end <= text.joinedEnd,
+					) &&
+					sameMatrix(matrix, line.records[0]?.startTm ?? []) &&
+					line.text.trim() !== "",
+			)?.line;
+			const entry = editsByStream.get(text.ref) ?? { marked: text, edits: [] };
+			editsByStream.set(text.ref, entry);
+			if (line === undefined) {
+				entry.edits.push({ start: op.start, end: last.end, text: "" });
+				continue;
+			}
+			// The line runs along x or y on the page (rotation by 90° steps).
+			const [a = 1, b = 0] = matrix;
+			const width =
+				Math.abs(a) >= Math.abs(b)
+					? line.bbox[2] - line.bbox[0]
+					: line.bbox[3] - line.bbox[1];
+			const [, y = 0, oldWidth = 0, height = 0] = numbers(rect);
+			if (Math.abs(oldWidth - width) > 0.01) {
+				entry.edits.push({
+					start: rect.start,
+					end: rect.end,
+					text: `0 ${formatNumber(y)} ${formatNumber(width)} ${formatNumber(height)} re`,
+				});
+			}
+		}
+	}
+	const changes = [...editsByStream.values()].filter(
+		({ edits }) => edits.length > 0,
+	);
+	if (changes.length === 0) {
+		return ok(bytes);
+	}
+	for (const { marked: text, edits } of changes) {
+		rewrite(doc, text, edits);
+	}
+	try {
+		return ok(await doc.save());
+	} catch {
+		return fail({ kind: "load-failed" });
+	}
 }
 
 /** Deletes an added text (its whole marked sequence). */
