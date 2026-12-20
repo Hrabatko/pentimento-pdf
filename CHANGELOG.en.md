@@ -4,7 +4,9 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
-### In preparation – Adding text (M18)
+Nothing yet.
+
+### 1.1.0 – Adding text (M18)
 
 - New text can be added to a PDF, for example a name and address in a form: in “Edit text” mode press **Add text**, click a place on the page, type (Enter = new line) and press Ctrl+Enter or click outside the field; the text is written into the page as ordinary text.
 - The field for new text has a format bar: font (sans serif, serif, or a document font that has all the typed characters), size, colour, bold (Ctrl+B), italic (Ctrl+I) and underline (Ctrl+U), which follows the new length of the text after it is corrected by double-clicking and disappears with deleted text; font and size are boxes with an arrow and the same-looking list; the default font, size and colour are taken from the nearest text on the page.

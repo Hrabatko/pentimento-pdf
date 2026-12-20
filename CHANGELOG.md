@@ -4,7 +4,9 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
-### Připravuje se – Přidání textu (M18)
+Zatím nic.
+
+### 1.1.0 – Přidání textu (M18)
 
 - Do PDF jde dopsat nový text, třeba jméno a adresu do formuláře: v režimu „Upravit text“ tlačítko **Přidat text**, klik na místo na stránce, psaní (Enter = nový řádek) a Ctrl+Enter nebo klik mimo pole; text se zapíše přímo do stránky jako běžný text.
 - U pole pro nový text je lišta formátu: písmo (bezpatkové, patkové nebo písmo dokumentu, které má všechny napsané znaky), velikost, barva, tučné (Ctrl+B), kurzíva (Ctrl+I) a podtržení (Ctrl+U), které se po opravě textu dvojklikem přizpůsobí nové délce textu a se smazaným textem zmizí; písmo i velikost jsou pole se šipkou a stejně vypadajícím seznamem; výchozí písmo, velikost a barva se převezmou z nejbližšího textu na stránce.
