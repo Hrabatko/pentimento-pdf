@@ -14,7 +14,7 @@ test("aplikace se v Chrome spustí a ukáže název, verzi a výzvu k otevření
 		/^verze \d+\.\d+\.\d+( \(rozpracovaná\))?$/,
 	);
 	await expect(page.locator("#empty-state")).toContainText(
-		"Otevřete soubor PDF",
+		"Otevřete PDF nebo obrázky",
 	);
 	// The text isn't covered by another element (toBeVisible doesn't detect covering).
 	const onTop = await page.evaluate(() => {

@@ -34,12 +34,14 @@ Jak dostat Pentimento PDF do Microsoft Storu (specifikace [016](../specs/016-zve
 
 Snímky vytvoří `npm.cmd run store:screenshots` (`scripts/store-screenshots.ts`): sestaví program, vytvoří smyšlený ukázkový dokument (nabídka firmy Contoso pro „Klienta A“, česky i anglicky — žádné osobní údaje) a vyfotí skutečný program v rozlišení 1366 × 768 do `release\store\screenshots\`:
 
-| Soubor                                      | Co ukazuje                                 |
-| ------------------------------------------- | ------------------------------------------ |
-| `cs-1-viewing.png` / `en-1-viewing.png`     | otevřený dokument s náhledy stránek        |
-| `cs-2-edit-text.png` / `en-2-edit-text.png` | režim „Upravit text“ — přepis celkové ceny |
-| `cs-3-split.png` / `en-3-split.png`         | dialog „Rozdělit dokument“                 |
-| `cs-4-dark.png` / `en-4-dark.png`           | tmavý režim                                |
+| Soubor                                      | Co ukazuje                                       |
+| ------------------------------------------- | ------------------------------------------------ |
+| `cs-1-edit-text.png` / `en-1-edit-text.png` | režim „Upravit text“ — přepis celkové ceny       |
+| `cs-2-add-text.png` / `en-2-add-text.png`   | „Přidat text“ — jméno vepsané do řádku formuláře |
+| `cs-3-images.png` / `en-3-images.png`       | PDF z obrázků — tři vyfocené účtenky (smyšlené)  |
+| `cs-4-viewing.png` / `en-4-viewing.png`     | otevřený dokument s náhledy stránek              |
+| `cs-5-split.png` / `en-5-split.png`         | dialog „Rozdělit dokument“                       |
+| `cs-6-dark.png` / `en-6-dark.png`           | tmavý režim                                      |
 
 Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí). U příští verze stačí příkaz spustit znovu.
 
@@ -48,13 +50,15 @@ Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí).
 **Název:** Pentimento PDF
 
 **Krátký popis** (do 200 znaků):
-Bezplatné úpravy PDF, které Adobe Reader neumí: přepsání textu, práce se stránkami, sloučení, rozdělení a heslo. Offline — soubory neopustí váš počítač.
+Přepište text v PDF, doplňte formulář, vložte podpis nebo udělejte PDF z fotek. Zdarma, bez účtu a bez internetu: soubory neopustí váš počítač.
 
 **Popis:**
 
 > Pentimento PDF je bezplatný program pro úpravy PDF, které bezplatný Adobe Reader neumí. Pracuje úplně offline: nic neodesílá, nesbírá žádná data a vaše dokumenty nikdy neopustí počítač.
 >
 > • Přepsání existujícího textu po řádcích — starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou.
+> • Doplnění nového textu: vepište jméno, adresu nebo datum třeba do formuláře. Zvolíte písmo, velikost i barvu a text můžete přesunout nebo smazat.
+> • PDF z obrázků: z fotek a skenů (JPG, PNG) vznikne nové PDF, nebo je vložíte do otevřeného dokumentu. Velké fotky se zmenší.
 > • Stránky: otočit, smazat, přeřadit přetažením, vložit z jiného PDF, vyjmout do nového souboru.
 > • Sloučení a rozdělení souborů (po stránkách, po N stránkách nebo podle rozsahů).
 > • Heslo k souboru (AES-256): nastavit, změnit, odstranit.
@@ -62,11 +66,13 @@ Bezplatné úpravy PDF, které Adobe Reader neumí: přepsání textu, práce se
 > • Rozpoznání textu ve skenech (čeština, angličtina, bez internetu) pro hledání a kopírování.
 > • Zpět a Znovu ukážou, kde se co změnilo; světlý i tmavý režim; česky i anglicky.
 >
-> Pentimento PDF je svobodný software pod licencí GNU GPL verze 3 nebo novější; zdrojový kód je na GitHubu. Anotace, formuláře a elektronické podpisy certifikátem zůstávají na Adobe Readeru.
+> Pentimento PDF je svobodný software pod licencí GNU GPL verze 3 nebo novější; zdrojový kód je na GitHubu. Anotace, vyplňovací pole formulářů a elektronické podpisy certifikátem zůstávají na Adobe Readeru.
 
 **Funkce** (seznam, každá do 200 znaků):
 
 - Přepsání existujícího textu v PDF
+- Doplnění nového textu, třeba do formuláře
+- PDF z fotek a obrázků (JPG, PNG)
 - Otočení, smazání, přeřazení, vložení a vyjmutí stránek
 - Sloučení a rozdělení PDF
 - Heslo k souboru (AES-256)
@@ -74,7 +80,7 @@ Bezplatné úpravy PDF, které Adobe Reader neumí: přepsání textu, práce se
 - Rozpoznání textu ve skenech (OCR) bez internetu
 - Úplně offline, bez účtů a telemetrie
 
-**Klíčová slova** (nejvýš 7): PDF, upravit PDF, přepsat text, sloučit PDF, rozdělit PDF, heslo PDF, podpis
+**Klíčová slova** (nejvýš 7): PDF, upravit PDF, přepsat text, vyplnit PDF, obrázky do PDF, sloučit PDF, podpis
 
 **Novinky ve verzi 1.1.1:** Do PDF jde dopsat nový text, třeba jméno a adresu do formuláře: zapíše se přímo do stránky jako běžný text, s volbou písma, velikosti, barvy, tučného, kurzívy a podtržení; přidaný text jde přesunout tažením a smazat. Bezpečnostní opravy zabudovaného prohlížeče. (Verze 1.1.0 do Storu nešla.)
 
@@ -89,13 +95,15 @@ Bezplatné úpravy PDF, které Adobe Reader neumí: přepsání textu, práce se
 **Name:** Pentimento PDF
 
 **Short description:**
-Free PDF edits that Adobe Reader can't do: rewrite text, work with pages, merge, split and password-protect. Offline — your files never leave your computer.
+Rewrite text in a PDF, fill in a form, place your signature or make a PDF from photos. Free, no account, no internet: your files never leave your computer.
 
 **Description:**
 
 > Pentimento PDF is a free program for the PDF edits that the free Adobe Reader can't do. It works completely offline: it sends nothing, collects no data, and your documents never leave your computer.
 >
 > • Rewrite existing text line by line — the old text is really removed and the new one is written in the same font, size and colour.
+> • Add new text: write your name, address or date, for example into a form. Choose the font, size and colour, and move or delete the text.
+> • Images to PDF: turn photos and scans (JPG, PNG) into a new PDF, or insert them into an open document. Large photos are scaled down.
 > • Pages: rotate, delete, reorder by drag and drop, insert from another PDF, extract to a new file.
 > • Merge and split files (after every page, every N pages or by page ranges).
 > • Password protection (AES-256): set, change, remove.
@@ -103,11 +111,13 @@ Free PDF edits that Adobe Reader can't do: rewrite text, work with pages, merge,
 > • Text recognition in scans (Czech, English, offline) for search and copy.
 > • Undo and redo show where things changed; light and dark mode; Czech and English.
 >
-> Pentimento PDF is free software under the GNU GPL version 3 or later; the source code is on GitHub. Annotations, forms and certificate-based digital signatures remain with Adobe Reader.
+> Pentimento PDF is free software under the GNU GPL version 3 or later; the source code is on GitHub. Annotations, fillable form fields and certificate-based digital signatures remain with Adobe Reader.
 
 **Features:**
 
 - Rewrite existing text in a PDF
+- Add new text, for example to a form
+- Make a PDF from photos and images (JPG, PNG)
 - Rotate, delete, reorder, insert and extract pages
 - Merge and split PDFs
 - Password protection (AES-256)
@@ -115,7 +125,7 @@ Free PDF edits that Adobe Reader can't do: rewrite text, work with pages, merge,
 - Offline text recognition in scans (OCR)
 - Fully offline, no accounts, no telemetry
 
-**Keywords:** PDF, edit PDF, rewrite text, merge PDF, split PDF, PDF password, signature
+**Keywords:** PDF, edit PDF, rewrite text, fill PDF, images to PDF, merge PDF, signature
 
 **What's new in 1.1.1:** Add new text to a PDF, for example your name and address in a form: it is written into the page as ordinary text, with a choice of font, size, colour, bold, italic and underline; added text can be moved by dragging and deleted. Security fixes for the built-in browser.
 
