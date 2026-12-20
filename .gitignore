@@ -20,16 +20,7 @@ playwright-report/
 # Test PDFs are created by `npm.cmd run testdata` (verify runs it too) from
 # tests/data/test-data.ts; they differ on every generation (date, password salt).
 # The owner's real documents are kept only in the private archive, never in the
-# public project (checked by scripts/public-check.ts).
-tests/data/cesky.pdf
-tests/data/chybejici-znak.pdf
-tests/data/dlouhy-200-stran.pdf
-tests/data/heslo.pdf
-tests/data/neni-pdf.pdf
-tests/data/podepsany.pdf
-tests/data/poskozeny.pdf
-tests/data/sken.pdf
-tests/data/upravy-textu.pdf
-tests/data/vnorene-objekty.pdf
-tests/data/nulova-sirka.pdf
-tests/data/sken-text.pdf
+# public project (checked by scripts/public-check.ts). So everything in the folder
+# is ignored, whatever anyone puts there, except the description of the test data.
+tests/data/*
+!tests/data/test-data.ts
