@@ -446,9 +446,10 @@ fieldset {
 	bottom: auto;
 }
 
+/* Wide enough for "72" and the drop-down arrow (owner's test 2026-12-20). */
 .text-add-bar select.text-add-sizes {
-	width: 2.2rem;
-	padding-inline: 0;
+	width: auto;
+	min-width: 4rem;
 }
 
 .text-add-size {

@@ -251,6 +251,30 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 		expect(after).toBeGreaterThan(before);
 	});
 
+	test("seznam velikostí je dost široký i na dvouciferné hodnoty (oprava 2026-12-20)", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await clickToAdd(page);
+		const list = bar(page).getByLabel("Vybrat velikost ze seznamu");
+		await list.selectOption("72");
+		// The value and the drop-down arrow must fit: text width + about 24 px.
+		const fits = await list.evaluate((select: HTMLSelectElement) => {
+			const style = getComputedStyle(select);
+			const context = document.createElement("canvas").getContext("2d");
+			if (context === null) {
+				return false;
+			}
+			context.font = `${style.fontSize} ${style.fontFamily}`;
+			const text = context.measureText("72").width;
+			const padding =
+				Number.parseFloat(style.paddingLeft) +
+				Number.parseFloat(style.paddingRight);
+			return select.clientWidth - padding >= text + 24;
+		});
+		expect(fits).toBe(true);
+	});
+
 	test("u pravého okraje stránky je lišta celá vidět (oprava 2026-12-20)", async ({
 		page,
 	}) => {
