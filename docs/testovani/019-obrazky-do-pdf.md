@@ -36,6 +36,7 @@ Specifikace: [`specs/019-obrazky-do-pdf.md`](../../specs/019-obrazky-do-pdf.md)
 | 18  | Vložit asi 20 fotek z mobilu najednou                                                                                                | Během vkládání je vidět průběh; trvá nejvýš asi 10 s                                                                                                                     | Návaznost 2         |
 | 19  | ⋯ → Jazyk → English; projít nabídku Insert a dialog                                                                                  | „From PDF… / From image…“, „Insert images“, „Page size“, hlášky anglicky                                                                                                 | Návaznost 3         |
 | 20  | (po instalaci MSI z `sestavit-instalator.cmd`, nebo po vydání ve Storu) V Průzkumníku pravým tlačítkem na fotku → Otevřít v programu | Nabízí se Pentimento PDF; otevře fotku jako nové PDF; výchozí program pro obrázky (Fotky) se nezměnil                                                                    | Nové PDF 3          |
+| 21  | Vyfocený papírový formulář otevřít jako nové PDF; Upravit text → Přidat text → vepsat jméno vedle kolonky; uložit                    | Jméno je na stránce s fotkou a po znovuotevření jde přesunout (spojení s 020, doplněno 2026-12-20)                                                                       | Návaznost (020)     |
 
 ## Výsledky
 
