@@ -32,7 +32,10 @@ async function openDoc(page: Page): Promise<void> {
 	await expectOpened(page, DATA_FILES.textEdit, 5);
 }
 
-/** Turns on Add text and clicks into the bottom part of page 1. */
+/**
+ * Turns on Add text and clicks into an empty part of page 1: below its text
+ * (the page's top quarter), still within the window at any zoom.
+ */
 async function clickToAdd(page: Page): Promise<void> {
 	await modeButton(page).click();
 	await addButton(page).click();
@@ -40,7 +43,7 @@ async function clickToAdd(page: Page): Promise<void> {
 	const box = await firstPage(page).boundingBox();
 	await page.mouse.click(
 		(box?.x ?? 0) + (box?.width ?? 0) * 0.2,
-		(box?.y ?? 0) + 150,
+		(box?.y ?? 0) + Math.max(150, (box?.height ?? 0) * 0.3),
 	);
 	await expect(field(page)).toBeFocused();
 }
@@ -397,6 +400,12 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 		await expect(
 			bar(page).getByRole("button", { name: "Vybrat písmo ze seznamu" }),
 		).toBeVisible();
+		// Start from sans serif (the default depends on the nearest text).
+		await font.click();
+		await bar(page)
+			.getByRole("option", { name: "Bezpatkové (Noto Sans)" })
+			.click();
+		await expect(font).toHaveValue("Bezpatkové (Noto Sans)");
 		// Typing into the font box doesn't change it.
 		await font.focus();
 		await page.keyboard.type("x");

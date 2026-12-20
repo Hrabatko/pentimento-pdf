@@ -7,6 +7,7 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 ### In preparation – Images to PDF (M17)
 
 - JPG and PNG photos and scans can be inserted into a document as new pages (Insert → From image…, also by right-clicking a thumbnail) or turned into a new PDF (Open, Ctrl+O, dragging into the window, “Open with” in File Explorer); A4 pages or pages the size of the image, large photos are scaled down to print quality and phone photos are turned the right way up.
+- With pages of different widths (e.g. photos in portrait and landscape) “Page width” fits the widest page: the zoom no longer jumps after rotating a page or resizing the window, nothing overflows the window and the view doesn’t flicker.
 
 ### 1.1.1 – Library maintenance
 

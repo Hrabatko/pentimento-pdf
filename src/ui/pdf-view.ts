@@ -69,6 +69,21 @@ function isPreset(value: unknown): value is string {
 	);
 }
 
+/** Width of a pdf.js page view at zoom 1 (with its rotation); 0 when unknown. */
+function unitWidth(pageView: unknown): number {
+	if (typeof pageView !== "object" || pageView === null) {
+		return 0;
+	}
+	const { viewport } = pageView as { viewport?: unknown };
+	if (typeof viewport !== "object" || viewport === null) {
+		return 0;
+	}
+	const { width, scale } = viewport as Record<string, unknown>;
+	return typeof width === "number" && typeof scale === "number" && scale > 0
+		? width / scale
+		: 0;
+}
+
 /** View place: a page and the page point (PDF) at the top left corner of the window. */
 interface ViewPlace {
 	readonly pageNumber: number;
@@ -113,6 +128,13 @@ export class PdfView {
 	private markLaidOut: () => void = () => undefined;
 	/** A reload and view restore is in progress (from open() until layout). */
 	private restoring = false;
+	/**
+	 * The zoom setting: a mode ("page-width", "page-fit"…) or a fixed number.
+	 * Kept here, because "page-width" is applied as a number (fitWidestPage).
+	 */
+	private scaleMode = "page-width";
+	/** The program itself is changing the zoom (not the user). */
+	private applyingScale = false;
 	private readonly callbacks: PdfViewCallbacks;
 
 	constructor(
@@ -165,12 +187,46 @@ export class PdfView {
 			pending = true;
 			requestAnimationFrame(() => {
 				pending = false;
-				const value = this.viewer.currentScaleValue;
+				const value = this.scaleMode;
 				if (this.document !== null && isPreset(value)) {
-					this.viewer.currentScaleValue = value;
+					this.applyScale(value);
 				}
 			});
 		}).observe(container);
+	}
+
+	/** Applies a zoom mode or a fixed number. */
+	private applyScale(value: string): void {
+		this.applyingScale = true;
+		try {
+			this.viewer.currentScaleValue = value;
+			if (value === "page-width") {
+				this.fitWidestPage();
+			}
+		} finally {
+			this.applyingScale = false;
+		}
+		this.scaleMode = value;
+	}
+
+	/**
+	 * "Page width" fits the widest page of the document, not just the current
+	 * one (owner's decision 2026-12-20, spec 002): with pages of different
+	 * widths (e.g. photos turned to portrait, 019) the zoom no longer jumps with
+	 * the current page, wider pages don't overflow the window and narrower ones
+	 * are centred. pdf.js fits the current page; the zoom is scaled from it.
+	 */
+	private fitWidestPage(): void {
+		const current = unitWidth(
+			this.viewer.getPageView(this.viewer.currentPageNumber - 1),
+		);
+		let widest = 0;
+		for (let i = 0; i < this.viewer.pagesCount; i++) {
+			widest = Math.max(widest, unitWidth(this.viewer.getPageView(i)));
+		}
+		if (current > 0 && widest > current * 1.001) {
+			this.viewer.currentScale = (this.viewer.currentScale * current) / widest;
+		}
 	}
 
 	get pageCount(): number {
@@ -295,7 +351,7 @@ export class PdfView {
 			keepView === undefined
 				? null
 				: {
-						scaleValue: this.viewer.currentScaleValue,
+						scaleValue: this.scaleMode,
 						page: Math.min(Math.max(keepView.page, 1), document.numPages),
 						place: samePlace ? this.place : null,
 					};
@@ -334,7 +390,7 @@ export class PdfView {
 	}
 
 	setZoomPreset(preset: ZoomPreset): void {
-		this.viewer.currentScaleValue = preset;
+		this.applyScale(preset);
 	}
 
 	goToPage(pageNumber: number): void {
@@ -378,11 +434,11 @@ export class PdfView {
 			this.restoreView = null;
 			if (restore === null) {
 				// The default zoom after opening is "Page width" (002).
-				this.viewer.currentScaleValue = "page-width";
+				this.applyScale("page-width");
 				return;
 			}
 			// After an edit stay at the same place with the same zoom (003).
-			this.viewer.currentScaleValue = restore.scaleValue;
+			this.applyScale(restore.scaleValue);
 			if (restore.place === null) {
 				this.viewer.currentPageNumber = restore.page;
 				return;
@@ -403,10 +459,14 @@ export class PdfView {
 			// repeat the place.
 			const pending = this.pendingPlace;
 			this.pendingPlace = null;
-			if (
+			const scrolledByUser =
 				pending !== null &&
-				this.viewer.container.scrollTop === pending.scrollTop
-			) {
+				this.viewer.container.scrollTop !== pending.scrollTop;
+			// Only now all page widths are known: fit the widest one again.
+			if (this.scaleMode === "page-width") {
+				this.applyScale("page-width");
+			}
+			if (pending !== null && !scrolledByUser) {
 				this.scrollToPlace(pending.place);
 			}
 		});
@@ -420,9 +480,16 @@ export class PdfView {
 				!this.restoring,
 			);
 		});
-		this.eventBus.on("scalechanging", (event: { scale: number }) => {
-			this.callbacks.onZoomChange(event.scale);
-		});
+		this.eventBus.on(
+			"scalechanging",
+			(event: { scale: number; presetValue?: string }) => {
+				// A zoom by the user (+/−, Ctrl+wheel) ends the mode.
+				if (!this.applyingScale) {
+					this.scaleMode = event.presetValue ?? String(event.scale);
+				}
+				this.callbacks.onZoomChange(event.scale);
+			},
+		);
 		this.eventBus.on(
 			"updatefindmatchescount",
 			(event: { matchesCount: FindMatchesCount }) => {

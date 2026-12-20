@@ -106,3 +106,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Stránka „podle obrázku“ je nejvýš 200 palců (limit PDF); větší se zmenší.
 - Kvůli kritériu 20 fotek do 10 s se obrázky zpracovávají po čtyřech současně (20 fotek 4032 × 3024 v testu asi 3 s).
 - Nový dokument z obrázků nemá v popisných údajích nic o programu (Producer, Creator, data) — v souladu s 021.
+
+2026-12-20 (ruční test vlastníka, oprava): po vložení více obrázků na šířku a otočení jednoho na výšku nebyla stránka v okně zarovnaná a při maximalizaci a obnovení okna obraz problikával. Příčina byla v zobrazení (002): „Na šířku“ se počítalo podle aktuální stránky. Podle rozhodnutí vlastníka se teď počítá podle nejširší stránky dokumentu; podrobnosti ve specifikaci 002.

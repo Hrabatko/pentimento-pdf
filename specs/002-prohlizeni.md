@@ -80,7 +80,7 @@ Kritéria označená **(R)** nejsou z odpovědí vlastníka, ale z chování Ado
 - Formuláře a odkazy v dokumentu jsou vypnuté (`AnnotationMode.DISABLE`, bez automatických odkazů), aby nic nemohlo otevřít adresu na internetu.
 - Pomocná data pdf.js (písma, CMapy, WebAssembly) se kopírují do `public/pdfjs/` (`scripts/copy-pdfjs-assets.ts`) a načítají z vlastní adresy.
 - Hledání začíná od aktuální stránky (jako Reader): když je uživatel na stránce 3, první nalezený výskyt je ten na stránce 3.
-- „Na šířku“ se počítá podle aktuální stránky; u dokumentu, kde je jiná stránka na šířku, je ta stránka širší než okno a objeví se vodorovný posuvník. Stejně se chová Firefox (stejný pdf.js).
+- ~~„Na šířku“ se počítá podle aktuální stránky; u dokumentu, kde je jiná stránka na šířku, je ta stránka širší než okno a objeví se vodorovný posuvník. Stejně se chová Firefox (stejný pdf.js).~~ Změněno 2026-12-20, viz níže.
 - „Ostrost“: pdf.js při velkém přiblížení vykreslí celou stránku v nižším rozlišení a viditelnou část navíc v plném rozlišení obrazovky; test ověřuje to ostré plátno.
 - Klávesové zkratky Ctrl+plus/minus/0 a Ctrl+kolečko přibližují dokument a zároveň brání přiblížení celé stránky Chrome.
 - Ověřeno: `npm.cmd run verify` — 29 jednotkových testů, 28 testů UI v Chrome 156 (každé kritérium má aspoň jeden test v `tests/e2e/`). Ruční test vlastníka (`docs/testovani/002-prohlizeni.md`) prošel.
@@ -93,5 +93,11 @@ Kritéria označená **(R)** nejsou z odpovědí vlastníka, ale z chování Ado
 - Příčina: „Na šířku“ a „Celá stránka“ jsou režimy, ne pevná čísla. Při změně velikosti okna se aplikace nepřepočítala (zůstalo 129 %), ale po úpravě se dokument znovu načetl a režim se použil pro nové okno.
 - Oprava: jako v Adobe Readeru se režimy „Na šířku“ a „Celá stránka“ přepočítají hned při změně velikosti okna nebo zobrazení (např. skrytí panelu náhledů); pevné procento (100 %, 150 %…) zůstává. Po úpravě se pak přiblížení nemění. Kód: `src/ui/pdf-view.ts` (`refitOnResize`).
 - Test `tests/e2e/text-edit.spec.ts` („„Na šířku“ po zvětšení okna…“) chybu před opravou zachytil.
+
+2026-12-20 (rozhodnutí vlastníka po chybě z ručního testu 019): **„Na šířku“ se počítá podle nejširší stránky dokumentu**, ne podle aktuální.
+
+- Postup vlastníka: několik fotek na šířku jako nové PDF, jednu stránku otočit na výšku → přiblížení skočilo (71 % → 101 %), stránky na šířku byly širší než okno, pohled se posunul do strany; při maximalizaci a obnovení okna obraz problikával (vodorovný posuvník se objevoval a mizel a přiblížení se počítalo znovu podle aktuální stránky).
+- Teď se do okna vejde nejširší stránka, užší jsou vystředěné, vodorovný posuvník nevzniká a přiblížení nezávisí na tom, na které stránce uživatel je (podobně jako SumatraPDF). U dokumentu se stejně širokými stránkami se nic nemění. „Celá stránka“ zůstává podle aktuální stránky.
+- Kód: `src/ui/pdf-view.ts` (`applyScale`, `fitWidestPage`; pdf.js přizpůsobí aktuální stránku, přiblížení se z ní přepočítá na nejširší). Testy „výchozí přiblížení je Na šířku – podle nejširší stránky“ a „Na šířku: otočení stránky ani přechod na jinou stránku přiblížení nezmění…“ (`tests/e2e/view.spec.ts`) před opravou selhaly.
 
 2026-11-16 (po 014, změna záměru v `CLAUDE.md`): v samostatném programu je název souboru a aplikace v titulku okna programu, ne karty Chrome. Kritérium „soubor se nikam neodesílá“ platí dál; jedinou výjimkou v programu je kontrola aktualizací (jen číslo verze, lze vypnout), která se souborů netýká.

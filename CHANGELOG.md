@@ -7,6 +7,7 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 ### Připravuje se – Obrázky do PDF (M17)
 
 - Fotky a skeny JPG a PNG jde vložit do dokumentu jako nové stránky (Vložit → Z obrázku…, i pravým tlačítkem na náhledu) nebo z nich udělat nové PDF (Otevřít, Ctrl+O, přetažení do okna, „Otevřít v programu“ v Průzkumníku); stránka A4 nebo podle obrázku, velké fotky se zmenší na kvalitu pro tisk a fotky z mobilu se natočí správně.
+- „Na šířku“ se u dokumentu s různě širokými stránkami (např. fotky na výšku i na šířku) počítá podle nejširší stránky: přiblížení po otočení stránky ani při změně velikosti okna neskáče, nic nepřetéká okno a obraz neproblikává.
 
 ### 1.1.1 – Údržba knihoven
 
