@@ -124,8 +124,12 @@ async function pageDifference({
 	return worst;
 }
 
-/** Biggest allowed difference of one place (0–255), see windows-reader.spec.ts. */
-export const ALLOWED_DIFFERENCE = 8;
+/**
+ * Biggest allowed difference of one place (0–255). Measured 2026-12-20: the
+ * same page 0–5, bold text on a big page (2000 px) up to 10, a
+ * missing or rewritten line at least 16 (see windows-reader.spec.ts).
+ */
+export const ALLOWED_DIFFERENCE = 12;
 
 /** The biggest difference (0–255) of a page in the app from its picture. */
 export const differenceInWindows = (
@@ -145,6 +149,10 @@ export async function expectSameInWindows(
 ): Promise<void> {
 	const pictures = await drawInWindows(bytes);
 	await expect(page.locator("#page-count")).toHaveText(`/ ${pictures.length}`);
+	// At a small zoom the letters are too coarse to compare.
+	await page
+		.locator("#zoom-actual")
+		.evaluate((item: HTMLElement) => item.click());
 	for (const [index, picture] of pictures.entries()) {
 		const number = index + 1;
 		await page.locator("#page-input").fill(String(number));

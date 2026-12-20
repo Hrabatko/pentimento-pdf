@@ -912,6 +912,11 @@ export class Walk {
 			.getByText(line, { exact: true })
 			.first();
 		await span.scrollIntoViewIfNeeded();
+		// A notice in the corner may cover the line; a user would close it.
+		const close = this.#page.locator("#message-close");
+		if (await close.isVisible()) {
+			await close.click();
+		}
 		const box = await span.boundingBox();
 		if (box === null) {
 			throw new Error(`Řádek „${line}“ není na obrazovce.`);
