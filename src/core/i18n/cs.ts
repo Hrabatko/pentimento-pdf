@@ -279,6 +279,7 @@ export const CS = {
 		"Přetažením přesunout, kliknutím vybrat (Delete smaže), dvojklikem upravit",
 	"addText.bar": "Formát nového textu",
 	"addText.font": "Písmo",
+	"addText.fontList": "Vybrat písmo ze seznamu",
 	"addText.fontSans": "Bezpatkové (Noto Sans)",
 	"addText.fontSerif": "Patkové (Noto Serif)",
 	"addText.fontUnavailable": "Písmo nemá všechny napsané znaky",
@@ -292,6 +293,7 @@ export const CS = {
 	"addText.color.green": "Zelená",
 	"addText.bold": "Tučné (Ctrl+B)",
 	"addText.italic": "Kurzíva (Ctrl+I)",
+	"addText.underline": "Podtržené (Ctrl+U)",
 	"addText.styleFromFont": "U písma dokumentu se tučné a kurzíva nemění",
 	"addText.fontLacksCharacters":
 		"Zvolené písmo dokumentu nemá všechny napsané znaky; zvolte jiné písmo.",

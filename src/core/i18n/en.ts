@@ -280,6 +280,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"Drag to move, click to select (Delete removes it), double-click to edit",
 	"addText.bar": "Format of the new text",
 	"addText.font": "Font",
+	"addText.fontList": "Choose a font from the list",
 	"addText.fontSans": "Sans serif (Noto Sans)",
 	"addText.fontSerif": "Serif (Noto Serif)",
 	"addText.fontUnavailable": "The font lacks some of the typed characters",
@@ -293,6 +294,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"addText.color.green": "Green",
 	"addText.bold": "Bold (Ctrl+B)",
 	"addText.italic": "Italic (Ctrl+I)",
+	"addText.underline": "Underline (Ctrl+U)",
 	"addText.styleFromFont": "Bold and italic don't change with a document font",
 	"addText.fontLacksCharacters":
 		"The chosen document font lacks some of the typed characters; choose another font.",

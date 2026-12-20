@@ -436,29 +436,31 @@ fieldset {
 	white-space: nowrap;
 }
 
-.text-add-bar select {
-	max-width: 12rem;
-}
-
 /* Near the top of the page the bar goes under the field. */
 .text-add-bar.below {
 	top: calc(1.6em + 10px);
 	bottom: auto;
 }
 
-/* Font size: one field with an arrow and its own list (as in Word). */
-.text-add-size-combo {
+/* Font and font size: a field with an arrow and its own list (as in Word);
+   both look the same (owner's decision 2026-12-20). */
+.text-add-combo {
 	position: relative;
 	display: inline-flex;
 	align-items: stretch;
 }
 
-.text-add-size-combo > input {
+.text-add-combo > input {
 	border-top-right-radius: 0;
 	border-bottom-right-radius: 0;
 }
 
-.text-add-size-arrow {
+.text-add-combo > input[readonly] {
+	cursor: default;
+	text-overflow: ellipsis;
+}
+
+.text-add-combo-arrow {
 	min-width: 0;
 	padding: 0 6px;
 	border-left: none;
@@ -466,7 +468,7 @@ fieldset {
 	border-bottom-left-radius: 0;
 }
 
-.text-add-size-list {
+.text-add-combo-list {
 	position: absolute;
 	top: calc(100% + 2px);
 	left: 0;
@@ -481,19 +483,31 @@ fieldset {
 	z-index: 7;
 }
 
-.text-add-size-option {
+.text-add-combo-option {
 	padding: 2px 12px;
 	cursor: default;
 	color: var(--text);
+	white-space: nowrap;
 }
 
-.text-add-size-option:hover,
-.text-add-size-option[aria-selected="true"] {
+.text-add-combo-option:hover,
+.text-add-combo-option[aria-selected="true"] {
 	background: var(--control-hover);
+}
+
+/* A document font without a typed character can't be chosen. */
+.text-add-combo-option[aria-disabled="true"] {
+	background: none;
+	color: var(--text-secondary);
+	opacity: 0.6;
 }
 
 .text-add-size {
 	width: 3.5rem;
+}
+
+.text-add-font {
+	width: 11rem;
 }
 
 .text-add-swatch {
@@ -521,9 +535,14 @@ fieldset {
 }
 
 .text-add-bold,
-.text-add-italic {
+.text-add-italic,
+.text-add-underline {
 	min-width: 28px;
 	padding: 2px 6px;
+}
+
+.text-add-underline {
+	text-decoration: underline;
 }
 
 .text-add-bold {
@@ -536,7 +555,8 @@ fieldset {
 }
 
 .text-add-bold[aria-pressed="true"],
-.text-add-italic[aria-pressed="true"] {
+.text-add-italic[aria-pressed="true"],
+.text-add-underline[aria-pressed="true"] {
 	border-color: var(--accent);
 	background: var(--accent);
 	color: var(--on-accent);

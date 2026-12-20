@@ -19,6 +19,12 @@ export interface TextFormat {
 	readonly style: FontStyle;
 	/** Name of a font in the page resources; null = Noto Sans / Noto Serif. */
 	readonly documentFont: string | null;
+	/**
+	 * A line under the text (owner's decision 2026-12-20). PDF fonts have no
+	 * underline: it is drawn as a thin rectangle in the text colour, so it works
+	 * with document fonts too.
+	 */
+	readonly underline: boolean;
 }
 
 /** On an empty page: Noto Sans 11 pt black (020). */
@@ -27,6 +33,7 @@ export const DEFAULT_TEXT_FORMAT: TextFormat = {
 	color: [0, 0, 0],
 	style: { serif: false, bold: false, italic: false },
 	documentFont: null,
+	underline: false,
 };
 
 /** Sizes offered in the format bar; any other value can be typed. */
@@ -209,6 +216,7 @@ export async function formatOptions(
 			color: parseFillColor(first?.fillColor ?? []),
 			style: line.style,
 			documentFont,
+			underline: false,
 		},
 	});
 }

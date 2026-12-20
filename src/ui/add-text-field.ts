@@ -1,17 +1,19 @@
 // The field for new text with its format bar (spec 020): font, size, colour,
-// bold and italic. The field shows the text roughly as it will look (the
+// bold, italic and underline. The field shows the text roughly as it will look (the
 // document's own fonts are only approximated by a serif or sans-serif font);
 // the text itself is written by the core (src/core/text/add-text.ts).
 import type { PageViewport } from "pdfjs-dist";
 import {
 	type FormatOptions,
 	PRESET_COLORS,
+	parseSize,
 	type Rgb,
+	SIZE_CHOICES,
 	type TextFormat,
 } from "../core/text/text-format.ts";
+import { createCombo } from "./combo.ts";
 import { tr } from "./i18n.ts";
 import { keyName } from "./keys.ts";
-import { createSizeCombo } from "./size-combo.ts";
 
 export interface AddTextFieldOptions {
 	readonly pageElement: HTMLElement;
@@ -84,22 +86,37 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 	bar.setAttribute("role", "toolbar");
 	bar.setAttribute("aria-label", tr("addText.bar"));
 
-	const font = document.createElement("select");
-	font.setAttribute("aria-label", tr("addText.font"));
-	font.title = tr("addText.font");
-	const sansOption = new Option(tr("addText.fontSans"), SANS);
-	const serifOption = new Option(tr("addText.fontSerif"), SERIF);
-	font.append(sansOption, serifOption);
-	const documentOptions = options.fonts.map((pageFont) => {
-		const option = new Option(pageFont.label, DOCUMENT + pageFont.name);
-		font.append(option);
-		return { option, pageFont };
+	const font = createCombo({
+		label: tr("addText.font"),
+		listLabel: tr("addText.fontList"),
+		className: "text-add-font",
+		items: [
+			{ value: SANS, label: tr("addText.fontSans") },
+			{ value: SERIF, label: tr("addText.fontSerif") },
+			...options.fonts.map((pageFont) => ({
+				value: DOCUMENT + pageFont.name,
+				label: pageFont.label,
+			})),
+		],
+		onChange: chooseFont,
+		onChosen: () => input.focus(),
 	});
 
-	const sizeCombo = createSizeCombo({
+	const sizeText = (value: string): string => value.replace(".", ",");
+	const sizeCombo = createCombo({
 		label: tr("addText.size"),
 		listLabel: tr("addText.sizeList"),
-		onChange: (value) => setFormat({ size: value }),
+		className: "text-add-size",
+		items: SIZE_CHOICES.map((size) => ({
+			value: String(size),
+			label: String(size),
+		})),
+		parse: (text) => {
+			const size = parseSize(text);
+			return size === null ? null : String(size);
+		},
+		display: sizeText,
+		onChange: (value) => setFormat({ size: Number(value) }),
 		onChosen: () => input.focus(),
 	});
 
@@ -119,14 +136,17 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 	bold.className = "text-add-bold";
 	const italic = button(tr("addText.italic"), "I");
 	italic.className = "text-add-italic";
+	const underline = button(tr("addText.underline"), "U");
+	underline.className = "text-add-underline";
 
 	bar.append(
-		font,
+		font.element,
 		sizeCombo.element,
 		...swatches.map(({ swatch }) => swatch),
 		custom,
 		bold,
 		italic,
+		underline,
 	);
 
 	const input = document.createElement("textarea");
@@ -177,13 +197,15 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 			(pageFont) => pageFont.name === format.documentFont,
 		);
 		const style = documentFont?.style ?? format.style;
-		font.value =
+		font.show(
 			format.documentFont !== null
 				? DOCUMENT + format.documentFont
 				: format.style.serif
 					? SERIF
-					: SANS;
-		sizeCombo.show(format.size);
+					: SANS,
+		);
+		sizeCombo.show(String(format.size));
+		underline.setAttribute("aria-pressed", String(format.underline));
 		for (const { swatch, color } of swatches) {
 			swatch.setAttribute(
 				"aria-pressed",
@@ -214,6 +236,7 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 				: 'Arial, "Noto Sans", sans-serif',
 			fontWeight: style.bold ? "700" : "400",
 			fontStyle: style.italic ? "italic" : "normal",
+			textDecoration: format.underline ? "underline" : "none",
 		});
 		grow();
 	}
@@ -227,19 +250,21 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 
 	/** Fonts of the document that lack a typed character can't be chosen. */
 	function updateFonts(): void {
-		for (const { option, pageFont } of documentOptions) {
-			const usable = pageFont.supports(input.value);
-			option.disabled = !usable;
-			option.title = usable ? "" : tr("addText.fontUnavailable");
+		for (const pageFont of options.fonts) {
+			font.setDisabled(
+				DOCUMENT + pageFont.name,
+				!pageFont.supports(input.value),
+				tr("addText.fontUnavailable"),
+			);
 		}
-		const chosen = documentOptions.find(
-			({ pageFont }) => pageFont.name === format.documentFont,
+		const chosen = options.fonts.find(
+			(pageFont) => pageFont.name === format.documentFont,
 		);
-		if (chosen?.option.disabled === true) {
+		if (chosen !== undefined && !chosen.supports(input.value)) {
 			// The chosen font can't write what was just typed: the matching Noto.
 			setFormat({
 				documentFont: null,
-				style: { ...format.style, serif: chosen.pageFont.style.serif },
+				style: { ...format.style, serif: chosen.style.serif },
 			});
 		}
 	}
@@ -255,8 +280,7 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 		}
 	}
 
-	font.addEventListener("change", () => {
-		const value = font.value;
+	function chooseFont(value: string): void {
 		if (value.startsWith(DOCUMENT)) {
 			setFormat({ documentFont: value.slice(DOCUMENT.length) });
 		} else {
@@ -265,8 +289,11 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 				style: { ...format.style, serif: value === SERIF },
 			});
 		}
-		input.focus();
-	});
+	}
+
+	const toggleUnderline = (): void =>
+		setFormat({ underline: !format.underline });
+
 	custom.addEventListener("input", () => {
 		const color = parseCssColor(custom.value);
 		if (color !== null) {
@@ -275,6 +302,7 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 	});
 	bold.addEventListener("click", () => toggleStyle("bold"));
 	italic.addEventListener("click", () => toggleStyle("italic"));
+	underline.addEventListener("click", toggleUnderline);
 	// Buttons of the bar don't take the focus from the field.
 	bar.addEventListener("mousedown", (event) => {
 		if (event.target instanceof HTMLButtonElement) {
@@ -310,6 +338,9 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 		} else if (event.ctrlKey && (key === "b" || key === "i")) {
 			event.preventDefault();
 			toggleStyle(key === "b" ? "bold" : "italic");
+		} else if (event.ctrlKey && key === "u") {
+			event.preventDefault();
+			toggleUnderline();
 		}
 	});
 	// Focus leaving both the field and its bar adds the text (as Acrobat does).

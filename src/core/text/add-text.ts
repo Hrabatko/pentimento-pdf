@@ -36,6 +36,13 @@ export const ASCENT = 0.8;
 /** Descent below the baseline (for the text rectangle). */
 const DESCENT = 0.25;
 
+/**
+ * Underline below the baseline and its thickness, as multiples of the font
+ * size (close to what common fonts declare in their own metrics).
+ */
+export const UNDERLINE_OFFSET = 0.1;
+export const UNDERLINE_THICKNESS = 0.05;
+
 /** Marked-content tag of added text. */
 export const ADDED_TEXT_TAG = "PentimentoText";
 
@@ -130,6 +137,32 @@ export function addedTextBox(
 	const xs = corners.map(([x]) => x);
 	const ys = corners.map(([, y]) => y);
 	return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+/**
+ * Rectangle (x, y, width, height for the "re" operator) of the underline of a
+ * line of `width` starting at `origin` (baseline). Text is always axis-aligned
+ * (page rotation is a multiple of 90°), so a plain rectangle is enough.
+ */
+export function underlineRect(
+	origin: readonly [number, number],
+	width: number,
+	size: number,
+	rotation: Rotation,
+): [number, number, number, number] {
+	const { along, down } = directions(rotation);
+	const offset = UNDERLINE_OFFSET * size;
+	const thickness = UNDERLINE_THICKNESS * size;
+	const x0 = origin[0] + down[0] * offset;
+	const y0 = origin[1] + down[1] * offset;
+	const x1 = x0 + along[0] * width + down[0] * thickness;
+	const y1 = y0 + along[1] * width + down[1] * thickness;
+	return [
+		Math.min(x0, x1),
+		Math.min(y0, y1),
+		Math.abs(x1 - x0),
+		Math.abs(y1 - y0),
+	];
 }
 
 /** A PDF literal string with only safe characters (the marker's id). */
@@ -259,6 +292,24 @@ export async function addText(
 					],
 		);
 		const fontName = writer.fontName;
+		// Underlines go after the text object, in the same fill colour and inside
+		// the marker: moving and deleting the text takes them along.
+		const underlines = added.format.underline
+			? lines.flatMap((line, index) =>
+					line.trim() === ""
+						? []
+						: [
+								`${underlineRect(
+									lineOrigin(added.at, size, rotation, index),
+									widths[index] ?? 0,
+									size,
+									rotation,
+								)
+									.map(formatNumber)
+									.join(" ")} re f`,
+							],
+				)
+			: [];
 		const content = [
 			"q",
 			`/${ADDED_TEXT_TAG} <</Id (${markerId(added.id)})>> BDC`,
@@ -267,6 +318,7 @@ export async function addText(
 			`/${fontName} ${formatNumber(size)} Tf`,
 			...shown,
 			"ET",
+			...underlines,
 			"EMC",
 			"Q",
 		].join("\n");

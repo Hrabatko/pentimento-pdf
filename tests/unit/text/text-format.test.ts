@@ -135,6 +135,7 @@ describe("formát přidaného textu (020)", () => {
 						color: [0, 0.4, 0.85],
 						style: { serif: true, bold: true, italic: true },
 						documentFont: null,
+						underline: false,
 					},
 					id: "c",
 				},

@@ -138,6 +138,8 @@ test.describe("anglicky (020)", () => {
 test.describe("lišta formátu (020, dávka 2)", () => {
 	const bar = (page: Page) =>
 		page.getByRole("toolbar", { name: "Formát nového textu" });
+	const fontBox = (page: Page) =>
+		bar(page).getByRole("combobox", { name: "Písmo", exact: true });
 	const textBox = (page: Page, text: string) =>
 		page.locator(".page .textLayer span").filter({ hasText: text }).first();
 
@@ -161,7 +163,7 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 		await expect(bar(page).getByLabel("Velikost písma (body)")).toHaveValue(
 			"12",
 		);
-		await expect(bar(page).getByLabel("Písmo")).toHaveValue("sans");
+		await expect(fontBox(page)).toHaveValue("Bezpatkové (Noto Sans)");
 		await expect(
 			bar(page).getByRole("button", { name: "Černá" }),
 		).toHaveAttribute("aria-pressed", "true");
@@ -184,7 +186,10 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 		await expect(field(page)).toHaveCSS("font-weight", "700");
 		await expect(field(page)).toHaveCSS("font-style", "italic");
 		await expect(field(page)).toHaveCSS("color", "rgb(204, 0, 0)");
-		await bar(page).getByLabel("Písmo").selectOption("serif");
+		await fontBox(page).click();
+		await bar(page)
+			.getByRole("option", { name: "Patkové (Noto Serif)" })
+			.click();
 		await expect(field(page)).toBeFocused();
 		await page.keyboard.press("Control+Enter");
 		await expect(page).toHaveTitle(`*${DATA_FILES.textEdit} – Pentimento PDF`);
@@ -242,8 +247,9 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 		await openDoc(page);
 		await clickToAdd(page);
 		await page.keyboard.type("Jan");
-		// Only one size control (no second drop-down next to the field).
-		await expect(bar(page).locator("select")).toHaveCount(1);
+		// One size control; font and size are the same kind of box (2026-12-20).
+		await expect(bar(page).locator("select")).toHaveCount(0);
+		await expect(bar(page).getByRole("combobox")).toHaveCount(2);
 		const before = await fontSizeOf(page);
 		await bar(page)
 			.getByRole("button", { name: "Vybrat velikost ze seznamu" })
@@ -344,8 +350,14 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 	test("písmo dokumentu bez napsaného znaku nejde zvolit", async ({ page }) => {
 		await openDoc(page);
 		await clickNextTo(page, "Total: 1250 CZK");
-		const font = bar(page).getByLabel("Písmo");
-		const documentFont = font.locator('option[value^="doc:"]').first();
+		const list = bar(page).getByRole("listbox", {
+			name: "Vybrat písmo ze seznamu",
+			includeHidden: true,
+		});
+		// The third item is the first font of the document (after the two Notos).
+		const documentFont = list
+			.getByRole("option", { includeHidden: true })
+			.nth(2);
 		await expect(documentFont).toBeEnabled();
 		await page.keyboard.type("Řeřicha");
 		await expect(documentFont).toBeDisabled();
@@ -353,6 +365,68 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 			"title",
 			"Písmo nemá všechny napsané znaky",
 		);
+		// A click on it does nothing; the font stays.
+		await fontBox(page).click();
+		await documentFont.click({ force: true });
+		await expect(fontBox(page)).not.toHaveValue(
+			(await documentFont.textContent()) ?? "",
+		);
+	});
+
+	test("písmo: stejné pole se šipkou jako velikost, výběr klávesnicí (2026-12-20)", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await clickToAdd(page);
+		await page.keyboard.type("Jan");
+		const font = fontBox(page);
+		const size = bar(page).getByRole("combobox", {
+			name: "Velikost písma (body)",
+		});
+		// The same look: equal height, an arrow next to each.
+		const fontHeight = (await font.boundingBox())?.height ?? 0;
+		const sizeHeight = (await size.boundingBox())?.height ?? 0;
+		expect(Math.abs(fontHeight - sizeHeight)).toBeLessThan(1);
+		await expect(
+			bar(page).getByRole("button", { name: "Vybrat písmo ze seznamu" }),
+		).toBeVisible();
+		// Typing into the font box doesn't change it.
+		await font.focus();
+		await page.keyboard.type("x");
+		await expect(font).toHaveValue("Bezpatkové (Noto Sans)");
+		await page.keyboard.press("ArrowDown");
+		const list = bar(page).getByRole("listbox", {
+			name: "Vybrat písmo ze seznamu",
+		});
+		await expect(list).toBeVisible();
+		await page.keyboard.press("ArrowDown");
+		await page.keyboard.press("Enter");
+		await expect(list).toBeHidden();
+		await expect(font).toHaveValue("Patkové (Noto Serif)");
+		await expect(field(page)).toBeFocused();
+		await expect(field(page)).toHaveCSS("font-family", /Noto Serif/);
+	});
+
+	test("podtržení: tlačítko U i Ctrl+U, projeví se v poli (2026-12-20)", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await clickToAdd(page);
+		await page.keyboard.type("Jan Novák");
+		const button = bar(page).getByRole("button", {
+			name: "Podtržené (Ctrl+U)",
+		});
+		await expect(button).toHaveAttribute("aria-pressed", "false");
+		await page.keyboard.press("Control+U");
+		await expect(button).toHaveAttribute("aria-pressed", "true");
+		await expect(field(page)).toHaveCSS("text-decoration-line", "underline");
+		await button.click();
+		await expect(button).toHaveAttribute("aria-pressed", "false");
+		await expect(field(page)).toHaveCSS("text-decoration-line", "none");
+		await button.click();
+		await expect(field(page)).toBeFocused();
+		await page.keyboard.press("Control+Enter");
+		await expect(textBox(page, "Jan Novák")).toBeAttached();
 	});
 });
 

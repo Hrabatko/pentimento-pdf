@@ -12,7 +12,7 @@ Dopsat do PDF text, který v něm nebyl: poznámku, datum, doplněný údaj nebo
 
 V režimu „Upravit text“ (006) je tlačítko **„Přidat text“**. Po jeho zapnutí klik na stránku vytvoří na tom místě textové pole. Uživatel napíše text, Enter začne nový řádek a klik mimo pole nebo Ctrl+Enter text vloží.
 
-Během psaní je u pole malá lišta s **písmem** (bezpatkové, patkové, případně písma dokumentu), **velikostí**, **barvou**, **tučným** a **kurzívou**. Výchozí písmo, velikost a barva se převezmou z nejbližšího textu na stránce, aby nový text ladil s dokumentem.
+Během psaní je u pole malá lišta s **písmem** (bezpatkové, patkové, případně písma dokumentu), **velikostí**, **barvou**, **tučným**, **kurzívou** a **podtržením** (podtržení doplněno 2026-12-20). Výchozí písmo, velikost a barva se převezmou z nejbližšího textu na stránce, aby nový text ladil s dokumentem.
 
 Přidaný text je pak běžný text dokumentu: jde ho znovu upravit dvojklikem (006, 018) a v režimu úprav i **přesunout tažením**.
 
@@ -31,7 +31,7 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 ### Písmo a formát
 
 - [ ] Lišta u pole nabízí písmo: **bezpatkové** (Noto Sans), **patkové** (Noto Serif) a písma dokumentu na stránce, která obsahují všechny znaky napsaného textu (jiná jsou nedostupná s vysvětlením v nápovědě). **(A)**
-- [ ] Velikost písma (výběr 6–72 bodů i vlastní hodnota), barva (několik předvoleb a výběr libovolné barvy), tučné (Ctrl+B) a kurzíva (Ctrl+I). Změna se hned projeví v poli. **(A)**
+- [ ] Velikost písma (výběr 6–72 bodů i vlastní hodnota), barva (několik předvoleb a výběr libovolné barvy), tučné (Ctrl+B), kurzíva (Ctrl+I) a podtržení (Ctrl+U; doplněno se souhlasem vlastníka 2026-12-20). Změna se hned projeví v poli. **(A)**
 - [ ] Formát platí pro celý přidaný text (viz Mimo rozsah).
 - [ ] Výchozí písmo, velikost a barva jsou podle nejbližšího textu na stránce (u písma dokumentu jen když obsahuje české znaky, jinak odpovídající Noto Sans / Noto Serif podle toho, zda je patkové); na prázdné stránce Noto Sans 11 bodů černě. **(A)**
 - [ ] Funguje čeština a angličtina včetně diakritiky; písma Noto (OFL-1.1, už součástí programu) se do dokumentu vloží jen s použitými znaky, aby soubor nenarostl zbytečně.
@@ -115,3 +115,9 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Rozbalovací seznam velikostí byl moc úzký a dvouciferné hodnoty nebyly vidět (ruční test vlastníka 2026-12-20): seznam je teď široký aspoň 4 rem, test hlídá, že se vejde „72“ i se šipkou.
 
 2026-12-20 (rozhodnutí vlastníka): velikost písma je **jedno pole se šipkou** jako ve Wordu, místo pole a samostatného rozbalovacího seznamu vedle sebe. Do pole jde napsat vlastní hodnotu (i s desetinnou čárkou); šipka otevře vlastní seznam 6–72 (kreslí ho program, takže funguje i v programu). Ovládání klávesnicí: šipka dolů / nahoru otevře seznam a posouvá výběr, Enter vybere, Esc zavře jen seznam (rozepsaný text zůstane).
+
+2026-12-20 (rozhodnutí vlastníka, změna kritéria): **podtržení** přibylo do lišty (tlačítko U, Ctrl+U), jako má Acrobat; **písmo** je stejné pole se šipkou a stejným seznamem jako velikost (dřív seznam Windows, který po rozbalení vypadal jinak). Volby Claude Code:
+
+- Podtržení se v PDF kreslí jako tenký obdélník v barvě textu pod každým neprázdným řádkem (0,1 velikosti písma pod účaří, tloušťka 0,05 velikosti), uvnitř značky přidaného textu. Proto se přesune a smaže spolu s textem a funguje i s písmem dokumentu (tučné a kurzíva tam nejdou). Hledání a kopírování textu neovlivní.
+- Do pole písma nejde psát, jen vybírat (klik na pole nebo na šipku otevře seznam). Písmo dokumentu, které nemá některý napsaný znak, je v seznamu šedé s vysvětlením a nejde vybrat.
+- Při úpravě přidaného textu dvojklikem (006) se podtržení nemění (čára zůstane v původní délce); takový text jde smazat a vložit znovu.

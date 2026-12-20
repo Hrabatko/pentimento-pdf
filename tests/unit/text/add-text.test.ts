@@ -17,7 +17,9 @@ import {
 	lineOrigin,
 	type NewText,
 	textLines,
+	underlineRect,
 } from "../../../src/core/text/add-text.ts";
+import { removeAddedText } from "../../../src/core/text/added-texts.ts";
 import { replaceTextLine } from "../../../src/core/text/text-edit.ts";
 import { find, lines, loadFallback, pdfJsText, value } from "./helpers.ts";
 
@@ -177,6 +179,61 @@ describe("přidání textu (020)", () => {
 		assert.match(text, /Jmeno:/);
 		assert.match(text, /Jan Novák/);
 		assert.match(text, /1\. 1\. 1990/);
+	});
+
+	it("podtržení: čára pod každým neprázdným řádkem ve značce, text zůstane textem (2026-12-20)", async () => {
+		const added = value(
+			await addText(
+				await blankPage(),
+				newText({
+					text: "Jan\n\nNovák",
+					format: { ...DEFAULT_TEXT_FORMAT, underline: true },
+				}),
+				loadFallback,
+			),
+		);
+		const content = await allContent(added.bytes);
+		const marked = content.slice(
+			content.indexOf(`/${ADDED_TEXT_TAG}`),
+			content.lastIndexOf("EMC"),
+		);
+		const rects = [
+			...marked.matchAll(/([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+) re f/g),
+		];
+		assert.equal(rects.length, 2);
+		const all = await lines(added.bytes, 0);
+		const first = find(all, "Jan");
+		const [x, y, width, height] = (rects[0]?.slice(1) ?? []).map(Number);
+		// Just under the baseline of the first line, as wide as the line.
+		const baseline = 700 - 0.8 * 11;
+		assert.ok(Math.abs((x ?? 0) - 100) < 0.01);
+		assert.ok(Math.abs((y ?? 0) + (height ?? 0) - (baseline - 1.1)) < 0.01);
+		assert.ok(Math.abs((width ?? 0) - (first.bbox[2] - first.bbox[0])) < 0.5);
+		assert.match(await pdfJsText(added.bytes, 1), /Jan/);
+		// Deleting the text deletes its underline too.
+		const removed = value(await removeAddedText(added.bytes, 0, "t1"));
+		assert.doesNotMatch(await allContent(removed.bytes), / re f/);
+		// Without underline no rectangles.
+		const plain = value(
+			await addText(await blankPage(), newText(), loadFallback),
+		);
+		assert.doesNotMatch(await allContent(plain.bytes), / re f/);
+	});
+
+	it("podtržení na otočené stránce leží pod řádkem pro uživatele", () => {
+		// 90°: text runs up (+y), "down" for the user is +x.
+		assert.deepEqual(
+			underlineRect([100, 100], 50, 10, 90).map(
+				(n) => Math.round(n * 100) / 100,
+			),
+			[101, 100, 0.5, 50],
+		);
+		assert.deepEqual(
+			underlineRect([100, 100], 50, 10, 0).map(
+				(n) => Math.round(n * 100) / 100,
+			),
+			[100, 98.5, 50, 0.5],
+		);
 	});
 
 	it("řádky textu: konce řádků Windows i prázdné řádky na konci", () => {

@@ -55,6 +55,15 @@ Specifikace: [`specs/020-pridani-textu.md`](../../specs/020-pridani-textu.md)
 | 32  | Dvojklik na přidaný text, opravit ho, pak ho přetáhnout             | Úprava i přesun fungují (text zůstává „přidaný“)                            | Úpravy 1–2            |
 | 33  | Na stránce s vloženým podpisem (012) přesunout přidaný text         | Podpis zůstane na místě a jde dál přesouvat                                 | Návaznost 3           |
 
+## Kroky – podtržení a jednotný vzhled lišty (2026-12-20)
+
+| #   | Krok                                                                          | Očekávaný výsledek                                                                       | Kritérium        |
+| --- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------- |
+| 34  | Podívat se na lištu; kliknout na pole písma, pak na jeho šipku ▾              | Písmo i velikost vypadají stejně (pole se šipkou); obojí otevře stejně vypadající seznam | Písmo a formát 1 |
+| 35  | V poli písma šipkami dolů / nahoru vybrat písmo a Enter                       | Písmo se změní, kurzor se vrátí do textu; Esc zavře jen seznam                           | Písmo a formát 1 |
+| 36  | Napsat text, Ctrl+U (i tlačítkem U), vložit, uložit a otevřít v Adobe Readeru | Text je podtržený v poli i v uloženém PDF; podtržení je i u každého dalšího řádku        | Písmo a formát 2 |
+| 37  | Podtržený text přetáhnout a pak smazat (Delete)                               | Čára se přesune i smaže spolu s textem                                                   | Úpravy 2, 4      |
+
 ## Výsledky
 
 | Datum | Verze | Kroky | Výsledek |
