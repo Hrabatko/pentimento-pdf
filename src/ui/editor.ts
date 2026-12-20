@@ -220,6 +220,12 @@ export class Editor {
 		return run;
 	}
 
+	/** Resolves once the actions started so far are finished and shown. */
+	async ready(): Promise<void> {
+		await this.queue;
+		await this.deps.view.whenLaidOut();
+	}
+
 	/** The document can be edited (pdf-lib managed to load it). */
 	get isEditable(): boolean {
 		return this.session !== null;

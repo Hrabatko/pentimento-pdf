@@ -122,3 +122,5 @@ Návrh Claude Code ze dne 2026-11-12, schválený vlastníkem 2026-11-12. **(A)*
 2026-11-12 (rozhodnutí vlastníka): ruční test vlastníka prošel (`docs/testovani/010-vzhled.md`); specifikace 010 je **hotová**, milník M9 dokončen.
 
 2026-12-20 (rozhodnutí vlastníka): nové texty úvodní obrazovky, protože program umí víc než na začátku. Nadpis „Otevřete PDF nebo obrázky“; v přehledu přibylo doplnění textu (020), PDF z fotek a obrázků (019) a vložení podpisu (012), úpravy stránek a sloučení/rozdělení jsou v jednom řádku (celkem 7 řádků). Rozložení se nemění. Zároveň se upravily texty pro Microsoft Store (`docs/microsoft-store.md`) a README.
+
+2026-12-20 (nalezeno náhodným klikáním, oprava): po přidání tlačítka „Přidat text“ (020) se v režimu úprav lišta nevešla do okna užšího než asi 1240 px a „⋯“ bylo mimo okno. Číslo verze se teď skryje pod 1340 px (zůstává v „O programu“) a popisky pod 1190 px (dřív obojí pod 1100 px); kritérium „okno 1200 px“ platí i v režimu úprav a se zámkem. Test: „lišta se vejde do každého okna od 900 px“ (`tests/e2e/toolbar.spec.ts`), před opravou selhal.

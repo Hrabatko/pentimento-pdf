@@ -7,12 +7,11 @@ import { join } from "node:path";
 import {
 	type ElectronApplication,
 	_electron as electron,
-	expect,
-	test,
 } from "@playwright/test";
 import { APP_VERSION } from "../../src/core/app-info.ts";
 import { expectOpened } from "../e2e/helpers.ts";
 import { numberedPdf } from "../e2e/pdf-inspect.ts";
+import { expect, programErrorWatch, test } from "../program/test.ts";
 
 const UNPACKED = join(
 	import.meta.dirname,
@@ -49,6 +48,7 @@ async function launch(
 		args: ["--lang=cs", ...args],
 		env: { ...env, ...extraEnv },
 	});
+	programErrorWatch().watchProgram(app);
 	return app;
 }
 

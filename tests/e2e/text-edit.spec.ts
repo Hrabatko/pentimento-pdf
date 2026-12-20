@@ -1,11 +1,12 @@
 // Spec 006 – Rewriting existing text (stage 1).
-import { expect, type Page, test } from "@playwright/test";
+
 import {
 	DATA_FILES,
 	NESTED,
 	TEST_PASSWORD,
 	TEXT_EDIT,
 } from "../data/test-data.ts";
+import { expectSameInWindows } from "../support/windows-reader.ts";
 import { readSimulatedFile } from "./fs-mock.ts";
 import {
 	collectErrors,
@@ -15,6 +16,7 @@ import {
 	openViaPicker,
 } from "./helpers.ts";
 import { opensWith, pageTexts } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const modeButton = (page: Page) =>
 	page.getByRole("button", { name: "Upravit text" });
@@ -50,7 +52,11 @@ async function startEditing(
 	await expect(editor(page)).toBeVisible();
 }
 
-async function saveAndRead(page: Page, name: string): Promise<Uint8Array> {
+async function saveAndRead(
+	page: Page,
+	name: string,
+	{ password = false } = {},
+): Promise<Uint8Array> {
 	await expect(page).toHaveTitle(/^\*/);
 	await page.keyboard.press("Control+S");
 	await expect(page).toHaveTitle(`${name} – Pentimento PDF`);
@@ -58,10 +64,58 @@ async function saveAndRead(page: Page, name: string): Promise<Uint8Array> {
 	if (bytes === null) {
 		throw new Error(`Soubor ${name} se neuložil.`);
 	}
+	// The Windows reader doesn't know the encryption (windows-reader.ts).
+	if (!password) {
+		await expectSameInWindows(page, bytes);
+	}
 	return bytes;
 }
 
 test.describe("režim úprav", () => {
+	test("změna velikosti okna nebo přiblížení při psaní do řádku: napsané se uloží, žádná chyba (náhodné klikání 2026-12-20)", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await openTextDoc(page);
+		await modeButton(page).click();
+		await startEditing(page, 1, TEXT_EDIT.page1.total);
+		await editor(page).fill("Psano pri zmene okna");
+		await page.setViewportSize({ width: 1000, height: 800 });
+		await expect(textSpan(page, 1, "Psano pri zmene okna")).toBeVisible();
+		await startEditing(page, 1, "Psano pri zmene okna");
+		await editor(page).fill("Psano pri priblizeni");
+		await page.keyboard.down("Control");
+		await page.mouse.wheel(0, -100);
+		await page.keyboard.up("Control");
+		await expect(textSpan(page, 1, "Psano pri priblizeni")).toBeVisible();
+		await expect(page.getByRole("alert")).toBeHidden();
+	});
+
+	test("dvojklik na další řádek hned po úpravě: pole zůstane otevřené (náhodné klikání 2026-12-20)", async ({
+		page,
+	}) => {
+		await openTextDoc(page);
+		await modeButton(page).click();
+		await startEditing(page, 1, TEXT_EDIT.page1.total);
+		await editor(page).fill("Prvni uprava");
+		const next = await textSpan(page, 1, TEXT_EDIT.page1.title).boundingBox();
+		// No waiting: the click confirms the first line and opens the next one
+		// while the page is being replaced.
+		await page.mouse.dblclick(
+			(next?.x ?? 0) + (next?.width ?? 0) / 2,
+			(next?.y ?? 0) + (next?.height ?? 0) / 2,
+		);
+		await expect(textSpan(page, 1, "Prvni uprava")).toBeVisible();
+		await expect(editor(page)).toHaveValue(TEXT_EDIT.page1.title);
+		await page.waitForTimeout(500);
+		await expect(editor(page)).toBeFocused();
+		await page.keyboard.press("Control+A");
+		await page.keyboard.type("Druha uprava");
+		await page.keyboard.press("Enter");
+		await expect(textSpan(page, 1, "Druha uprava")).toBeVisible();
+		await expect(textSpan(page, 1, "Prvni uprava")).toBeVisible();
+	});
+
 	test("tlačítko zapíná a vypíná režim; je vidět, že je zapnutý; Esc ho vypne", async ({
 		page,
 	}) => {
@@ -453,7 +507,9 @@ test.describe("vnořené objekty (007)", () => {
 		await startEditing(page, 1, third);
 		await editor(page).fill("Tajný vnořený text");
 		await editor(page).press("Enter");
-		const saved = await saveAndRead(page, DATA_FILES.nested);
+		const saved = await saveAndRead(page, DATA_FILES.nested, {
+			password: true,
+		});
 		expect(await opensWith(saved)).toBe("PasswordException");
 		const first = (await pageTexts(saved, TEST_PASSWORD))[0] ?? "";
 		expect(first).toContain("Tajný vnořený text");
@@ -504,7 +560,9 @@ test.describe("návaznost na ostatní funkce", () => {
 		await startEditing(page, 1, "Tajný dokument");
 		await editor(page).fill("Tajný dokument (upraveno).");
 		await editor(page).press("Enter");
-		const saved = await saveAndRead(page, DATA_FILES.password);
+		const saved = await saveAndRead(page, DATA_FILES.password, {
+			password: true,
+		});
 		expect(await opensWith(saved)).toBe("PasswordException");
 		expect((await pageTexts(saved, TEST_PASSWORD))[0]).toContain("(upraveno)");
 	});

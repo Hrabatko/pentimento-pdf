@@ -1,5 +1,5 @@
 // Specifikace 005 – Heslo k souboru.
-import { expect, type Page, test } from "@playwright/test";
+
 import { DATA_FILES, TEST_PASSWORD } from "../data/test-data.ts";
 import {
 	listDirectory,
@@ -15,6 +15,7 @@ import {
 	openViaPicker,
 } from "./helpers.ts";
 import { numberedPdf, opensWith } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const NAME = "cisla.pdf";
 const NEW_PASSWORD = "Řeřicha 2026";

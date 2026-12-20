@@ -1,5 +1,5 @@
-﻿import { expect, test } from "@playwright/test";
-import { collectErrors, gotoApp } from "./helpers.ts";
+﻿import { collectErrors, gotoApp } from "./helpers.ts";
+import { expect, test } from "./test.ts";
 
 test("aplikace se v Chrome spustí a ukáže název, verzi a výzvu k otevření", async ({
 	page,

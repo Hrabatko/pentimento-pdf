@@ -1,8 +1,9 @@
 // Spec 010 – Appearance: notifications in the corner and the start screen.
-import { expect, type Page, test } from "@playwright/test";
+
 import { DATA_FILES } from "../data/test-data.ts";
 import { seedDataFile, setNextOpen } from "./fs-mock.ts";
 import { expectOpened, gotoApp, openViaPicker } from "./helpers.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const message = (page: Page) => page.getByRole("alert");
 

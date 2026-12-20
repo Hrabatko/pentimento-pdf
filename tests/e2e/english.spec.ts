@@ -1,7 +1,7 @@
 // Spec 011 – English: a basic walk through the app in English (opening, text
 // editing, pages, saving, recognition) and a check that no Czech text is left
 // anywhere in the UI.
-import { expect, type Page, test } from "@playwright/test";
+
 import { DATA_FILES, SCAN_TEXT, TEXT_EDIT } from "../data/test-data.ts";
 import {
 	fsState,
@@ -12,6 +12,7 @@ import {
 } from "./fs-mock.ts";
 import { expectOpened, gotoApp, openViaPicker } from "./helpers.ts";
 import { pageTexts } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 test.use({ locale: "en-US" });
 

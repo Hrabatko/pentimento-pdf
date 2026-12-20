@@ -1,7 +1,8 @@
 // Spec 010 – Appearance: colours, dark mode, contrast.
-import { expect, type Page, test } from "@playwright/test";
+
 import { DATA_FILES } from "../data/test-data.ts";
 import { expectOpened, gotoApp, openViaPicker } from "./helpers.ts";
+import { expect, type Page, test } from "./test.ts";
 
 /** Relative luminance of the colour "rgb(r, g, b)" (WCAG 2). */
 function luminance(color: string): number {

@@ -108,3 +108,10 @@ Kritéria označená **(R)** nejsou z odpovědí vlastníka, ale z chování Ado
 - Kód: `src/core/current-page.ts`, `src/ui/pdf-view.ts`. Testy: `tests/unit/current-page.test.ts` a „malé stránky vedle velké: posouvání projde všechny stránky…“ (`tests/e2e/view.spec.ts`, před opravou selhal).
 
 2026-11-16 (po 014, změna záměru v `CLAUDE.md`): v samostatném programu je název souboru a aplikace v titulku okna programu, ne karty Chrome. Kritérium „soubor se nikam neodesílá“ platí dál; jedinou výjimkou v programu je kontrola aktualizací (jen číslo verze, lze vypnout), která se souborů netýká.
+
+2026-12-20 (nalezeno náhodným klikáním, opravy; chyby byly i ve vydané 1.2.0):
+
+- **„Na šířku“ u různě širokých stránek** někdy zobrazení několikanásobně zvětšilo. Přepočet na nejširší stránku vycházel ze stránky, která byla aktuální až po změně přiblížení, ne z té, na kterou pdf.js přiblížení spočítal. Teď se šířka počítá přímo z nejširší stránky a stránky se kvůli tomu nepřekreslují dvakrát.
+- **Číslo stránky** po Zpět a po změně přiblížení někdy neodpovídalo stránce v okně ani označenému náhledu.
+- **Skok nebo změna přiblížení těsně po úpravě** (než pdf.js vytvoří stránky) končily chybou nebo návratem na začátek. Teď se provedou, jakmile jsou stránky připravené; přiblížení po úpravě se obnovuje číslem, ne režimem.
+- Kód: `src/ui/pdf-view.ts`. Testy: „Na šířku vedle úzkých stránek široká stránka nikdy nepřeteče“ (`tests/e2e/view.spec.ts`) a pevné procházky v `tests/e2e/random-walk.spec.ts`; před opravou selhaly.

@@ -1,5 +1,5 @@
 // Spec 003 – Working with pages.
-import { expect, type Page, test } from "@playwright/test";
+
 import { DATA_FILES, TEST_PASSWORD } from "../data/test-data.ts";
 import {
 	fsState,
@@ -24,6 +24,7 @@ import {
 	pageIds,
 	pageTexts,
 } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const NAME = "cisla.pdf";
 

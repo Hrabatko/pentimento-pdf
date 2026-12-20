@@ -1,7 +1,8 @@
 // Spec 010 – Appearance: toolbar, icons, the "⋯" menu, a narrower window.
-import { expect, type Page, test } from "@playwright/test";
+
 import { DATA_FILES } from "../data/test-data.ts";
 import { expectOpened, fromMenu, gotoApp, openViaPicker } from "./helpers.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const more = (page: Page) =>
 	page.getByRole("button", { name: "Další možnosti" });
@@ -128,6 +129,36 @@ test("okno 1200 px: celá lišta se vejde, popisky jsou vidět", async ({
 	await expect(page.getByRole("button", { name: "Hledat" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Přiblížit" })).toBeVisible();
 });
+
+for (const language of ["cs", "en"]) {
+	test(`lišta se vejde do každého okna od 900 px i se zámkem a v režimu úprav (${language}; oprava 2026-12-20)`, async ({
+		page,
+	}) => {
+		await openDocument(page);
+		await page.evaluate((language) => {
+			document
+				.querySelector<HTMLElement>(`[data-language-option="${language}"]`)
+				?.click();
+			// The lock of a document with a password takes space too.
+			document.getElementById("lock-indicator")?.removeAttribute("hidden");
+		}, language);
+		for (const editing of [false, true]) {
+			if (editing) {
+				await page.keyboard.press("Escape");
+				await page.locator("#edit-text-button").click();
+				await expect(page.locator("#add-text-button")).toBeVisible();
+			}
+			const tooWide: number[] = [];
+			for (let width = 900; width <= 1500; width += 20) {
+				await page.setViewportSize({ width, height: 800 });
+				if ((await toolbarOverflow(page)) > 0) {
+					tooWide.push(width);
+				}
+			}
+			expect(tooWide, `režim úprav: ${editing}`).toEqual([]);
+		}
+	});
+}
 
 test("okno 900 px: lišta se vejde, lupa a hledání jsou v „⋯“ a fungují", async ({
 	page,

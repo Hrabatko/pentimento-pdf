@@ -1,13 +1,15 @@
 ﻿// Spec 002, the "Display and navigation" and "Zoom" parts.
-import { expect, type Page, test } from "@playwright/test";
+import { PDFDocument } from "@cantoo/pdf-lib";
 import { DATA_FILES } from "../data/test-data.ts";
 import {
 	expectOpened,
 	fromMenu,
 	gotoApp,
+	openBytes,
 	openViaPicker,
 	zoomPercent,
 } from "./helpers.ts";
+import { expect, type Page, test } from "./test.ts";
 
 async function openCzech(page: Page): Promise<void> {
 	await gotoApp(page);
@@ -77,7 +79,10 @@ test.describe("pohyb v dokumentu", () => {
 						// The first call comes right after observing, the second on resize.
 						if (first) {
 							first = false;
-							container.style.right = "200px";
+							// Not right here: resizing inside the observer is itself an error.
+							setTimeout(() => {
+								container.style.right = "200px";
+							});
 							return;
 						}
 						observer.disconnect();
@@ -89,6 +94,30 @@ test.describe("pohyb v dokumentu", () => {
 				}),
 		);
 		await expect(pageInput(page)).toHaveValue("3");
+	});
+
+	test("rychlé úpravy hned po sobě neskočí na začátek dokumentu a nezmění přiblížení", async ({
+		page,
+	}) => {
+		await page.getByRole("option", { name: "Stránka 3" }).click();
+		await expect(pageInput(page)).toHaveValue("3");
+		const before = await zoomPercent(page);
+		// The second edit starts before the result of the first one is shown.
+		await page.locator("#rotate-right").evaluate((button: HTMLElement) => {
+			button.click();
+			button.click();
+		});
+		await expect(page).toHaveTitle(/^\*/);
+		await page.keyboard.press("Control+Z");
+		await page.keyboard.press("Control+Z");
+		await expect(page).not.toHaveTitle(/^\*/);
+		await expect(pageInput(page)).toHaveValue("3");
+		await expect(page.locator(".thumb.current")).toHaveAttribute(
+			"data-index",
+			"2",
+		);
+		await expect(page.locator('.page[data-page-number="3"]')).toBeInViewport();
+		expect(await zoomPercent(page)).toBe(before);
 	});
 
 	test("malé stránky vedle velké: posouvání projde všechny stránky, číslo i náhled (oprava 2026-12-20)", async ({
@@ -247,6 +276,32 @@ test.describe("přiblížení", () => {
 		await page.setViewportSize(size);
 		await expect.poll(() => zoomPercent(page)).toBe(before);
 		await expect.poll(() => layout(page)).toMatchObject({ overflow: false });
+	});
+
+	test("Na šířku vedle úzkých stránek široká stránka nikdy nepřeteče (náhodné klikání 2026-12-20)", async ({
+		page,
+	}) => {
+		const doc = await PDFDocument.create();
+		for (const size of [
+			[1500, 1125],
+			[300, 700],
+			[420, 594],
+			[1500, 1125],
+			[300, 700],
+		] as const) {
+			doc.addPage([...size]);
+		}
+		await openBytes(page, "ruzne.pdf", await doc.save());
+		await expectOpened(page, "ruzne.pdf", 5);
+		// The last, narrow page: changing the zoom scrolls back to the wide one.
+		for (const number of [5, 1, 3]) {
+			await pageInput(page).fill(String(number));
+			await pageInput(page).press("Enter");
+			await (await fromMenu(page, "Na šířku")).click();
+			await expect
+				.poll(() => layout(page), { message: `strana ${number}` })
+				.toMatchObject({ overflow: false });
+		}
 	});
 
 	test("tlačítka +/−, 100 %, Celá stránka a Na šířku", async ({ page }) => {

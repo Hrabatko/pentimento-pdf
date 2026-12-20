@@ -33,6 +33,8 @@ export interface TextEditModeDeps {
 	readonly addButton: HTMLButtonElement;
 	/** Current document bytes (null = the document can't be edited). */
 	currentBytes(): Uint8Array | null;
+	/** Resolves once edits already started are finished and shown. */
+	ready(): Promise<void>;
 	/** Performs the rewrite (through the Editor's edit queue). */
 	commit(pageIndex: number, lineIndex: number, text: string): Promise<void>;
 	/** Adds new text whose first line starts at `at` (page coordinates, 020). */
@@ -66,6 +68,9 @@ interface Drag {
 	/** Stops following the mouse. */
 	stop(): void;
 }
+
+/** Where the user clicked: an event, or the same place looked up later. */
+type ClickPoint = Pick<MouseEvent, "clientX" | "clientY" | "target">;
 
 interface Target {
 	readonly pageIndex: number;
@@ -334,7 +339,19 @@ export class TextEditMode {
 		return pending;
 	}
 
-	private targetAt(event: MouseEvent): Target | null {
+	/**
+	 * The clicked place once the previous edit is finished and shown. Clicking
+	 * on another line right after an edit would otherwise open a field on a page
+	 * that is just being replaced, and the field would disappear (2026-12-20).
+	 */
+	private async targetWhenReady(event: ClickPoint): Promise<Target | null> {
+		const { clientX, clientY } = event;
+		await this.deps.ready();
+		const target = document.elementFromPoint(clientX, clientY);
+		return this.targetAt({ clientX, clientY, target });
+	}
+
+	private targetAt(event: ClickPoint): Target | null {
 		const target = event.target;
 		const pageElement =
 			target instanceof Element ? target.closest<HTMLElement>(".page") : null;
@@ -415,7 +432,7 @@ export class TextEditMode {
 				}
 				event.preventDefault();
 				event.stopPropagation();
-				void this.openNewText(target);
+				void this.openNewText(event);
 			},
 			true,
 		);
@@ -511,11 +528,15 @@ export class TextEditMode {
 
 	private async startEditing(event: MouseEvent): Promise<void> {
 		this.deselect();
-		const target = this.targetAt(event);
+		const target = await this.targetWhenReady(event);
 		if (target === null) {
 			return;
 		}
 		const page = await this.linesOf(target.pageIndex);
+		if (!this.active || this.adding || this.input !== null) {
+			// Meanwhile the user did something else (Esc, another double click).
+			return;
+		}
 		const line = lineAt(page.lines, target.pdfX, target.pdfY);
 		if (line === null) {
 			this.deps.showMessage(
@@ -605,7 +626,9 @@ export class TextEditMode {
 			}
 		});
 		// A click outside the field confirms the edit (as Acrobat does).
-		input.addEventListener("blur", () => finish(true));
+		// Not right away: the field also loses focus when pdf.js removes it while
+		// redrawing the page (zoom, window size), and it must not find it gone.
+		input.addEventListener("blur", () => queueMicrotask(() => finish(true)));
 		this.cancelCurrent = () => finish(false);
 
 		input.focus();
@@ -623,10 +646,15 @@ export class TextEditMode {
 	 * A field for new text at the clicked point, with the format bar (020).
 	 * The default format comes from the nearest text on the page.
 	 */
-	private async openNewText(target: Target): Promise<void> {
-		const { pageIndex, pageElement, viewport, pdfX, pdfY } = target;
+	private async openNewText(event: ClickPoint): Promise<void> {
 		// Taken right away, so that a second click doesn't open another field.
 		this.input = document.createElement("textarea");
+		const target = await this.targetWhenReady(event);
+		if (target === null) {
+			this.input = null;
+			return;
+		}
+		const { pageIndex, pageElement, viewport, pdfX, pdfY } = target;
 		const options = await this.deps.formatOptions(pageIndex, [pdfX, pdfY]);
 		if (!this.adding) {
 			this.input = null;

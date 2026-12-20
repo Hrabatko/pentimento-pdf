@@ -1,7 +1,7 @@
 ﻿// Spec 002, the "Text selection and search" part.
-import { expect, type Page, test } from "@playwright/test";
 import { CZECH_WORD_COUNT, DATA_FILES } from "../data/test-data.ts";
 import { expectOpened, gotoApp, openViaPicker } from "./helpers.ts";
+import { expect, type Page, test } from "./test.ts";
 
 test.beforeEach(async ({ page }) => {
 	await gotoApp(page);

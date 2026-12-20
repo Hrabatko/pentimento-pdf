@@ -1,4 +1,5 @@
 // Spec 020 – adding new text (batch 1: one format).
+
 import {
 	decodePDFRawStream,
 	PDFArray,
@@ -7,8 +8,8 @@ import {
 	PDFName,
 	PDFRawStream,
 } from "@cantoo/pdf-lib";
-import { expect, type Page, test } from "@playwright/test";
 import { DATA_FILES } from "../data/test-data.ts";
+import { expectSameInWindows } from "../support/windows-reader.ts";
 import { readSimulatedFile, setNextOpen } from "./fs-mock.ts";
 import {
 	collectErrors,
@@ -17,6 +18,7 @@ import {
 	openViaPicker,
 } from "./helpers.ts";
 import { pageTexts } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const modeButton = (page: Page) =>
 	page.getByRole("button", { name: "Upravit text" });
@@ -53,6 +55,7 @@ async function saveAndReadTexts(page: Page): Promise<string[]> {
 	await expect(page).toHaveTitle(`${DATA_FILES.textEdit} – Pentimento PDF`);
 	const bytes = await readSimulatedFile(page, DATA_FILES.textEdit);
 	expect(bytes).not.toBeNull();
+	await expectSameInWindows(page, bytes ?? new Uint8Array());
 	return pageTexts(bytes ?? new Uint8Array());
 }
 
@@ -206,6 +209,7 @@ test.describe("lišta formátu (020, dávka 2)", () => {
 		await page.keyboard.press("Control+S");
 		await expect(page).toHaveTitle(`${DATA_FILES.textEdit} – Pentimento PDF`);
 		const bytes = await readSimulatedFile(page, DATA_FILES.textEdit);
+		await expectSameInWindows(page, bytes ?? new Uint8Array());
 		const doc = await PDFDocument.load(bytes ?? new Uint8Array());
 		const fonts = doc
 			.getPage(0)
@@ -564,6 +568,7 @@ test.describe("přesun a smazání přidaného textu (020, dávka 3)", () => {
 		await page.keyboard.press("Control+S");
 		await expect(page).toHaveTitle(`${DATA_FILES.textEdit} – Pentimento PDF`);
 		const bytes = await readSimulatedFile(page, DATA_FILES.textEdit);
+		await expectSameInWindows(page, bytes ?? new Uint8Array());
 		const doc = await PDFDocument.load(bytes ?? new Uint8Array());
 		const contents = doc.getPage(0).node.Contents();
 		const streams =

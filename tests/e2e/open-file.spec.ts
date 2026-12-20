@@ -1,5 +1,5 @@
 // Spec 002, the "Opening a file" part.
-import { expect, test } from "@playwright/test";
+
 import { DATA_FILES, TEST_PASSWORD } from "../data/test-data.ts";
 import { fsState, seedDataFile, setNextOpen, setNextSave } from "./fs-mock.ts";
 import {
@@ -9,6 +9,7 @@ import {
 	gotoApp,
 	openViaPicker,
 } from "./helpers.ts";
+import { expect, test } from "./test.ts";
 
 test.beforeEach(async ({ page }) => {
 	await gotoApp(page);
@@ -46,7 +47,9 @@ test("Ctrl+O otevře dialog pro výběr souboru", async ({ page }) => {
 
 test("když se dialog Otevřít nepodaří otevřít, aplikace to ohlásí (ne ticho)", async ({
 	page,
+	errorWatch,
 }) => {
+	errorWatch.allow(/Výběr souborů je zakázán/);
 	await page.evaluate(() => {
 		window.showOpenFilePicker = () =>
 			Promise.reject(

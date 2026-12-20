@@ -1,8 +1,9 @@
 // Spec 016 – "⋯ → About": version, publisher, the program's license and the
 // library licenses (the texts are generated at build time).
-import { expect, test } from "@playwright/test";
+
 import { APP_VERSION } from "../../src/core/app-info.ts";
 import { fromMenu, gotoApp } from "./helpers.ts";
+import { expect, test } from "./test.ts";
 
 test("O programu ukáže verzi, vydavatele a licenci; jde zobrazit obě licence", async ({
 	page,

@@ -927,9 +927,18 @@ dialog h2 {
 	display: none;
 }
 
-/* Narrower window (010): first the labels disappear (the name for screen
-   readers stays), then zoom and find move into "⋯". */
-@media (width < 1100px) {
+/* Narrower window (010): first the version disappears (it is also in "About"),
+   then the labels (the name for screen readers stays), then zoom and find move
+   into "⋯". The limits count with the widest toolbar: edit mode with the Add
+   text button (020) and the lock; watched by the test "lišta se vejde do
+   každého okna" (until 2026-12-20 "⋯" was pushed out of the window). */
+@media (width < 1340px) {
+	.app-version {
+		display: none;
+	}
+}
+
+@media (width < 1190px) {
 	.toolbar .label {
 		position: absolute;
 		width: 1px;
@@ -943,10 +952,6 @@ dialog h2 {
 		min-width: 32px;
 		padding: 0.25rem;
 		justify-content: center;
-	}
-
-	.app-version {
-		display: none;
 	}
 }
 

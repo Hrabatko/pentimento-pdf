@@ -1,9 +1,10 @@
 // Spec 017 – visible unsaved changes: the Save button is inactive without
 // changes and highlighted after a change; Ctrl+S without changes does nothing.
-import { expect, type Page, test } from "@playwright/test";
+
 import { fsState, setNextSave } from "./fs-mock.ts";
 import { expectOpened, fromMenu, gotoApp, openBytes } from "./helpers.ts";
 import { numberedPdf } from "./pdf-inspect.ts";
+import { expect, type Page, test } from "./test.ts";
 
 const NAME = "cisla.pdf";
 
