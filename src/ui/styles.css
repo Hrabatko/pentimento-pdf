@@ -359,6 +359,7 @@ input[type="password"]:focus {
 	z-index: 5;
 }
 
+/* biome-ignore lint/style/noDescendingSpecificity: compared with ".context-menu button:hover" above, which only matches buttons of the context menu; the order of the two rules doesn't matter (Biome 2.6.10, 2026-12-20). */
 button:disabled,
 button[aria-disabled="true"] {
 	opacity: 0.45;
@@ -787,8 +788,11 @@ dialog h2 {
 }
 
 /* Toolbar buttons: no border, border/background only on hover (Windows 11). */
+/* biome-ignore lint/style/noDescendingSpecificity: compared with ".context-menu button:hover", which never matches toolbar, panel or find bar buttons (Biome 2.6.10, 2026-12-20). */
 .toolbar button,
+/* biome-ignore lint/style/noDescendingSpecificity: the same reason as for ".toolbar button" above. */
 .panel-tools button,
+/* biome-ignore lint/style/noDescendingSpecificity: the same reason as for ".toolbar button" above. */
 .find-bar button {
 	display: inline-flex;
 	align-items: center;
@@ -844,6 +848,7 @@ dialog h2 {
 	z-index: 21;
 }
 
+/* biome-ignore lint/style/noDescendingSpecificity: compared with ".context-menu button:hover", which never matches buttons of the "⋯" menu (Biome 2.6.10, 2026-12-20). */
 .menu button {
 	display: flex;
 	align-items: center;

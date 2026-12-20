@@ -4,7 +4,9 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
-Zatím nic.
+### Připravuje se – Údržba knihoven
+
+- Program běží na aktualizovaném Electronu 45.6.1 s bezpečnostními opravami zabudovaného prohlížeče; aktualizované jsou i nástroje pro sestavení a testy (opravy bezpečnostních chyb ve vývojovém serveru).
 
 ### 1.1.0 – Přidání textu (M18)
 
