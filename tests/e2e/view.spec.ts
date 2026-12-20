@@ -91,6 +91,46 @@ test.describe("pohyb v dokumentu", () => {
 		await expect(pageInput(page)).toHaveValue("3");
 	});
 
+	test("malé stránky vedle velké: posouvání projde všechny stránky, číslo i náhled (oprava 2026-12-20)", async ({
+		page,
+	}) => {
+		// Zoomed out, all pages but the first few pixels fit into the window, as
+		// with photos of very different sizes (019).
+		for (let i = 0; i < 3; i++) {
+			await page.getByRole("button", { name: "Oddálit" }).click();
+		}
+		await page.setViewportSize({ width: 1280, height: 640 });
+		const container = page.locator("#viewer-container");
+		const range = await container.evaluate(
+			(el) => el.scrollHeight - el.clientHeight,
+		);
+		expect(range).toBeGreaterThan(50);
+		const seen = new Set<string>();
+		const steps = 20;
+		for (let i = 0; i <= steps; i++) {
+			await container.evaluate(
+				(el, top) =>
+					new Promise<void>((resolve) => {
+						el.scrollTop = top;
+						requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+					}),
+				(range * i) / steps,
+			);
+			seen.add(await pageInput(page).inputValue());
+		}
+		await expect(pageInput(page)).toHaveValue("3");
+		expect([...seen]).toEqual(["1", "2", "3"]);
+		await expect(page.locator('.thumb[data-index="2"]')).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		// A jump to a page that can't be scrolled to the top stays on it.
+		await pageInput(page).fill("2");
+		await pageInput(page).press("Enter");
+		await page.waitForTimeout(300);
+		await expect(pageInput(page)).toHaveValue("2");
+	});
+
 	test("ukazatel stránek: skok na číslo, neplatné číslo se vrátí", async ({
 		page,
 	}) => {

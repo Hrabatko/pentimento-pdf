@@ -19,6 +19,7 @@ import {
 	PDFLinkService,
 	PDFViewer,
 } from "pdfjs-dist/web/pdf_viewer.mjs";
+import { pageAtScroll } from "../core/current-page.ts";
 import { classifyLoadError, type LoadErrorKind } from "../core/load-error.ts";
 import { clampZoom } from "../core/zoom.ts";
 
@@ -137,6 +138,11 @@ export class PdfView {
 	private applyingScale = false;
 	/** The page just jumped to, until pdf.js notices the new view place. */
 	private jumpedTo: number | null = null;
+	/** The current page shown to the user (see scrolledByUser). */
+	private shownPage = 1;
+	/** The last known scroll position and zoom. */
+	private settled = { scrollTop: 0, scale: 0 };
+	private readonly viewerElement: HTMLDivElement;
 	private readonly callbacks: PdfViewCallbacks;
 
 	constructor(
@@ -145,6 +151,7 @@ export class PdfView {
 		callbacks: PdfViewCallbacks,
 	) {
 		this.callbacks = callbacks;
+		this.viewerElement = viewerElement;
 		this.linkService = new PDFLinkService({ eventBus: this.eventBus });
 		this.findController = new PDFFindController({
 			eventBus: this.eventBus,
@@ -215,6 +222,7 @@ export class PdfView {
 			// the one before the jump (End right after opening was lost).
 			this.viewer.currentPageNumber = jumpedTo;
 		}
+		this.settle();
 	}
 
 	/**
@@ -242,7 +250,43 @@ export class PdfView {
 	}
 
 	get currentPage(): number {
-		return this.viewer.currentPageNumber;
+		return this.shownPage;
+	}
+
+	/** Remembers the current place; a different one later means scrolling. */
+	private settle(): void {
+		this.settled = {
+			scrollTop: this.viewer.container.scrollTop,
+			scale: this.viewer.currentScale,
+		};
+	}
+
+	/** The view moved by scrolling, not by a jump, zoom or reload. */
+	private scrolledByUser(): boolean {
+		return (
+			!this.restoring &&
+			this.viewer.currentScale === this.settled.scale &&
+			this.viewer.container.scrollTop !== this.settled.scrollTop
+		);
+	}
+
+	/** The page at the current scroll position (core/current-page.ts). */
+	private pageByScroll(): number {
+		const { scrollTop, clientHeight, scrollHeight } = this.viewer.container;
+		const pages = [
+			...this.viewerElement.querySelectorAll<HTMLElement>(":scope > .page"),
+		].map((page) => ({
+			top: page.offsetTop,
+			bottom: page.offsetTop + page.offsetHeight,
+		}));
+		return pageAtScroll(pages, scrollTop, clientHeight, scrollHeight);
+	}
+
+	private showPage(pageNumber: number): void {
+		if (pageNumber !== this.shownPage) {
+			this.shownPage = pageNumber;
+			this.callbacks.onPageChange(pageNumber, this.pageCount, !this.restoring);
+		}
 	}
 
 	get zoom(): number {
@@ -375,6 +419,8 @@ export class PdfView {
 		this.loadingTask = task;
 		this.document = document;
 		this.lastQuery = "";
+		// pdf.js starts every loaded document on page 1 without reporting it.
+		this.shownPage = 1;
 		this.viewer.setDocument(document);
 		this.linkService.setDocument(document);
 		await previous?.destroy();
@@ -404,7 +450,11 @@ export class PdfView {
 
 	goToPage(pageNumber: number): void {
 		this.jumpedTo = pageNumber;
+		// pdf.js reports only a change of its own page, which may differ.
+		this.settle();
 		this.viewer.currentPageNumber = pageNumber;
+		this.showPage(this.viewer.currentPageNumber);
+		this.settle();
 	}
 
 	/** Scrolls the view so that the window's top left corner is at the given page point. */
@@ -415,6 +465,7 @@ export class PdfView {
 			destArray: [null, { name: "XYZ" }, left, top, null],
 			allowNegativeOffset: true,
 		});
+		this.settle();
 	}
 
 	find(query: string, options: { again: boolean; previous: boolean }): void {
@@ -483,13 +534,19 @@ export class PdfView {
 		this.eventBus.on("updateviewarea", (event: { location?: unknown }) => {
 			this.place = viewPlace(event.location);
 			this.jumpedTo = null;
+			// pdf.js keeps the current page as long as it is fully visible, so small
+			// pages visible at once never got their turn and the last page might not
+			// be reached at all (owner's test 2026-12-20).
+			if (this.scrolledByUser()) {
+				this.showPage(this.pageByScroll());
+			}
+			this.settle();
 		});
 		this.eventBus.on("pagechanging", (event: { pageNumber: number }) => {
-			this.callbacks.onPageChange(
-				event.pageNumber,
-				this.pageCount,
-				!this.restoring,
-			);
+			// While scrolling the page is chosen by the scroll position (above).
+			if (!this.scrolledByUser()) {
+				this.showPage(event.pageNumber);
+			}
 		});
 		this.eventBus.on(
 			"scalechanging",

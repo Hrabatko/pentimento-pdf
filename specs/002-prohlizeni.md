@@ -102,4 +102,9 @@ Kritéria označená **(R)** nejsou z odpovědí vlastníka, ale z chování Ado
 
 2026-12-20 (oprava, nalezeno automatickým testem): klávesa End (nebo skok na stránku) hned po otevření dlouhého dokumentu se občas ztratila a pohled zůstal na stránce 1. Po otevření se přiblížení ještě přepočítá kvůli panelu náhledů a pdf.js se přitom vracel na místo před skokem. Chyba byla starší než dnešní změna „Na šířku“. Kód: `src/ui/pdf-view.ts` (`jumpedTo`); test „End těsně před přepočtem přiblížení se neztratí“ před opravou selhal.
 
+2026-12-20 (ruční test vlastníka 019, oprava): když se do okna vešlo víc stránek najednou (různě velké obrázky, velké oddálení), při posouvání se číslo stránky ani označený náhled neměnily a program se k nim choval jako k jedné stránce; na poslední stránku se posouváním nedalo dostat. pdf.js drží aktuální stránku, dokud je celá vidět.
+
+- Teď aktuální stránku určuje místo, které se při posouvání přesouvá od horního okraje okna (začátek dokumentu) k dolnímu (konec). Na řadu přijde každá stránka a na konci je to vždy poslední. Skok na stránku (číslo, náhled, End) na zvolené stránce zůstane, dokud uživatel nezačne posouvat.
+- Kód: `src/core/current-page.ts`, `src/ui/pdf-view.ts`. Testy: `tests/unit/current-page.test.ts` a „malé stránky vedle velké: posouvání projde všechny stránky…“ (`tests/e2e/view.spec.ts`, před opravou selhal).
+
 2026-11-16 (po 014, změna záměru v `CLAUDE.md`): v samostatném programu je název souboru a aplikace v titulku okna programu, ne karty Chrome. Kritérium „soubor se nikam neodesílá“ platí dál; jedinou výjimkou v programu je kontrola aktualizací (jen číslo verze, lze vypnout), která se souborů netýká.
