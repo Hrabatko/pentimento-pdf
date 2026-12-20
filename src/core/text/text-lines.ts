@@ -373,6 +373,13 @@ function bboxOf(
 }
 
 /** Groups drawing records into lines. */
+/**
+ * Text in a font missing from the resources stays hidden (the reader can't
+ * draw it either); only text in a font that is there but can't be read is
+ * offered as a line that can't be edited.
+ */
+const FONT_MISSING: Message = message("reason.fontMissing");
+
 export function groupLines(
 	records: readonly ShowRecord[],
 	fonts: (name: string) => FontInfo | null,
@@ -391,9 +398,18 @@ export function groupLines(
 			groups.push([record]);
 		}
 	}
+	// Lines with only spaces are dropped. Text that is drawn but can't be
+	// read (a Type3 font — letters as drawings — or unknown codes) stays as a
+	// line that can't be edited, so that the user learns why (2026-12-20).
 	return groups
 		.map((group, index) => toLine(group, index, fonts))
-		.filter((line) => line.text.trim() !== "");
+		.filter(
+			(line) =>
+				line.text.trim() !== "" ||
+				(line.notEditable !== null &&
+					line.notEditable !== FONT_MISSING &&
+					line.records.some((record) => record.undecodable)),
+		);
 }
 
 function continues(previous: ShowRecord, next: ShowRecord): boolean {
@@ -449,7 +465,7 @@ function toLine(
 	if (records.every(isInvisible)) {
 		notEditable = INVISIBLE_TEXT;
 	} else if (font === null) {
-		notEditable = message("reason.fontMissing");
+		notEditable = FONT_MISSING;
 	} else if (font.unsupported !== null) {
 		notEditable = font.unsupported;
 	} else if (records.some((r) => r.undecodable)) {

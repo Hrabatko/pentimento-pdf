@@ -33,6 +33,9 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"toolbar.lock.title":
 		"The document will be saved with a password. Click to change or remove it.",
 	"toolbar.editText": "Edit text",
+	"toolbar.addText": "Add text",
+	"toolbar.addText.title":
+		"Click a place on the page and type the text (Ctrl+Enter adds it, Esc cancels)",
 	"toolbar.editText.title":
 		"Text editing mode: double-click a line to edit it (Esc turns it off)",
 	"toolbar.ocr": "Recognize text",
@@ -293,6 +296,30 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"textEdit.hintNested":
 		"Can't be edited: a nested page object that the app can't read",
 	"textEdit.input": "Edit text line",
+	"addText.empty": "Empty text is not added.",
+	"addText.hintAdded":
+		"Drag to move, click to select (Delete removes it), double-click to edit",
+	"addText.bar": "Format of the new text",
+	"addText.font": "Font",
+	"addText.fontList": "Choose a font from the list",
+	"addText.fontSans": "Sans serif (Noto Sans)",
+	"addText.fontSerif": "Serif (Noto Serif)",
+	"addText.fontUnavailable": "The font lacks some of the typed characters",
+	"addText.size": "Font size (points)",
+	"addText.sizeList": "Choose a size from the list",
+	"addText.colorCustom": "Other colour…",
+	"addText.color.black": "Black",
+	"addText.color.darkBlue": "Dark blue",
+	"addText.color.blue": "Blue",
+	"addText.color.red": "Red",
+	"addText.color.green": "Green",
+	"addText.bold": "Bold (Ctrl+B)",
+	"addText.italic": "Italic (Ctrl+I)",
+	"addText.underline": "Underline (Ctrl+U)",
+	"addText.styleFromFont": "Bold and italic don't change with a document font",
+	"addText.fontLacksCharacters":
+		"The chosen document font lacks some of the typed characters; choose another font.",
+	"addText.input": "New text (Enter = new line, Ctrl+Enter = add)",
 	"reason.invisible":
 		"the text is invisible (typically recognized text of a scan) — editing it would only change the text used for searching and copying, not what you see on the page",
 	"reason.fontMissing": "the line's font is missing from the page resources",

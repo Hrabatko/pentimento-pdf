@@ -48,9 +48,13 @@ export async function findScanPages(
 	const pages: number[] = [];
 	doc.getPages().forEach((page, index) => {
 		const text = readPageText(doc, page);
+		if (text === null) {
+			return;
+		}
 		if (
-			text !== null &&
-			text.lines.length === 0 &&
+			// Text that can't be read (Type3) doesn't count: recognition can still
+			// make such a page searchable.
+			text.lines.every(({ line }) => line.text.trim() === "") &&
 			text.nestedAreas.length === 0 &&
 			text.imageAreas.length > 0
 		) {

@@ -8,6 +8,17 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 - Fotky a skeny JPG a PNG jde vložit do dokumentu jako nové stránky (Vložit → Z obrázku…, i pravým tlačítkem na náhledu) nebo z nich udělat nové PDF (Otevřít, Ctrl+O, přetažení do okna, „Otevřít v programu“ v Průzkumníku); stránka A4 nebo podle obrázku, velké fotky se zmenší na kvalitu pro tisk a fotky z mobilu se natočí správně.
 
+### 1.1.1 – Údržba knihoven
+
+- Program běží na aktualizovaném Electronu 45.6.1 s bezpečnostními opravami zabudovaného prohlížeče; aktualizované jsou i nástroje pro sestavení a testy (opravy bezpečnostních chyb ve vývojovém serveru).
+
+### 1.1.0 – Přidání textu (M18)
+
+- Do PDF jde dopsat nový text, třeba jméno a adresu do formuláře: v režimu „Upravit text“ tlačítko **Přidat text**, klik na místo na stránce, psaní (Enter = nový řádek) a Ctrl+Enter nebo klik mimo pole; text se zapíše přímo do stránky jako běžný text.
+- U pole pro nový text je lišta formátu: písmo (bezpatkové, patkové nebo písmo dokumentu, které má všechny napsané znaky), velikost, barva, tučné (Ctrl+B), kurzíva (Ctrl+I) a podtržení (Ctrl+U), které se po opravě textu dvojklikem přizpůsobí nové délce textu a se smazaným textem zmizí; písmo i velikost jsou pole se šipkou a stejně vypadajícím seznamem; výchozí písmo, velikost a barva se převezmou z nejbližšího textu na stránce.
+- Text, který program upravit neumí (písmo Type3, kde je každé písmeno kresba — např. PDF „vytištěné“ z prohlížeče), se v režimu „Upravit text“ orámuje červeně s vysvětlením, místo aby se nic nedělo.
+- Přidaný text jde v režimu „Upravit text“ přesunout tažením (Esc během tažení přesun zruší) a po kliknutí smazat klávesou Delete, i po uložení a znovuotevření dokumentu.
+
 ### 1.0.1 – Oprava značky verze
 
 - Opraveno: verze z Microsoft Storu u čísla verze (v liště a v „⋯ → O programu“) chybně ukazovala „(rozpracovaná)“.

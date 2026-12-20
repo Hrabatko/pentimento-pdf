@@ -131,3 +131,5 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - Oprava: znak, který dokument tímto písmem ještě nepoužil a má v tabulce šířek nulu, se bere jako chybějící → řádek se zapíše náhradním písmem (s upozorněním). Test `tests/unit/text/text-edit.test.ts` („znak s nulovou šířkou…“) s uměle vytvořeným `nulova-sirka.pdf` chybu před opravou zachytil.
 
 2026-11-18 (rozhodnutí vlastníka): etapa 2 (úprava odstavce, M5) má vlastní specifikaci [018](018-uprava-odstavce.md); tato specifikace zůstává uzavřená po etapě 1.
+
+2026-12-20 (zjištění při ručním testu 020, oprava): text v písmu Type3 (každé písmeno je kresba, často bez údaje, jaký je to znak — typicky PDF „vytištěné“ do PDF z prohlížeče) se dřív vůbec nenabízel: po najetí myší nic, dvojklik hlásil „Na tomto místě není text“. Vlastník tak nevěděl, proč text upravit nejde. Teď se takový řádek orámuje červeně s důvodem „písmo typu Type3 (znaky jako kresby)“. Text v písmu, které ve zdrojích stránky úplně chybí, zůstává skrytý jako dřív. Rozpoznání skenů (008) takový text dál nepočítá jako text, takže stránku jde zpřístupnit hledání přes „Rozpoznat text“.

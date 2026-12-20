@@ -76,6 +76,10 @@ Bezplatné úpravy PDF, které Adobe Reader neumí: přepsání textu, práce se
 
 **Klíčová slova** (nejvýš 7): PDF, upravit PDF, přepsat text, sloučit PDF, rozdělit PDF, heslo PDF, podpis
 
+**Novinky ve verzi 1.1.1:** Do PDF jde dopsat nový text, třeba jméno a adresu do formuláře: zapíše se přímo do stránky jako běžný text, s volbou písma, velikosti, barvy, tučného, kurzívy a podtržení; přidaný text jde přesunout tažením a smazat. Bezpečnostní opravy zabudovaného prohlížeče. (Verze 1.1.0 do Storu nešla.)
+
+**Novinky ve verzi 1.1.0:** Do PDF jde dopsat nový text, třeba jméno a adresu do formuláře: zapíše se přímo do stránky jako běžný text, s volbou písma, velikosti, barvy, tučného, kurzívy a podtržení. Přidaný text jde přesunout tažením a smazat.
+
 **Novinky ve verzi 1.0.1:** Opraveno: u čísla verze se už neukazuje „(rozpracovaná)“.
 
 **Novinky ve verzi 1.0.0:** První veřejná verze.
@@ -112,6 +116,10 @@ Free PDF edits that Adobe Reader can't do: rewrite text, work with pages, merge,
 - Fully offline, no accounts, no telemetry
 
 **Keywords:** PDF, edit PDF, rewrite text, merge PDF, split PDF, PDF password, signature
+
+**What's new in 1.1.1:** Add new text to a PDF, for example your name and address in a form: it is written into the page as ordinary text, with a choice of font, size, colour, bold, italic and underline; added text can be moved by dragging and deleted. Security fixes for the built-in browser.
+
+**What's new in 1.1.0:** Add new text to a PDF, for example your name and address in a form: it is written into the page as ordinary text, with a choice of font, size, colour, bold, italic and underline. Added text can be moved by dragging and deleted.
 
 **What's new in 1.0.1:** Fixed: the version number no longer shows “(rozpracovaná)” (work in progress).
 

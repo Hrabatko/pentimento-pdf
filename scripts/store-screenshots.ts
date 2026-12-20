@@ -1,7 +1,7 @@
 // Microsoft Store screenshots (spec 016): creates a made-up but realistic demo
 // document (a quote from the fictional company Contoso for "Client A", Czech
 // and English) and takes screenshots of the real program with it at 1366×768
-// — viewing, rewriting text, splitting and dark mode. No personal data: only
+// — viewing, rewriting text, adding text, splitting and dark mode. No personal data: only
 // placeholder names (CLAUDE.md). Output: release/store/screenshots/.
 // Usage: npm.cmd run store:screenshots (builds the app first).
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
@@ -26,6 +26,9 @@ interface DemoText {
 	readonly total: string;
 	readonly totalEdited: string;
 	readonly terms: readonly string[];
+	/** A form line on page 1 and the name added to it (020). */
+	readonly signLine: string;
+	readonly signName: string;
 	readonly page2Title: string;
 	readonly page2: readonly string[];
 	readonly page3Title: string;
@@ -57,6 +60,8 @@ const DEMO: Record<Language, DemoText> = {
 			"Splatnost faktury je 14 dní ode dne vystavení. Termín dodání",
 			"je do 6 týdnů od podpisu objednávky.",
 		],
+		signLine: "Za odběratele objednává:",
+		signName: "Jana Nováková",
 		page2Title: "Harmonogram",
 		page2: [
 			"1. týden: úvodní schůzka a zadání",
@@ -95,6 +100,8 @@ const DEMO: Record<Language, DemoText> = {
 			"Invoices are payable within 14 days. Delivery within 6 weeks",
 			"of signing the order.",
 		],
+		signLine: "Ordered for the customer by:",
+		signName: "Jane Smith",
 		page2Title: "Schedule",
 		page2: [
 			"Week 1: kick-off meeting and brief",
@@ -115,6 +122,7 @@ interface Labels {
 	readonly more: string;
 	readonly editText: string;
 	readonly editor: string;
+	readonly addText: string;
 	readonly split: string;
 	readonly splitTitle: string;
 	readonly dark: string;
@@ -125,6 +133,7 @@ const LABELS: Record<Language, Labels> = {
 		more: "Další možnosti",
 		editText: "Upravit text",
 		editor: "Upravit řádek textu",
+		addText: "Přidat text",
 		split: "Rozdělit",
 		splitTitle: "Rozdělit dokument",
 		dark: "Tmavý",
@@ -133,6 +142,7 @@ const LABELS: Record<Language, Labels> = {
 		more: "More options",
 		editText: "Edit text",
 		editor: "Edit text line",
+		addText: "Add text",
 		split: "Split",
 		splitTitle: "Split document",
 		dark: "Dark",
@@ -212,7 +222,13 @@ async function demoDocument(language: Language): Promise<Uint8Array> {
 		size: 13,
 		font: bold,
 	});
-	lines(first, regular, text.terms, y - 50);
+	const afterTerms = lines(first, regular, text.terms, y - 50);
+	first.drawText(text.signLine, {
+		x: 60,
+		y: afterTerms - 40,
+		size: 11,
+		font: regular,
+	});
 
 	const second = doc.addPage(A4);
 	header(second, text.page2Title);
@@ -287,6 +303,28 @@ for (const language of ["cs", "en"] as const) {
 	await field.fill(text.totalEdited);
 	await page.waitForTimeout(400);
 	await shot(page, language, "2-edit-text");
+	await page.keyboard.press("Escape");
+	// Adding text (020): a name written next to a form line.
+	await page.getByRole("button", { name: label.addText }).click();
+	const signSpan = page
+		.locator('.page[data-page-number="1"] .textLayer span:not(.markedContent)')
+		.filter({ hasText: text.signLine })
+		.first();
+	// The form line is below the fold: scroll it to the middle of the window.
+	await signSpan.evaluate((element) =>
+		element.scrollIntoView({ block: "center" }),
+	);
+	await page.waitForTimeout(400);
+	const signLine = await signSpan.boundingBox();
+	await page.mouse.click(
+		(signLine?.x ?? 0) + (signLine?.width ?? 0) + 12,
+		(signLine?.y ?? 0) + 1,
+	);
+	await page.keyboard.type(text.signName);
+	await page.waitForTimeout(400);
+	await shot(page, language, "5-add-text");
+	// Esc cancels the field, then Add text; the edit mode is turned off below.
+	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
 	await page.getByRole("button", { name: label.editText }).click();
 	await page.getByRole("button", { name: label.more }).click();
