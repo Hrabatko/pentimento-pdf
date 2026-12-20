@@ -38,6 +38,7 @@ Specifikace: [`specs/019-obrazky-do-pdf.md`](../../specs/019-obrazky-do-pdf.md)
 | 20  | (po instalaci MSI z `sestavit-instalator.cmd`, nebo po vydání ve Storu) V Průzkumníku pravým tlačítkem na fotku → Otevřít v programu | Nabízí se Pentimento PDF; otevře fotku jako nové PDF; výchozí program pro obrázky (Fotky) se nezměnil                                                                               | Nové PDF 3          |
 | 21  | Vyfocený papírový formulář otevřít jako nové PDF; Upravit text → Přidat text → vepsat jméno vedle kolonky; uložit                    | Jméno je na stránce s fotkou a po znovuotevření jde přesunout (spojení s 020, doplněno 2026-12-20)                                                                                  | Návaznost (020)     |
 | 22  | Z více fotek na šířku udělat PDF, jednu stránku otočit na výšku; pak okno maximalizovat a obnovit                                    | Přiblížení se po otočení nezmění, všechny stránky jsou celé v okně (užší vystředěné), bez vodorovného posuvníku; při maximalizaci a obnovení obraz neproblikává (oprava 2026-12-20) | Návaznost (002)     |
+| 23  | Z více světlých fotek stejné velikosti udělat PDF s volbou **Podle obrázku**; vyzkoušet světlý i tmavý vzhled                        | Hned po vytvoření je vidět, kde jedna stránka končí a druhá začíná (tenký okraj a mezera), i bez otočení (oprava 2026-12-20)                                                        | Podle obrázku       |
 
 ## Výsledky
 

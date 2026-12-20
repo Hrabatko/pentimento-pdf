@@ -135,6 +135,8 @@ export class PdfView {
 	private scaleMode = "page-width";
 	/** The program itself is changing the zoom (not the user). */
 	private applyingScale = false;
+	/** The page just jumped to, until pdf.js notices the new view place. */
+	private jumpedTo: number | null = null;
 	private readonly callbacks: PdfViewCallbacks;
 
 	constructor(
@@ -197,6 +199,7 @@ export class PdfView {
 
 	/** Applies a zoom mode or a fixed number. */
 	private applyScale(value: string): void {
+		const jumpedTo = this.jumpedTo;
 		this.applyingScale = true;
 		try {
 			this.viewer.currentScaleValue = value;
@@ -207,6 +210,11 @@ export class PdfView {
 			this.applyingScale = false;
 		}
 		this.scaleMode = value;
+		if (jumpedTo !== null) {
+			// After a zoom change pdf.js returns to the place it remembers — still
+			// the one before the jump (End right after opening was lost).
+			this.viewer.currentPageNumber = jumpedTo;
+		}
 	}
 
 	/**
@@ -356,6 +364,7 @@ export class PdfView {
 						place: samePlace ? this.place : null,
 					};
 		this.pendingPlace = null;
+		this.jumpedTo = null;
 		this.restoring = true;
 		this.laidOut = new Promise((resolve) => {
 			this.markLaidOut = () => {
@@ -394,6 +403,7 @@ export class PdfView {
 	}
 
 	goToPage(pageNumber: number): void {
+		this.jumpedTo = pageNumber;
 		this.viewer.currentPageNumber = pageNumber;
 	}
 
@@ -472,6 +482,7 @@ export class PdfView {
 		});
 		this.eventBus.on("updateviewarea", (event: { location?: unknown }) => {
 			this.place = viewPlace(event.location);
+			this.jumpedTo = null;
 		});
 		this.eventBus.on("pagechanging", (event: { pageNumber: number }) => {
 			this.callbacks.onPageChange(

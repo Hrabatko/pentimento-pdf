@@ -57,6 +57,42 @@ async function colors(
 		});
 }
 
+for (const scheme of ["light", "dark"] as const) {
+	test(`stránky mají viditelný okraj a mezeru, světlé i tmavé fotky nesplynou (${scheme}, oprava 2026-12-20)`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await openDocument(page);
+		await expect(page.locator(".page").nth(1)).toBeAttached();
+		const edge = await page.evaluate(() => {
+			const [first, second] = document.querySelectorAll(".page");
+			const container = document.getElementById("viewer-container");
+			if (!first || !second || !container) {
+				throw new Error("pages not found");
+			}
+			const style = getComputedStyle(first);
+			const border = Number.parseFloat(style.borderTopWidth);
+			return {
+				color: style.outlineColor,
+				style: style.outlineStyle,
+				width: Number.parseFloat(style.outlineWidth),
+				// The line lies right outside the page, not at the invisible border.
+				offset: Number.parseFloat(style.outlineOffset) + border,
+				background: getComputedStyle(container).backgroundColor,
+				gap:
+					second.getBoundingClientRect().top -
+					first.getBoundingClientRect().bottom +
+					2 * border,
+			};
+		});
+		expect(edge.style).toBe("solid");
+		expect(edge.width).toBeGreaterThanOrEqual(1);
+		expect(edge.offset).toBe(0);
+		expect(edge.gap).toBeGreaterThanOrEqual(16);
+		expect(contrast(edge.color, edge.background)).toBeGreaterThan(2);
+	});
+}
+
 async function openDocument(page: Page): Promise<void> {
 	await gotoApp(page);
 	await openViaPicker(page, DATA_FILES.textEdit);

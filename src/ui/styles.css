@@ -20,6 +20,7 @@
 	--bg-surface: light-dark(#fbfbfb, #272727);
 	--bg-raised: light-dark(#ffffff, #2c2c2c);
 	--bg-canvas: light-dark(#e6e6e6, #191919);
+	--page-edge: light-dark(#9a9a9a, #5f5f5f);
 	--text: light-dark(#1b1b1b, #ffffff);
 	--text-secondary: light-dark(#5d5d5d, #c8c8c8);
 	--border: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 9%));
@@ -664,6 +665,21 @@ label.checkbox {
 	outline: none;
 }
 
+/* A visible edge and a wider gap between pages: photos without margins (019) in
+   a colour close to the background looked like one long page (owner's test
+   2026-12-20). pdf.js pages have a transparent 9px border; the line is drawn
+   right around the page itself. High contrast mode keeps the pdf.js edge. */
+@media not (forced-colors: active) {
+	.pdfViewer {
+		--page-margin: 1px auto -1px;
+	}
+
+	.pdfViewer .page {
+		outline: 1px solid var(--page-edge);
+		outline-offset: -9px;
+	}
+}
+
 .drop-overlay {
 	position: fixed;
 	inset: 0;
@@ -730,7 +746,7 @@ dialog h2 {
 	animation: change-highlight-fade 2s ease-in forwards;
 }
 
-.page.change-highlight-page,
+.pdfViewer .page.change-highlight-page,
 .thumb.change-highlight-page {
 	outline: 4px solid rgb(240 180 0 / 90%);
 	outline-offset: 2px;

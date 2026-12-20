@@ -108,3 +108,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Nový dokument z obrázků nemá v popisných údajích nic o programu (Producer, Creator, data) — v souladu s 021.
 
 2026-12-20 (ruční test vlastníka, oprava): po vložení více obrázků na šířku a otočení jednoho na výšku nebyla stránka v okně zarovnaná a při maximalizaci a obnovení okna obraz problikával. Příčina byla v zobrazení (002): „Na šířku“ se počítalo podle aktuální stránky. Podle rozhodnutí vlastníka se teď počítá podle nejširší stránky dokumentu; podrobnosti ve specifikaci 002.
+
+2026-12-20 (ruční test vlastníka, oprava): více obrázků s volbou „Podle obrázku“ vypadalo jako jedna dlouhá stránka, dokud se jedna neotočila. Mezi stránkami byla mezera 10 bodů, ale bez okraje a v barvě blízké světlým fotkám a papíru, takže stejně široké stránky bez bílých okrajů splynuly. Stránky v hlavním pohledu teď mají tenký okraj a mezeru 18 bodů (ve světlém i tmavém režimu; pravidlo 4, stránky odděluje i Adobe Reader). Platí pro všechny dokumenty, samotné PDF se nemění. Kód: `src/ui/styles.css`; test „stránky mají viditelný okraj a mezeru…“ (`tests/e2e/theme.spec.ts`) před opravou selhal.

@@ -59,6 +59,38 @@ test.describe("pohyb v dokumentu", () => {
 			.toBeGreaterThan(0);
 	});
 
+	test("End těsně před přepočtem přiblížení se neztratí (oprava 2026-12-20)", async ({
+		page,
+	}) => {
+		// The window gets narrower (as when the thumbnail panel appears after
+		// opening) and End comes before the zoom is recomputed in the next frame.
+		await page.evaluate(
+			() =>
+				new Promise<void>((resolve, reject) => {
+					const container = document.getElementById("viewer-container");
+					if (container === null) {
+						reject(new Error("viewer not found"));
+						return;
+					}
+					let first = true;
+					new ResizeObserver((_, observer) => {
+						// The first call comes right after observing, the second on resize.
+						if (first) {
+							first = false;
+							container.style.right = "200px";
+							return;
+						}
+						observer.disconnect();
+						container.dispatchEvent(
+							new KeyboardEvent("keydown", { key: "End", bubbles: true }),
+						);
+						setTimeout(resolve, 500);
+					}).observe(container);
+				}),
+		);
+		await expect(pageInput(page)).toHaveValue("3");
+	});
+
 	test("ukazatel stránek: skok na číslo, neplatné číslo se vrátí", async ({
 		page,
 	}) => {
