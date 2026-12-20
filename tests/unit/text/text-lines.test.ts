@@ -75,7 +75,10 @@ describe("kdy řádek upravit nejde", () => {
 		assert.equal(lines.length, 1);
 		assert.match(cs(lines[0]?.notEditable), /Type3/);
 		// Spaces alone are still not a line.
-		assert.equal(linesOf("BT /F1 11 Tf 10 10 Td (   ) Tj ET", { F1: simpleFont }).length, 0);
+		assert.equal(
+			linesOf("BT /F1 11 Tf 10 10 Td (   ) Tj ET", { F1: simpleFont }).length,
+			0,
+		);
 	});
 
 	it("šikmý nebo otočený text", () => {
