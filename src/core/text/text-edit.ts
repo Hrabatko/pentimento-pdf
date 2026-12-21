@@ -9,7 +9,7 @@ import { joinMessages, type Message, message } from "../i18n/index.ts";
 import { fail, ok, type Result } from "../result.ts";
 import { formatNumber, hexString } from "./content-stream.ts";
 import { type Box, type PageText, readPageText } from "./content-units.ts";
-import { applyEdits, type Edit, prepareWrite } from "./content-writer.ts";
+import { type Edit, prepareWrite } from "./content-writer.ts";
 import type { FontInfo, FontStyle } from "./fonts.ts";
 import {
 	apply,
@@ -265,7 +265,7 @@ export async function replaceTextLine(
 	if (line.notEditable !== null) {
 		return fail({ kind: "not-editable", reason: line.notEditable });
 	}
-	const { content, operations, fonts } = unit;
+	const { operations, fonts } = unit;
 	const target = prepareWrite(doc, page, unit);
 	if (target === null) {
 		return fail({
@@ -341,7 +341,7 @@ export async function replaceTextLine(
 		});
 	}
 
-	target.commit(applyEdits(content, edits));
+	target.commit(edits);
 	try {
 		return ok({
 			bytes: await doc.save(),

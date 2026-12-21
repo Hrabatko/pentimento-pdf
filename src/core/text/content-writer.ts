@@ -5,12 +5,14 @@
 // the object (and all objects above it that are shared too) is copied for this
 // place and only this Do operation is redirected to the copy.
 import {
+	PDFArray,
 	PDFDict,
 	type PDFDocument,
 	PDFName,
+	type PDFObject,
 	type PDFPage,
-	type PDFRawStream,
-	type PDFRef,
+	PDFRef,
+	PDFStream,
 } from "@cantoo/pdf-lib";
 import { latin1, type Operation } from "./content-stream.ts";
 import {
@@ -18,6 +20,9 @@ import {
 	type FormPlace,
 	formUseCounts,
 } from "./content-units.ts";
+import { streamBytes } from "./fonts.ts";
+
+const CONTENTS = PDFName.of("Contents");
 
 export interface Edit {
 	readonly start: number;
@@ -40,8 +45,8 @@ export function applyEdits(
 export interface WriteTarget {
 	/** Adds a font to the resources of the edited content and returns its name. */
 	addFont(fontRef: PDFRef): string;
-	/** Writes the new content of the edited unit (and any object copies). */
-	commit(content: Uint8Array): void;
+	/** Writes the edits of the edited unit's content (and any object copies). */
+	commit(edits: readonly Edit[]): void;
 }
 
 /** A free name in the dictionary (Noto, Noto1… / Fm, Fm1…). */
@@ -76,13 +81,13 @@ function addFontTo(
 	return name;
 }
 
-/** A new stream with the content and properties (BBox, Matrix…) of the original object. */
+/** A new stream with the content and properties (BBox, Matrix…) of the original stream. */
 function formStream(
 	doc: PDFDocument,
-	original: PDFRawStream,
+	original: PDFStream,
 	content: Uint8Array,
 	resources?: PDFDict,
-): PDFRawStream {
+): PDFStream {
 	const stream = doc.context.flateStream(content);
 	const skip = new Set(["Length", "Filter", "DecodeParms"]);
 	for (const [key, value] of original.dict.entries()) {
@@ -96,20 +101,128 @@ function formStream(
 	return stream;
 }
 
-/** Writes the unit's content in place (the page, or the object under the same reference). */
-function writeInPlace(
+interface ContentPart {
+	readonly item: PDFObject;
+	readonly bytes: Uint8Array;
+	/** Where the stream starts in the joined page content. */
+	readonly start: number;
+}
+
+/**
+ * The streams of the page content with their place in the joined content —
+ * joined the same way as content-units does (each stream followed by a
+ * newline). null = a stream can't be read, or they don't add up to `content`.
+ */
+function contentParts(
 	doc: PDFDocument,
 	page: PDFPage,
-	form: FormPlace | null,
 	content: Uint8Array,
-): void {
-	if (form === null) {
-		page.node.set(
-			PDFName.of("Contents"),
-			doc.context.register(doc.context.flateStream(content)),
+): ContentPart[] | null {
+	const raw = page.node.get(CONTENTS);
+	const target = raw instanceof PDFRef ? doc.context.lookup(raw) : raw;
+	const items =
+		target instanceof PDFArray
+			? target.asArray()
+			: raw === undefined
+				? []
+				: [raw];
+	const parts: ContentPart[] = [];
+	let start = 0;
+	for (const item of items) {
+		const bytes = streamBytes(doc, item);
+		if (bytes === undefined) {
+			return null;
+		}
+		parts.push({ item, bytes, start });
+		start += bytes.length + 1;
+	}
+	return start === content.length ? parts : null;
+}
+
+/** The edits split by stream; null = an edit crosses the border of two streams. */
+function editsByPart(
+	parts: readonly ContentPart[],
+	edits: readonly Edit[],
+): Edit[][] | null {
+	const result = parts.map((): Edit[] => []);
+	for (const edit of edits) {
+		const index = parts.findIndex(
+			(part) =>
+				edit.start >= part.start && edit.end <= part.start + part.bytes.length,
 		);
+		const part = parts[index];
+		const list = result[index];
+		if (part === undefined || list === undefined) {
+			return null;
+		}
+		list.push({
+			start: edit.start - part.start,
+			end: edit.end - part.start,
+			text: edit.text,
+		});
+	}
+	return result;
+}
+
+/**
+ * Writes edits of the page content. Only the streams with an edit are
+ * replaced; the others stay as they are. A placed signature (012) is its own
+ * stream with a marker: when the page content was joined into one new stream,
+ * the signature could no longer be moved or deleted after rewriting a line on
+ * the same page (code review 2026-12-21). An edit across two streams (allowed,
+ * but rare) joins the whole content into one stream as before.
+ */
+function writePageEdits(
+	doc: PDFDocument,
+	page: PDFPage,
+	content: Uint8Array,
+	edits: readonly Edit[],
+): void {
+	const parts = contentParts(doc, page, content);
+	const byPart = parts === null ? null : editsByPart(parts, edits);
+	if (parts === null || byPart === null) {
+		page.node.set(
+			CONTENTS,
+			doc.context.register(doc.context.flateStream(applyEdits(content, edits))),
+		);
+		return;
+	}
+	const items = parts.map((part, i) => {
+		const partEdits = byPart[i] ?? [];
+		if (partEdits.length === 0) {
+			return part.item;
+		}
+		const newContent = applyEdits(part.bytes, partEdits);
+		const original = doc.context.lookup(part.item);
+		return doc.context.register(
+			original instanceof PDFStream
+				? formStream(doc, original, newContent)
+				: doc.context.flateStream(newContent),
+		);
+	});
+	const [only] = items;
+	page.node.set(
+		CONTENTS,
+		items.length === 1 && only instanceof PDFRef
+			? only
+			: doc.context.obj(items),
+	);
+}
+
+/** Writes edits of a unit in place (the page, or the object under the same reference). */
+function writeUnit(
+	doc: PDFDocument,
+	page: PDFPage,
+	unit: ContentUnit,
+	edits: readonly Edit[],
+): void {
+	if (unit.form === null) {
+		writePageEdits(doc, page, unit.content, edits);
 	} else {
-		doc.context.assign(form.ref, formStream(doc, form.stream, content));
+		doc.context.assign(
+			unit.form.ref,
+			formStream(doc, unit.form.stream, applyEdits(unit.content, edits)),
+		);
 	}
 }
 
@@ -154,11 +267,15 @@ function chainOf(unit: ContentUnit): ContentUnit[] {
 }
 
 /** An edit directly in the page content. */
-function pageTarget(doc: PDFDocument, page: PDFPage): WriteTarget {
+function pageTarget(
+	doc: PDFDocument,
+	page: PDFPage,
+	unit: ContentUnit,
+): WriteTarget {
 	return {
 		addFont: (fontRef) =>
 			page.node.newFontDictionary("Noto", fontRef).decodeText(),
-		commit: (content) => writeInPlace(doc, page, null, content),
+		commit: (edits) => writeUnit(doc, page, unit, edits),
 	};
 }
 
@@ -180,7 +297,7 @@ function inPlaceTarget(
 			// there; the new name affects nothing else.
 			return addFontTo(doc, resources, fontRef);
 		},
-		commit: (content) => writeInPlace(doc, page, form, content),
+		commit: (edits) => writeUnit(doc, page, unit, edits),
 	};
 }
 
@@ -223,7 +340,7 @@ function copyTarget(
 	}
 	return {
 		addFont: (fontRef) => addFontTo(doc, leafResources, fontRef),
-		commit: (content) => {
+		commit: (edits) => {
 			copied.forEach((unit, i) => {
 				const form = unit.form;
 				const ref = refs[i];
@@ -235,7 +352,7 @@ function copyTarget(
 				const childName = names[i + 1];
 				const newContent =
 					child === undefined || child === null || childName === undefined
-						? content
+						? applyEdits(unit.content, edits)
 						: applyEdits(unit.content, [redirect(child.call, childName)]);
 				doc.context.assign(
 					ref,
@@ -243,13 +360,7 @@ function copyTarget(
 				);
 			});
 			const topName = names[0] ?? "";
-			const parent = top.parent;
-			writeInPlace(
-				doc,
-				page,
-				parent.form,
-				applyEdits(parent.content, [redirect(top.call, topName)]),
-			);
+			writeUnit(doc, page, top.parent, [redirect(top.call, topName)]);
 		},
 	};
 }
@@ -265,7 +376,7 @@ export function prepareWrite(
 ): WriteTarget | null {
 	const form = unit.form;
 	if (form === null) {
-		return pageTarget(doc, page);
+		return pageTarget(doc, page, unit);
 	}
 	const chain = chainOf(unit);
 	const uses = formUseCounts(doc);

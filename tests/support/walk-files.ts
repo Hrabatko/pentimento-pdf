@@ -1,8 +1,9 @@
 // Checks of files saved during the random walk (walk.ts) against the model
 // (walk-model.ts): pages, their order, rotation, texts and pictures, also in
-// files with a password.
+// files with a password; nothing unused (e.g. an old text) stays hidden in them.
 import { expect } from "@playwright/test";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { unusedInFile } from "./unused-in-file.ts";
 import type { ModelPages } from "./walk-model.ts";
 
 /** What a page of a file has (read by pdf.js, with the password if given). */
@@ -67,6 +68,14 @@ export async function expectFile(
 		await expect(filePages(bytes), "soubor bez hesla").rejects.toThrow();
 	}
 	const found = await filePages(bytes, password);
+	// Not in files with a password: pdf-lib loads them without the /Info and
+	// /Encrypt references in the trailer, so those would look unused. Unused
+	// objects are removed before encrypting, the same way as without a password.
+	if (password === null) {
+		expect(await unusedInFile(bytes), "nepoužité objekty v souboru").toEqual(
+			[],
+		);
+	}
 	expect(
 		found.map(({ width, height, rotation, images }) => ({
 			width,

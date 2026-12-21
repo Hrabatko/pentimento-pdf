@@ -26,6 +26,8 @@ import {
 	signatureBox,
 	signatureMatrix,
 } from "../../../src/core/signature/signature-pdf.ts";
+import { DATA_FILES, TEXT_EDIT } from "../../data/test-data.ts";
+import { dataFile, pdfJsText, replace } from "../text/helpers.ts";
 
 /** A small RGBA PNG (transparent with a dark stripe) without a browser. */
 function testPng(width = 40, height = 20): Uint8Array {
@@ -181,6 +183,29 @@ describe("geometrie podpisu", () => {
 });
 
 describe("podpis v PDF", () => {
+	it("po přepsání řádku na téže stránce jde podpis dál posunout i smazat (revize 2026-12-21)", async () => {
+		// Rewriting a line joined the page content into one new stream and the
+		// signature lost its marker: it could no longer be moved or deleted.
+		const pdf = await dataFile(DATA_FILES.textEdit);
+		const signed = value(
+			await placeSignature(pdf, placed("a", [300, 100, 440, 150]), testPng()),
+		);
+		const edited = (
+			await replace(signed, 0, TEXT_EDIT.page1.title, "Invoice 2026-002")
+		).bytes;
+		assert.match(await pdfJsText(edited, 1), /Invoice 2026-002/);
+		assert.deepEqual(value(await listSignatures(edited)), [
+			placed("a", [300, 100, 440, 150]),
+		]);
+		const moved = value(await moveSignature(edited, "a", 0, [10, 10, 150, 60]));
+		assert.deepEqual(value(await listSignatures(moved)), [
+			placed("a", [10, 10, 150, 60]),
+		]);
+		const removed = value(await removeSignature(moved, "a", 0));
+		assert.deepEqual(value(await listSignatures(removed)), []);
+		assert.match(await pdfJsText(removed, 1), /Invoice 2026-002/);
+	});
+
 	it("vložení: podpis je na stránce, aplikace ho najde; původní obsah zůstal", async () => {
 		const pdf = await blankPdf();
 		const bytes = value(
