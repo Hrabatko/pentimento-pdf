@@ -4,7 +4,9 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
-Zatím nic.
+- Opraveno: u dokumentu s úzkými a širokými stránkami se po posunu do strany pohled sám vracel zpět, takže pravá část široké stránky nešla prohlédnout (chyba verze 1.2.1).
+- Opraveno: „Celá stránka“ (Ctrl+0) někdy přizpůsobila zobrazení sousední stránce místo té, jejíž číslo je nahoře.
+- Opraveno: po zmenšení okna mohlo číslo stránky nahoře ukazovat stránku, která už v okně nebyla vidět.
 
 ### 1.2.1 – Opravy zobrazení a psaní do řádku
 

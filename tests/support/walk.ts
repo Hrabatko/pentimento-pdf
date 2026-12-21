@@ -4,26 +4,35 @@
 // Elements are found by ids, so that the walk may also switch the language.
 import { expect, type Locator, type Page } from "@playwright/test";
 import {
+	listDirectory,
 	readSimulatedFile,
 	seedFile,
 	setNextOpen,
 	setNextSave,
 } from "../e2e/fs-mock.ts";
-import { pageFacts, pageTexts } from "../e2e/pdf-inspect.ts";
+import { pageFacts } from "../e2e/pdf-inspect.ts";
 import type { ErrorWatch } from "./error-watch.ts";
 import type { Random } from "./random.ts";
+import { expectFile } from "./walk-files.ts";
 import {
 	DocumentModel,
 	insertedPages,
 	type ModelPage,
-	type ModelPages,
+	PHOTO_SIZES,
 	pdfOf,
+	photoPage,
 	shownSize,
 	startPages,
 } from "./walk-model.ts";
 import { expectSameInWindows } from "./windows-reader.ts";
 
 const FILE = "prochazka.pdf";
+/** The name of the signature prepared for the walk (012). */
+const SIGNATURE = "Podpis zkouška";
+/** Passwords the walk sets (005); with diacritics too. */
+const PASSWORDS = ["Heslo-1234", "Řeřicha 2026"] as const;
+/** The folder the simulated dialog picks when splitting (fs-mock.ts). */
+const SPLIT_FOLDER = "vystup";
 
 /** Window sizes from a small laptop window to a large monitor. */
 const WINDOWS = [
@@ -56,11 +65,13 @@ interface Shown {
 	readonly thumbs: Array<number | null>;
 	readonly pageInput: number;
 	readonly currentThumbs: number[];
-	/** The page with the shown number is in the window (up and down partly, sideways at least half). */
+	/** The page with the shown number is at least partly in the window (up and down). */
 	readonly currentVisible: boolean;
 	/** Things outside the window, covered or overflowing. */
 	readonly layout: string[];
 	readonly errorMessage: string | null;
+	/** The lock in the toolbar: the document is saved with a password. */
+	readonly locked: boolean;
 }
 
 /** Runs in the page (must not use anything from the surroundings). */
@@ -73,10 +84,7 @@ function readShown(fitsWidth: boolean): Shown {
 	const thumbs = [...document.querySelectorAll<HTMLElement>(".thumb")];
 	const pageInput = Number(one<HTMLInputElement>("page-input").value);
 	const current = pages[pageInput - 1]?.getBoundingClientRect();
-	const across =
-		current === undefined
-			? 0
-			: Math.min(current.right, area.right) - Math.max(current.left, area.left);
+
 	const layout: string[] = [];
 	const name = (element: Element) =>
 		element.id || element.getAttribute("aria-label") || element.className;
@@ -102,6 +110,20 @@ function readShown(fitsWidth: boolean): Shown {
 		if (top === null || !(button.contains(top) || top.contains(button))) {
 			layout.push(`zakryto: ${name(button)}`);
 		}
+	}
+	// Some page must be seen: the view moved sideways past narrow pages looks
+	// like an empty grey window (random walk 2026-12-20).
+	const seen = pages.some((page) => {
+		const box = page.getBoundingClientRect();
+		return (
+			box.bottom > area.top &&
+			box.top < area.bottom &&
+			box.right > area.left &&
+			box.left < area.right
+		);
+	});
+	if (pages.length > 0 && !seen) {
+		layout.push("prázdné okno: žádná stránka není vidět");
 	}
 	if (document.documentElement.scrollWidth > window.innerWidth) {
 		layout.push("celé okno jde posouvat do strany");
@@ -136,10 +158,9 @@ function readShown(fitsWidth: boolean): Shown {
 		currentVisible:
 			current !== undefined &&
 			current.bottom > area.top &&
-			current.top < area.bottom &&
-			// Also sideways: at least half of it, or half of the window.
-			across >= Math.min(current.width, area.width) / 2 - 1,
+			current.top < area.bottom,
 		layout,
+		locked: !one("lock-indicator").hidden,
 		errorMessage:
 			message.hidden || message.classList.contains("info")
 				? null
@@ -150,29 +171,31 @@ function readShown(fitsWidth: boolean): Shown {
 /** The same ratio up to rounding to whole pixels of small thumbnails. */
 const sameRatio = (a: number, b: number): boolean => Math.abs(a / b - 1) < 0.03;
 
-const sortedLetters = (text: string): string =>
-	[...text.replace(/\s/g, "")].sort().join("");
+/** "3" for one page, "2-4" for more (as the app names split files). */
+const rangeText = (from: number, to: number): string =>
+	from === to ? String(from) : `${from}-${to}`;
 
-/** The saved file has exactly the pages and texts of the model. */
-export async function expectFile(
-	bytes: Uint8Array,
-	pages: ModelPages,
-): Promise<void> {
-	expect(await pageFacts(bytes), "stránky v souboru").toEqual(
-		pages.map(({ width, height, rotation }) => ({ width, height, rotation })),
-	);
-	const texts = await pageTexts(bytes);
-	pages.forEach((page, index) => {
-		const lines = page.texts.flatMap((text) => text.lines);
-		const found = texts[index] ?? "";
-		expect(
-			sortedLetters(found),
-			`text strany ${index + 1} v souboru: „${found}“`,
-		).toEqual(sortedLetters(lines.join("")));
-		for (const line of lines) {
-			expect(found.replace(/\s/g, "")).toContain(line.replace(/\s/g, ""));
-		}
-	});
+/** Ranges of n pages (the last one shorter). */
+function everyN(count: number, n: number): Array<[number, number]> {
+	const ranges: Array<[number, number]> = [];
+	for (let from = 1; from <= count; from += n) {
+		ranges.push([from, Math.min(from + n - 1, count)]);
+	}
+	return ranges;
+}
+
+/**
+ * One to three random ranges; they may overlap (004), but not repeat (the
+ * same file twice makes the app ask whether to overwrite it).
+ */
+function someRanges(count: number, random: Random): Array<[number, number]> {
+	const ranges = new Map<string, [number, number]>();
+	for (let i = random.whole(1, 3); i > 0; i--) {
+		const from = random.whole(1, count);
+		const to = random.whole(from, Math.min(count, from + 2));
+		ranges.set(rangeText(from, to), [from, to]);
+	}
+	return [...ranges.values()];
 }
 
 export class Walk {
@@ -197,6 +220,7 @@ export class Walk {
 	}
 
 	async open(): Promise<void> {
+		await this.#prepareSignature();
 		await seedFile(this.#page, FILE, await pdfOf(this.#model.pages));
 		await this.#openFile();
 		await this.#check();
@@ -245,8 +269,12 @@ export class Walk {
 			await this.#redo();
 			await this.#check();
 		}
-		this.log.push("závěr: stejný vzhled ve čtečce Windows");
-		await expectSameInWindows(this.#page, await this.#saveAndCheck());
+		const saved = await this.#saveAndCheck();
+		// The Windows reader doesn't know AES-256 (windows-reader.ts).
+		if (this.#model.password === null) {
+			this.log.push("závěr: stejný vzhled ve čtečce Windows");
+			await expectSameInWindows(this.#page, saved);
+		}
 	}
 
 	/**
@@ -258,8 +286,10 @@ export class Walk {
 		const page = this.#page;
 		const { keyboard } = page;
 		const click = (selector: string) => () => page.locator(selector).click();
-		const thumb = () => {
-			const index = this.#random.whole(0, 2);
+		const thumb = async () => {
+			// Fast deleting may leave fewer pages than the walk counted with.
+			const count = await page.locator(".thumb").count();
+			const index = this.#random.whole(0, Math.min(2, count - 1));
 			return page.locator(`.thumb[data-index="${index}"]`).click();
 		};
 		const actions: ReadonlyArray<readonly [string, () => Promise<void>]> = [
@@ -350,6 +380,7 @@ export class Walk {
 			canUndo,
 			canRedo,
 			canSave: dirty,
+			locked: this.#model.password !== null,
 		};
 		await expect(async () => {
 			const shown = await this.#page.evaluate(readShown, this.#fitsWidth);
@@ -360,6 +391,7 @@ export class Walk {
 				canUndo: shown.canUndo,
 				canRedo: shown.canRedo,
 				canSave: shown.canSave,
+				locked: shown.locked,
 				pages: shown.pages.length,
 				thumbs: shown.thumbs.length,
 			}).toMatchObject({
@@ -397,7 +429,11 @@ export class Walk {
 		this.#model.save();
 		await this.#check();
 		const bytes = await readSimulatedFile(this.#page, FILE);
-		await expectFile(bytes ?? new Uint8Array(), this.#model.pages);
+		await expectFile(
+			bytes ?? new Uint8Array(),
+			this.#model.pages,
+			this.#model.password,
+		);
 		return bytes ?? new Uint8Array();
 	}
 
@@ -589,21 +625,234 @@ export class Walk {
 				run: async () => {
 					const from = random.whole(0, this.#model.pages.length - 2);
 					await this.#showPanel();
-					await page.locator(`.thumb[data-index="${from}"]`).click();
-					const next = page.locator(`.thumb[data-index="${from + 1}"]`);
-					await next.scrollIntoViewIfNeeded();
-					// A thumbnail gets its final height only when it is drawn.
-					for (const index of [from, from + 1]) {
+					const thumb = (index: number) =>
+						page.locator(`.thumb[data-index="${index}"]`);
+					await thumb(from).click();
+					// A thumbnail gets its final height only when it is drawn; one drawn
+					// during the drag would move the others under the mouse.
+					for (let index = 0; index < this.#model.pages.length; index++) {
+						await thumb(index).scrollIntoViewIfNeeded();
 						await this.#thumbDrawn(index);
 					}
-					const height = (await next.boundingBox())?.height ?? 0;
-					await page
-						.locator(`.thumb[data-index="${from}"]`)
-						.dragTo(next, { targetPosition: { x: 20, y: height - 4 } });
+					// The dragged thumbnail at the top of the panel, the next one below
+					// it: dropped on the lower half of the next one = after it. The mouse
+					// is moved by hand, so that nothing scrolls the panel meanwhile.
+					await thumb(from).evaluate((item) =>
+						item.scrollIntoView({ block: "start", behavior: "instant" }),
+					);
+					const list = await page.locator("#thumbnail-list").boundingBox();
+					const source = await thumb(from).boundingBox();
+					const next = await thumb(from + 1).boundingBox();
+					if (list === null || source === null || next === null) {
+						throw new Error("Náhledy nejsou vidět.");
+					}
+					const y = Math.min(
+						next.y + next.height - 3,
+						list.y + list.height - 3,
+					);
+					if (y <= next.y + next.height / 2) {
+						return `${from + 1}: náhledy se do panelu nevejdou`;
+					}
+					await page.mouse.move(source.x + 20, source.y + source.height / 2);
+					await page.mouse.down();
+					await page.mouse.move(source.x + 20, y, { steps: 8 });
+					await page.mouse.up();
 					const pages = [...this.#model.pages];
 					pages.splice(from + 1, 0, ...pages.splice(from, 1));
 					this.#model.edit(pages);
 					return `${from + 1} za ${from + 2}`;
+				},
+			},
+			{
+				name: "vložit obrázky",
+				weight: 3,
+				possible: () => this.#model.pages.length < 14,
+				run: async () => {
+					const n = ++this.#counter;
+					const photos = Array.from({ length: random.whole(1, 2) }, (_, i) => ({
+						// Inserted by name (019): a…, b….
+						name: `${"ab"[i]}-${n}.${random.pick(["jpg", "png"])}`,
+						size: random.pick(PHOTO_SIZES),
+					}));
+					for (const photo of photos) {
+						await this.#seedPhoto(photo.name, photo.size);
+					}
+					await setNextOpen(
+						page,
+						photos.map((photo) => photo.name),
+					);
+					const selected = await this.#select(randomIndex());
+					await click("#insert-pages");
+					await click('#insert-menu [data-action="insert-images"]');
+					const dialog = page.locator("#images-dialog");
+					const position = random.pick(["before", "after", "start", "end"]);
+					const mode = random.pick(["a4", "image"] as const);
+					await dialog.locator(`input[value="${position}"]`).check();
+					await dialog.locator(`input[value="${mode}"]`).check();
+					await dialog.locator("#images-confirm").click();
+					const all = this.#model.pages;
+					const at = {
+						before: selected[0] ?? 0,
+						after: (selected.at(-1) ?? 0) + 1,
+						start: 0,
+						end: all.length,
+					}[position];
+					this.#model.edit([
+						...all.slice(0, at),
+						...photos.map((photo) => photoPage(photo.size, mode)),
+						...all.slice(at),
+					]);
+					return `${photos.map((p) => `${p.name} ${p.size.join("×")}`)} ${mode} ${position} ${selected.map((i) => i + 1)}`;
+				},
+			},
+			{
+				name: "podepsat",
+				weight: 3,
+				run: async () => {
+					const index = randomIndex();
+					// Placing a signature turns the edit mode off (012).
+					await this.#setEditing(false);
+					await this.#showTexts(index);
+					const at = await this.#freePlace(index);
+					if (at === null) {
+						return `strana ${index + 1}: není volné místo`;
+					}
+					await click("#sign-button");
+					await page
+						.locator("#signature-menu")
+						.getByRole("menuitem", { name: SIGNATURE, exact: true })
+						.click();
+					await expect(page.locator("#viewer-container")).toHaveClass(
+						/signature-placing/,
+					);
+					await page.mouse.move(at.x, at.y);
+					await page.mouse.click(at.x, at.y);
+					await expect(page.locator(".signature-frame:visible")).toBeVisible();
+					this.#model.editPage(index, (item) => ({
+						...item,
+						images: item.images + 1,
+					}));
+					const remove = random.next() < 0.3;
+					if (remove) {
+						// The edit must be shown before the next one starts.
+						await expect(page.locator(".thumb[data-before]")).toHaveCount(0);
+						await this.#markShown();
+						await page.keyboard.press("Delete");
+						this.#model.editPage(index, (item) => ({
+							...item,
+							images: item.images - 1,
+						}));
+					} else {
+						await page.keyboard.press("Escape");
+					}
+					return `strana ${index + 1}${remove ? " a hned smazat" : ""}`;
+				},
+			},
+			{
+				name: "heslo",
+				weight: 2,
+				run: async () => {
+					const current = this.#model.password;
+					const remove = current !== null && random.next() < 0.5;
+					const password = remove ? null : random.pick(PASSWORDS);
+					await click("#more-button");
+					await click("#password-button");
+					const dialog = page.locator("#security-dialog");
+					await expect(dialog).toBeVisible();
+					if (password === null) {
+						await dialog.locator("#security-remove").click();
+					} else {
+						await dialog.locator("#new-password").fill(password);
+						await dialog.locator("#repeat-password").fill(password);
+						await dialog.locator("#security-ok").click();
+					}
+					await expect(dialog).toBeHidden();
+					this.#model.setPassword(password);
+					return password === null
+						? "odstranit"
+						: current === null
+							? "nastavit"
+							: "změnit";
+				},
+			},
+			{
+				name: "rozdělit",
+				weight: 2,
+				run: async () => {
+					const count = this.#model.pages.length;
+					const way = random.pick(["each", "every", "ranges"] as const);
+					const ranges: Array<[number, number]> =
+						way === "each"
+							? Array.from({ length: count }, (_, i): [number, number] => [
+									i + 1,
+									i + 1,
+								])
+							: way === "every"
+								? everyN(count, random.whole(2, 3))
+								: someRanges(count, random);
+					await page.evaluate((folder) => {
+						// A new empty folder: no questions about existing files.
+						(
+							window as unknown as {
+								__testFs: { directories: Map<string, Map<string, Uint8Array>> };
+							}
+						).__testFs.directories.set(folder, new Map());
+					}, SPLIT_FOLDER);
+					await click("#more-button");
+					await click("#split-button");
+					const dialog = page.locator("#split-dialog");
+					await dialog
+						.locator(`input[name="split-mode"][value="${way}"]`)
+						.check();
+					if (way === "every") {
+						await dialog
+							.locator("#split-n")
+							.fill(String((ranges[0]?.[1] ?? 1) - (ranges[0]?.[0] ?? 1) + 1));
+					} else if (way === "ranges") {
+						await dialog
+							.locator("#split-ranges")
+							.fill(ranges.map(([from, to]) => rangeText(from, to)).join(", "));
+					}
+					await dialog.locator("#split-confirm").click();
+					const names = ranges.map(
+						([from, to]) => `prochazka_${rangeText(from, to)}.pdf`,
+					);
+					await expect
+						.poll(() => listDirectory(page, SPLIT_FOLDER))
+						.toEqual([...new Set(names)].sort());
+					for (const [i, [from, to]] of ranges.entries()) {
+						const bytes = await readSimulatedFile(
+							page,
+							names[i] ?? "",
+							SPLIT_FOLDER,
+						);
+						await expectFile(
+							bytes ?? new Uint8Array(),
+							this.#model.pages.slice(from - 1, to),
+							this.#model.password,
+						);
+					}
+					return `${way}: ${ranges.map(([from, to]) => rangeText(from, to)).join(", ")}`;
+				},
+			},
+			{
+				name: "vyjmout stránky",
+				weight: 2,
+				run: async () => {
+					const selected = await this.#select(randomIndex());
+					const name = `vyjmuto-${++this.#counter}.pdf`;
+					await setNextSave(page, name);
+					await click("#extract-pages");
+					await expect.poll(() => readSimulatedFile(page, name)).not.toBeNull();
+					const bytes = await readSimulatedFile(page, name);
+					await expectFile(
+						bytes ?? new Uint8Array(),
+						selected
+							.map((i) => this.#model.pages[i])
+							.filter((p) => p !== undefined),
+						this.#model.password,
+					);
+					return String(selected.map((i) => i + 1));
 				},
 			},
 			{
@@ -786,7 +1035,10 @@ export class Walk {
 				run: async () => {
 					await this.#saveAndCheck();
 					await this.#openFile();
-					this.#model = new DocumentModel(this.#model.pages);
+					this.#model = new DocumentModel(
+						this.#model.pages,
+						this.#model.password,
+					);
 					return "";
 				},
 			},
@@ -797,6 +1049,11 @@ export class Walk {
 		await setNextOpen(this.#page, [FILE]);
 		await this.#markShown();
 		await this.#page.locator("#open-button").click();
+		const password = this.#model.password;
+		if (password !== null) {
+			await this.#page.locator("#password-input").fill(password);
+			await this.#page.locator("#password-input").press("Enter");
+		}
 		await expect(this.#page.locator(".thumb")).not.toHaveCount(0);
 		await expect(this.#page.locator(".thumb[data-before]")).toHaveCount(0);
 		// Opening starts at the first page, fitted to the width, without editing.
@@ -804,6 +1061,67 @@ export class Walk {
 		await expect(this.#page.locator("#undo-button")).toBeDisabled();
 		this.#editing = false;
 		this.#fitsWidth = true;
+	}
+
+	/** A signature ready in the app's storage, as if added earlier (012). */
+	async #prepareSignature(): Promise<void> {
+		await this.#page.evaluate(async (name) => {
+			const canvas = new OffscreenCanvas(600, 300);
+			const context = canvas.getContext("2d");
+			if (context === null) {
+				throw new Error("No 2D canvas.");
+			}
+			context.strokeStyle = "#1a2a8a";
+			context.lineWidth = 6;
+			context.beginPath();
+			context.moveTo(100, 200);
+			context.bezierCurveTo(180, 40, 260, 260, 340, 120);
+			context.bezierCurveTo(400, 60, 460, 220, 500, 150);
+			context.stroke();
+			const png = new Uint8Array(
+				await (await canvas.convertToBlob({ type: "image/png" })).arrayBuffer(),
+			);
+			const db = await new Promise<IDBDatabase>((resolve, reject) => {
+				const request = indexedDB.open("pentimento-pdf", 1);
+				request.onupgradeneeded = () =>
+					request.result.createObjectStore("signatures", { keyPath: "id" });
+				request.onsuccess = () => resolve(request.result);
+				request.onerror = () => reject(request.error);
+			});
+			const transaction = db.transaction("signatures", "readwrite");
+			transaction
+				.objectStore("signatures")
+				.put({ id: "walk", name, png, width: 600, height: 300, created: 0 });
+			await new Promise((resolve) => {
+				transaction.oncomplete = resolve;
+			});
+			db.close();
+		}, SIGNATURE);
+	}
+
+	/** A photo (JPG or PNG by the name) in the simulated disk: red top, blue bottom. */
+	async #seedPhoto(
+		name: string,
+		[width, height]: readonly [number, number],
+	): Promise<void> {
+		const type = name.endsWith(".png") ? "image/png" : "image/jpeg";
+		const bytes = await this.#page.evaluate(
+			async ({ width, height, type }) => {
+				const canvas = new OffscreenCanvas(width, height);
+				const context = canvas.getContext("2d", { alpha: false });
+				if (context === null) {
+					throw new Error("No 2D canvas.");
+				}
+				context.fillStyle = "#cc2222";
+				context.fillRect(0, 0, width, height / 2);
+				context.fillStyle = "#2244cc";
+				context.fillRect(0, height / 2, width, height / 2);
+				const blob = await canvas.convertToBlob({ type, quality: 0.9 });
+				return [...new Uint8Array(await blob.arrayBuffer())];
+			},
+			{ width, height, type },
+		);
+		await seedFile(this.#page, name, Uint8Array.from(bytes));
 	}
 
 	async #undo(): Promise<void> {
@@ -921,7 +1239,21 @@ export class Walk {
 	): Promise<{ x: number; y: number }> {
 		await this.#showTexts(index);
 		const span = this.#lineSpan(index, line);
-		await span.scrollIntoViewIfNeeded();
+		// Into the middle of the document view (at the edge it could be half under
+		// the toolbar). The view itself is moved: scrollIntoView doesn't move it
+		// sideways for a line of the text layer.
+		await span.evaluate((element) => {
+			const view = document.getElementById("viewer-container");
+			if (view === null) {
+				return;
+			}
+			const line = element.getBoundingClientRect();
+			const area = view.getBoundingClientRect();
+			view.scrollLeft +=
+				line.left + line.width / 2 - (area.left + area.width / 2);
+			view.scrollTop +=
+				line.top + line.height / 2 - (area.top + area.height / 2);
+		});
 		// A notice in the corner may cover the line; a user would close it.
 		const close = this.#page.locator("#message-close");
 		if (await close.isVisible()) {

@@ -230,6 +230,15 @@ export class PdfView {
 				if (this.document !== null && isPreset(value)) {
 					this.applyScale(value);
 				}
+				// A smaller window may no longer show the current page (random walk
+				// 2026-12-20).
+				if (
+					!this.isWithoutPages &&
+					!this.restoring &&
+					!this.isPageVisible(this.currentPage)
+				) {
+					this.showPage(this.pageByScroll());
+				}
 			});
 		}).observe(container);
 	}
@@ -347,29 +356,47 @@ export class PdfView {
 
 	/**
 	 * Pages narrower than the window are centred in it, a wider one sticks out
-	 * to the right. When the view is moved to the right for the wide page, a
-	 * narrow page would be (almost) outside the window – an empty grey window
-	 * (random walk 2026-12-20). When less than half of it is seen, the page
-	 * moves into the middle.
+	 * to the right. When the view is moved to the right for the wide page, the
+	 * narrow pages are outside the window, which may then look empty and grey
+	 * (random walk 2026-12-20). The page moves into the middle sideways:
+	 * - "jump": after a jump to it or a restored view, when less than half of
+	 *   it is seen;
+	 * - "empty": while scrolling, only when no page is seen at all – otherwise
+	 *   the view would jump while the user reads the right part of a wide page
+	 *   (found before 1.2.1 was sent to the Store).
 	 */
-	private revealHorizontally(pageNumber: number): void {
+	private revealHorizontally(pageNumber: number, when: "jump" | "empty"): void {
 		const page = this.pageElement(pageNumber - 1);
 		const container = this.viewer.container;
-		const { scrollLeft, clientWidth } = container;
+		const { scrollLeft, scrollTop, clientWidth, clientHeight } = container;
+		const seenAcross = (element: HTMLElement): number =>
+			Math.min(
+				element.offsetLeft + element.offsetWidth,
+				scrollLeft + clientWidth,
+			) - Math.max(element.offsetLeft, scrollLeft);
 		if (page === null) {
 			return;
 		}
-		const left = page.offsetLeft;
-		const right = left + page.offsetWidth;
-		const seen =
-			Math.min(right, scrollLeft + clientWidth) - Math.max(left, scrollLeft);
-		if (seen < Math.min(page.offsetWidth, clientWidth) / 2) {
-			container.scrollLeft = (left + right) / 2 - clientWidth / 2;
+		const hidden =
+			when === "jump"
+				? seenAcross(page) < Math.min(page.offsetWidth, clientWidth) / 2
+				: [
+						...this.viewerElement.querySelectorAll<HTMLElement>(
+							":scope > .page",
+						),
+					].every(
+						(other) =>
+							other.offsetTop >= scrollTop + clientHeight ||
+							other.offsetTop + other.offsetHeight <= scrollTop ||
+							seenAcross(other) <= 0,
+					);
+		if (hidden) {
+			container.scrollLeft =
+				page.offsetLeft + page.offsetWidth / 2 - clientWidth / 2;
 		}
 	}
 
 	private showPage(pageNumber: number): void {
-		this.revealHorizontally(pageNumber);
 		if (pageNumber !== this.shownPage) {
 			this.shownPage = pageNumber;
 			this.callbacks.onPageChange(pageNumber, this.pageCount, !this.restoring);
@@ -557,6 +584,11 @@ export class PdfView {
 			this.zoomWhenReady({ scaleMode: preset, place: null });
 			return;
 		}
+		if (preset === "page-fit") {
+			// The whole page whose number the user sees; pdf.js would fit its own
+			// current page, which may be another one (random walk 2026-12-20).
+			this.goToPage(this.currentPage);
+		}
 		this.applyScale(preset);
 	}
 
@@ -582,6 +614,7 @@ export class PdfView {
 		this.settle();
 		this.viewer.currentPageNumber = pageNumber;
 		this.showPage(this.viewer.currentPageNumber);
+		this.revealHorizontally(this.currentPage, "jump");
 		this.settle();
 	}
 
@@ -684,11 +717,11 @@ export class PdfView {
 			}
 			// The same place of a document whose pages have changed (Undo of a
 			// rotation or a move) may show other pages than before.
-			this.showPage(
-				this.isPageVisible(this.currentPage)
-					? this.currentPage
-					: this.pageByScroll(),
-			);
+			if (this.isPageVisible(this.currentPage)) {
+				this.revealHorizontally(this.currentPage, "jump");
+			} else {
+				this.showPage(this.pageByScroll());
+			}
 		});
 		this.eventBus.on("updateviewarea", (event: { location?: unknown }) => {
 			this.place = viewPlace(event.location);
@@ -703,6 +736,7 @@ export class PdfView {
 			) {
 				this.showPage(this.pageByScroll());
 			}
+			this.revealHorizontally(this.currentPage, "empty");
 			this.settle();
 		});
 		this.eventBus.on("pagechanging", (event: { pageNumber: number }) => {

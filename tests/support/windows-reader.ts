@@ -95,8 +95,15 @@ async function pageDifference({
 		}
 		return context.getImageData(0, 0, width, height).data;
 	};
-	const a = reduce(canvas);
-	const b = reduce(picture);
+	let a: Uint8ClampedArray;
+	let b: Uint8ClampedArray;
+	try {
+		a = reduce(canvas);
+		b = reduce(picture);
+	} catch {
+		// The page is just being drawn again (its canvas has no size yet).
+		return Number.POSITIVE_INFINITY;
+	}
 	let worst = 0;
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
