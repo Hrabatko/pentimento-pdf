@@ -174,3 +174,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-20 (rozhodnutí vlastníka): systémové testy jsou hotové a ručně ověřené; šest chyb, které našly, vychází hned jako opravná verze 1.2.1.
 
 2026-12-21 (rozhodnutí vlastníka): rozšířené náhodné klikání (obrázky, podpis, heslo, rozdělení, vyjmutí stránek) je hotové a ručně ověřené; tři chyby zobrazení, které našlo (jedna z nich vznikla ve verzi 1.2.1), vychází jako opravná verze 1.2.2. Verze 1.2.1 do Storu nejde.
+
+2026-12-21 (rozhodnutí vlastníka): verze 1.2.2 je připravená a na GitHubu, do Storu ji nahraje vlastník. Aktualizace Electronu 45.6.1 → 45.8.2 (novější Chromium, bez vyjmenovaných bezpečnostních oprav) se zatím odkládá.
