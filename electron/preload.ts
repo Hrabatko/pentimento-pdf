@@ -31,5 +31,7 @@ contextBridge.exposeInMainWorld("pentimento", {
 				: invoke("files:dropped", path);
 		},
 		launched: () => invoke("files:launched"),
+		dialogLanguage: (language: string) =>
+			invoke("files:dialog-language", language),
 	},
 });

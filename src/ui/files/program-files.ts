@@ -24,6 +24,7 @@ interface Bridge {
 	writeInto(token: string, name: string, bytes: Uint8Array): Promise<unknown>;
 	dropped(file: File): Promise<unknown>;
 	launched(): Promise<unknown>;
+	dialogLanguage(language: string): Promise<unknown>;
 }
 
 const BRIDGE_METHODS = [
@@ -38,6 +39,7 @@ const BRIDGE_METHODS = [
 	"writeInto",
 	"dropped",
 	"launched",
+	"dialogLanguage",
 ] as const;
 
 /** The program's bridge, or null (the app runs in a browser). */
@@ -252,6 +254,11 @@ export function createProgramFiles(bridge: Bridge): Files {
 				if (launched.length > 0) {
 					await open(launched);
 				}
+			});
+		},
+		setDialogLanguage(language) {
+			bridge.dialogLanguage(language).catch((error: unknown) => {
+				console.error("Jazyk dialogů programu se nenastavil:", error);
 			});
 		},
 	};

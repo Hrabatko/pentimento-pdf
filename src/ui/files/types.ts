@@ -3,6 +3,7 @@
 // program (Electron) — both implementations do the same.
 // The user cancelling a dialog is not an error: the function then returns null.
 import type { WriteFailure } from "../../core/edit-messages.ts";
+import type { Language } from "../../core/i18n/index.ts";
 import type { Result } from "../../core/result.ts";
 
 /**
@@ -52,4 +53,9 @@ export interface Files {
 	): Promise<Result<void, WriteError>>;
 	/** Files Windows started the app with (Open with). */
 	onLaunchedFiles(open: (files: OpenedFile[]) => Promise<void>): void;
+	/**
+	 * Language of the program's own dialogs (Open, closing with unsaved
+	 * changes) = the language chosen in the app (011). The browser has none.
+	 */
+	setDialogLanguage(language: Language): void;
 }

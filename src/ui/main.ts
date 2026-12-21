@@ -699,7 +699,11 @@ const showVersion = (): void => {
 	});
 };
 showVersion();
+// The program's own dialogs speak the language chosen in the app, not Windows'
+// (code review 2026-12-21).
+files.setDialogLanguage(currentLanguage());
 onLanguageChange((language) => {
+	files.setDialogLanguage(language);
 	showVersion();
 	if (shownZoom !== null) {
 		ui.zoomValue.textContent = formatZoom(shownZoom, language);

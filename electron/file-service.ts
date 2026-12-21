@@ -95,11 +95,19 @@ function isBytes(value: unknown): value is Uint8Array {
 	return value instanceof Uint8Array;
 }
 
+export type DialogLanguage = "cs" | "en";
+
+/** Language of each window's dialogs: `of` reads it, `set` stores the page's choice. */
+export interface DialogLanguages {
+	of(event: IpcMainInvokeEvent): DialogLanguage;
+	set(event: IpcMainInvokeEvent, language: DialogLanguage): void;
+}
+
 /** Registers handlers for the page's requests. `windowOf` = the sender's window. */
 export function registerFileService(
 	windowOf: (event: IpcMainInvokeEvent) => BrowserWindow | null,
 	launchedFor: (event: IpcMainInvokeEvent) => readonly string[],
-	language: () => "cs" | "en",
+	languages: DialogLanguages,
 ): void {
 	const handle = (
 		channel: string,
@@ -126,7 +134,7 @@ export function registerFileService(
 
 	handle("files:pick-pdf", async (event, multiple) => {
 		const paths = await open(event, {
-			title: language() === "cs" ? "Otevřít PDF" : "Open PDF",
+			title: languages.of(event) === "cs" ? "Otevřít PDF" : "Open PDF",
 			filters: PDF_FILTERS,
 			properties:
 				multiple === true ? ["openFile", "multiSelections"] : ["openFile"],
@@ -140,7 +148,7 @@ export function registerFileService(
 
 	handle("files:pick-documents", async (event) => {
 		const paths = await open(event, {
-			title: language() === "cs" ? "Otevřít" : "Open",
+			title: languages.of(event) === "cs" ? "Otevřít" : "Open",
 			filters: DOCUMENT_FILTERS,
 			properties: ["openFile", "multiSelections"],
 		});
@@ -261,6 +269,15 @@ export function registerFileService(
 			return null;
 		}
 		return pickedFile(path);
+	});
+
+	// The language chosen in the app (011) for the program's own dialogs.
+	handle("files:dialog-language", async (event, language) => {
+		if (language !== "cs" && language !== "en") {
+			throw new Error("Neznámý jazyk dialogů.");
+		}
+		languages.set(event, language);
+		return null;
 	});
 
 	handle("files:launched", async (event) => {
