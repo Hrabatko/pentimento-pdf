@@ -47,6 +47,8 @@ test("stránka nemá přístup k Node.js; most dává jen akce se soubory", asyn
 		runtime: "electron",
 		bridge: ["files", "runtime"],
 		files: [
+			// The language of the program's dialogs (011); the program checks the value.
+			"dialogLanguage:function",
 			"dropped:function",
 			"exists:function",
 			"launched:function",

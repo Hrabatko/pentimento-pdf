@@ -18,11 +18,13 @@ import {
 	DocumentModel,
 	insertedPages,
 	type ModelPage,
+	type ModelSignature,
 	PHOTO_SIZES,
 	pdfOf,
 	photoPage,
 	shownSize,
 	startPages,
+	turnedSignature,
 } from "./walk-model.ts";
 import { expectSameInWindows } from "./windows-reader.ts";
 
@@ -206,6 +208,8 @@ export class Walk {
 	#model = new DocumentModel(startPages());
 	/** Number for texts and inserted files, so that every one is different. */
 	#counter = 0;
+	/** Number of every placed signature (the model tracks them, 012). */
+	#signatureCount = 0;
 	#editing = false;
 	#fitsWidth = true;
 	readonly #steps: readonly Step[];
@@ -458,6 +462,10 @@ export class Walk {
 			this.#model.pages.flatMap((item, index) => (what(item) ? [index] : []));
 		const hasEditable = (item: ModelPage) => item.texts.some((t) => !t.turned);
 		const hasAdded = (item: ModelPage) => item.texts.some((t) => t.added);
+		const pagesWithSignatures = () =>
+			this.#model.pages.flatMap((_, index) =>
+				this.#model.editableSignatures(index).length > 0 ? [index] : [],
+			);
 		return [
 			// Looking around.
 			{
@@ -599,6 +607,9 @@ export class Walk {
 								? {
 										...item,
 										rotation: (item.rotation + (left ? 270 : 90)) % 360,
+										signatures: (item.signatures ?? []).map((signature) =>
+											turnedSignature(signature, left ? 270 : 90),
+										),
 									}
 								: item,
 						),
@@ -717,6 +728,10 @@ export class Walk {
 					if (at === null) {
 						return `strana ${index + 1}: není volné místo`;
 					}
+					const signature: ModelSignature = {
+						id: ++this.#signatureCount,
+						...(await this.#pagePart(index, at)),
+					};
 					await click("#sign-button");
 					await page
 						.locator("#signature-menu")
@@ -731,6 +746,7 @@ export class Walk {
 					this.#model.editPage(index, (item) => ({
 						...item,
 						images: item.images + 1,
+						signatures: [...(item.signatures ?? []), signature],
 					}));
 					const remove = random.next() < 0.3;
 					if (remove) {
@@ -738,14 +754,64 @@ export class Walk {
 						await expect(page.locator(".thumb[data-before]")).toHaveCount(0);
 						await this.#markShown();
 						await page.keyboard.press("Delete");
-						this.#model.editPage(index, (item) => ({
-							...item,
-							images: item.images - 1,
-						}));
+						this.#removeSignature(index, signature);
 					} else {
 						await page.keyboard.press("Escape");
 					}
 					return `strana ${index + 1}${remove ? " a hned smazat" : ""}`;
+				},
+			},
+			{
+				// Later, after other edits — e.g. after rewriting a line on the same
+				// page the signature couldn't be moved (code review 2026-12-21).
+				name: "posunout podpis",
+				weight: 3,
+				possible: () => pagesWithSignatures().length > 0,
+				run: async () => {
+					const index = random.pick(pagesWithSignatures());
+					const signature = random.pick(this.#model.editableSignatures(index));
+					const grabbed = await this.#selectSignature(index, signature);
+					if (grabbed === null) {
+						return `strana ${index + 1}: podpis není vidět`;
+					}
+					const target = await this.#freePlace(index);
+					if (
+						target === null ||
+						Math.hypot(target.x - grabbed.x, target.y - grabbed.y) < 10
+					) {
+						await page.keyboard.press("Escape");
+						return `strana ${index + 1}: není kam`;
+					}
+					await page.mouse.move(grabbed.x, grabbed.y);
+					await page.mouse.down();
+					await page.mouse.move(target.x, target.y, { steps: 8 });
+					await page.mouse.up();
+					const moved = await this.#pagePart(index, target);
+					this.#model.editPage(index, (item) => ({
+						...item,
+						signatures: (item.signatures ?? []).map((s) =>
+							s.id === signature.id ? { ...s, ...moved } : s,
+						),
+					}));
+					await expect(page.locator(".thumb[data-before]")).toHaveCount(0);
+					await this.#expectSignatureFrameAt(target);
+					await page.keyboard.press("Escape");
+					return `strana ${index + 1}`;
+				},
+			},
+			{
+				name: "smazat podpis",
+				weight: 2,
+				possible: () => pagesWithSignatures().length > 0,
+				run: async () => {
+					const index = random.pick(pagesWithSignatures());
+					const signature = random.pick(this.#model.editableSignatures(index));
+					if ((await this.#selectSignature(index, signature)) === null) {
+						return `strana ${index + 1}: podpis není vidět`;
+					}
+					await page.keyboard.press("Delete");
+					this.#removeSignature(index, signature);
+					return `strana ${index + 1}`;
 				},
 			},
 			{
@@ -1035,8 +1101,9 @@ export class Walk {
 				run: async () => {
 					await this.#saveAndCheck();
 					await this.#openFile();
+					// After opening, signatures are part of the page (012).
 					this.#model = new DocumentModel(
-						this.#model.pages,
+						this.#model.pages.map((item) => ({ ...item, signatures: [] })),
 						this.#model.password,
 					);
 					return "";
@@ -1293,6 +1360,109 @@ export class Walk {
 			);
 		}).toPass({ timeout: 5000 });
 		return { t, grabbed: { x: at.x - left, y: at.y - top } };
+	}
+
+	/** A point on the screen as a part of the page as shown (from the top left). */
+	async #pagePart(
+		index: number,
+		point: { x: number; y: number },
+	): Promise<{ x: number; y: number }> {
+		const box = await this.#page
+			.locator(`.page[data-page-number="${index + 1}"] .canvasWrapper`)
+			.boundingBox();
+		if (box === null) {
+			throw new Error(`Strana ${index + 1} není vidět.`);
+		}
+		return {
+			x: (point.x - box.x) / box.width,
+			y: (point.y - box.y) / box.height,
+		};
+	}
+
+	#removeSignature(index: number, signature: ModelSignature): void {
+		this.#model.editPage(index, (item) => ({
+			...item,
+			images: item.images - 1,
+			signatures: (item.signatures ?? []).filter((s) => s.id !== signature.id),
+		}));
+	}
+
+	/**
+	 * Selects a signature of the model by a click on it (outside the edit mode)
+	 * and checks the app selected that one; returns the middle of its frame.
+	 * null = its place can't be shown on the screen.
+	 */
+	async #selectSignature(
+		index: number,
+		signature: ModelSignature,
+	): Promise<{ x: number; y: number } | null> {
+		await this.#setEditing(false);
+		await this.#showTexts(index);
+		const close = this.#page.locator("#message-close");
+		if (await close.isVisible()) {
+			await close.click();
+		}
+		const point = await this.#page.evaluate(
+			([number, x, y]) => {
+				const view = document.getElementById("viewer-container");
+				const page = document.querySelector(
+					`.page[data-page-number="${number}"]`,
+				);
+				const wrapper = page?.querySelector(".canvasWrapper");
+				if (view === null || page == null || wrapper == null) {
+					return null;
+				}
+				// Into the middle of the document view (as #lineOnScreen).
+				const before = wrapper.getBoundingClientRect();
+				const area = view.getBoundingClientRect();
+				view.scrollLeft +=
+					before.left + x * before.width - (area.left + area.width / 2);
+				view.scrollTop +=
+					before.top + y * before.height - (area.top + area.height / 2);
+				const box = wrapper.getBoundingClientRect();
+				const at = { x: box.left + x * box.width, y: box.top + y * box.height };
+				const top = document.elementFromPoint(at.x, at.y);
+				return top !== null && page.contains(top) ? at : null;
+			},
+			[index + 1, signature.x, signature.y] as const,
+		);
+		if (point === null) {
+			return null;
+		}
+		await this.#page.mouse.click(point.x, point.y);
+		const frame = this.#page.locator(".signature-frame:visible");
+		await expect(frame).toBeVisible();
+		const box = await frame.boundingBox();
+		if (box === null) {
+			throw new Error("Rámeček podpisu není vidět.");
+		}
+		expect(
+			point.x >= box.x &&
+				point.x <= box.x + box.width &&
+				point.y >= box.y &&
+				point.y <= box.y + box.height,
+			"aplikace vybrala podpis z modelu",
+		).toBe(true);
+		return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	}
+
+	/** The selected signature's frame is around the point (after a move). */
+	async #expectSignatureFrameAt(point: {
+		x: number;
+		y: number;
+	}): Promise<void> {
+		const frame = this.#page.locator(".signature-frame:visible");
+		await expect(async () => {
+			const box = await frame.boundingBox();
+			expect(
+				box !== null &&
+					point.x >= box.x &&
+					point.x <= box.x + box.width &&
+					point.y >= box.y &&
+					point.y <= box.y + box.height,
+				"podpis je na novém místě",
+			).toBe(true);
+		}).toPass({ timeout: 5000 });
 	}
 
 	/** A visible place on the page for a text, clear of the others; null = none. */

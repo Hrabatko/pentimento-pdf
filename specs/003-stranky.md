@@ -117,3 +117,5 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - Testy: `tests/e2e/pages.spec.ts` („výběr jde s posouváním…“) chybu před opravou zachytil. Test „po úpravě zůstane uživatel na stejném místě“ stavěl na dřívějším chování (vybraná stránka 1, pohled na stránku 3, smazání stránky 1) — upraven tak, aby používal ruční výběr dvou stránek; jeho účel se nezměnil.
 
 2026-11-16 (po 014, změna záměru v `CLAUDE.md`): v samostatném programu uloží Ctrl+S změny do původního souboru **bez dotazu na povolení** (dotaz je vlastnost Chrome). Dotaz na neuložené změny při zavření se týká okna programu místo karty Chrome. Ostatní kritéria platí beze změny.
+
+2026-12-21 (nalezeno revizí kódu, oprava): **obsah smazané stránky zůstával v uloženém souboru** (nepoužité objekty). Opraveno spolu s 006: před zápisem na disk se odstraní vše, na co dokument neodkazuje. Test: „po smazání stránky její obsah v uloženém souboru není (003)“ v `tests/unit/core/unused-objects.test.ts`.
