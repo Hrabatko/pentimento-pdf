@@ -4,8 +4,12 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.2.2 – Fixes of the view
+
 - Fixed: with narrow and wide pages the view moved back by itself after scrolling sideways, so the right part of a wide page couldn't be viewed (a bug of version 1.2.1).
-- Fixed: “Whole page” (Ctrl+0) sometimes fitted a neighbouring page instead of the one whose number is at the top.
+- Fixed: “Page fit” (Ctrl+0) sometimes fitted a neighbouring page instead of the one whose number is at the top.
 - Fixed: after making the window smaller the page number at the top could show a page that was no longer visible.
 
 ### 1.2.1 – Fixes of the view and of typing into a line

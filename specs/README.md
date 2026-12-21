@@ -172,3 +172,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-20 (rozhodnutí vlastníka): před dalšími funkcemi se vylepšují **systémové testy** (bez vlastní specifikace, program nemění funkce): každý test hlídá nečekané chyby, náhodné klikání a kontrola uložených souborů čtečkou PDF ve Windows. Nalezené chyby se opravují hned. Popis: `docs/vyvoj.md`, oddíl „Systémové testy“.
 
 2026-12-20 (rozhodnutí vlastníka): systémové testy jsou hotové a ručně ověřené; šest chyb, které našly, vychází hned jako opravná verze 1.2.1.
+
+2026-12-21 (rozhodnutí vlastníka): rozšířené náhodné klikání (obrázky, podpis, heslo, rozdělení, vyjmutí stránek) je hotové a ručně ověřené; tři chyby zobrazení, které našlo (jedna z nich vznikla ve verzi 1.2.1), vychází jako opravná verze 1.2.2. Verze 1.2.1 do Storu nejde.
