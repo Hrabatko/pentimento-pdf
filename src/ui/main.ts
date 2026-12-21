@@ -589,8 +589,15 @@ ui.findInput.addEventListener("keydown", (event) => {
 
 // --- Keyboard shortcuts ------------------------------------------------------
 
+/**
+ * Keys typed into a field belong to the field (Home, End, Ctrl+Z…), not to the
+ * document. Also the multi-line field of added text (020) — it was missing
+ * (code review 2026-12-21).
+ */
 function isTyping(target: EventTarget | null): boolean {
-	return target instanceof HTMLInputElement;
+	return (
+		target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+	);
 }
 
 function inThumbnailPanel(target: EventTarget | null): boolean {

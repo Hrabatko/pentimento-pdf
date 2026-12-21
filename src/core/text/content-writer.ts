@@ -108,27 +108,31 @@ interface ContentPart {
 	readonly start: number;
 }
 
+/** The streams of the page content (Contents is one stream or an array). */
+function contentItems(doc: PDFDocument, page: PDFPage): PDFObject[] {
+	const raw = page.node.get(CONTENTS);
+	const target = raw instanceof PDFRef ? doc.context.lookup(raw) : raw;
+	if (target instanceof PDFArray) {
+		return target.asArray();
+	}
+	return raw === undefined ? [] : [raw];
+}
+
 /**
  * The streams of the page content with their place in the joined content —
  * joined the same way as content-units does (each stream followed by a
  * newline). null = a stream can't be read, or they don't add up to `content`.
+ * Read before a font is added: pdf-lib then wraps the page content in q … Q
+ * (two more streams).
  */
 function contentParts(
 	doc: PDFDocument,
 	page: PDFPage,
 	content: Uint8Array,
 ): ContentPart[] | null {
-	const raw = page.node.get(CONTENTS);
-	const target = raw instanceof PDFRef ? doc.context.lookup(raw) : raw;
-	const items =
-		target instanceof PDFArray
-			? target.asArray()
-			: raw === undefined
-				? []
-				: [raw];
 	const parts: ContentPart[] = [];
 	let start = 0;
-	for (const item of items) {
+	for (const item of contentItems(doc, page)) {
 		const bytes = streamBytes(doc, item);
 		if (bytes === undefined) {
 			return null;
@@ -164,6 +168,31 @@ function editsByPart(
 	return result;
 }
 
+/** New streams for the streams with an edit (the original stream → its new one). */
+function editedStreams(
+	doc: PDFDocument,
+	parts: readonly ContentPart[],
+	byPart: readonly Edit[][],
+): Map<PDFObject, PDFRef> {
+	const replaced = new Map<PDFObject, PDFRef>();
+	parts.forEach((part, i) => {
+		const partEdits = byPart[i] ?? [];
+		if (partEdits.length > 0) {
+			const newContent = applyEdits(part.bytes, partEdits);
+			const original = doc.context.lookup(part.item);
+			replaced.set(
+				part.item,
+				doc.context.register(
+					original instanceof PDFStream
+						? formStream(doc, original, newContent)
+						: doc.context.flateStream(newContent),
+				),
+			);
+		}
+	});
+	return replaced;
+}
+
 /**
  * Writes edits of the page content. Only the streams with an edit are
  * replaced; the others stay as they are. A placed signature (012) is its own
@@ -176,30 +205,26 @@ function writePageEdits(
 	doc: PDFDocument,
 	page: PDFPage,
 	content: Uint8Array,
+	parts: readonly ContentPart[] | null,
 	edits: readonly Edit[],
 ): void {
-	const parts = contentParts(doc, page, content);
 	const byPart = parts === null ? null : editsByPart(parts, edits);
-	if (parts === null || byPart === null) {
+	const replaced =
+		parts === null || byPart === null
+			? null
+			: editedStreams(doc, parts, byPart);
+	const current = contentItems(doc, page);
+	if (
+		replaced === null ||
+		[...replaced.keys()].some((item) => !current.includes(item))
+	) {
 		page.node.set(
 			CONTENTS,
 			doc.context.register(doc.context.flateStream(applyEdits(content, edits))),
 		);
 		return;
 	}
-	const items = parts.map((part, i) => {
-		const partEdits = byPart[i] ?? [];
-		if (partEdits.length === 0) {
-			return part.item;
-		}
-		const newContent = applyEdits(part.bytes, partEdits);
-		const original = doc.context.lookup(part.item);
-		return doc.context.register(
-			original instanceof PDFStream
-				? formStream(doc, original, newContent)
-				: doc.context.flateStream(newContent),
-		);
-	});
+	const items = current.map((item) => replaced.get(item) ?? item);
 	const [only] = items;
 	page.node.set(
 		CONTENTS,
@@ -209,15 +234,19 @@ function writePageEdits(
 	);
 }
 
-/** Writes edits of a unit in place (the page, or the object under the same reference). */
+/**
+ * Writes edits of a unit in place (the page, or the object under the same
+ * reference). `parts` = the page's streams read before writing (for the page).
+ */
 function writeUnit(
 	doc: PDFDocument,
 	page: PDFPage,
 	unit: ContentUnit,
 	edits: readonly Edit[],
+	parts: readonly ContentPart[] | null,
 ): void {
 	if (unit.form === null) {
-		writePageEdits(doc, page, unit.content, edits);
+		writePageEdits(doc, page, unit.content, parts, edits);
 	} else {
 		doc.context.assign(
 			unit.form.ref,
@@ -272,10 +301,11 @@ function pageTarget(
 	page: PDFPage,
 	unit: ContentUnit,
 ): WriteTarget {
+	const parts = contentParts(doc, page, unit.content);
 	return {
 		addFont: (fontRef) =>
 			page.node.newFontDictionary("Noto", fontRef).decodeText(),
-		commit: (edits) => writeUnit(doc, page, unit, edits),
+		commit: (edits) => writeUnit(doc, page, unit, edits, parts),
 	};
 }
 
@@ -297,7 +327,7 @@ function inPlaceTarget(
 			// there; the new name affects nothing else.
 			return addFontTo(doc, resources, fontRef);
 		},
-		commit: (edits) => writeUnit(doc, page, unit, edits),
+		commit: (edits) => writeUnit(doc, page, unit, edits, null),
 	};
 }
 
@@ -338,6 +368,10 @@ function copyTarget(
 	if (leafResources === undefined) {
 		return null;
 	}
+	const parentParts =
+		top.parent.form === null
+			? contentParts(doc, page, top.parent.content)
+			: null;
 	return {
 		addFont: (fontRef) => addFontTo(doc, leafResources, fontRef),
 		commit: (edits) => {
@@ -360,7 +394,13 @@ function copyTarget(
 				);
 			});
 			const topName = names[0] ?? "";
-			writeUnit(doc, page, top.parent, [redirect(top.call, topName)]);
+			writeUnit(
+				doc,
+				page,
+				top.parent,
+				[redirect(top.call, topName)],
+				parentParts,
+			);
 		},
 	};
 }

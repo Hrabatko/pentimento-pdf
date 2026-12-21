@@ -7,6 +7,10 @@ import { PDFDocument } from "@cantoo/pdf-lib";
 import type { PageBox } from "../change-place.ts";
 import { type Message, message } from "../i18n/index.ts";
 import { fail, ok, type Result } from "../result.ts";
+import {
+	normalizeRotation,
+	type Rotation,
+} from "../signature/signature-pdf.ts";
 import { formatNumber } from "../text/content-stream.ts";
 import { readPageText } from "../text/content-units.ts";
 
@@ -73,6 +77,58 @@ export async function findScanPages(
 const SIZE_RATIO = 0.95;
 const BASELINE_RATIO = 0.2;
 
+type Vector = readonly [number, number];
+
+/**
+ * Directions of a word in PDF coordinates on a page turned by /Rotate: the
+ * reading direction (left to right on screen) and "up" on screen. A turned
+ * scan (by the scanner, or rotated in the app, 003) shows its words upright,
+ * but in the page's own coordinates they are turned — written without
+ * turning, the invisible words lay across the real ones (code review
+ * 2026-12-21).
+ */
+const DIRECTIONS: Readonly<Record<Rotation, { along: Vector; up: Vector }>> = {
+	0: { along: [1, 0], up: [0, 1] },
+	90: { along: [0, 1], up: [-1, 0] },
+	180: { along: [-1, 0], up: [0, -1] },
+	270: { along: [0, -1], up: [1, 0] },
+};
+
+interface WordPlacement {
+	/** Length of the word along the reading direction. */
+	readonly length: number;
+	readonly height: number;
+	/** Text matrix: at the start of the baseline, turned with the page. */
+	readonly matrix: readonly [number, number, number, number, number, number];
+}
+
+/** Where and how a word is written on a page with the given rotation. */
+export function wordPlacement(box: PageBox, rotation: Rotation): WordPlacement {
+	const [x0, y0, x1, y1] = box;
+	const { along, up } = DIRECTIONS[rotation];
+	const turned = rotation === 90 || rotation === 270;
+	const length = turned ? y1 - y0 : x1 - x0;
+	const height = turned ? x1 - x0 : y1 - y0;
+	// The corner at the start of the word and at its bottom (as seen on screen).
+	const first = (axis: 0 | 1, low: number, high: number): number => {
+		const direction = along[axis] !== 0 ? along[axis] : up[axis];
+		return direction > 0 ? low : high;
+	};
+	const rise = height * BASELINE_RATIO;
+	return {
+		length,
+		height,
+		matrix: [
+			along[0],
+			along[1],
+			up[0],
+			up[1],
+			first(0, x0, x1) + up[0] * rise,
+			first(1, y0, y1) + up[1] * rise,
+		],
+	};
+}
+
 /**
  * Adds an invisible text layer to the recognised pages (text rendering mode 3
  * — the text is not drawn but can be searched and selected; ISO 32000-1
@@ -102,21 +158,24 @@ export async function addTextLayer(
 			return fail("load-failed");
 		}
 		const page = doc.getPage(pageIndex);
+		const rotation = normalizeRotation(page.getRotation().angle);
+		// Adding the font makes pdf-lib wrap the page content in q … Q, so a
+		// transformation the scan leaves set (e.g. "cm" without q … Q) doesn't
+		// apply to the words (checked by a test).
 		const name = page.node.newFontDictionary("OCR", font.ref).decodeText();
 		const operations: string[] = ["q", "BT", "3 Tr"];
 		for (const word of words) {
 			const text = word.text.trim();
-			const [x0, y0, x1, y1] = word.box;
-			const size = Math.max((y1 - y0) * SIZE_RATIO, 1);
+			const { length, height, matrix } = wordPlacement(word.box, rotation);
+			const size = Math.max(height * SIZE_RATIO, 1);
 			const natural = font.widthOfTextAtSize(text, size);
 			if (text === "" || natural <= 0) {
 				continue;
 			}
-			const scale = (100 * Math.max(x1 - x0, 1)) / natural;
-			const baseline = y0 + (y1 - y0) * BASELINE_RATIO;
+			const scale = (100 * Math.max(length, 1)) / natural;
 			operations.push(
 				`/${name} ${formatNumber(size)} Tf ${formatNumber(scale)} Tz`,
-				`1 0 0 1 ${formatNumber(x0)} ${formatNumber(baseline)} Tm`,
+				`${matrix.map(formatNumber).join(" ")} Tm`,
 				`${font.encodeText(`${text} `).toString()} Tj`,
 			);
 		}
