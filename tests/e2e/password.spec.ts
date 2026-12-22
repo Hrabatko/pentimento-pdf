@@ -166,11 +166,13 @@ test.describe("nastavení hesla", () => {
 			PAGE_LINK.url,
 		);
 
-		await setNextOpen(page, [name]);
-		await page.getByRole("button", { name: "Otevřít", exact: true }).click();
+		// In a fresh app: the document that is open now looks the same (title,
+		// lock), so the test couldn't tell when the saved one is loaded.
+		await gotoApp(page);
+		await openBytes(page, name, locked);
 		await page.getByLabel("Heslo", { exact: true }).fill(NEW_PASSWORD);
 		await page.getByLabel("Heslo", { exact: true }).press("Enter");
-		await expect(lockIcon(page)).toBeVisible();
+		await expectOpened(page, name, 1);
 		await (await fromMenu(page, "Heslo…")).click();
 		await securityDialog(page)
 			.getByRole("button", { name: "Odstranit heslo" })
