@@ -1,0 +1,11 @@
+{
+	// The core works without a browser and without Node.js (CLAUDE.md,
+	// "Struktura projektu"): only the language itself is available here, so
+	// "document", "window", "process" or "Buffer" in src/core is an error.
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"lib": ["ES2024"],
+		"types": []
+	},
+	"include": ["src/core", "core-globals.d.ts"]
+}

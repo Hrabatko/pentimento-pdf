@@ -1,0 +1,9 @@
+{
+	// The UI runs in a browser window without Node.js: "process", "Buffer" or
+	// "node:…" in src/ui is an error.
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"types": ["vite/client"]
+	},
+	"include": ["src/ui"]
+}
