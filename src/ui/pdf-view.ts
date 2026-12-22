@@ -609,6 +609,11 @@ export class PdfView {
 			this.jumpWhenReady = Math.min(pageNumber, this.pageCount);
 			return;
 		}
+		if (this.pendingView !== null) {
+			// The view from before the edit would be repeated once all pages are laid
+			// out and take the jump back (found by a test 2026-12-22).
+			this.remember(pageNumber, null);
+		}
 		this.jumpedTo = pageNumber;
 		// pdf.js reports only a change of its own page, which may differ.
 		this.settle();

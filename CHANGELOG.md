@@ -7,6 +7,7 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Opraveno: při uložení s heslem přestaly u některých dokumentů fungovat odkazy a poznámky a jejich text šel ze souboru přečíst i bez hesla. Text a obrázky na stránkách byly chráněné vždy. Soubory uložené s heslem ve starší verzi opraví jen nové uložení z původního dokumentu.
 - Opraveno: soubor s heslem po otevření a uložení ztratil název, autora a další údaje o dokumentu.
 - Opraveno: přepsat text jde i v písmech s dalším neobvyklým zápisem tabulky znaků a na stránkách s neobvykle zapsaným drobným obrázkem.
+- Opraveno: skok na jinou stránku hned po úpravě se u dlouhých dokumentů mohl vrátit zpět na původní místo.
 - Opraveno: přidaný text, podpis a rozpoznaný text se v některých dokumentech vložily na jiné místo a v jiné velikosti (stránka po sobě nechávala „zapnuté“ zvětšení nebo posun).
 - Opraveno: přepsání textu odmítalo stránky s některými drobnými obrázky zapsanými přímo v obsahu stránky a řádky v písmech s neobvykle zapsanou tabulkou znaků.
 - Opraveno: u poškozených dokumentů mohla úprava textu skončit nečekanou chybou; teď program řekne, že stránku nejde přečíst.

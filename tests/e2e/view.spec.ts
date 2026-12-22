@@ -1,6 +1,6 @@
 ﻿// Spec 002, the "Display and navigation" and "Zoom" parts.
 import { PDFDocument } from "@cantoo/pdf-lib";
-import { DATA_FILES } from "../data/test-data.ts";
+import { DATA_FILES, LONG_DOCUMENT_PAGES } from "../data/test-data.ts";
 import {
 	expectOpened,
 	fromMenu,
@@ -485,4 +485,50 @@ test.describe("přiblížení", () => {
 		await page.getByRole("button", { name: "Oddálit" }).click();
 		await expect(pageInput(page)).toHaveValue("2");
 	});
+});
+
+test("skok na stránku hned po úpravě se po načtení dokumentu nevrátí zpět", async ({
+	page,
+}) => {
+	await gotoApp(page);
+	await openViaPicker(page, DATA_FILES.long);
+	await expectOpened(page, DATA_FILES.long, LONG_DOCUMENT_PAGES);
+	// After an edit the document is loaded again. Jump at the moment its pages
+	// appear, before pdf.js knows the sizes of all of them (then the program
+	// repeats the view from before the edit).
+	await page.evaluate(() => {
+		const viewer = document.querySelector("#viewer");
+		const input = document.querySelector("#page-input");
+		if (viewer === null || !(input instanceof HTMLInputElement)) {
+			throw new Error("Chybí prohlížeč nebo pole s číslem stránky.");
+		}
+		const old = viewer.querySelector(".page");
+		const observer = new MutationObserver(() => {
+			const first = viewer.querySelector(".page");
+			if (first === null || first === old) {
+				return;
+			}
+			observer.disconnect();
+			setTimeout(() => {
+				input.focus();
+				input.value = "150";
+				input.dispatchEvent(
+					new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+				);
+			});
+		});
+		observer.observe(viewer, { childList: true });
+	});
+	await page
+		.locator("#thumbnail-panel")
+		.getByRole("button", { name: "Otočit vpravo" })
+		.click();
+	await expect(page.getByLabel("Číslo stránky")).toHaveValue("150");
+	// Laid out: the jump would be taken back by now.
+	await expect(
+		page.locator('.page[data-page-number="150"] .textLayer span').first(),
+	).toBeInViewport();
+	await page.waitForTimeout(500);
+	await expect(page.getByLabel("Číslo stránky")).toHaveValue("150");
+	await expect(page.locator('.page[data-page-number="150"]')).toBeInViewport();
 });
