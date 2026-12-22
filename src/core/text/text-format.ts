@@ -1,11 +1,16 @@
 // Format of added text (spec 020, batch 2): which fonts of the page can write
 // the text, the default format by the nearest text on the page, and the
 // choices in the format bar. No DOM — the UI only shows the choices.
-import { PDFDict, PDFDocument, PDFName } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import { fail, ok, type Result } from "../result.ts";
 import type { Box, UnitLine } from "./content-units.ts";
 import { readPageText } from "./content-units.ts";
-import type { FontInfo, FontStyle } from "./fonts.ts";
+import {
+	dictIn,
+	type FontInfo,
+	type FontStyle,
+	pageResources,
+} from "./fonts.ts";
 import { encodeWithFont, type TextEditError } from "./text-edit.ts";
 
 /** Colour as red, green, blue in 0–1. */
@@ -178,14 +183,13 @@ export async function formatOptions(
 	if (pageText === null) {
 		return ok({ fonts: [], defaultFormat: DEFAULT_TEXT_FORMAT });
 	}
-	const fontDicts = page.node
-		.Resources()
-		?.lookupMaybe(PDFName.of("Font"), PDFDict);
-	const baseFontOf = (name: string): string =>
-		fontDicts
-			?.lookupMaybe(PDFName.of(name), PDFDict)
-			?.lookupMaybe(PDFName.of("BaseFont"), PDFName)
-			?.decodeText() ?? name;
+	const fontDicts = dictIn(pageResources(page), "Font");
+	const baseFontOf = (name: string): string => {
+		const baseFont = doc.context.lookup(
+			dictIn(fontDicts, name)?.get(PDFName.of("BaseFont")),
+		);
+		return baseFont instanceof PDFName ? baseFont.decodeText() : name;
+	};
 	const fonts = pageFonts(pageText.lines, baseFontOf);
 	const usable = pageText.lines.filter(
 		({ line }) => line.text.trim() !== "" && line.records.length > 0,

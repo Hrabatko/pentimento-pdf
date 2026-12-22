@@ -131,3 +131,5 @@ Návrh Claude Code ze dne 2026-11-11; všechna kritéria schválil vlastník 202
 - Ověřeno: `npm.cmd run verify` — 158 jednotkových testů, 114 testů UI. Všechny dávky hotové; stav zůstává `rozpracovano` do ručního testu vlastníka (`docs/testovani/007-text-ve-vnorenych-objektech.md`), pak `hotovo` a sloučení do `main`.
 
 2026-11-12 (rozhodnutí vlastníka): ruční test vlastníka prošel (checklist `docs/testovani/007-text-ve-vnorenych-objektech.md`, včetně kontroly v Adobe Readeru a na přednášce z PowerPointu); specifikace 007 je **hotová**, milník M6 dokončen, větev `007-vnorene-objekty` sloučena do `main`.
+
+2026-12-22 (nalezeno novými testy, oprava): vnořený objekt, který kreslí sám sebe (chybně vytvořené PDF), se počítal jako použitý vícekrát a přepsání v něm nechalo starý text. Test v `tests/unit/text/nested-objects.test.ts`.

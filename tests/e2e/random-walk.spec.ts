@@ -27,7 +27,10 @@ async function walkThrough(
 ): Promise<void> {
 	test.setTimeout(30_000 + count * 6_000);
 	await gotoApp(page);
-	const walk = new Walk(page, new Random(number), errorWatch);
+	// Every third document has a scan for text recognition (it takes seconds).
+	const walk = new Walk(page, new Random(number), errorWatch, {
+		withScan: number % 3 === 0,
+	});
 	try {
 		await walk.open();
 		await go(walk);

@@ -21,6 +21,12 @@ import {
 	PDFString,
 } from "@cantoo/pdf-lib";
 import type { PageBox } from "../change-place.ts";
+import {
+	contentRefs,
+	isolatePageContent,
+	KEY_WRAP,
+	streamDict,
+} from "../page-isolation.ts";
 import type { EditError } from "../pdf-editing.ts";
 import { fail, ok, type Result } from "../result.ts";
 import { formatNumber } from "../text/content-stream.ts";
@@ -50,7 +56,6 @@ const KEY_ID = PDFName.of("PentimentoSignature");
 const KEY_BOX = PDFName.of("PentimentoBox");
 const KEY_ROTATE = PDFName.of("PentimentoRotate");
 const KEY_XOBJECT = PDFName.of("PentimentoXObject");
-const KEY_WRAP = PDFName.of("PentimentoWrap");
 const MARKER_KEYS = [KEY_ID, KEY_BOX, KEY_ROTATE, KEY_XOBJECT, KEY_WRAP];
 
 const LOAD_OPTIONS = { updateMetadata: false } as const;
@@ -141,27 +146,6 @@ async function save(doc: PDFDocument): Promise<Result<Uint8Array, EditError>> {
 	}
 }
 
-/** The page's drawing layers (Contents is one layer or an array of layers). */
-function contentRefs(page: PDFPage): PDFRef[] {
-	const contents = page.node.get(PDFName.of("Contents"));
-	if (contents instanceof PDFRef) {
-		const target = page.doc.context.lookup(contents);
-		if (target instanceof PDFArray) {
-			return target.asArray().filter((item) => item instanceof PDFRef);
-		}
-		return [contents];
-	}
-	if (contents instanceof PDFArray) {
-		return contents.asArray().filter((item) => item instanceof PDFRef);
-	}
-	return [];
-}
-
-function streamDict(context: PDFContext, ref: PDFRef): PDFDict | null {
-	const stream = context.lookup(ref);
-	return stream instanceof PDFStream ? stream.dict : null;
-}
-
 function textOf(value: unknown): string | null {
 	return value instanceof PDFString || value instanceof PDFHexString
 		? value.decodeText()
@@ -241,24 +225,6 @@ function markerDict(
 	};
 }
 
-/**
- * The original page content is wrapped in q … Q (once per page), so that the
- * signature isn't drawn with a transformation the page content left set.
- */
-export function wrapOnce(page: PDFPage): void {
-	const { context } = page.doc;
-	const wrapped = contentRefs(page).some(
-		(ref) => streamDict(context, ref)?.get(KEY_WRAP) !== undefined,
-	);
-	if (wrapped) {
-		return;
-	}
-	page.node.wrapContentStreams(
-		context.register(context.stream("q", { PentimentoWrap: true })),
-		context.register(context.stream("Q", { PentimentoWrap: true })),
-	);
-}
-
 /** Places a signature (a PNG image) on a page. */
 export async function placeSignature(
 	bytes: Uint8Array,
@@ -276,7 +242,7 @@ export async function placeSignature(
 	try {
 		const image = await doc.embedPng(png);
 		const name = page.node.newXObject("PentimentoSig", image.ref).decodeText();
-		wrapOnce(page);
+		isolatePageContent(page);
 		page.node.addContentStream(
 			doc.context.register(
 				doc.context.flateStream(

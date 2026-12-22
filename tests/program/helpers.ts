@@ -95,3 +95,29 @@ export async function answerDialogs(
 				: { canceled: false, filePath: save };
 	}, answers);
 }
+
+/**
+ * Drops files from the disk into the window. The browser core gets them as
+ * when dragged from File Explorer (path included), unlike an event made in the
+ * page.
+ */
+export async function dropFromDisk(
+	window: Page,
+	paths: readonly string[],
+): Promise<void> {
+	const session = await window.context().newCDPSession(window);
+	const data = { items: [], files: [...paths], dragOperationsMask: 1 };
+	const { width, height } = await window.evaluate(() => ({
+		width: innerWidth,
+		height: innerHeight,
+	}));
+	for (const type of ["dragEnter", "dragOver", "drop"] as const) {
+		await session.send("Input.dispatchDragEvent", {
+			type,
+			x: width / 2,
+			y: height / 2,
+			data,
+		});
+	}
+	await session.detach();
+}

@@ -15,6 +15,7 @@ export const DATA_FILES = {
 	nested: "vnorene-objekty.pdf",
 	zeroWidth: "nulova-sirka.pdf",
 	scanText: "sken-text.pdf",
+	oddlyWritten: "podivne-zapsane.pdf",
 } as const;
 
 // An imitation of a scan with text for text recognition (008): page 1 is only
@@ -39,6 +40,18 @@ export const SCAN_TEXT = {
 // though the glyph is in the font. A reader would draw "Z" over the next
 // character.
 export const ZERO_WIDTH = { line: "TEXT", zeroWidthChar: "Z" } as const;
+
+// Valid pages written in ways other programs sometimes use (findings Z-002,
+// Z-003, Z-008). Every page has one line of text, 14 points as shown:
+// 1. a small picture written directly in the page content, with "EI" (the mark
+//    of its end) in its data;
+// 2. the page leaves its content at half size for whatever is added after it;
+// 3. the font's table of characters contains blocks in braces.
+export const ODDLY_WRITTEN = {
+	picture: "Stranka s drobnym obrazkem",
+	zoomed: "Stranka se zapnutym zmensenim",
+	table: "Písmo s neobvyklou tabulkou znaků",
+} as const;
 
 // A document with text in nested page objects (007), font Helvetica.
 // Positions are in page coordinates (after converting via /Matrix and cm).

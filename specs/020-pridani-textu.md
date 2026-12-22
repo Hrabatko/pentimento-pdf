@@ -125,3 +125,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-20 (rozhodnutí vlastníka): ruční test prošel (kroky 1–38), specifikace je **hotová** (milník M18) a sloučí se do `main` jako verze 1.1.0. Otevřené zůstává jen kritérium „víceřádkový jako odstavec (po 018)“. Úprava přidaného textu s lištou formátu je samostatný nápad 022.
 
 2026-12-21 (nalezeno revizí kódu, oprava): klávesové zkratky okna nepoznaly víceřádkové pole přidaného textu – **Home a End** skočily na první nebo poslední stránku místo posunu kurzoru a **Ctrl+Z** vrátilo předchozí úpravu dokumentu. Teď patří klávesy v poli poli (`isTyping` v `src/ui/main.ts`). Test: „Home, End a Ctrl+Z při psaní pracují v poli, ne s dokumentem“ v `tests/e2e/add-text.spec.ts` (před opravou selhal).
+
+2026-12-22 (nalezeno novými testy, oprava): na některých stránkách, jejichž obsah po sobě nechává „zapnuté“ zvětšení nebo posun (víc neuzavřených `q`, přebytečná `Q`), se přidaný text zapsal na jiné místo a v jiné velikosti. Program teď původní obsah nejdřív uzavře (`src/core/page-isolation.ts`, společné pro 008, 012 a 020). Test: `tests/unit/text/unclosed-state.test.ts`.

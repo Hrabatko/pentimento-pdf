@@ -26,6 +26,7 @@ import {
 	LONG_DOCUMENT_PAGES,
 	MISSING_GLYPH,
 	NESTED,
+	ODDLY_WRITTEN,
 	SCAN,
 	SCAN_TEXT,
 	TEST_PASSWORD,
@@ -502,6 +503,58 @@ async function scanTextDocument(): Promise<Uint8Array> {
 	return doc.save();
 }
 
+// Described in tests/data/test-data.ts (ODDLY_WRITTEN).
+async function oddlyWrittenDocument(): Promise<Uint8Array> {
+	const { doc, font } = await newDocument();
+	const helvetica = await doc.embedFont(StandardFonts.Helvetica);
+	const addPage = (content: string): void => {
+		const page = doc.addPage(PageSizes.A4);
+		page.node.setFontDictionary(PDFName.of("F1"), helvetica.ref);
+		page.node.set(
+			PDFName.of("Contents"),
+			doc.context.register(doc.context.flateStream(content)),
+		);
+	};
+	// 4 × 4 grey pixels; the middle ones are the characters " EI ".
+	const pixels = "0@P`p EI 0@P`p0@";
+	addPage(
+		`q 80 0 0 80 50 640 cm BI /W 4 /H 4 /BPC 8 /CS /G ID ${pixels} EI Q ` +
+			`BT /F1 14 Tf 50 760 Td (${ODDLY_WRITTEN.picture}) Tj ET`,
+	);
+	addPage(
+		`q 0.5 0 0 0.5 0 0 cm q q BT /F1 28 Tf 100 1520 Td (${ODDLY_WRITTEN.zoomed}) Tj ET`,
+	);
+	writeLines(doc.addPage(PageSizes.A4), font, [ODDLY_WRITTEN.table]);
+
+	// pdf-lib writes the font's table only when saving, so change it afterwards.
+	const saved = await PDFDocument.load(await doc.save());
+	for (const [, object] of saved.context.enumerateIndirectObjects()) {
+		const table =
+			object instanceof PDFDict ? object.get(PDFName.of("ToUnicode")) : null;
+		if (object instanceof PDFDict && table instanceof PDFRef) {
+			const stream = saved.context.lookup(table);
+			if (!(stream instanceof PDFRawStream)) {
+				throw new Error("Tabulka znaků písma chybí.");
+			}
+			const text = Buffer.from(decodePDFRawStream(stream).decode()).toString(
+				"latin1",
+			);
+			const odd = text.replace(
+				"begincmap",
+				"begincmap\n/P { (}) pop } bind def",
+			);
+			if (odd === text) {
+				throw new Error("Tabulka znaků písma nemá očekávaný začátek.");
+			}
+			object.set(
+				PDFName.of("ToUnicode"),
+				saved.context.register(saved.context.flateStream(odd)),
+			);
+		}
+	}
+	return saved.save();
+}
+
 function corruptedDocument(): Uint8Array {
 	// A valid header, but the rest of the file is garbage.
 	return new TextEncoder().encode(
@@ -528,6 +581,7 @@ async function main(): Promise<void> {
 		[DATA_FILES.nested]: await nestedDocument(),
 		[DATA_FILES.zeroWidth]: await zeroWidthDocument(),
 		[DATA_FILES.scanText]: await scanTextDocument(),
+		[DATA_FILES.oddlyWritten]: await oddlyWrittenDocument(),
 	};
 	for (const [name, bytes] of Object.entries(files)) {
 		await writeFile(join(outDir, name), bytes);

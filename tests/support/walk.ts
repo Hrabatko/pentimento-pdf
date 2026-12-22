@@ -17,11 +17,16 @@ import { expectFile } from "./walk-files.ts";
 import {
 	DocumentModel,
 	insertedPages,
+	isReadableScan,
 	type ModelPage,
 	type ModelSignature,
 	PHOTO_SIZES,
 	pdfOf,
 	photoPage,
+	recognizedPages,
+	SCAN_SIZE,
+	SCAN_WORDS,
+	type ScanWord,
 	shownSize,
 	startPages,
 	turnedSignature,
@@ -212,9 +217,17 @@ export class Walk {
 	#signatureCount = 0;
 	#editing = false;
 	#fitsWidth = true;
+	readonly #withScan: boolean;
 	readonly #steps: readonly Step[];
 
-	constructor(page: Page, random: Random, errors: ErrorWatch) {
+	/** `withScan`: the document already has a scanned page (008). */
+	constructor(
+		page: Page,
+		random: Random,
+		errors: ErrorWatch,
+		{ withScan = false } = {},
+	) {
+		this.#withScan = withScan;
 		this.#page = page;
 		this.#random = random;
 		this.#errors = errors;
@@ -225,7 +238,17 @@ export class Walk {
 
 	async open(): Promise<void> {
 		await this.#prepareSignature();
-		await seedFile(this.#page, FILE, await pdfOf(this.#model.pages));
+		let picture: Uint8Array | undefined;
+		if (this.#withScan) {
+			const { bytes, scan } = await this.#scanPicture(
+				"image/png",
+				this.#random.pick(SCAN_WORDS),
+			);
+			picture = bytes;
+			const page = { ...photoPage(SCAN_SIZE, "image"), scan };
+			this.#model = new DocumentModel([...this.#model.pages, page]);
+		}
+		await seedFile(this.#page, FILE, await pdfOf(this.#model.pages, picture));
 		await this.#openFile();
 		await this.#check();
 	}
@@ -680,13 +703,27 @@ export class Walk {
 				possible: () => this.#model.pages.length < 14,
 				run: async () => {
 					const n = ++this.#counter;
-					const photos = Array.from({ length: random.whole(1, 2) }, (_, i) => ({
+					const photos: Array<{
+						name: string;
+						size: readonly [number, number];
+						scan?: ScanWord;
+					}> = [];
+					for (let i = random.whole(1, 2) - 1; i >= 0; i--) {
 						// Inserted by name (019): a…, b….
-						name: `${"ab"[i]}-${n}.${random.pick(["jpg", "png"])}`,
-						size: random.pick(PHOTO_SIZES),
-					}));
-					for (const photo of photos) {
-						await this.#seedPhoto(photo.name, photo.size);
+						const name = `${"ab"[photos.length]}-${n}.${random.pick(["jpg", "png"])}`;
+						if (random.next() < 0.3) {
+							const word = SCAN_WORDS[n % SCAN_WORDS.length] ?? "";
+							const { bytes, scan } = await this.#scanPicture(
+								name.endsWith(".png") ? "image/png" : "image/jpeg",
+								word,
+							);
+							await seedFile(page, name, bytes);
+							photos.push({ name, size: SCAN_SIZE, scan });
+						} else {
+							const size = random.pick(PHOTO_SIZES);
+							await this.#seedPhoto(name, size);
+							photos.push({ name, size });
+						}
 					}
 					await setNextOpen(
 						page,
@@ -697,7 +734,10 @@ export class Walk {
 					await click('#insert-menu [data-action="insert-images"]');
 					const dialog = page.locator("#images-dialog");
 					const position = random.pick(["before", "after", "start", "end"]);
-					const mode = random.pick(["a4", "image"] as const);
+					// The page of a scan is the scan: its word is then easy to find.
+					const mode = photos.some((photo) => photo.scan !== undefined)
+						? "image"
+						: random.pick(["a4", "image"] as const);
 					await dialog.locator(`input[value="${position}"]`).check();
 					await dialog.locator(`input[value="${mode}"]`).check();
 					await dialog.locator("#images-confirm").click();
@@ -710,10 +750,34 @@ export class Walk {
 					}[position];
 					this.#model.edit([
 						...all.slice(0, at),
-						...photos.map((photo) => photoPage(photo.size, mode)),
+						...photos.map(({ size, scan }) => ({
+							...photoPage(size, mode),
+							...(scan === undefined ? {} : { scan }),
+						})),
 						...all.slice(at),
 					]);
-					return `${photos.map((p) => `${p.name} ${p.size.join("×")}`)} ${mode} ${position} ${selected.map((i) => i + 1)}`;
+					return `${photos.map((p) => `${p.name} ${p.scan?.word ?? p.size.join("×")}`)} ${mode} ${position} ${selected.map((i) => i + 1)}`;
+				},
+			},
+			{
+				// Takes a few seconds, but mostly there is nothing to recognise: scans
+				// are only in some walks' documents and in some inserted pictures.
+				name: "rozpoznat text",
+				weight: 20,
+				possible: () => pagesWith(isReadableScan).length > 0,
+				run: async () => {
+					const readable = pagesWith(isReadableScan);
+					const button = page.locator("#ocr-button");
+					// The app looks for scans after every edit, when it has time.
+					await expect(button).toHaveAttribute("aria-disabled", "false");
+					await button.click();
+					await expect(page.locator(".thumb[data-before]")).toHaveCount(0, {
+						timeout: 90_000,
+					});
+					this.#model.edit(recognizedPages(this.#model.pages));
+					const index = random.pick(readable);
+					await this.#findScanWord(index);
+					return `strany ${readable.map((i) => i + 1)}, hledat na straně ${index + 1}`;
 				},
 			},
 			{
@@ -1189,6 +1253,72 @@ export class Walk {
 			{ width, height, type },
 		);
 		await seedFile(this.#page, name, Uint8Array.from(bytes));
+	}
+
+	/** A picture of a text with one big word and two smaller lines (008). */
+	async #scanPicture(
+		type: "image/png" | "image/jpeg",
+		word: string,
+	): Promise<{ bytes: Uint8Array; scan: ScanWord }> {
+		const [width, height] = SCAN_SIZE;
+		const { bytes, x, y } = await this.#page.evaluate(
+			async ({ width, height, type, word }) => {
+				const canvas = new OffscreenCanvas(width, height);
+				const context = canvas.getContext("2d", { alpha: false });
+				if (context === null) {
+					throw new Error("No 2D canvas.");
+				}
+				context.fillStyle = "#ffffff";
+				context.fillRect(0, 0, width, height);
+				context.fillStyle = "#111111";
+				context.font = "32px Arial";
+				context.fillText("Doklad o zaplacení", 60, 80);
+				context.fillText("Celkem 1250 Kč", 60, 340);
+				context.font = "64px Arial";
+				context.fillText(word, 60, 210);
+				const middle = 60 + context.measureText(word).width / 2;
+				const blob = await canvas.convertToBlob({ type, quality: 0.92 });
+				return {
+					bytes: [...new Uint8Array(await blob.arrayBuffer())],
+					x: middle / width,
+					// The middle of the capital letters above the baseline.
+					y: (210 - 64 * 0.36) / height,
+				};
+			},
+			{ width, height, type, word },
+		);
+		return { bytes: Uint8Array.from(bytes), scan: { word, x, y } };
+	}
+
+	/** Search finds the recognised word at the place where the scan shows it. */
+	async #findScanWord(index: number): Promise<void> {
+		const page = this.#page;
+		const scan = this.#model.pages[index]?.scan;
+		if (scan === undefined) {
+			throw new Error(`Strana ${index + 1} není sken.`);
+		}
+		await this.#goTo(index);
+		await this.#closeMessage();
+		await page.keyboard.press("Control+F");
+		await page.locator("#find-input").fill(scan.word);
+		await expect(page.locator("#find-result")).toHaveText(/\D[1-9]\d*$/);
+		await page.keyboard.press("Escape");
+		await this.#goTo(index);
+		const span = page
+			.locator(`.page[data-page-number="${index + 1}"] .textLayer span`)
+			.filter({ hasText: scan.word })
+			.first();
+		await expect(span, `rozpoznané slovo „${scan.word}“`).toBeAttached();
+		const box = await span.boundingBox();
+		if (box === null) {
+			throw new Error(`Slovo „${scan.word}“ není na stránce.`);
+		}
+		const middle = await this.#pagePart(index, {
+			x: box.x + box.width / 2,
+			y: box.y + box.height / 2,
+		});
+		expect(Math.abs(middle.x - scan.x), "slovo vodorovně").toBeLessThan(0.04);
+		expect(Math.abs(middle.y - scan.y), "slovo svisle").toBeLessThan(0.05);
 	}
 
 	async #undo(): Promise<void> {

@@ -117,3 +117,7 @@ Návrh Claude Code ze dne 2026-11-12, schválený vlastníkem 2026-11-12. **(A)*
 2026-11-12 (rozhodnutí vlastníka): ruční test vlastníka prošel (`docs/testovani/008-rozpoznani-textu-ocr.md`, včetně Adobe Readeru); specifikace 008 je **hotová**, milník M8 dokončen.
 
 2026-12-21 (nalezeno revizí kódu, oprava): na **otočené stránce** (/Rotate od skeneru nebo otočení v programu, 003) se rozpoznaná slova zapsala vodorovně v souřadnicích stránky, tedy napříč skutečnými slovy; hledání pak zvýraznilo špatné místo. Teď se slovo zapíše ve směru čtení na obrazovce (`wordPlacement` v `src/core/ocr/text-layer.ts`). Revize také upozornila, že vrstva může zdědit transformaci skenu bez q … Q; to se nestává, protože pdf-lib při přidání písma obsah stránky do q … Q uzavře sám – hlídá to nový test. Testy v `tests/unit/ocr/text-layer.test.ts`.
+
+2026-12-22 (nalezeno novými testy, oprava): na některých stránkách, jejichž obsah po sobě nechává „zapnuté“ zvětšení nebo posun (víc neuzavřených `q`, přebytečná `Q`), se rozpoznaný text zapsal na jiné místo a v jiné velikosti. Program teď původní obsah nejdřív uzavře (`src/core/page-isolation.ts`, společné pro 008, 012 a 020). Test: `tests/unit/text/unclosed-state.test.ts`.
+
+2026-12-22 (zjištění Z-010): rozpoznání textu je součástí náhodného klikání; hledání musí slovo najít tam, kde na skenu opravdu je.

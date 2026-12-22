@@ -6,6 +6,12 @@ import {
 	parseContentStream,
 } from "./content-stream.ts";
 
+/**
+ * The most characters a table may list, repetitions included (a font has at
+ * most 65,536 codes). A damaged table could keep the app busy for minutes.
+ */
+const MAX_MAPPINGS = 4 * 65536;
+
 export interface ToUnicodeMap {
 	/** Bytes per code (1 for simple fonts, 2 for Identity-H). */
 	readonly codeLength: number;
@@ -37,7 +43,8 @@ const isString = (
 export function parseToUnicode(bytes: Uint8Array): ToUnicodeMap | null {
 	let operations: ReturnType<typeof parseContentStream>;
 	try {
-		operations = parseContentStream(bytes);
+		// Some programs write PostScript procedures {…} into the table.
+		operations = parseContentStream(bytes, { skipProcedures: true });
 	} catch (error) {
 		if (error instanceof ContentSyntaxError) {
 			return null;
@@ -46,6 +53,7 @@ export function parseToUnicode(bytes: Uint8Array): ToUnicodeMap | null {
 	}
 	const map = new Map<number, string>();
 	let codeLength = 1;
+	let mappings = 0;
 	for (const { operator, operands } of operations) {
 		if (operator === "endcodespacerange") {
 			const first = operands[0];
@@ -70,7 +78,8 @@ export function parseToUnicode(bytes: Uint8Array): ToUnicodeMap | null {
 				}
 				const from = codeOf(low.bytes);
 				const to = codeOf(high.bytes);
-				if (to - from > 65535) {
+				mappings += Math.max(0, to - from + 1);
+				if (to - from > 65535 || mappings > MAX_MAPPINGS) {
 					return null;
 				}
 				if (isString(target)) {

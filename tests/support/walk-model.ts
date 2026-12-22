@@ -22,6 +22,13 @@ export interface ModelSignature {
 	readonly y: number;
 }
 
+/** The word of a scan, with its middle as a part of the page as inserted (from the top left). */
+export interface ScanWord {
+	readonly word: string;
+	readonly x: number;
+	readonly y: number;
+}
+
 /** Size of the walk's signature as shown (5 cm wide, the image is 2 : 1), in points. */
 export const SIGNATURE_SIZE = {
 	width: (50 / 25.4) * 72,
@@ -49,6 +56,40 @@ export interface ModelPage {
 	readonly images: number;
 	/** Signatures placed in the app, in the order of placing (the last one on top). */
 	readonly signatures?: readonly ModelSignature[];
+	/** The page is a picture of a text (a scan, 008). */
+	readonly scan?: ScanWord;
+	/**
+	 * The page went through text recognition (008). `word` = it must be found;
+	 * null = what was recognised can't be told in advance (a photo, or a scan
+	 * turned to the side or signed over).
+	 */
+	readonly recognized?: { readonly word: string | null };
+}
+
+/** Pages the app offers for recognition: a picture without any text. */
+export const isScanPage = (page: ModelPage): boolean =>
+	page.images > 0 && page.texts.length === 0;
+
+/** A scan whose word recognition must read: upright, unsigned, not done yet. */
+export const isReadableScan = (page: ModelPage): boolean =>
+	isScanPage(page) &&
+	page.scan !== undefined &&
+	page.recognized === undefined &&
+	page.rotation === 0 &&
+	page.images === 1;
+
+/** The pages after text recognition: the app does all scans at once. */
+export function recognizedPages(pages: ModelPages): ModelPages {
+	return pages.map((page) =>
+		isScanPage(page) && page.recognized === undefined
+			? {
+					...page,
+					recognized: {
+						word: isReadableScan(page) ? (page.scan?.word ?? null) : null,
+					},
+				}
+			: page,
+	);
 }
 
 export type ModelPages = readonly ModelPage[];
@@ -214,6 +255,21 @@ export const PHOTO_SIZES = [
 	[240, 640],
 ] as const;
 
+/** Pixel size of a scan; a page of 600 × 300 points, so that recognition is quick. */
+export const SCAN_SIZE = [800, 400] as const;
+
+/** Words for scans: long enough and without letters recognition mixes up. */
+export const SCAN_WORDS = [
+	"Contoso",
+	"Smlouva",
+	"Faktura",
+	"Zahrada",
+	"Dodavatel",
+	"Souhrn",
+	"Kontrakt",
+	"Pozemek",
+] as const;
+
 /** A photo page as the app creates it: A4 by the photo's shape, or the photo's size at 96 DPI. */
 export function photoPage(
 	[width, height]: readonly [number, number],
@@ -229,8 +285,11 @@ export function photoPage(
 	return { ...size, rotation: 0, texts: [], images: 1 };
 }
 
-/** Creates the PDF the model describes. */
-export async function pdfOf(pages: ModelPages): Promise<Uint8Array> {
+/** Creates the PDF the model describes; `scan` = the picture (PNG) of its scanned pages. */
+export async function pdfOf(
+	pages: ModelPages,
+	scan?: Uint8Array,
+): Promise<Uint8Array> {
 	const doc = await PDFDocument.create();
 	const font = await doc.embedFont(StandardFonts.Helvetica);
 	for (const page of pages) {
@@ -245,6 +304,15 @@ export async function pdfOf(pages: ModelPages): Promise<Uint8Array> {
 					font,
 				});
 			});
+		if (page.scan !== undefined && scan !== undefined) {
+			const { width, height } = page;
+			pdfPage.drawImage(await doc.embedPng(scan), {
+				x: 0,
+				y: 0,
+				width,
+				height,
+			});
+		}
 		pdfPage.setRotation(degrees(page.rotation));
 	}
 	return doc.save();

@@ -1,0 +1,57 @@
+# Checks after every push to main (docs/vyvoj.md "Kontroly kvality"): the same
+# checks as `npm.cmd run verify` on a clean Windows computer, without building
+# the installer and the Store package and without the tests that measure time
+# (the shared computers are too slow for their limits). It only reads the code;
+# it publishes nothing. When it fails, GitHub sends an e-mail.
+# Run by hand: Actions -> Kontroly -> Run workflow.
+name: Kontroly
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push makes the running check of the older one pointless.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    name: Kód a jednotkové testy
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      # Actions pinned to a commit (not a movable tag), for supply-chain safety.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+      # Install scripts aren't needed (and third-party code doesn't run).
+      - run: npm ci --ignore-scripts
+      - run: npm run testdata
+      - run: npm run check
+      - run: npm test
+
+  app:
+    name: Testy aplikace a programu
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26"
+      - run: npm ci --ignore-scripts
+      # Electron itself; otherwise the first test would wait for the download.
+      - run: node node_modules/electron/install.js
+      - run: npm run testdata
+      # Google Chrome is part of GitHub's Windows computers.
+      - run: npx playwright test --project=ui --project=program
