@@ -1299,6 +1299,19 @@ export class Walk {
 			.first();
 	}
 
+	/**
+	 * Closes the notice in the corner, if there is one. Looking and closing are one
+	 * step in the page: a notice disappears by itself after a while, and between
+	 * two steps of the test it could be gone (walk 3, 2026-12-22).
+	 */
+	async #closeMessage(): Promise<void> {
+		await this.#page.evaluate(() => {
+			if (document.getElementById("message")?.hidden === false) {
+				document.getElementById("message-close")?.click();
+			}
+		});
+	}
+
 	/** Scrolls a line of text into the window; returns its middle. */
 	async #lineOnScreen(
 		index: number,
@@ -1322,10 +1335,7 @@ export class Walk {
 				line.top + line.height / 2 - (area.top + area.height / 2);
 		});
 		// A notice in the corner may cover the line; a user would close it.
-		const close = this.#page.locator("#message-close");
-		if (await close.isVisible()) {
-			await close.click();
-		}
+		await this.#closeMessage();
 		const box = await span.boundingBox();
 		if (box === null) {
 			throw new Error(`Řádek „${line}“ není na obrazovce.`);
@@ -1398,10 +1408,7 @@ export class Walk {
 	): Promise<{ x: number; y: number } | null> {
 		await this.#setEditing(false);
 		await this.#showTexts(index);
-		const close = this.#page.locator("#message-close");
-		if (await close.isVisible()) {
-			await close.click();
-		}
+		await this.#closeMessage();
 		const point = await this.#page.evaluate(
 			([number, x, y]) => {
 				const view = document.getElementById("viewer-container");
