@@ -5,7 +5,7 @@
 // the transformation at the drawing place, ISO 32000-1 section 8.10).
 import {
 	PDFArray,
-	PDFDict,
+	type PDFDict,
 	type PDFDocument,
 	PDFName,
 	PDFNumber,
@@ -20,7 +20,13 @@ import {
 	type Operation,
 	parseContentStream,
 } from "./content-stream.ts";
-import { type FontInfo, readFont, streamBytes } from "./fonts.ts";
+import {
+	dictIn,
+	type FontInfo,
+	pageResources,
+	readFont,
+	streamBytes,
+} from "./fonts.ts";
 import {
 	apply,
 	collectShowRecords,
@@ -98,7 +104,10 @@ export interface PageText {
 }
 
 /** Page content (several streams are joined, as a reader does). */
-function pageContent(doc: PDFDocument, page: PDFPage): Uint8Array | undefined {
+export function pageContent(
+	doc: PDFDocument,
+	page: PDFPage,
+): Uint8Array | undefined {
 	const contents = page.node.Contents();
 	if (contents === undefined) {
 		return new Uint8Array();
@@ -200,11 +209,11 @@ function formResources(
 	parent: PDFDict | undefined,
 ): PDFDict | undefined {
 	// An object without its own resources uses its parent's (older PDFs).
-	return form.dict.lookupMaybe(PDFName.of("Resources"), PDFDict) ?? parent;
+	return dictIn(form.dict, "Resources") ?? parent;
 }
 
 function xObjectsOf(resources: PDFDict | undefined): PDFDict | undefined {
-	return resources?.lookupMaybe(PDFName.of("XObject"), PDFDict);
+	return dictIn(resources, "XObject");
 }
 
 /** Does a nested object contain text — also in further nested ones? */
@@ -265,11 +274,11 @@ function readUnit(
 	form: FormPlace | null,
 	out: Collector,
 ): void {
-	const fontDicts = resources?.lookupMaybe(PDFName.of("Font"), PDFDict);
+	const fontDicts = dictIn(resources, "Font");
 	const fonts = new Map<string, FontInfo | null>();
 	const fontByName = (name: string): FontInfo | null => {
 		if (!fonts.has(name)) {
-			const dict = fontDicts?.lookupMaybe(PDFName.of(name), PDFDict);
+			const dict = dictIn(fontDicts, name);
 			fonts.set(name, dict === undefined ? null : readFont(doc, dict));
 		}
 		return fonts.get(name) ?? null;
@@ -368,15 +377,7 @@ export function readPageText(doc: PDFDocument, page: PDFPage): PageText | null {
 		return null;
 	}
 	const out: Collector = { lines: [], nestedAreas: [], imageAreas: [] };
-	readUnit(
-		doc,
-		content,
-		operations,
-		page.node.Resources(),
-		IDENTITY,
-		null,
-		out,
-	);
+	readUnit(doc, content, operations, pageResources(page), IDENTITY, null, out);
 	return {
 		lines: out.lines.map(({ line, unit }, index) => ({
 			line: { ...line, index },
@@ -414,8 +415,13 @@ export function formUseCounts(doc: PDFDocument): Map<PDFRef, number> {
 			) {
 				continue;
 			}
+			// An object that draws itself (a damaged file) isn't shared by that: a
+			// copy would still draw the original with the old text.
+			if (path.includes(raw)) {
+				continue;
+			}
 			counts.set(raw, (counts.get(raw) ?? 0) + 1);
-			if (path.length >= MAX_FORM_DEPTH || path.includes(raw)) {
+			if (path.length >= MAX_FORM_DEPTH) {
 				continue;
 			}
 			const bytes = streamBytes(doc, stream);
@@ -429,7 +435,7 @@ export function formUseCounts(doc: PDFDocument): Map<PDFRef, number> {
 		const content = pageContent(doc, page);
 		const operations = content === undefined ? null : parse(content);
 		if (operations !== null) {
-			visit(operations, page.node.Resources(), []);
+			visit(operations, pageResources(page), []);
 		}
 	}
 	return counts;

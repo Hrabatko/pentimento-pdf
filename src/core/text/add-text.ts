@@ -6,11 +6,11 @@
 import fontkit from "@cantoo/fontkit";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { message } from "../i18n/index.ts";
+import { isolatePageContent } from "../page-isolation.ts";
 import { fail, ok, type Result } from "../result.ts";
 import {
 	normalizeRotation,
 	type Rotation,
-	wrapOnce,
 } from "../signature/signature-pdf.ts";
 import { formatNumber, hexString } from "./content-stream.ts";
 import { type Box, readPageText } from "./content-units.ts";
@@ -332,8 +332,7 @@ export async function addText(
 			"EMC",
 			"Q",
 		].join("\n");
-		// The page's own content may leave a transformation set: wrap it once.
-		wrapOnce(page);
+		isolatePageContent(page);
 		page.node.addContentStream(
 			doc.context.register(doc.context.flateStream(content)),
 		);

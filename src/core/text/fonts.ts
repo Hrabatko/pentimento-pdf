@@ -11,6 +11,7 @@ import {
 	PDFName,
 	PDFNumber,
 	type PDFObject,
+	type PDFPage,
 	PDFRawStream,
 	PDFRef,
 } from "@cantoo/pdf-lib";
@@ -87,14 +88,45 @@ function arrayOf(
 	return object instanceof PDFArray ? object : undefined;
 }
 
-/** Content of a data stream (decompressed). */
+/**
+ * The dictionary stored under the key. undefined = nothing is there, or
+ * something else (a damaged file; pdf-lib's own lookupMaybe throws then).
+ */
+export function dictIn(
+	dict: PDFDict | undefined,
+	key: string,
+): PDFDict | undefined {
+	const value = dict?.context.lookup(dict.get(PDFName.of(key)));
+	return value instanceof PDFDict ? value : undefined;
+}
+
+/**
+ * Resources of a page (its own or inherited). undefined = there are none, or
+ * the page's place in the document tree is damaged (pdf-lib throws then).
+ */
+export function pageResources(page: PDFPage): PDFDict | undefined {
+	try {
+		return page.node.Resources();
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Content of a data stream (decompressed). undefined = there is none, or it
+ * can't be read: pdf-lib throws for damaged data and unknown compression.
+ */
 export function streamBytes(
 	doc: PDFDocument,
 	value: PDFObject | undefined,
 ): Uint8Array | undefined {
 	const object = lookup(doc, value);
 	if (object instanceof PDFRawStream) {
-		return decodePDFRawStream(object).decode();
+		try {
+			return decodePDFRawStream(object).decode();
+		} catch {
+			return undefined;
+		}
 	}
 	// Streams created by pdf-lib itself (e.g. when normalising a page).
 	if (object instanceof PDFContentStream) {
@@ -303,23 +335,30 @@ function programGlyphCheck(
 		// A space has no glyph shape, but it is in the font.
 		return /\s/.test(char) || glyph.path.commands.length > 0;
 	};
+	// fontkit reads the font's tables only when asked and throws for a missing
+	// or damaged one: such a glyph then counts as not available.
+	const safely = (check: () => boolean): boolean => {
+		try {
+			return check();
+		} catch {
+			return false;
+		}
+	};
 	if (kind === "cid") {
 		return (code, char) => {
 			const gid = cidToGid === undefined ? code : cidToGid(code);
-			return gid < font.numGlyphs && hasOutline(font.getGlyph(gid), char);
+			return safely(
+				() => gid < font.numGlyphs && hasOutline(font.getGlyph(gid), char),
+			);
 		};
 	}
 	return (code, char) => {
 		// Symbolic TrueType fonts have a (3,0) table with codes 0xF000+code
 		// or (1,0) with codes directly; others Unicode.
 		const candidates = [char.codePointAt(0) ?? 0, 0xf000 + code, code];
-		return candidates.some((cp) => {
-			try {
-				return hasOutline(font.glyphForCodePoint(cp), char);
-			} catch {
-				return false;
-			}
-		});
+		return candidates.some((cp) =>
+			safely(() => hasOutline(font.glyphForCodePoint(cp), char)),
+		);
 	};
 }
 

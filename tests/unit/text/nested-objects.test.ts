@@ -94,6 +94,20 @@ describe("čtení řádků ve vnořených objektech", () => {
 });
 
 describe("přepsání řádku ve vnořeném objektu", () => {
+	it("objekt, který kreslí sám sebe: po přepsání starý text nezůstane", async () => {
+		const page = 6;
+		const result = await replace(
+			await dataFile(DATA_FILES.nested),
+			page,
+			NESTED.cycle.text,
+			"Changed",
+		);
+		assert.deepEqual(
+			(await lines(result.bytes, page)).map((line) => line.text),
+			["Changed"],
+		);
+	});
+
 	it("každá úroveň vnoření: nový text je na stránce, starý ne, ostatní úrovně zůstanou", async () => {
 		const bytes = await nested();
 		for (const [i, level] of NESTED.levels.entries()) {

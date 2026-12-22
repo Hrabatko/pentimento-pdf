@@ -6,6 +6,7 @@ import fontkit from "@cantoo/fontkit";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import type { PageBox } from "../change-place.ts";
 import { type Message, message } from "../i18n/index.ts";
+import { isolatePageContent } from "../page-isolation.ts";
 import { fail, ok, type Result } from "../result.ts";
 import {
 	normalizeRotation,
@@ -159,9 +160,9 @@ export async function addTextLayer(
 		}
 		const page = doc.getPage(pageIndex);
 		const rotation = normalizeRotation(page.getRotation().angle);
-		// Adding the font makes pdf-lib wrap the page content in q … Q, so a
-		// transformation the scan leaves set (e.g. "cm" without q … Q) doesn't
-		// apply to the words (checked by a test).
+		// A transformation the scan leaves set (e.g. "cm" without q … Q) must not
+		// apply to the words.
+		isolatePageContent(page);
 		const name = page.node.newFontDictionary("OCR", font.ref).decodeText();
 		const operations: string[] = ["q", "BT", "3 Tr"];
 		for (const word of words) {

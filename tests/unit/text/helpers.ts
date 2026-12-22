@@ -2,7 +2,14 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { decodePDFRawStream, PDFDocument, PDFRawStream } from "@cantoo/pdf-lib";
+import {
+	decodePDFRawStream,
+	PDFArray,
+	PDFDocument,
+	PDFName,
+	PDFRawStream,
+	StandardFonts,
+} from "@cantoo/pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { FontStyle } from "../../../src/core/text/fonts.ts";
 import {
@@ -79,6 +86,45 @@ export async function pdfJsText(
 	} finally {
 		await task.destroy();
 	}
+}
+
+/**
+ * One page (400 × 400) with exactly this content, each part in its own content
+ * stream. /F1 is Helvetica. Characters are written as single bytes (latin1).
+ */
+export async function pageWith(
+	...parts: readonly string[]
+): Promise<Uint8Array> {
+	const doc = await PDFDocument.create({ updateMetadata: false });
+	const page = doc.addPage([400, 400]);
+	const font = await doc.embedFont(StandardFonts.Helvetica);
+	page.node.setFontDictionary(PDFName.of("F1"), font.ref);
+	const refs = parts.map((part) =>
+		doc.context.register(
+			doc.context.flateStream(
+				Uint8Array.from(part, (char) => char.charCodeAt(0)),
+			),
+		),
+	);
+	page.node.set(PDFName.of("Contents"), doc.context.obj(refs));
+	return doc.save();
+}
+
+/** Content streams of a page, each decompressed (latin1). */
+export async function contentParts(
+	bytes: Uint8Array,
+	pageIndex: number,
+): Promise<string[]> {
+	const doc = await PDFDocument.load(bytes);
+	const contents = doc.getPage(pageIndex).node.Contents();
+	const items =
+		contents instanceof PDFArray
+			? contents.asArray().map((item) => doc.context.lookup(item))
+			: [contents];
+	return items.map((item) => {
+		assert.ok(item instanceof PDFRawStream);
+		return new TextDecoder("latin1").decode(decodePDFRawStream(item).decode());
+	});
 }
 
 export async function pageContent(

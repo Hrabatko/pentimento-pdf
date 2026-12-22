@@ -6,7 +6,7 @@
 // place and only this Do operation is redirected to the copy.
 import {
 	PDFArray,
-	PDFDict,
+	type PDFDict,
 	type PDFDocument,
 	PDFName,
 	type PDFObject,
@@ -20,7 +20,7 @@ import {
 	type FormPlace,
 	formUseCounts,
 } from "./content-units.ts";
-import { streamBytes } from "./fonts.ts";
+import { dictIn, streamBytes } from "./fonts.ts";
 
 const CONTENTS = PDFName.of("Contents");
 
@@ -61,7 +61,7 @@ function freeName(dict: PDFDict, base: string): string {
 
 /** A resources sub-dictionary (Font, XObject); created when missing. */
 function subDict(doc: PDFDocument, resources: PDFDict, key: string): PDFDict {
-	const existing = resources.lookupMaybe(PDFName.of(key), PDFDict);
+	const existing = dictIn(resources, key);
 	if (existing !== undefined) {
 		return existing;
 	}
@@ -269,7 +269,7 @@ function cloneResources(
 		copy.set(key, value);
 	}
 	for (const key of ["Font", "XObject"]) {
-		const inner = resources?.lookupMaybe(PDFName.of(key), PDFDict);
+		const inner = dictIn(resources, key);
 		if (inner !== undefined) {
 			const innerCopy = doc.context.obj({});
 			for (const [name, value] of inner.entries()) {

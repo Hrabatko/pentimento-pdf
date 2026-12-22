@@ -30,36 +30,101 @@ const DELIMITERS = new Set([
 	0x28, 0x29, 0x3c, 0x3e, 0x5b, 0x5d, 0x7b, 0x7d, 0x2f, 0x25,
 ]); // ( ) < > [ ] { } / %
 
+/** Arrays and dictionaries nested deeper are refused; real files use a few levels. */
+const MAX_NESTING = 100;
+
+/** Operators of page content and their number of operands (ISO 32000-1, Annex A). */
+const OPERAND_COUNTS: ReadonlyMap<string, number> = new Map(
+	[
+		"b B b* B* BI BT BX EMC ET EX f F f* h n q Q s S T* W W*",
+		"BMC cs CS Do g G gs i j J M MP ri sh Tc Tj TJ TL Tr Ts Tw Tz w '",
+		"BDC d d0 DP l m Td TD Tf",
+		'rg RG "',
+		"k K re v y",
+		"",
+		"c cm d1 Tm",
+	].flatMap((operators, count) =>
+		operators.split(" ").map((operator): [string, number] => [operator, count]),
+	),
+);
+/** Colour operators take as many operands as the colour space has components. */
+const COLOR_OPERATORS = new Set(["sc", "SC", "scn", "SCN"]);
+
+/** How far past a possible end of an inline image the content is checked. */
+const LOOKAHEAD_BYTES = 256;
+const LOOKAHEAD_OPERATIONS = 3;
+
 const isWhitespace = (byte: number | undefined): boolean =>
 	byte !== undefined && WHITESPACE.has(byte);
 const isRegular = (byte: number | undefined): boolean =>
 	byte !== undefined && !WHITESPACE.has(byte) && !DELIMITERS.has(byte);
+
+const isKnownOperation = ({ operator, operands }: Operation): boolean =>
+	COLOR_OPERATORS.has(operator)
+		? operands.length > 0
+		: OPERAND_COUNTS.get(operator) === operands.length;
+
+export interface ParseOptions {
+	/**
+	 * Skip PostScript procedures {…}. They are allowed in a font's character
+	 * table (CMap), never in page content.
+	 */
+	readonly skipProcedures?: boolean;
+}
 
 /**
  * Splits page content into operations. Unknown constructs throw
  * ContentSyntaxError — the caller then doesn't edit the page (better refuse
  * than damage the document).
  */
-export function parseContentStream(bytes: Uint8Array): Operation[] {
-	return new Parser(bytes).parse();
+export function parseContentStream(
+	bytes: Uint8Array,
+	options: ParseOptions = {},
+): Operation[] {
+	return new Parser(bytes, options).parse();
 }
 
 class Parser {
 	private position = 0;
+	private nesting = 0;
 	private readonly bytes: Uint8Array;
+	private readonly options: ParseOptions;
 
-	constructor(bytes: Uint8Array) {
+	constructor(bytes: Uint8Array, options: ParseOptions = {}) {
 		this.bytes = bytes;
+		this.options = options;
 	}
 
 	parse(): Operation[] {
 		const operations: Operation[] = [];
-		let operands: Operand[] = [];
+		for (;;) {
+			const operation = this.readOperation();
+			if (operation === null) {
+				return operations;
+			}
+			if (operation.operator === "BI") {
+				// Inline image: dictionary up to ID, then binary data up to EI.
+				this.skipInlineImage();
+				operations.push({ ...operation, end: this.position });
+			} else {
+				operations.push(operation);
+			}
+		}
+	}
+
+	/** The next operation with its operands; null at the end of the content. */
+	private readOperation(): Operation | null {
+		const operands: Operand[] = [];
 		let start = -1;
 		for (;;) {
 			this.skipWhitespaceAndComments();
 			if (this.position >= this.bytes.length) {
-				break;
+				if (operands.length > 0) {
+					throw new ContentSyntaxError(
+						"Obsah stránky končí operandem bez operátoru.",
+					);
+				}
+				return null;
 			}
 			const tokenStart = this.position;
 			const operand = this.readOperand();
@@ -76,25 +141,13 @@ class Parser {
 					`Nečekaný znak na pozici ${this.position}.`,
 				);
 			}
-			if (operator === "BI") {
-				// Inline image: dictionary up to ID, then binary data up to EI.
-				this.skipInlineImage();
-			}
-			operations.push({
+			return {
 				operator,
 				operands,
 				start: start < 0 ? tokenStart : start,
 				end: this.position,
-			});
-			operands = [];
-			start = -1;
+			};
 		}
-		if (operands.length > 0) {
-			throw new ContentSyntaxError(
-				"Obsah stránky končí operandem bez operátoru.",
-			);
-		}
-		return operations;
 	}
 
 	private peek(offset = 0): number | undefined {
@@ -107,18 +160,43 @@ class Parser {
 			if (isWhitespace(byte)) {
 				this.position++;
 			} else if (byte === 0x25) {
-				// % comment to the end of the line
-				while (
-					this.position < this.bytes.length &&
-					this.peek() !== 0x0a &&
-					this.peek() !== 0x0d
-				) {
-					this.position++;
-				}
+				this.skipComment();
+			} else if (byte === 0x7b && this.options.skipProcedures === true) {
+				this.skipProcedure();
 			} else {
 				return;
 			}
 		}
+	}
+
+	/** % comment to the end of the line. */
+	private skipComment(): void {
+		while (
+			this.position < this.bytes.length &&
+			this.peek() !== 0x0a &&
+			this.peek() !== 0x0d
+		) {
+			this.position++;
+		}
+	}
+
+	/** {…} including nested ones; braces in strings and comments don't count. */
+	private skipProcedure(): void {
+		let depth = 0;
+		do {
+			const byte = this.peek();
+			if (byte === undefined) {
+				throw new ContentSyntaxError("Neukončený blok {…}.");
+			}
+			if (byte === 0x28) {
+				this.readLiteralString();
+			} else if (byte === 0x25) {
+				this.skipComment();
+			} else {
+				depth += byte === 0x7b ? 1 : byte === 0x7d ? -1 : 0;
+				this.position++;
+			}
+		} while (depth > 0);
 	}
 
 	/** An operand, or null when there is an operator at the position. */
@@ -135,12 +213,12 @@ class Parser {
 		}
 		if (byte === 0x3c) {
 			if (this.peek(1) === 0x3c) {
-				return this.readDictionary();
+				return this.nested(() => this.readDictionary());
 			}
 			return { kind: "string", bytes: this.readHexString() };
 		}
 		if (byte === 0x5b) {
-			return this.readArray();
+			return this.nested(() => this.readArray());
 		}
 		if (
 			byte === 0x2b ||
@@ -160,6 +238,20 @@ class Parser {
 		}
 		this.position = start;
 		return null;
+	}
+
+	/**
+	 * Damaged content can nest arrays without end; the reading must refuse it,
+	 * not run out of stack.
+	 */
+	private nested(read: () => Operand): Operand {
+		if (this.nesting >= MAX_NESTING) {
+			throw new ContentSyntaxError("Příliš mnoho úrovní zanoření.");
+		}
+		this.nesting++;
+		const operand = read();
+		this.nesting--;
+		return operand;
 	}
 
 	private readKeyword(): string {
@@ -332,13 +424,16 @@ class Parser {
 
 	/** After BI: skips the dictionary, ID and the image's binary data past EI. */
 	private skipInlineImage(): void {
+		const entries: Operand[] = [];
 		for (;;) {
 			this.skipWhitespaceAndComments();
 			if (this.position >= this.bytes.length) {
 				throw new ContentSyntaxError("Neukončený vložený obrázek.");
 			}
 			const start = this.position;
-			if (this.readOperand() !== null) {
+			const operand = this.readOperand();
+			if (operand !== null) {
+				entries.push(operand);
 				continue;
 			}
 			this.position = start;
@@ -350,21 +445,94 @@ class Parser {
 				throw new ContentSyntaxError("Neplatný vložený obrázek.");
 			}
 		}
-		// The data ends with whitespace + "EI" + whitespace or the end.
+		// One whitespace character separates ID from the data.
 		this.position++;
-		while (this.position < this.bytes.length) {
-			if (
-				isWhitespace(this.peek(-1)) &&
-				this.peek() === 0x45 &&
-				this.peek(1) === 0x49 &&
-				(this.peek(2) === undefined || isWhitespace(this.peek(2)))
-			) {
-				this.position += 2;
-				return;
-			}
-			this.position++;
+		const end = this.imageEndByLength(entries) ?? this.findImageEnd();
+		if (end === null) {
+			throw new ContentSyntaxError("Vložený obrázek bez EI.");
 		}
-		throw new ContentSyntaxError("Vložený obrázek bez EI.");
+		this.position = end;
+	}
+
+	/** End of the image data by its stated length (/L, PDF 2.0), if it's right. */
+	private imageEndByLength(entries: readonly Operand[]): number | null {
+		const key = entries.findIndex(
+			(entry, i) =>
+				i % 2 === 0 &&
+				entry.kind === "name" &&
+				(entry.value === "L" || entry.value === "Length"),
+		);
+		const length = key < 0 ? undefined : entries[key + 1];
+		if (length?.kind !== "number" || !(length.value >= 0)) {
+			return null;
+		}
+		let position = this.position + length.value;
+		// A line break (up to two characters) may separate the data from EI.
+		for (let i = 0; i < 2 && isWhitespace(this.bytes[position]); i++) {
+			position++;
+		}
+		return this.isImageEnd(position) ? position + 2 : null;
+	}
+
+	/** The first "EI" that really ends the image data (they can contain "EI" too). */
+	private findImageEnd(): number | null {
+		for (let i = this.position; i < this.bytes.length; i++) {
+			if (this.isImageEnd(i)) {
+				return i + 2;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Is there an "EI" at the position, followed by valid page content? Readers
+	 * (pdf.js) tell it from the same letters in the image data this way too.
+	 */
+	private isImageEnd(position: number): boolean {
+		if (
+			this.bytes[position] !== 0x45 ||
+			this.bytes[position + 1] !== 0x49 ||
+			isRegular(this.bytes[position + 2])
+		) {
+			return false;
+		}
+		const from = position + 2;
+		const following = this.bytes.subarray(from, from + LOOKAHEAD_BYTES);
+		const whole = from + LOOKAHEAD_BYTES >= this.bytes.length;
+		return new Parser(following).looksLikeContent(whole);
+	}
+
+	/**
+	 * Do the first few operations make sense? `whole` = the bytes reach the end
+	 * of the content; otherwise the last operation may be cut off, and then the
+	 * ones before it decide.
+	 */
+	private looksLikeContent(whole: boolean): boolean {
+		for (let checked = 0; checked < LOOKAHEAD_OPERATIONS; checked++) {
+			let operation: Operation | null;
+			try {
+				operation = this.readOperation();
+			} catch (error) {
+				if (error instanceof ContentSyntaxError) {
+					return !whole && checked > 0 && this.position >= this.bytes.length;
+				}
+				throw error;
+			}
+			if (operation === null) {
+				return whole || checked > 0;
+			}
+			if (!whole && this.position >= this.bytes.length) {
+				return checked > 0;
+			}
+			if (!isKnownOperation(operation)) {
+				return false;
+			}
+			if (operation.operator === "BI" || operation.operator === "BX") {
+				// Another image, or a section where unknown operators are allowed.
+				return true;
+			}
+		}
+		return true;
 	}
 }
 
