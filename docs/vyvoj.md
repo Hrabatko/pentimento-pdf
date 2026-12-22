@@ -67,11 +67,11 @@ Sestavená verze: `npm.cmd run build`, pak `npm.cmd run preview` a adresa **http
 
 | Příkaz                 | Co dělá                                                                                                                     |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `npm.cmd run testdata` | vytvoří testovací PDF do `tests/data/` (`scripts/generate-test-pdfs.ts`)                                                    |
+| `npm.cmd run testdata` | připraví data pro testy: testovací PDF do `tests/data/` (`scripts/generate-test-pdfs.ts`) a data knihoven do `public/`      |
 | `npm.cmd test`         | jednotkové testy jádra a testovacích dat (`tests/unit/`, test runner Node.js)                                               |
 | `npm.cmd run e2e`      | sestaví aplikaci a otestuje UI v Chrome (`tests/e2e/`, Playwright); testy měřící čas (značka `@vykon`) běží až po ostatních |
 
-Testovací soubory v `tests/data/` (heslo k `heslo.pdf`: `testovaci-heslo`, jen testovací): `cesky.pdf` (3 stránky různé velikosti s českým textem), `dlouhy-200-stran.pdf`, `heslo.pdf`, `poskozeny.pdf`, `neni-pdf.pdf`, `podepsany.pdf` (s vyplněným podpisovým polem, podpis není platný), `upravy-textu.pdf` (pro přepsání textu: standardní písma, ručně zapsaný obsah s TJ, otočená stránka). Co přesně obsahují, popisuje `tests/data/test-data.ts`.
+Testovací soubory v `tests/data/` (heslo k `heslo.pdf`: `testovaci-heslo`, jen testovací): `cesky.pdf` (3 stránky různé velikosti s českým textem), `dlouhy-200-stran.pdf`, `heslo.pdf`, `poskozeny.pdf`, `neni-pdf.pdf`, `podepsany.pdf` (s vyplněným podpisovým polem, podpis není platný), `upravy-textu.pdf` (pro přepsání textu: standardní písma, ručně zapsaný obsah s TJ, otočená stránka), `podivne-zapsane.pdf` (platné, ale neobvykle zapsané stránky: obrázek přímo v obsahu, zapnuté zmenšení, písmo se závorkami v tabulce znaků). Co přesně obsahují, popisuje `tests/data/test-data.ts`.
 
 Testy UI nahrazují dialogy Windows pro výběr souboru a složky (Playwright je neovládá) simulací v paměti: `tests/e2e/fs-mock.ts`. Uložené soubory testy znovu načtou a zkontrolují (`tests/e2e/pdf-inspect.ts`). Skutečné dialogy ověřuje ruční test.
 
@@ -80,7 +80,7 @@ Testy UI nahrazují dialogy Windows pro výběr souboru a složky (Playwright je
 Testy celé aplikace mají tři pojistky, které hlídají i to, na co se jednotlivý test neptá:
 
 - **Nečekané chyby** (`tests/support/error-watch.ts`): test neprojde, když aplikace nebo hlavní proces programu ohlásí jakoukoliv chybu. Testy proto berou `test` z `tests/e2e/test.ts` nebo `tests/program/test.ts`, ne přímo z Playwrightu (hlídá jednotkový test). Chybu, kterou test vyvolá schválně, povolí `errorWatch.allow(/…/)`.
-- **Náhodné klikání** (`tests/e2e/random-walk.spec.ts`, `tests/support/walk.ts`): desítky náhodných kroků za sebou – prohlížení, stránky, vložení PDF i obrázků, přepsání a přidání textu, podpis (i jeho pozdější posunutí a smazání), heslo, rozdělení, vyjmutí, uložení a znovuotevření. Test si vede vlastní model dokumentu (`walk-model.ts`; uložené soubory porovnává `walk-files.ts` i se stránkami, texty, obrázky a heslem a hlídá, že v nich nezůstal žádný nepoužitý objekt, třeba starý text – `unused-in-file.ts`) a po každém kroku porovná okno s modelem; na konci uloží, vrátí vše zpět a znovu provede. Druhá varianta kliká bez čekání. Součástí `verify` je 6 pevných procházek.
+- **Náhodné klikání** (`tests/e2e/random-walk.spec.ts`, `tests/support/walk.ts`): desítky náhodných kroků za sebou – prohlížení, stránky, vložení PDF i obrázků, přepsání a přidání textu, podpis (i jeho pozdější posunutí a smazání), heslo, rozdělení, vyjmutí, rozpoznání textu ve skenu (jen v některých procházkách, trvá několik sekund), uložení a znovuotevření. Test si vede vlastní model dokumentu (`walk-model.ts`; uložené soubory porovnává `walk-files.ts` i se stránkami, texty, obrázky a heslem a hlídá, že v nich nezůstal žádný nepoužitý objekt, třeba starý text – `unused-in-file.ts`) a po každém kroku porovná okno s modelem; na konci uloží, vrátí vše zpět a znovu provede. Druhá varianta kliká bez čekání. Součástí `verify` je 6 pevných procházek.
 - **Čtečka PDF ve Windows** (`tests/support/windows-reader.ts`): uložený soubor vykreslí i Windows a stránky musí vypadat stejně jako v aplikaci. Neumí soubory s heslem (AES-256); ty ověřuje ruční test v Adobe Readeru.
 
 | Příkaz                              | Co dělá                                                                          |
@@ -101,6 +101,12 @@ Před `dev` a `build` se automaticky zkopírují pomocná data pdf.js do `public
 | `npm.cmd run verify` | **vše najednou:** testovací data, kontroly, jednotkové testy a testy UI   |
 
 Před předáním každé změny musí `npm.cmd run verify` projít.
+
+Typová kontrola běží třikrát: celý projekt, jádro bez prohlížeče a Node.js (`tsconfig.core.json`) a rozhraní bez Node.js (`tsconfig.ui.json`). Porušení pravidla „jádro nepoužívá rozhraní“ tak vyjde najevo hned; zakázané importy hlídá i `tests/unit/core/layers.test.ts`.
+
+**Poškozené dokumenty** (`tests/unit/text/damaged-content.test.ts`): při každém běhu se zkusí 60 náhodně poškozených verzí každého z vybraných testovacích souborů. Víc jich vyzkouší proměnná `DAMAGED_DOCUMENTS` (v PowerShellu `$env:DAMAGED_DOCUMENTS = "1000"`); hodí se po změně čtení PDF.
+
+**Kontroly na GitHubu** (od 2026-12-22): úloha „Kontroly“ (`.github/workflows/checks.yml`) po každém nahrání do `main` spustí na čistém počítači s Windows kontrolu kódu, jednotkové testy, testy aplikace a testy programu. Nesestavuje instalátor ani balíček pro Store a neměří rychlost (sdílené počítače jsou pomalé). Nic nezveřejňuje. Když neprojde, GitHub pošle e-mail; výsledek je na stránce **Actions**. Nenahrazuje `npm.cmd run verify` před předáním.
 
 ## Verze (git)
 
@@ -140,7 +146,7 @@ Plán podle roadmapy: přidání textu (M18) = 1.1.0, obrázky do PDF (M17) = 1.
 5. **Ověření:** `npm.cmd run walk -- 50` (nové náhodné procházky) a `npm.cmd run verify` — sestaví i instalátor MSI a zkušební balíček pro Store a otestuje je.
 6. **Commit** „Vydání X.Y.Z – …“ v `main` a značka `git tag -a vX.Y.Z -m "…"`.
 7. **Balíček pro Store:** `npm.cmd run store:release` v `main` bez neuložených změn → `release\store\Pentimento PDF X.Y.Z.appx`. Jinde příkaz sestavení odmítne, aby balíček neukazoval „(rozpracovaná)“ (chyba verze 1.0.0, 2026-11-19). Zkušební balíček z `npm.cmd run store` (součást `verify`) se do Storu nenahrává.
-8. **GitHub:** `node scripts/public-check.ts` musí projít; potom **jen s výslovným souhlasem vlastníka** nahrát `main` i značku (`git push origin main` a `git push origin vX.Y.Z`).
+8. **GitHub:** `node scripts/public-check.ts` musí projít; potom **jen s výslovným souhlasem vlastníka** nahrát `main` i značku (`git push origin main` a `git push origin vX.Y.Z`). Pak na stránce **Actions** počkat, až projde úloha „Kontroly“.
 
 ### 2. Odeslání do Storu (vlastník)
 

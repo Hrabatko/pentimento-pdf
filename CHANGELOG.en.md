@@ -4,7 +4,9 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
-Nothing yet.
+- Fixed: in some documents added text, a signature and recognised text were placed elsewhere and in a different size (the page left its zoom or shift “switched on”).
+- Fixed: rewriting text refused pages with certain small images written directly in the page content, and lines in fonts with an unusually written character table.
+- Fixed: with damaged documents, editing text could end with an unexpected error; now the program says that the page can't be read.
 
 ### 1.2.3 – Saved files without hidden content and other fixes
 

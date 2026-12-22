@@ -21,7 +21,7 @@ In PowerShell use `npm.cmd` instead of `npm` (script execution is disabled by de
 Notes for a fresh clone:
 
 - Electron 45 downloads its binary on first use (not during `npm ci`); `npm.cmd run program`, `spustit.cmd` and the tests trigger it automatically.
-- The test PDFs in `tests/data/` are generated, not versioned: `npm.cmd run testdata` (also the first step of `verify`) before running `npm.cmd test` on its own.
+- The test PDFs in `tests/data/` and the library data in `public/` are generated, not versioned: `npm.cmd run testdata` (also the first step of `verify`) before running `npm.cmd test` on its own.
 - Windows Smart App Control may occasionally block a freshly installed development tool (e.g. the linter); building and running the program is not affected.
 
 Verified on 2026-11-17 with a fresh clone from GitHub: `npm ci`, the MSI installer, the Store package, unit tests, lint and the tests of the built program pass.
@@ -35,6 +35,8 @@ Verified on 2026-11-17 with a fresh clone from GitHub: `npm ci`, the MSI install
 | `npm.cmd run walk`      | random walks through the app (combinations of actions checked against a model); a failed one can be repeated by its number |
 | `npm.cmd run installer` | builds the MSI installer into `release/` (same as `sestavit-instalator.cmd`)                                               |
 | `npm.cmd run verify`    | everything that must pass before any change is handed over: type check, lint, unit, UI, program and package tests          |
+
+After every push to `main`, GitHub runs the checks and the unit, UI and program tests on a clean Windows computer (`.github/workflows/checks.yml`); the installer, the Store package and the tests that measure time run only locally.
 
 ## Architecture
 
@@ -50,7 +52,7 @@ tests/         unit (node --test), e2e (Playwright in Chrome), program (Playwrig
 
 Key points:
 
-- **Core is separate from the UI.** `src/core/` never imports from `src/ui/` and never touches `document`/`window`; functions that can fail return `{ ok: true, value } | { ok: false, error }`.
+- **Core is separate from the UI.** `src/core/` never imports from `src/ui/` and never touches `document`/`window` (checked by `tsconfig.core.json`, `tsconfig.ui.json` and `tests/unit/core/layers.test.ts`); functions that can fail return `{ ok: true, value } | { ok: false, error }`.
 - **Rendering** uses pdf.js (`pdfjs-dist`), **editing and encryption** use `@cantoo/pdf-lib`, **OCR** uses `tesseract.js` with Czech and English data bundled (never downloaded at runtime).
 - **Desktop program security** (Electron security checklist): the window loads the app from a custom `app://pentimento/` scheme, has `contextIsolation`, `sandbox`, no Node.js access, no navigation, no new windows, all permissions denied and all non-app requests blocked. The page never sees file paths: the main process gives it opaque tokens for files and folders the user picked (`electron/file-service.ts`) and only writes through those tokens.
 - **The program executable is the unmodified `electron.exe`** (renamed, `asar: false`, `signAndEditExecutable: false`): Windows Smart App Control only runs unsigned programs it knows. The MSI installer is built with electron-builder/WiX. Public releases go through the Microsoft Store (MSIX, signed by the Store).

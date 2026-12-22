@@ -141,3 +141,10 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - Kód: `src/ui/text-edit-mode.ts`; testy s „náhodné klikání 2026-12-20“ v `tests/e2e/text-edit.spec.ts`, před opravou selhaly.
 
 2026-12-21 (nalezeno revizí kódu, oprava; chyba byla ve všech verzích): **starý text přepsaného řádku zůstával v uloženém souboru** jako nepoužitý objekt (původní obsah stránky). Program ho nezobrazoval, ale šel vytáhnout nástroji na PDF – v rozporu s kritériem „starý text v dokumentu už není (ani skrytý)“; test kontroloval jen viditelný text. Teď se před každým zápisem na disk odstraní všechny objekty, na které dokument neodkazuje (`src/core/unused-objects.ts`, jako Acrobat při úplném uložení). Přepsání řádku navíc mění jen ten proud obsahu stránky, ve kterém řádek leží (`src/core/text/content-writer.ts`); dřív spojilo všechny do jednoho. Testy: `tests/unit/core/unused-objects.test.ts`, „Enter potvrdí: … starý ne (ani skrytý) …“ v `tests/e2e/text-edit.spec.ts` (před opravou selhal) a kontrola nepoužitých objektů v souborech z náhodného klikání.
+
+2026-12-22 (zjištění Z-002, Z-003 a Z-008 z revize kódu, oprava): **čtení neobvykle zapsaných a poškozených stránek.**
+
+- Obrázek zapsaný přímo v obsahu stránky: jeho konec (`EI`) se pozná podle uvedené délky, nebo podle toho, že za ním obsah stránky platně pokračuje (jako pdf.js). Dřív stačily znaky „EI“ v datech obrázku a program stránku odmítl. Když konec nejde určit, stránka se dál odmítne.
+- Tabulka znaků písma (ToUnicode) smí obsahovat bloky `{…}`; přeskočí se.
+- Poškozené nebo neznámé kódování obsahu, poškozené vložené písmo, údaje špatného typu a extrémně vnořený obsah: program úpravu odmítne se srozumitelnou zprávou místo nečekané chyby.
+- Testy: `odd-content.test.ts`, `damaged-content.test.ts` v `tests/unit/text/` (náhodně poškozené dokumenty; program je smí odmítnout, ale nesmí spadnout, zaseknout se ani změnit jiný řádek).

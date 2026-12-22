@@ -166,7 +166,7 @@ PRIVACY.md, CONTRIBUTING.md   zásady soukromí a hlášení chyb (česky i angl
 spustit.cmd           běžné spuštění dvojklikem (sestaví a spustí program ze složky, bez instalace; od 014)
 sestavit-instalator.cmd   sestaví instalátor do release/ (014)
 electron-builder.yml  nastavení sestavení programu a instalátoru (014); electron-builder.store.yml = balíček pro Microsoft Store (016)
-.github/              šablony hlášení chyb; workflows/ = měsíční kontrola knihoven na GitHubu (2026-11-20)
+.github/              šablony hlášení chyb; workflows/ = měsíční kontrola knihoven (2026-11-20) a kontroly po nahrání do main (2026-12-22)
 installer/            doplněk instalátoru MSI (msi-project.ts, open-with.ts: Otevřít v programu bez změny výchozího programu); appx/ = dlaždice balíčku pro Store
 specs/                požadavky (viz výše); zjisteni.md = nevyřešená zjištění
 docs/                 dokumentace pro vývoj: spuštění, závislosti, ruční testy; DEVELOPMENT.md = anglický přehled pro vývojáře (016)
@@ -175,6 +175,7 @@ index.html            vstupní stránka aplikace (Vite)
 public/               statické soubory (ikona); public/pdfjs/ se generuje (data pdf.js), needitovat
 scripts/              pomocné skripty v TypeScriptu (generátor testovacích PDF, kopie dat pdf.js, licence knihoven, ikony)
 package.json          závislosti a příkazy (npm.cmd run …); package-lock.json drží přesné verze
+tsconfig.core.json, tsconfig.ui.json, core-globals.d.ts   typová kontrola navíc: jádro bez prohlížeče i Node.js, rozhraní bez Node.js (2026-12-22)
 tsconfig.json, biome.jsonc, vite.config.ts, playwright.config.ts, playwright.package.config.ts   konfigurace nástrojů (biome.jsonc kvůli komentářům s důvody)
 src/core/             práce s PDF — bez DOM a prohlížečových API, testovatelné v Node.js
 src/ui/               rozhraní v prohlížeči: zobrazuje stav z core a předává mu akce
@@ -188,7 +189,7 @@ tests/support/        společné části systémových testů: hlídání chyb, 
 tests/data/           ukázková PDF bez citlivých údajů; generuje je scripts/generate-test-pdfs.ts podle tests/data/test-data.ts
 ```
 
-`src/core/` nikdy neimportuje nic z `src/ui/` ani nepoužívá `document`/`window`.
+`src/core/` nikdy neimportuje nic z `src/ui/` ani nepoužívá `document`/`window`. Hlídá to `npm.cmd run check` a `tests/unit/core/layers.test.ts`.
 
 ### Pojmenování a styl
 

@@ -116,3 +116,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-20 (rozhodnutí vlastníka): ruční test prošel, specifikace je **hotová** (milník M17) a vychází ve verzi 1.2.0. Nabídka „Otevřít v programu“ u obrázků v Průzkumníku se ověří po instalaci vydané verze (krok 20 checklistu), proto zatím není odškrtnutá.
 
 2026-12-20 (po vydání): verze 1.2.0 je v Microsoft Storu a vlastník ji má nainstalovanou („sedí to, už to běží“). V jeho Windows ověřeno, že je program ze Storu 1.2.0 zaregistrovaný pro „Otevřít v programu“ u PDF, JPG, JPEG a PNG a že výchozím programem pro JPG a PNG zůstaly Fotky. Tím je splněné i poslední kritérium.
+
+2026-12-22 (zjištění Z-009): obrázky zkoušejí i testy skutečného programu (`tests/program/images.spec.ts`): Otevřít, „Otevřít v programu“, přetažení, vložení do dokumentu a uložení; k tomu přetažení více PDF najednou.

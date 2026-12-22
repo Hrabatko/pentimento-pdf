@@ -1,5 +1,6 @@
 // Text recognition in scans (spec 008): the core.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
@@ -268,6 +269,12 @@ describe("neviditelná textová vrstva", () => {
 
 describe("rozpoznání skenu knihovnou (offline, data z aplikace)", () => {
 	it("čeština i angličtina: hledání po rozpoznání najde slova testovacího skenu", async () => {
+		// Without the data the library waits forever instead of failing (a fresh
+		// copy of the project, 2026-12-22).
+		assert.ok(
+			existsSync(join(root, "public", "tesseract", "lang")),
+			"chybí jazyková data — spusťte nejdřív npm.cmd run testdata",
+		);
 		const { pgm, width, height } = await scanImage();
 		const worker = await createWorker(["ces", "eng"], OEM.LSTM_ONLY, {
 			langPath: join(root, "public", "tesseract", "lang"),

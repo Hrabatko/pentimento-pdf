@@ -29,7 +29,7 @@
 		"lint": "biome check --error-on-warnings .",
 		"format": "biome check --write .",
 		"check": "npm run typecheck && npm run lint",
-		"testdata": "node scripts/generate-test-pdfs.ts",
+		"testdata": "npm run pdfjs-assets && node scripts/generate-test-pdfs.ts",
 		"test": "node --test \"tests/unit/**/*.test.ts\"",
 		"e2e": "playwright test",
 		"walk": "node scripts/random-walk.ts",

@@ -4,7 +4,9 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
-Zatím nic.
+- Opraveno: přidaný text, podpis a rozpoznaný text se v některých dokumentech vložily na jiné místo a v jiné velikosti (stránka po sobě nechávala „zapnuté“ zvětšení nebo posun).
+- Opraveno: přepsání textu odmítalo stránky s některými drobnými obrázky zapsanými přímo v obsahu stránky a řádky v písmech s neobvykle zapsanou tabulkou znaků.
+- Opraveno: u poškozených dokumentů mohla úprava textu skončit nečekanou chybou; teď program řekne, že stránku nejde přečíst.
 
 ### 1.2.3 – Uložený soubor bez skrytého obsahu a další opravy
 

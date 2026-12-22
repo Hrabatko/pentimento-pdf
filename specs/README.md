@@ -184,3 +184,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-22 (rozhodnutí vlastníka): opravy z revize kódu jsou ručně ověřené a v `main`; nevyřešená zjištění (z revize i budoucí) se vedou v [`zjisteni.md`](zjisteni.md).
 
 2026-12-22 (rozhodnutí vlastníka): opravy z revize kódu vychází hned jako opravná verze 1.2.3.
+
+2026-12-22 (rozhodnutí vlastníka): před úpravou odstavce (M5, 018) se dodělají testy a drobné opravy z revize kódu (zjištění Z-002, Z-003, Z-005 a Z-007 až Z-010), ve vlastní větvi `testy-z-revize`.
