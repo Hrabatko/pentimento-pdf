@@ -48,6 +48,10 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 021 | [Vlastnosti dokumentu a skryté údaje](021-vlastnosti-dokumentu.md)       | pripraveno              | P2       |
 | 022 | [Úprava přidaného textu s lištou formátu](022-uprava-pridaneho-textu.md) | napad                   | P2       |
 
+## Nevyřešená zjištění
+
+Chyby a slabiny bez vlastní specifikace (z revize kódu, testů a práce na jiných funkcích) jsou v [`zjisteni.md`](zjisteni.md). Pořadí jejich oprav určuje vlastník a zapisuje se do roadmapy níže.
+
 ## Roadmapa
 
 Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) otestuje.
@@ -176,3 +180,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-21 (rozhodnutí vlastníka): rozšířené náhodné klikání (obrázky, podpis, heslo, rozdělení, vyjmutí stránek) je hotové a ručně ověřené; tři chyby zobrazení, které našlo (jedna z nich vznikla ve verzi 1.2.1), vychází jako opravná verze 1.2.2. Verze 1.2.1 do Storu nejde.
 
 2026-12-21 (rozhodnutí vlastníka): verze 1.2.2 je připravená a na GitHubu, do Storu ji nahraje vlastník. Aktualizace Electronu 45.6.1 → 45.8.2 (novější Chromium, bez vyjmenovaných bezpečnostních oprav) se zatím odkládá.
+
+2026-12-22 (rozhodnutí vlastníka): opravy z revize kódu jsou ručně ověřené a v `main`; nevyřešená zjištění (z revize i budoucí) se vedou v [`zjisteni.md`](zjisteni.md).

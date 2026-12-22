@@ -23,6 +23,7 @@ Všechny funkce a požadavky žijí ve složce [`specs/`](specs/README.md).
 
 - `specs/README.md` je index (každá specifikace s ID, názvem, stavem a prioritou) a obsahuje **roadmapu** — pořadí, ve kterém se specifikace staví.
 - Každá specifikace má vlastní soubor `specs/NNN-kratky-nazev.md` podle [`specs/_sablona.md`](specs/_sablona.md).
+- **Nevyřešená zjištění** (chyby a slabiny bez vlastní specifikace, např. z revize kódu nebo testů) se zapisují do [`specs/zjisteni.md`](specs/zjisteni.md) podle pravidel tamtéž; pořadí oprav určuje vlastník (rozhodnutí vlastníka 2026-12-22).
 - Stavy:
   - `napad` – hrubá poznámka, není připraveno k práci
   - `navrh` – rozpracovaná specifikace, může mít otevřené otázky
@@ -167,7 +168,7 @@ sestavit-instalator.cmd   sestaví instalátor do release/ (014)
 electron-builder.yml  nastavení sestavení programu a instalátoru (014); electron-builder.store.yml = balíček pro Microsoft Store (016)
 .github/              šablony hlášení chyb; workflows/ = měsíční kontrola knihoven na GitHubu (2026-11-20)
 installer/            doplněk instalátoru MSI (msi-project.ts, open-with.ts: Otevřít v programu bez změny výchozího programu); appx/ = dlaždice balíčku pro Store
-specs/                požadavky (viz výše)
+specs/                požadavky (viz výše); zjisteni.md = nevyřešená zjištění
 docs/                 dokumentace pro vývoj: spuštění, závislosti, ruční testy; DEVELOPMENT.md = anglický přehled pro vývojáře (016)
 docs/testovani/       ruční testovací checklisty
 index.html            vstupní stránka aplikace (Vite)
