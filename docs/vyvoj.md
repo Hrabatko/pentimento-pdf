@@ -129,7 +129,7 @@ Tvar `X.Y.Z` (sémantické verzování):
 - **nová funkce** (milník) → zvýší se prostřední číslo a poslední se vynuluje (1.0.1 → **1.1.0**);
 - **velká změna**, kvůli které se program chová jinak (např. konec podpory starších dat) → první číslo (→ 2.0.0); jen po rozhodnutí vlastníka.
 
-Plán podle roadmapy: přidání textu (M18) = 1.1.0, obrázky do PDF (M17) = 1.2.0 (obojí vydáno ve Storu jako 1.2.0, 2026-12-20), opravy nalezené systémovými testy = 1.2.1 a 1.2.2 (1.2.1 do Storu nešla), úprava odstavce (M5) = 1.3.0, záložky (M16) = 1.4.0. Balíček pro Store má verzi o čtyřech číslech, electron-builder z `X.Y.Z` udělá `X.Y.Z.0` (Store vyžaduje poslední číslo 0). Každá verze nahraná do Storu musí být vyšší než předchozí — stejné číslo dvakrát nejde.
+Plán podle roadmapy: přidání textu (M18) = 1.1.0, obrázky do PDF (M17) = 1.2.0 (obojí vydáno ve Storu jako 1.2.0, 2026-12-20), opravy nalezené systémovými testy = 1.2.1 a 1.2.2 (1.2.1 do Storu nešla), opravy z revize kódu = 1.2.3, úprava odstavce (M5) = 1.3.0, záložky (M16) = 1.4.0. Balíček pro Store má verzi o čtyřech číslech, electron-builder z `X.Y.Z` udělá `X.Y.Z.0` (Store vyžaduje poslední číslo 0). Každá verze nahraná do Storu musí být vyšší než předchozí — stejné číslo dvakrát nejde.
 
 ### 1. Příprava (Claude Code)
 

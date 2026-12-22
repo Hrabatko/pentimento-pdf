@@ -1,7 +1,7 @@
 {
 	"name": "pentimento-pdf",
 	"productName": "Pentimento PDF",
-	"version": "1.2.2",
+	"version": "1.2.3",
 	"private": true,
 	"type": "module",
 	"description": "Bezplatný nástroj pro Windows na úpravy PDF, které bezplatný Adobe Reader neumí.",

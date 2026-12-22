@@ -4,6 +4,10 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+Zatím nic.
+
+### 1.2.3 – Uložený soubor bez skrytého obsahu a další opravy
+
 - Opraveno: po přepsání řádku zůstával původní text skrytě v uloženém souboru a po smazání stránky i její obsah; šlo je z něj vytáhnout nástroji na PDF. Uložený soubor teď obsahuje jen to, co dokument opravdu používá.
 - Opraveno: po přepsání řádku na stránce s vloženým podpisem už podpis nešel posunout ani smazat.
 - Opraveno: Home, End a Ctrl+Z při psaní přidaného textu skočily na první nebo poslední stránku, nebo vrátily předchozí úpravu dokumentu; teď pracují v poli.

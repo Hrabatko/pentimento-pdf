@@ -4,6 +4,10 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.2.3 – Saved files without hidden content and other fixes
+
 - Fixed: after rewriting a line the original text stayed hidden in the saved file, and after deleting a page its content did too; PDF tools could extract them. The saved file now contains only what the document really uses.
 - Fixed: after rewriting a line on a page with a placed signature the signature could no longer be moved or deleted.
 - Fixed: Home, End and Ctrl+Z while typing added text jumped to the first or last page, or undid the previous change of the document; now they work in the field.

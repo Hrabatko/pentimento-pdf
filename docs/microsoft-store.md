@@ -82,6 +82,8 @@ Přepište text v PDF, doplňte formulář, vložte podpis nebo udělejte PDF z 
 
 **Klíčová slova** (nejvýš 7): PDF, upravit PDF, přepsat text, vyplnit PDF, obrázky do PDF, sloučit PDF, podpis
 
+**Novinky ve verzi 1.2.3:** Opravy: v uloženém souboru už nezůstává skrytý původní text přepsaného řádku ani obsah smazané stránky. Podpis jde posunout a smazat i po přepsání řádku na stejné stránce, klávesy Home, End a Ctrl+Z při psaní přidaného textu pracují v poli, hledání v rozpoznaném textu ukáže správné místo i na otočené stránce a dotazy programu jsou v jazyce, který si zvolíte. Lepší zobrazení dokumentů s různě velkými stránkami.
+
 **Novinky ve verzi 1.2.2:** Opravy: „Na šířku“ už nezvětší dokument s různě velkými stránkami (třeba z fotek), po otočení stránky zůstane zobrazení na místě, „Celá stránka“ ukáže stránku, jejíž číslo je nahoře, nabídka „⋯“ se při úpravě textu vejde i do užšího okna a změna velikosti okna při psaní nehlásí chybu.
 
 **Novinky ve verzi 1.2.1** (do Storu nešla, nahradila ji 1.2.2): Opravy: „Na šířku“ už nezvětší dokument s různě velkými stránkami (třeba z fotek), nabídka „⋯“ se při úpravě textu vejde i do užšího okna, změna velikosti okna při psaní nehlásí chybu a po otočení stránky zůstane zobrazení na místě.
@@ -132,6 +134,8 @@ Rewrite text in a PDF, fill in a form, place your signature or make a PDF from p
 - Fully offline, no accounts, no telemetry
 
 **Keywords:** PDF, edit PDF, rewrite text, fill PDF, images to PDF, merge PDF, signature
+
+**What's new in 1.2.3:** Fixes: a saved file no longer keeps the original text of a rewritten line or the content of a deleted page hidden inside. A signature can be moved and deleted even after rewriting a line on the same page, Home, End and Ctrl+Z work in the field while typing added text, search in recognised text shows the right place on rotated pages too, and the program's questions are in the language you choose. Better display of documents with pages of different sizes.
 
 **What's new in 1.2.2:** Fixes: “Page width” no longer enlarges documents with pages of different sizes (e.g. made from photos), the view stays in place after rotating a page, “Page fit” shows the page whose number is at the top, the “⋯” menu fits into a narrower window while editing text, and resizing the window while typing no longer reports an error.
 
