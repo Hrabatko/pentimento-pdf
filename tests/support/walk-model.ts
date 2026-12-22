@@ -14,6 +14,31 @@ export interface ModelText {
 	readonly turned?: boolean;
 }
 
+/** A signature placed in this session (012): it can be moved and deleted until saving. */
+export interface ModelSignature {
+	readonly id: number;
+	/** A point inside it, as a part of the page as shown (from the top left). */
+	readonly x: number;
+	readonly y: number;
+}
+
+/** Size of the walk's signature as shown (5 cm wide, the image is 2 : 1), in points. */
+export const SIGNATURE_SIZE = {
+	width: (50 / 25.4) * 72,
+	height: (25 / 25.4) * 72,
+};
+
+/** The signature point after the page is turned to the right (90) or left (270). */
+export function turnedSignature(
+	signature: ModelSignature,
+	degrees: 90 | 270,
+): ModelSignature {
+	const { x, y } = signature;
+	return degrees === 90
+		? { ...signature, x: 1 - y, y: x }
+		: { ...signature, x: y, y: 1 - x };
+}
+
 export interface ModelPage {
 	/** Unrotated size; the width also identifies the page. */
 	readonly width: number;
@@ -22,6 +47,8 @@ export interface ModelPage {
 	readonly texts: readonly ModelText[];
 	/** Pictures drawn on the page: a photo page (019), signatures (012). */
 	readonly images: number;
+	/** Signatures placed in the app, in the order of placing (the last one on top). */
+	readonly signatures?: readonly ModelSignature[];
 }
 
 export type ModelPages = readonly ModelPage[];
@@ -41,6 +68,8 @@ export class DocumentModel {
 	#states: ModelState[];
 	#position = 0;
 	#saved: ModelState;
+	/** Signatures saved once are baked in: they can't be moved or deleted any more (012). */
+	readonly #frozen = new Set<number>();
 
 	constructor(pages: ModelPages, password: string | null = null) {
 		const state = { pages, password };
@@ -102,6 +131,37 @@ export class DocumentModel {
 
 	save(): void {
 		this.#saved = this.state;
+		for (const page of this.pages) {
+			for (const signature of page.signatures ?? []) {
+				this.#frozen.add(signature.id);
+			}
+		}
+	}
+
+	/**
+	 * Signatures of the page that can still be moved or deleted and that no
+	 * later one covers (a click selects the top one).
+	 */
+	editableSignatures(index: number): ModelSignature[] {
+		const page = this.pages[index];
+		if (page === undefined) {
+			return [];
+		}
+		const shown = shownSize(page);
+		const width = SIGNATURE_SIZE.width / shown.width;
+		const height = SIGNATURE_SIZE.height / shown.height;
+		const editable = (page.signatures ?? []).filter(
+			(signature) => !this.#frozen.has(signature.id),
+		);
+		return editable.filter((signature, i) =>
+			editable
+				.slice(i + 1)
+				.every(
+					(later) =>
+						Math.abs(later.x - signature.x) >= width ||
+						Math.abs(later.y - signature.y) >= height,
+				),
+		);
 	}
 }
 

@@ -4,7 +4,11 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
-Zatím nic.
+- Opraveno: po přepsání řádku zůstával původní text skrytě v uloženém souboru a po smazání stránky i její obsah; šlo je z něj vytáhnout nástroji na PDF. Uložený soubor teď obsahuje jen to, co dokument opravdu používá.
+- Opraveno: po přepsání řádku na stránce s vloženým podpisem už podpis nešel posunout ani smazat.
+- Opraveno: Home, End a Ctrl+Z při psaní přidaného textu skočily na první nebo poslední stránku, nebo vrátily předchozí úpravu dokumentu; teď pracují v poli.
+- Opraveno: rozpoznaný text na otočené stránce ležel napříč slovy, takže hledání ukazovalo špatné místo.
+- Opraveno: dotaz při zavření s neuloženými změnami a název dialogu Otevřít byly v jazyce Windows, ne v jazyce zvoleném v programu.
 
 ### 1.2.2 – Opravy zobrazení
 

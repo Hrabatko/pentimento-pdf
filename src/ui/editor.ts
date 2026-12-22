@@ -102,6 +102,7 @@ import {
 	formatOptions,
 	type TextFormat,
 } from "../core/text/text-format.ts";
+import { withoutUnusedObjects } from "../core/unused-objects.ts";
 import { ChangeHighlighter } from "./change-highlight.ts";
 import {
 	askInsertPosition,
@@ -822,15 +823,19 @@ export class Editor {
 	}
 
 	/**
-	 * Bytes to write to disk: signatures baked in (012), encrypted with the
-	 * document's password (005).
+	 * Bytes to write to disk: signatures baked in (012), without objects nothing
+	 * refers to any more (e.g. the content with a rewritten line, 006), encrypted
+	 * with the document's password (005).
 	 */
 	private async forWriting(
 		bytes: Uint8Array,
 		password: string | null,
 	): Promise<Result<Uint8Array, EditError>> {
 		const frozen = await freezeSignatures(bytes);
-		return frozen.ok ? bytesForSaving(frozen.value, password) : frozen;
+		const cleaned = frozen.ok
+			? await withoutUnusedObjects(frozen.value)
+			: frozen;
+		return cleaned.ok ? bytesForSaving(cleaned.value, password) : cleaned;
 	}
 
 	// --- Podpis (012) ----------------------------------------------------------

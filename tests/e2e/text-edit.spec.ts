@@ -6,6 +6,7 @@ import {
 	TEST_PASSWORD,
 	TEXT_EDIT,
 } from "../data/test-data.ts";
+import { unusedInFile } from "../support/unused-in-file.ts";
 import { expectSameInWindows } from "../support/windows-reader.ts";
 import { readSimulatedFile } from "./fs-mock.ts";
 import {
@@ -287,7 +288,7 @@ test.describe("úprava řádku", () => {
 		await expect(modeButton(page)).toHaveAttribute("aria-pressed", "true");
 	});
 
-	test("Enter potvrdí: nový text je v souboru, starý ne, ostatní řádky zůstanou", async ({
+	test("Enter potvrdí: nový text je v souboru, starý ne (ani skrytý), ostatní řádky zůstanou", async ({
 		page,
 	}) => {
 		const errors = collectErrors(page);
@@ -304,6 +305,9 @@ test.describe("úprava řádku", () => {
 		expect(first).toContain(TEXT_EDIT.page1.total);
 		expect(first).toContain(TEXT_EDIT.page1.paid);
 		expect(first).toContain(TEXT_EDIT.page1.serif);
+		// The old page content with the old text stayed in the file as an unused
+		// object (code review 2026-12-21).
+		expect(await unusedInFile(saved)).toEqual([]);
 		expect(errors).toEqual([]);
 	});
 

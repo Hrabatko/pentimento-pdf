@@ -589,8 +589,15 @@ ui.findInput.addEventListener("keydown", (event) => {
 
 // --- Keyboard shortcuts ------------------------------------------------------
 
+/**
+ * Keys typed into a field belong to the field (Home, End, Ctrl+Z…), not to the
+ * document. Also the multi-line field of added text (020) — it was missing
+ * (code review 2026-12-21).
+ */
 function isTyping(target: EventTarget | null): boolean {
-	return target instanceof HTMLInputElement;
+	return (
+		target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+	);
 }
 
 function inThumbnailPanel(target: EventTarget | null): boolean {
@@ -692,7 +699,11 @@ const showVersion = (): void => {
 	});
 };
 showVersion();
+// The program's own dialogs speak the language chosen in the app, not Windows'
+// (code review 2026-12-21).
+files.setDialogLanguage(currentLanguage());
 onLanguageChange((language) => {
+	files.setDialogLanguage(language);
 	showVersion();
 	if (shownZoom !== null) {
 		ui.zoomValue.textContent = formatZoom(shownZoom, language);

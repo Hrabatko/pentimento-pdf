@@ -114,6 +114,48 @@ test.describe("přidání textu (020)", () => {
 		await expect(added).toBeAttached();
 	});
 
+	test("Home, End a Ctrl+Z při psaní pracují v poli, ne s dokumentem (revize 2026-12-21)", async ({
+		page,
+	}) => {
+		// The keyboard shortcuts of the window didn't know the multi-line field:
+		// Home/End jumped to the first/last page instead of moving the caret and
+		// Ctrl+Z undid the previous change of the document.
+		await openDoc(page);
+		await clickToAdd(page);
+		await page.keyboard.type("Dřívější text");
+		await page.keyboard.press("Control+Enter");
+		const earlier = firstPage(page)
+			.locator(".textLayer")
+			.getByText("Dřívější text");
+		await expect(earlier).toBeAttached();
+		await addButton(page).click();
+		const box = await firstPage(page).boundingBox();
+		await page.mouse.click(
+			(box?.x ?? 0) + (box?.width ?? 0) * 0.2,
+			(box?.y ?? 0) + Math.max(260, (box?.height ?? 0) * 0.45),
+		);
+		await expect(field(page)).toBeFocused();
+		await page.keyboard.type("Řádek jedna");
+		await page.keyboard.press("Enter");
+		await page.keyboard.type("Řádek dva");
+		const caret = () =>
+			field(page).evaluate((element) =>
+				element instanceof HTMLTextAreaElement ? element.selectionStart : -1,
+			);
+		const pageNumber = page.getByLabel("Číslo stránky");
+		await page.keyboard.press("Home");
+		expect(await caret()).toBe("Řádek jedna\n".length);
+		await page.keyboard.press("End");
+		expect(await caret()).toBe("Řádek jedna\nŘádek dva".length);
+		await expect(pageNumber).toHaveValue("1");
+		await page.keyboard.press("Control+Z");
+		await expect(field(page)).toBeFocused();
+		await expect(earlier).toBeAttached();
+		await page.keyboard.press("Escape");
+		await expect(field(page)).toBeHidden();
+		await expect(earlier).toBeAttached();
+	});
+
 	test("Esc pole zruší a nic nezmění; prázdné pole se nevloží", async ({
 		page,
 	}) => {

@@ -115,3 +115,5 @@ Návrh Claude Code ze dne 2026-11-12, schválený vlastníkem 2026-11-12. **(A)*
 - Ověřeno: `npm.cmd run verify` — 176 jednotkových testů, 131 testů UI. Čeká na ruční test vlastníka.
 
 2026-11-12 (rozhodnutí vlastníka): ruční test vlastníka prošel (`docs/testovani/008-rozpoznani-textu-ocr.md`, včetně Adobe Readeru); specifikace 008 je **hotová**, milník M8 dokončen.
+
+2026-12-21 (nalezeno revizí kódu, oprava): na **otočené stránce** (/Rotate od skeneru nebo otočení v programu, 003) se rozpoznaná slova zapsala vodorovně v souřadnicích stránky, tedy napříč skutečnými slovy; hledání pak zvýraznilo špatné místo. Teď se slovo zapíše ve směru čtení na obrazovce (`wordPlacement` v `src/core/ocr/text-layer.ts`). Revize také upozornila, že vrstva může zdědit transformaci skenu bez q … Q; to se nestává, protože pdf-lib při přidání písma obsah stránky do q … Q uzavře sám – hlídá to nový test. Testy v `tests/unit/ocr/text-layer.test.ts`.

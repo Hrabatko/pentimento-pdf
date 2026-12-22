@@ -159,3 +159,5 @@ Návrh řešení (Claude Code, k ověření při implementaci):
 2026-11-14 (drobnost po vydání 0.10.0): při tažení podpisu (posun i změna velikosti) se s rámečkem pohybuje i obrázek podpisu, jako v Acrobatu; původní podpis zůstane na místě, dokud se tažení nedokončí. Test v `tests/e2e/signature.spec.ts`.
 
 2026-11-16 (po 014, změna záměru v `CLAUDE.md`): v samostatném programu jsou zapamatované podpisy v úložišti programu (pro každého uživatele Windows zvlášť), ne v Chrome. Z dosavadní verze v Chrome se nepřevádějí, vlastník je přidá znovu (rozhodnutí 2026-11-16). Zásada „jen v tomto počítači, nikam se neodesílá“ platí dál.
+
+2026-12-21 (nalezeno revizí kódu, oprava): po **přepsání řádku na stránce s vloženým podpisem** (006) podpis přestal jít posunout a smazat – přepsání spojilo obsah stránky do jednoho nového proudu a značka podpisu se ztratila. Teď se mění jen proud s upraveným řádkem, i když se použije náhradní písmo. Test: „po přepsání řádku na téže stránce jde podpis dál posunout i smazat“ v `tests/unit/core/signature-pdf.test.ts` (před opravou selhal); náhodné klikání má nově kroky „posunout podpis“ a „smazat podpis“ později v průchodu.

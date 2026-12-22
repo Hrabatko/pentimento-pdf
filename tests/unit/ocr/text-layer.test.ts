@@ -4,18 +4,23 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
 	decodePDFRawStream,
+	degrees,
 	PDFDict,
 	PDFDocument,
 	PDFName,
 	PDFRawStream,
 } from "@cantoo/pdf-lib";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { createWorker, OEM } from "tesseract.js";
+import type { PageBox } from "../../../src/core/change-place.ts";
 import {
 	addTextLayer,
 	findScanPages,
 	type OcrWord,
 	ocrErrorMessage,
+	wordPlacement,
 } from "../../../src/core/ocr/text-layer.ts";
+import type { Rotation } from "../../../src/core/signature/signature-pdf.ts";
 import {
 	listTextLines,
 	replaceTextLine,
@@ -35,6 +40,42 @@ import {
 
 const noto = (): Promise<Uint8Array> =>
 	loadFallback({ serif: false, bold: false, italic: false });
+
+/** Text items of a page with their matrix in page coordinates (pdf.js). */
+async function textItems(
+	bytes: Uint8Array,
+	pageNumber: number,
+): Promise<{ str: string; transform: number[] }[]> {
+	const task = getDocument({
+		data: new Uint8Array(bytes),
+		standardFontDataUrl: `${join(root, "node_modules", "pdfjs-dist", "standard_fonts")}/`,
+	});
+	try {
+		const page = await (await task.promise).getPage(pageNumber);
+		const content = await page.getTextContent();
+		return content.items.flatMap((item) =>
+			"str" in item ? [{ str: item.str, transform: item.transform }] : [],
+		);
+	} finally {
+		await task.destroy();
+	}
+}
+
+async function wordItem(
+	bytes: Uint8Array,
+	word: string,
+): Promise<{ str: string; transform: number[] }> {
+	const item = (await textItems(bytes, 1)).find((i) => i.str.includes(word));
+	assert.ok(item, `slovo „${word}“ nenalezeno`);
+	return item;
+}
+
+const near = (actual: number | undefined, expected: number): void => {
+	assert.ok(
+		actual !== undefined && Math.abs(actual - expected) < 0.5,
+		`${actual} ≠ ${expected}`,
+	);
+};
 
 /** The scan image from page 1 of the test document as PGM (for Tesseract). */
 async function scanImage(): Promise<{
@@ -147,6 +188,73 @@ describe("neviditelná textová vrstva", () => {
 			cs(ocrErrorMessage("nothing-recognized")),
 			/nepodařilo rozpoznat/,
 		);
+	});
+
+	it("otočená stránka: slovo leží ve svém obdélníku a čte se zleva doprava jako na obrazovce (revize 2026-12-21)", async () => {
+		// The rectangle of a word that is horizontal on screen is upright in the
+		// page's own coordinates of a page turned by 90°.
+		const cases: [Rotation, PageBox, number[]][] = [
+			[0, [70, 700, 140, 715], [1, 0, 0, 1, 70, 703]],
+			[90, [300, 100, 315, 170], [0, 1, -1, 0, 312, 100]],
+			[180, [100, 300, 170, 315], [-1, 0, 0, -1, 170, 312]],
+			[270, [300, 100, 315, 170], [0, -1, 1, 0, 303, 170]],
+		];
+		for (const [rotation, box, matrix] of cases) {
+			const placement = wordPlacement(box, rotation);
+			assert.equal(placement.length, 70, `délka při ${rotation}°`);
+			assert.equal(placement.height, 15, `výška při ${rotation}°`);
+			placement.matrix.forEach((value, i) => {
+				near(value, matrix[i] ?? Number.NaN);
+			});
+		}
+		const doc = await PDFDocument.load(await dataFile(DATA_FILES.scanText));
+		doc.getPage(0).setRotation(degrees(90));
+		const turned = await doc.save();
+		const result = value(
+			await addTextLayer(
+				turned,
+				[
+					{
+						pageIndex: 0,
+						words: [{ text: "Faktura", box: [300, 100, 315, 170] }],
+					},
+				],
+				await noto(),
+			),
+		);
+		const [a, b, , , e, f] = (await wordItem(result, "Faktura")).transform;
+		near(a, 0);
+		assert.ok((b ?? 0) > 0, `směr textu ${b}`);
+		near(e, 312);
+		near(f, 100);
+	});
+
+	it("sken nastaví velikost obrázku bez q … Q: slova přesto leží na svých místech", async () => {
+		// Suspected by the code review 2026-12-21; pdf-lib wraps the page content
+		// in q … Q when the font is added. This test guards it.
+		const doc = await PDFDocument.create();
+		const page = doc.addPage([595, 842]);
+		page.node.set(
+			PDFName.of("Contents"),
+			doc.context.register(
+				doc.context.flateStream("2 0 0 2 0 0 cm 0 0 10 10 re f"),
+			),
+		);
+		const result = value(
+			await addTextLayer(
+				await doc.save(),
+				[
+					{
+						pageIndex: 0,
+						words: [{ text: "Faktura", box: [70, 700, 140, 715] }],
+					},
+				],
+				await noto(),
+			),
+		);
+		const [, , , , e, f] = (await wordItem(result, "Faktura")).transform;
+		near(e, 70);
+		near(f, 703);
 	});
 
 	it("text na stránce s běžným obsahem se nedotkne (jiná stránka než sken)", async () => {

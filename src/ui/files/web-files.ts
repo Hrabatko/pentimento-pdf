@@ -296,4 +296,6 @@ export const webFiles: Files = {
 	fileExists,
 	writeIntoFolder,
 	onLaunchedFiles,
+	// Chrome's dialogs follow Chrome's language.
+	setDialogLanguage: () => undefined,
 };

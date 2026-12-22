@@ -76,3 +76,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 - Jádro: čtení a zápis slovníku Info (`@cantoo/pdf-lib` `getTitle`/`setTitle`…) a proudu XMP (`/Metadata` v katalogu, XML — číst jen známé položky `dc:title`, `dc:creator`, `pdf:Producer`, `xmp:CreatorTool`… a při úpravě je přepsat, při odstranění smazat celý proud). Přílohy: strom `/EmbeddedFiles` v `/Names` a anotace `/FileAttachment`; skripty: `/Names/JavaScript`, `/OpenAction` a `/AA` s akcí JavaScript v katalogu, stránkách a anotacích. Vše testovatelné v Node.js na vygenerovaných PDF.
 - Odhad: 2 dávky — (1) dialog Vlastnosti s úpravou a oprava zápisu údajů u nových dokumentů, (2) odstranění skrytých údajů.
+
+2026-12-21 (zjištění při opravách z revize, zatím neopraveno): po **otevření souboru s heslem** v programu se ztratí popisné údaje (název, autor…): pdf-lib po načtení s heslem ztratí odkaz na slovník /Info, takže je nemá ani znovu uložený soubor. Samotné šifrování je zachová. Patří k této specifikaci (dávka 1: oprava zápisu údajů).

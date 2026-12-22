@@ -25,7 +25,7 @@ import {
 	resolveAppFile,
 	START_URL,
 } from "./app-files.ts";
-import { registerFileService } from "./file-service.ts";
+import { type DialogLanguage, registerFileService } from "./file-service.ts";
 import { filePathsFromArgs, parseLaunchData } from "./launch-args.ts";
 
 /** Identita programu ve Windows = appId v electron-builder.yml. */
@@ -102,8 +102,18 @@ protocol.registerSchemesAsPrivileged([
 	},
 ]);
 
-function language(): "cs" | "en" {
-	return systemLanguage(app.getPreferredSystemLanguages());
+/**
+ * Language of each window's own dialogs: the language chosen in the app (011),
+ * sent by the page; until then the language of Windows. Before, the dialogs
+ * always followed Windows (code review 2026-12-21).
+ */
+const windowLanguages = new Map<number, DialogLanguage>();
+
+function languageOf(contents: Electron.WebContents): DialogLanguage {
+	return (
+		windowLanguages.get(contents.id) ??
+		systemLanguage(app.getPreferredSystemLanguages())
+	);
 }
 
 function setUpSession(): Electron.Session {
@@ -156,6 +166,8 @@ function createWindow(paths: readonly string[] = []): BrowserWindow {
 }
 
 app.on("web-contents-created", (_event, contents) => {
+	const contentsId = contents.id;
+	contents.once("destroyed", () => windowLanguages.delete(contentsId));
 	// Never redirect the app window anywhere (neither by a link nor by a script).
 	contents.on("will-navigate", (event, url) => {
 		if (!isAppUrl(url)) {
@@ -168,7 +180,7 @@ app.on("web-contents-created", (_event, contents) => {
 	// ask by itself, so the program asks.
 	contents.on("will-prevent-unload", (event) => {
 		const window = BrowserWindow.fromWebContents(contents);
-		const lang = language();
+		const lang = languageOf(contents);
 		const options: Electron.MessageBoxSyncOptions = {
 			type: "warning",
 			title: t(lang, "unsaved.title"),
@@ -237,7 +249,12 @@ if (!app.requestSingleInstanceLock({ files: launchedPaths })) {
 				pendingFiles.set(event.sender.id, []);
 				return paths;
 			},
-			language,
+			{
+				of: (event) => languageOf(event.sender),
+				set: (event, language) => {
+					windowLanguages.set(event.sender.id, language);
+				},
+			},
 		);
 		createWindow(launchedPaths);
 	});

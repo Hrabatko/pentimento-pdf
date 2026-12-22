@@ -3,6 +3,7 @@
 // from File Explorer (also into the running program).
 import { copyFile, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { t as translate } from "../../src/core/i18n/index.ts";
 import { DATA_FILES } from "../data/test-data.ts";
 import { dataFile, expectOpened, fromMenu } from "../e2e/helpers.ts";
 import { numberedPdf, pageIds } from "../e2e/pdf-inspect.ts";
@@ -66,6 +67,58 @@ async function rotateFirstPage(page: Page): Promise<void> {
 		.click();
 	await expect(page).toHaveTitle(/^\*/);
 }
+
+test("dialogy programu mluví jazykem zvoleným v aplikaci, ne jazykem Windows (revize 2026-12-21)", async () => {
+	const path = await numberedFile(2);
+	const { app, window } = await start([path]);
+	await expectOpened(window, NAME, 2);
+	// Records the program's dialogs instead of showing them; closing is cancelled.
+	await app.evaluate(({ dialog }) => {
+		const seen: string[] = [];
+		Reflect.set(globalThis, "seenDialogs", seen);
+		const last = (args: unknown[]): Record<string, unknown> => {
+			const options = args.at(-1);
+			return typeof options === "object" && options !== null
+				? { ...options }
+				: {};
+		};
+		Reflect.set(dialog, "showOpenDialog", async (...args: unknown[]) => {
+			seen.push(String(last(args)["title"]));
+			return { canceled: true, filePaths: [] };
+		});
+		Reflect.set(dialog, "showMessageBoxSync", (...args: unknown[]) => {
+			seen.push(String(last(args)["message"]));
+			return 1;
+		});
+	});
+	const seen = (): Promise<string[]> =>
+		app.evaluate(() => {
+			const list: unknown = Reflect.get(globalThis, "seenDialogs");
+			return Array.isArray(list) ? list.map(String) : [];
+		});
+	await rotateFirstPage(window);
+	for (const [name, language, open] of [
+		["English", "en", "Open"],
+		["Čeština", "cs", "Otevřít"],
+	] as const) {
+		await window.locator("#more-button").click();
+		await window.getByRole("menuitemradio", { name }).click();
+		await expect(window.locator("html")).toHaveAttribute("lang", language);
+		await window.locator("#open-button").click();
+		await expect.poll(seen).toContain(open);
+		await app.evaluate(({ BrowserWindow }) => {
+			BrowserWindow.getAllWindows()[0]?.close();
+		});
+		await expect
+			.poll(seen)
+			.toContain(translate(language, "program.closeUnsaved"));
+		await expect(window.locator("#app-title")).toBeVisible();
+	}
+	// Let the program close at the end of the test (without saving).
+	await app.evaluate(({ dialog }) => {
+		Reflect.set(dialog, "showMessageBoxSync", () => 0);
+	});
+});
 
 test("Otevřít ukáže dialog Windows a otevře vybraný soubor", async () => {
 	const path = join(folder, DATA_FILES.czech);
