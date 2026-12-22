@@ -71,7 +71,7 @@ Sestavená verze: `npm.cmd run build`, pak `npm.cmd run preview` a adresa **http
 | `npm.cmd test`         | jednotkové testy jádra a testovacích dat (`tests/unit/`, test runner Node.js)                                               |
 | `npm.cmd run e2e`      | sestaví aplikaci a otestuje UI v Chrome (`tests/e2e/`, Playwright); testy měřící čas (značka `@vykon`) běží až po ostatních |
 
-Testovací soubory v `tests/data/` (heslo k `heslo.pdf`: `testovaci-heslo`, jen testovací): `cesky.pdf` (3 stránky různé velikosti s českým textem), `dlouhy-200-stran.pdf`, `heslo.pdf`, `poskozeny.pdf`, `neni-pdf.pdf`, `podepsany.pdf` (s vyplněným podpisovým polem, podpis není platný), `upravy-textu.pdf` (pro přepsání textu: standardní písma, ručně zapsaný obsah s TJ, otočená stránka), `podivne-zapsane.pdf` (platné, ale neobvykle zapsané stránky: obrázek přímo v obsahu, zapnuté zmenšení, písmo se závorkami v tabulce znaků). Co přesně obsahují, popisuje `tests/data/test-data.ts`.
+Testovací soubory v `tests/data/` (heslo k `heslo.pdf`: `testovaci-heslo`, jen testovací): `cesky.pdf` (3 stránky různé velikosti s českým textem), `dlouhy-200-stran.pdf`, `heslo.pdf`, `poskozeny.pdf`, `neni-pdf.pdf`, `podepsany.pdf` (s vyplněným podpisovým polem, podpis není platný), `upravy-textu.pdf` (pro přepsání textu: standardní písma, ručně zapsaný obsah s TJ, otočená stránka), `podivne-zapsane.pdf` (platné, ale neobvykle zapsané stránky: obrázek přímo v obsahu, zapnuté zmenšení, písmo se závorkami v tabulce znaků), `odkaz-ve-strance.pdf` (odkaz zapsaný přímo ve stránce, název a autor; pro uložení s heslem). Co přesně obsahují, popisuje `tests/data/test-data.ts`.
 
 Testy UI nahrazují dialogy Windows pro výběr souboru a složky (Playwright je neovládá) simulací v paměti: `tests/e2e/fs-mock.ts`. Uložené soubory testy znovu načtou a zkontrolují (`tests/e2e/pdf-inspect.ts`). Skutečné dialogy ověřuje ruční test.
 
@@ -106,7 +106,7 @@ Typová kontrola běží třikrát: celý projekt, jádro bez prohlížeče a No
 
 **Poškozené dokumenty** (`tests/unit/text/damaged-content.test.ts`): při každém běhu se zkusí 60 náhodně poškozených verzí každého z vybraných testovacích souborů. Víc jich vyzkouší proměnná `DAMAGED_DOCUMENTS` (v PowerShellu `$env:DAMAGED_DOCUMENTS = "1000"`); hodí se po změně čtení PDF.
 
-**Kontroly na GitHubu** (od 2026-12-22): úloha „Kontroly“ (`.github/workflows/checks.yml`) po každém nahrání do `main` spustí na čistém počítači s Windows kontrolu kódu, jednotkové testy, testy aplikace a testy programu. Nesestavuje instalátor ani balíček pro Store a neměří rychlost (sdílené počítače jsou pomalé). Nic nezveřejňuje. Když neprojde, GitHub pošle e-mail; výsledek je na stránce **Actions**. Nenahrazuje `npm.cmd run verify` před předáním.
+**Kontroly na GitHubu** (od 2026-12-22): úloha „Kontroly“ (`.github/workflows/checks.yml`) po každém nahrání do `main` spustí na čistém počítači s Windows kontrolu kódu, jednotkové testy, testy aplikace a testy programu. Nesestavuje instalátor ani balíček pro Store a neměří rychlost (sdílené počítače jsou pomalé). Nic nezveřejňuje. Když neprojde, GitHub pošle e-mail; výsledek je na stránce **Actions**. U neúspěšných testů aplikace a programu je tam 7 dní ke stažení i záznam průběhu (**Artifacts → test-results**; otevře ho `npx.cmd playwright show-trace <soubor trace.zip>`). Nenahrazuje `npm.cmd run verify` před předáním.
 
 ## Verze (git)
 

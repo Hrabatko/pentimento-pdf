@@ -74,3 +74,7 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - Ověřeno: `npm.cmd run verify` — 96 jednotkových testů, 90 testů UI v Chrome (pro 005 v `tests/e2e/password.spec.ts`; test v pages.spec.ts ověřuje zachování hesla po úpravě). Ruční test vlastníka (`docs/testovani/005-heslo.md`) prošel.
 
 2026-11-06 (rozhodnutí vlastníka): specifikace 005 je **hotová**; milník M3 dokončen.
+
+2026-12-22 (oprava Z-011, nalezeno při ověřování druhé revize kódu): knihovna `pdf-lib` při ukládání s heslem šifruje jen proudy. Texty v objektech, které zapisuje samostatně (stránka, hlavní objekt dokumentu, slovníky proudů, objekty s generací jinou než 0), zůstaly nezašifrované: odkaz nebo poznámka zapsané přímo ve stránce po uložení nefungovaly a jejich text šel přečíst bez hesla. Program je teď před uložením zašifruje sám (`src/core/encrypt-strings.ts`; výjimky podle ISO 32000-1, 7.6.1). Který objekt knihovna zapisuje samostatně, je v kódu zopakované podle `PDFStreamWriter` verze 2.11.1; kdyby se to s novou verzí změnilo, testy v `password.test.ts` selžou. Otevření cizích souborů s heslem bylo v pořádku.
+
+2026-12-22 (zjištění, čeká na rozhodnutí vlastníka): dokument ve formátu PDF/A s heslem uložit nejde, viz Z-014 v [`zjisteni.md`](zjisteni.md).

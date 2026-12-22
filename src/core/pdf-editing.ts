@@ -7,6 +7,8 @@ import {
 	PDFDocument,
 	PDFInvalidObject,
 	PDFName,
+	type PDFObject,
+	PDFRef,
 	PDFSignature,
 	PDFStream,
 } from "@cantoo/pdf-lib";
@@ -92,6 +94,7 @@ export async function prepareForEditing(
 	const signed = hasFilledSignature(doc);
 	let editableBytes = bytes;
 	if (wasEncrypted) {
+		await restoreInfo(doc, bytes);
 		removeEncryptionLeftovers(doc);
 		const saved = await save(doc);
 		if (!saved.ok) {
@@ -139,6 +142,33 @@ function removeEncryptionLeftovers(doc: PDFDocument): void {
 		) {
 			context.delete(ref);
 		}
+	}
+}
+
+/**
+ * The title, author and other document details (finding Z-001). pdf-lib reads
+ * an encrypted file twice. The second time, now decrypting, it also "decrypts"
+ * the cross-reference stream, which is never encrypted, so it can't read it and
+ * loses the reference to the details. The details themselves are loaded.
+ */
+async function restoreInfo(doc: PDFDocument, bytes: Uint8Array): Promise<void> {
+	const { trailerInfo } = doc.context;
+	if (trailerInfo.Info !== undefined) {
+		return;
+	}
+	let info: PDFObject | undefined;
+	try {
+		const undecrypted = await PDFDocument.load(bytes, {
+			...LOAD_OPTIONS,
+			ignoreEncryption: true,
+		});
+		info = undecrypted.context.trailerInfo.Info;
+	} catch {
+		// Without the details the document can still be edited.
+		return;
+	}
+	if (info instanceof PDFRef && doc.context.lookup(info) instanceof PDFDict) {
+		trailerInfo.Info = info;
 	}
 }
 

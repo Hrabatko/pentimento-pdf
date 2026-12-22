@@ -27,6 +27,7 @@ import {
 	MISSING_GLYPH,
 	NESTED,
 	ODDLY_WRITTEN,
+	PAGE_LINK,
 	SCAN,
 	SCAN_TEXT,
 	TEST_PASSWORD,
@@ -555,6 +556,31 @@ async function oddlyWrittenDocument(): Promise<Uint8Array> {
 	return saved.save();
 }
 
+// Described in tests/data/test-data.ts (PAGE_LINK).
+async function pageLinkDocument(): Promise<Uint8Array> {
+	const { doc, font } = await newDocument();
+	const page = doc.addPage(PageSizes.A4);
+	const size = 14;
+	const [x, y] = [50, 760];
+	page.drawText(PAGE_LINK.text, { x, y, size, font, color: rgb(0, 0, 0.8) });
+	const width = font.widthOfTextAtSize(PAGE_LINK.text, size);
+	page.node.set(
+		PDFName.of("Annots"),
+		doc.context.obj([
+			{
+				Type: "Annot",
+				Subtype: "Link",
+				Rect: [x, y - 4, x + width, y + size],
+				Border: [0, 0, 0],
+				A: { S: "URI", URI: PDFString.of(PAGE_LINK.url) },
+			},
+		]),
+	);
+	doc.setTitle(PAGE_LINK.title);
+	doc.setAuthor(PAGE_LINK.author);
+	return doc.save();
+}
+
 function corruptedDocument(): Uint8Array {
 	// A valid header, but the rest of the file is garbage.
 	return new TextEncoder().encode(
@@ -582,6 +608,7 @@ async function main(): Promise<void> {
 		[DATA_FILES.zeroWidth]: await zeroWidthDocument(),
 		[DATA_FILES.scanText]: await scanTextDocument(),
 		[DATA_FILES.oddlyWritten]: await oddlyWrittenDocument(),
+		[DATA_FILES.pageLink]: await pageLinkDocument(),
 	};
 	for (const [name, bytes] of Object.entries(files)) {
 		await writeFile(join(outDir, name), bytes);

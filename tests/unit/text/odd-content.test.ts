@@ -80,6 +80,27 @@ describe("obrázek vložený přímo do obsahu stránky (Z-003)", () => {
 		}
 	});
 
+	it("délka platí i po dvouznakovém konci řádku za „ID“ (Z-012)", () => {
+		const data = "a EI Q q BT ET";
+		const drawn = (separator: string, content: string, before: string) =>
+			operators(
+				`q BI /W 14 /H 1 /L ${content.length} ID${separator}${content}${before}EI Q BT ET`,
+			);
+		for (const separator of [" ", "\n", "\r", "\r\n"]) {
+			for (const before of ["", "\n", "\r\n"]) {
+				assert.deepEqual(
+					drawn(separator, data, before),
+					expected,
+					JSON.stringify([separator, before]),
+				);
+			}
+		}
+		// Data that themselves start with a line feed: only one character
+		// separates them, the second one is already theirs.
+		assert.deepEqual(drawn("\r", `\n${data}`, ""), expected);
+		assert.deepEqual(drawn("\n", `\n${data}`, "\n"), expected);
+	});
+
 	it("chybná délka se nepoužije a konec se najde", () => {
 		for (const length of ["0", "3", "99999", "-5", "2.5", "/X", "null"]) {
 			assert.deepEqual(
@@ -142,7 +163,34 @@ describe("tabulka znaků písma se závorkami (Z-002)", () => {
 		}
 	});
 
+	it("blok {…} jako hodnota ve slovníku nerozhodí další položky (Z-012)", () => {
+		for (const table of [
+			`<< /P { pop } /CMapName /Foo >> pop ${chars}`,
+			`<< /P { pop } >> pop ${chars}`,
+			`<< /A 1 /P % comment\n { pop } /B 2 >> pop ${chars}`,
+			`<< /P {1} /Q {2} /R << /S {3} >> >> pop ${chars}`,
+			`[ {pop} 1 ] pop ${chars}`,
+		]) {
+			assert.equal(text(table), "AB", table);
+		}
+		const [operation] = parseContentStream(
+			bytes("<< /P { pop } /Name /Foo >> x"),
+			{ skipProcedures: true },
+		);
+		const [dict] = operation?.operands ?? [];
+		assert.ok(dict?.kind === "dict");
+		assert.deepEqual(
+			[...dict.entries],
+			[
+				["P", { kind: "null" }],
+				["Name", { kind: "name", value: "Foo" }],
+			],
+		);
+	});
+
 	it("neuzavřený blok: tabulka se odmítne", () => {
+		assert.equal(text(`<< /P {pop >> pop ${chars}`), null);
+		assert.equal(text(`<< /P >> pop ${chars}`), null);
 		assert.equal(text(`/P {pop def ${chars}`), null);
 		assert.equal(text(`/P pop} def ${chars}`), null);
 	});

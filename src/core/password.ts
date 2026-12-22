@@ -1,6 +1,7 @@
 // File password (spec 005): rules and AES-256 encryption.
 // The password is never stored or logged; it lives only in session memory.
 import { PDFDocument } from "@cantoo/pdf-lib";
+import { encryptLooseStrings } from "./encrypt-strings.ts";
 import { type Message, message } from "./i18n/index.ts";
 import type { EditError } from "./pdf-editing.ts";
 import { fail, ok, type Result } from "./result.ts";
@@ -46,7 +47,8 @@ export async function encryptDocument(
 			ownerPassword: password,
 			algorithm: "AES-256",
 		});
-		return ok(await doc.save());
+		encryptLooseStrings(doc);
+		return ok(await doc.save({ useObjectStreams: true }));
 	} catch {
 		return fail("save-failed");
 	}

@@ -4,7 +4,9 @@
 // for whatever is drawn after it without protection.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { PDFArray, PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import { addTextLayer } from "../../../src/core/ocr/text-layer.ts";
+import { isolatePageContent } from "../../../src/core/page-isolation.ts";
 import { placeSignature } from "../../../src/core/signature/signature-pdf.ts";
 import { addText } from "../../../src/core/text/add-text.ts";
 import { listTextLines } from "../../../src/core/text/text-edit.ts";
@@ -93,3 +95,49 @@ for (const [name, content] of Object.entries(LEFT_OPEN)) {
 		});
 	});
 }
+
+describe("prázdná stránka bez obsahu (Z-013)", () => {
+	const empty = async (contents: "chybí" | "prázdné pole") => {
+		const doc = await PDFDocument.create();
+		const page = doc.addPage([400, 400]);
+		page.node.delete(PDFName.of("Contents"));
+		if (contents === "prázdné pole") {
+			page.node.set(PDFName.of("Contents"), PDFArray.withContext(doc.context));
+		}
+		return doc.save();
+	};
+
+	for (const contents of ["chybí", "prázdné pole"] as const) {
+		it(`obsah ${contents}: nic zbytečného nevznikne`, async () => {
+			const doc = await PDFDocument.load(await empty(contents));
+			const before = doc.context.enumerateIndirectObjects().length;
+			isolatePageContent(doc.getPage(0));
+			assert.equal(doc.context.enumerateIndirectObjects().length, before);
+		});
+
+		it(`obsah ${contents}: přidané texty jsou na svém místě`, async () => {
+			let bytes: Uint8Array = await empty(contents);
+			for (const [id, y] of [
+				["Prvni", 300],
+				["Druhy", 200],
+			] as const) {
+				bytes = value(
+					await addText(
+						bytes,
+						{
+							id,
+							pageIndex: 0,
+							text: id,
+							at: [100, y],
+							format: DEFAULT_TEXT_FORMAT,
+						},
+						loadFallback,
+					),
+				).bytes;
+			}
+			const found = await lines(bytes, 0);
+			assert.equal(Math.round(find(found, "Prvni").bbox[0]), 100);
+			assert.equal(Math.round(find(found, "Druhy").bbox[0]), 100);
+		});
+	}
+});

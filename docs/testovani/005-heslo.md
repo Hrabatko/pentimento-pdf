@@ -25,6 +25,9 @@ Jako u 003: `npm.cmd run testdata`, `npm.cmd run dev`, Chrome na **http://127.0.
 | 13  | U chráněného dokumentu Vyjmout stránku a Rozdělit do složky    | Nové soubory se v Readeru otevřou jen se stejným heslem                                     | Zachování 2              |
 | 14  | Po nastavení hesla a uložení                                   | Chrome **nenabídne** uložení hesla (žádná bublina „Uložit heslo?“)                          | Bezpečnost 2             |
 | 15  | F12 → Console během celého postupu                             | Heslo se nikde nevypíše                                                                     | Bezpečnost 1             |
+| 16  | Kopie `odkaz-ve-strance.pdf`: nastavit heslo, uložit, Reader   | Klepnutí na odkaz nabídne adresu `https://example.com/faktura`                              | Nastavení 5 (Z-011)      |
+| 17  | Tentýž soubor v Readeru: Soubor → Vlastnosti                   | Název „Dokument s odkazem“, autor „Klient A“                                                | Nastavení 5 (Z-001)      |
+| 18  | Otevřít ho v aplikaci, odstranit heslo, uložit, znovu Reader   | Odkaz, název i autor jsou pořád stejné                                                      | Změna 2 (Z-001, Z-011)   |
 
 ## Výsledky
 

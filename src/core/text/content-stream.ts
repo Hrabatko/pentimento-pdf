@@ -156,17 +156,30 @@ class Parser {
 
 	private skipWhitespaceAndComments(): void {
 		for (;;) {
+			this.skipToToken();
+			if (!this.atProcedure()) {
+				return;
+			}
+			this.skipProcedure();
+		}
+	}
+
+	/** Whitespace and comments only; a procedure {…} stays to be read. */
+	private skipToToken(): void {
+		for (;;) {
 			const byte = this.peek();
 			if (isWhitespace(byte)) {
 				this.position++;
 			} else if (byte === 0x25) {
 				this.skipComment();
-			} else if (byte === 0x7b && this.options.skipProcedures === true) {
-				this.skipProcedure();
 			} else {
 				return;
 			}
 		}
+	}
+
+	private atProcedure(): boolean {
+		return this.peek() === 0x7b && this.options.skipProcedures === true;
 	}
 
 	/** % comment to the end of the line. */
@@ -413,13 +426,22 @@ class Parser {
 				return { kind: "dict", entries };
 			}
 			const key = this.readOperand();
-			this.skipWhitespaceAndComments();
-			const value = this.readOperand();
+			const value = this.readDictionaryValue();
 			if (key?.kind !== "name" || value === null) {
 				throw new ContentSyntaxError("Neplatný slovník.");
 			}
 			entries.set(key.value, value);
 		}
+	}
+
+	/** A procedure {…} counts as a value, or the next key would be taken for it. */
+	private readDictionaryValue(): Operand | null {
+		this.skipToToken();
+		if (this.atProcedure()) {
+			this.skipProcedure();
+			return { kind: "null" };
+		}
+		return this.readOperand();
 	}
 
 	/** After BI: skips the dictionary, ID and the image's binary data past EI. */
@@ -466,8 +488,21 @@ class Parser {
 		if (length?.kind !== "number" || !(length.value >= 0)) {
 			return null;
 		}
-		let position = this.position + length.value;
-		// A line break (up to two characters) may separate the data from EI.
+		const end = this.position + length.value;
+		// Some programs separate ID from the data by a two-character line break;
+		// the standard allows one character, so that is tried first (the second
+		// one can already belong to the data).
+		const afterLineBreak =
+			this.peek(-1) === 0x0d && this.peek() === 0x0a ? end + 1 : null;
+		return (
+			this.imageEndNear(end) ??
+			(afterLineBreak === null ? null : this.imageEndNear(afterLineBreak))
+		);
+	}
+
+	/** EI right at the position, or after a line break (up to two characters). */
+	private imageEndNear(dataEnd: number): number | null {
+		let position = dataEnd;
 		for (let i = 0; i < 2 && isWhitespace(this.bytes[position]); i++) {
 			position++;
 		}
