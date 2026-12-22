@@ -34,12 +34,12 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Návrh:** v `encryptDocument` tyto texty před uložením zašifrovat stejným klíčem; test přes pdf.js (odkaz, poznámka, katalog, generace 1) a kontrola, že text v souboru nejde najít.
 - **Patří k:** [005](005-heslo.md).
 
-### Z-012 – Vzácné zápisy, které program odmítne upravit
+### Z-012 – Vzácné zápisy, které program špatně přečte
 
 - **Zjištěno:** 2026-12-22, druhá revize kódu; ověřeno pokusem.
-- **Dopad:** úprava textu se odmítne, dokument se nepoškodí:
-  - tabulka znaků písma (ToUnicode) má blok `{…}` jako hodnotu ve slovníku;
-  - obrázek zapsaný přímo v obsahu stránky má za `ID` dvouznakový konec řádku, uvedenou délku a v datech `EI` s nejméně třemi platnými příkazy za ním.
+- **Dopad:** dvě situace:
+  - tabulka znaků písma (ToUnicode) má blok `{…}` jako hodnotu ve slovníku: program ji celou odmítne a text tímto písmem nejde upravit;
+  - obrázek zapsaný přímo v obsahu stránky má za `ID` dvouznakový konec řádku, uvedenou délku a v datech `EI` s nejméně třemi platnými příkazy za ním: program určí konec obrázku moc brzy a zbytek dat čte jako obsah stránky, takže úpravu většinou odmítne, případně hledá text na jiném místě.
 - **Závažnost:** nízká; ve skutečném dokumentu se zatím neobjevilo.
 - **Návrh:** ve slovníku blok `{…}` číst jako prázdnou hodnotu; u obrázku zkusit konec podle délky nejdřív za jedním a pak za dvěma znaky (jen pevné přeskočení dvou znaků by rozbilo data začínající znakem LF).
 - **Patří k:** [006](006-prepsani-textu.md).
