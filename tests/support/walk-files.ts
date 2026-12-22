@@ -95,11 +95,14 @@ export async function expectFile(
 	pages.forEach((page, index) => {
 		const lines = page.texts.flatMap((text) => text.lines);
 		const text = found[index]?.text ?? "";
-		expect(
-			sortedLetters(text),
-			`text strany ${index + 1} v souboru: „${text}“`,
-		).toEqual(sortedLetters(lines.join("")));
-		for (const line of lines) {
+		// Recognition (008) also adds words the model doesn't know.
+		if (page.recognized === undefined) {
+			expect(
+				sortedLetters(text),
+				`text strany ${index + 1} v souboru: „${text}“`,
+			).toEqual(sortedLetters(lines.join("")));
+		}
+		for (const line of [...lines, page.recognized?.word ?? ""]) {
 			expect(text.replace(/\s/g, "")).toContain(line.replace(/\s/g, ""));
 		}
 	});
