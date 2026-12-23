@@ -4,6 +4,7 @@ import { PDFDocument } from "@cantoo/pdf-lib";
 import { encryptLooseStrings } from "./encrypt-strings.ts";
 import { type Message, message } from "./i18n/index.ts";
 import type { EditError } from "./pdf-editing.ts";
+import { removePdfAMark } from "./pdfa.ts";
 import { fail, ok, type Result } from "./result.ts";
 
 export const MIN_PASSWORD_LENGTH = 6;
@@ -29,7 +30,8 @@ export function validatePassword(
 /**
  * Encrypts the document with an opening password (AES-256). The permissions
  * password is the same, so that there is no second password the user would
- * have to remember.
+ * have to remember. A PDF/A document becomes an ordinary PDF: the format
+ * forbids passwords (Z-014).
  */
 export async function encryptDocument(
 	bytes: Uint8Array,
@@ -42,6 +44,7 @@ export async function encryptDocument(
 		return fail("load-failed");
 	}
 	try {
+		removePdfAMark(doc);
 		doc.encrypt({
 			userPassword: password,
 			ownerPassword: password,

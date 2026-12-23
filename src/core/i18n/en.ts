@@ -235,6 +235,10 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"securityDialog.textChange":
 		"You can change the password (enter a new one) or remove it. The change is applied when you save.",
 	"securityDialog.change": "Change password",
+	"pdfa.title": "With a password the file will no longer be PDF/A",
+	"pdfa.text":
+		"The document is in the PDF/A format for long-term archiving, which doesn't allow passwords. With a password it will be saved as an ordinary PDF; its pages won't change.",
+	"pdfa.continue": "Continue",
 	"passwordUndo.set":
 		"Undone: setting the password — the document will be saved without a password.",
 	"passwordRedo.set":

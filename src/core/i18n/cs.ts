@@ -235,6 +235,10 @@ export const CS = {
 	"securityDialog.textChange":
 		"Můžete heslo změnit (zadejte nové), nebo ho odstranit. Změna se zapíše při uložení.",
 	"securityDialog.change": "Změnit heslo",
+	"pdfa.title": "S heslem přestane být soubor PDF/A",
+	"pdfa.text":
+		"Dokument je ve formátu PDF/A pro dlouhodobou archivaci, který heslo nedovoluje. S heslem se uloží jako běžné PDF; stránky se nezmění.",
+	"pdfa.continue": "Pokračovat",
 	"passwordUndo.set": "Vráceno: nastavení hesla — dokument se uloží bez hesla.",
 	"passwordRedo.set": "Znovu: heslo nastaveno — dokument se uloží s heslem.",
 	"passwordUndo.remove":

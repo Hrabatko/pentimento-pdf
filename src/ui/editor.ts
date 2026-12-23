@@ -75,6 +75,7 @@ import {
 	rotatePages,
 } from "../core/pdf-editing.ts";
 import { hasPdfSignature } from "../core/pdf-signature.ts";
+import { isPdfA } from "../core/pdfa.ts";
 import { fail, ok, type Result } from "../core/result.ts";
 import { saveButtonState } from "../core/save-state.ts";
 import type { SavedSignature } from "../core/signature/signature-list.ts";
@@ -1299,6 +1300,9 @@ export class Editor {
 			if (session === null) {
 				return;
 			}
+			if (!(await this.confirmLosingPdfA(session))) {
+				return;
+			}
 			const change = await askPasswordChange(session.current.password !== null);
 			if (change === null) {
 				return;
@@ -1306,6 +1310,19 @@ export class Editor {
 			session.setPassword(change.action === "set" ? change.password : null);
 			this.updateState();
 		}, undefined);
+	}
+
+	/** PDF/A forbids passwords: asks before the first one is set (Z-014). */
+	private async confirmLosingPdfA(session: DocumentSession): Promise<boolean> {
+		const { bytes, password } = session.current;
+		if (password !== null || !(await isPdfA(bytes))) {
+			return true;
+		}
+		const answer = await choose(tr("pdfa.title"), tr("pdfa.text"), [
+			{ value: "continue", label: tr("pdfa.continue"), primary: true },
+			{ value: "cancel", label: tr("common.cancel") },
+		]);
+		return answer === "continue";
 	}
 
 	// --- Splitting (004) -------------------------------------------------------

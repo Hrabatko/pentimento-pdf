@@ -18,6 +18,9 @@ import {
 	validatePassword,
 } from "../../../src/core/password.ts";
 import { prepareForEditing } from "../../../src/core/pdf-editing.ts";
+import { isPdfA } from "../../../src/core/pdfa.ts";
+import { pdfA } from "../../support/pdfa.ts";
+import { wholeFile } from "../../support/whole-file.ts";
 import { cs } from "../czech.ts";
 
 async function threePages(): Promise<Uint8Array> {
@@ -54,6 +57,34 @@ function value<T>(
 	}
 	return result.value;
 }
+
+describe("PDF/A s heslem (Z-014)", () => {
+	for (const [title, options] of [
+		["1B", { part: 1, level: "B" }],
+		["2A", { part: 2, level: "A" }],
+		["2B zapsané jako atributy", { part: 2, level: "B", attributes: true }],
+		["3U", { part: 3, level: "U" }],
+		["4 bez úrovně", { part: 4 }],
+	] as const) {
+		it(`uloží se s heslem jako běžné PDF (${title})`, async () => {
+			const bytes = await pdfA(options);
+			assert.equal(await isPdfA(bytes), true);
+			const encrypted = value(await encryptDocument(bytes, "heslo-123"));
+			assert.equal(await openInPdfJs(encrypted, "heslo-123"), 2);
+			const opened = value(await prepareForEditing(encrypted, "heslo-123"));
+			assert.equal(await isPdfA(opened.bytes), false);
+			const { text } = await wholeFile(opened.bytes);
+			assert.ok(text.includes("smlouva klienta a"), "ostatní údaje zůstanou");
+			assert.ok(!text.includes("pdfaid:part"));
+			assert.ok(!text.includes("pdfaid:conformance"));
+		});
+	}
+
+	it("běžný ani poškozený dokument se za PDF/A nepovažuje", async () => {
+		assert.equal(await isPdfA(await threePages()), false);
+		assert.equal(await isPdfA(new TextEncoder().encode("%PDF-1.7 nic")), false);
+	});
+});
 
 describe("pravidla hesla", () => {
 	it("aspoň 6 znaků; diakritika i mezery povolené, ř je jeden znak", () => {

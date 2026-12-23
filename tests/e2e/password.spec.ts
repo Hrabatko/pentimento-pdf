@@ -1,6 +1,7 @@
 // Specifikace 005 – Heslo k souboru.
 
 import { DATA_FILES, PAGE_LINK, TEST_PASSWORD } from "../data/test-data.ts";
+import { pdfA } from "../support/pdfa.ts";
 import {
 	listDirectory,
 	readSimulatedFile,
@@ -206,6 +207,36 @@ test.describe("nastavení hesla", () => {
 		const saved = await readSimulatedFile(page, "kopie.pdf");
 		expect(saved && (await opensWith(saved))).toBe("PasswordException");
 	});
+});
+
+test("PDF/A: program upozorní, že s heslem to bude běžné PDF, a pak ho s heslem uloží (Z-014)", async ({
+	page,
+}) => {
+	await gotoApp(page);
+	await openBytes(page, NAME, await pdfA({ part: 2, level: "B" }));
+	await expectOpened(page, NAME, 2);
+	const warning = page.getByRole("dialog", { name: /PDF\/A/ });
+	await (await fromMenu(page, "Heslo…")).click();
+	await expect(warning).toContainText("S heslem se uloží jako běžné PDF");
+	await warning.getByRole("button", { name: "Zrušit" }).click();
+	await expect(securityDialog(page)).toBeHidden();
+	await expect(page).toHaveTitle(`${NAME} – Pentimento PDF`);
+
+	await (await fromMenu(page, "Heslo…")).click();
+	await warning.getByRole("button", { name: "Pokračovat" }).click();
+	const dialog = securityDialog(page);
+	await dialog.getByLabel("Nové heslo").fill(NEW_PASSWORD);
+	await dialog.getByLabel("Zopakovat heslo").fill(NEW_PASSWORD);
+	await dialog.getByRole("button", { name: "Nastavit heslo" }).click();
+	const saved = await saveAndRead(page);
+	expect(await opensWith(saved)).toBe("PasswordException");
+	expect(await opensWith(saved, NEW_PASSWORD)).toBe(2);
+
+	// The password is there now, so there is nothing to warn about.
+	await (await fromMenu(page, "Heslo…")).click();
+	await expect(dialog.getByRole("heading")).toHaveText(
+		"Dokument je chráněný heslem",
+	);
 });
 
 test.describe("změna a odstranění hesla", () => {
