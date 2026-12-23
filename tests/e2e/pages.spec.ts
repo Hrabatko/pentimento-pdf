@@ -661,6 +661,22 @@ test.describe("uložení", () => {
 		await dialog.dismiss();
 	});
 
+	test("zavření hned po kliknutí, než je úprava hotová: Chrome varuje (Z-043)", async ({
+		page,
+	}) => {
+		await openNumbered(page, 2);
+		await thumb(page, 1).click();
+		const asked = await page.evaluate(() => {
+			document.querySelector<HTMLElement>("#rotate-right")?.click();
+			const event = new Event("beforeunload", { cancelable: true });
+			window.dispatchEvent(event);
+			return { title: document.title, asks: event.defaultPrevented };
+		});
+		// The title shows a change only when the edit is done.
+		expect(asked).toEqual({ title: `${NAME} – Pentimento PDF`, asks: true });
+		await expect(page).toHaveTitle(`*${NAME} – Pentimento PDF`);
+	});
+
 	test("uložený soubor má přesně stránky, pořadí a otočení, jaké uživatel viděl, a stejný obsah", async ({
 		page,
 	}) => {

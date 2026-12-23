@@ -136,6 +136,42 @@ describe("přidání textu (020)", () => {
 		assert.deepEqual(result, { ok: false, error: { kind: "empty-text" } });
 	});
 
+	it("text přes okraj stránky se vloží a nahlásí (Z-040)", async () => {
+		const doc = await PDFDocument.create();
+		const page = doc.addPage([400, 300]);
+		// Only a part of the page is shown, and it is turned.
+		const cropped = doc.addPage([400, 300]);
+		cropped.setCropBox(50, 50, 200, 200);
+		const turned = doc.addPage([400, 300]);
+		turned.setRotation(degrees(90));
+		const bytes = await doc.save();
+		const format = { ...DEFAULT_TEXT_FORMAT, size: 20 };
+		const offPage = async (
+			pageIndex: number,
+			at: readonly [number, number],
+			text = "Pridano 7",
+		): Promise<boolean> =>
+			value(
+				await addText(
+					bytes,
+					newText({ pageIndex, at, text, format }),
+					loadFallback,
+				),
+			).offPage;
+		assert.equal(page.getWidth(), 400);
+		assert.equal(await offPage(0, [100, 200]), false);
+		assert.equal(await offPage(0, [340, 200]), true);
+		assert.equal(await offPage(0, [340, 200], "ano  \nne"), false);
+		// The second line is under the page.
+		assert.equal(await offPage(0, [100, 25], "ano"), false);
+		assert.equal(await offPage(0, [100, 25], "ano\nne"), true);
+		assert.equal(await offPage(1, [180, 200]), true);
+		assert.equal(await offPage(1, [100, 200]), false);
+		// Read from the bottom to the top of the sheet.
+		assert.equal(await offPage(2, [100, 250]), true);
+		assert.equal(await offPage(2, [340, 100]), false);
+	});
+
 	it("otočená stránka: text je vodorovně pro uživatele", () => {
 		// On a page rotated 90° clockwise the text runs "up" in PDF space.
 		assert.deepEqual(lineMatrix([10, 20], 90), [0, 1, -1, 0, 10, 20]);

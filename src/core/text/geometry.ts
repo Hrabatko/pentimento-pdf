@@ -83,6 +83,9 @@ export function visiblePart(box: Box, clip: Box | null): Box | null {
 	return part[0] <= part[2] && part[1] <= part[3] ? part : null;
 }
 
+/** Sticking out by less than this can't be seen (in points). */
+export const SEEN_OVERFLOW = 0.5;
+
 /** How far the rectangle sticks out of the clip on its worst side. */
 export function overflow(box: Box, clip: Box): number {
 	return Math.max(

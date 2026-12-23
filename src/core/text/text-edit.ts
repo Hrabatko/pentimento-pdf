@@ -6,6 +6,7 @@
 import fontkit from "@cantoo/fontkit";
 import { PDFDocument, type PDFPage } from "@cantoo/pdf-lib";
 import { joinMessages, type Message, message } from "../i18n/index.ts";
+import { visibleArea } from "../page-attributes.ts";
 import { fail, ok, type Result } from "../result.ts";
 import { type PageText, readPageText } from "./content-units.ts";
 import { prepareWrite } from "./content-writer.ts";
@@ -17,6 +18,7 @@ import {
 	type Matrix,
 	multiply,
 	overflow,
+	SEEN_OVERFLOW,
 } from "./geometry.ts";
 import {
 	advanceOf,
@@ -57,8 +59,8 @@ export interface ReplaceResult {
 	readonly usedFallbackFont: boolean;
 	/**
 	 * The new text extends beyond the nested object's boundary (/BBox), or
-	 * further out of its clip (a table cell) than the old one, so a reader may
-	 * partly cut it off (007). The boundary is not changed — hidden content
+	 * further out of its clip (a table cell) or of the page than the old one, so
+	 * a reader may partly cut it off (007, Z-040). The boundary is not changed — hidden content
 	 * could appear.
 	 */
 	readonly mayBeClipped: boolean;
@@ -79,11 +81,12 @@ function textBox(matrix: Matrix, advance: number, ts: TextState): Box {
 	]);
 }
 
-/** Does the new text stick out of the clip (more than half a point) more than the old one? */
+/** Does the new text stick out of the clip more than the old one? */
 function isCutOff(newBox: Box, oldBox: Box, clip: Box | null): boolean {
 	return (
 		clip !== null &&
-		overflow(newBox, clip) > Math.max(0.5, overflow(oldBox, clip) + 0.01)
+		overflow(newBox, clip) >
+			Math.max(SEEN_OVERFLOW, overflow(oldBox, clip) + 0.01)
 	);
 }
 
@@ -265,8 +268,9 @@ export async function replaceTextLine(
 		newBox = textBox(multiply(first.startTm, first.ctm), advance, ts);
 		const boundary = unit.form?.clip ?? null;
 		mayBeClipped =
-			(boundary !== null && overflow(newBox, boundary) > 0.5) ||
-			isCutOff(newBox, line.bbox, first.clip);
+			(boundary !== null && overflow(newBox, boundary) > SEEN_OVERFLOW) ||
+			isCutOff(newBox, line.bbox, first.clip) ||
+			isCutOff(newBox, line.bbox, visibleArea(page));
 	}
 
 	target.commit(

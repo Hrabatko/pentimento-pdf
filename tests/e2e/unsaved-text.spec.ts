@@ -9,7 +9,12 @@ import {
 	setNextOpen,
 	setNextSave,
 } from "./fs-mock.ts";
-import { expectOpened, gotoApp, openViaPicker } from "./helpers.ts";
+import {
+	asksWhenClosing,
+	expectOpened,
+	gotoApp,
+	openViaPicker,
+} from "./helpers.ts";
 import { numberedPdf, pageTexts } from "./pdf-inspect.ts";
 import { expect, type Page, test } from "./test.ts";
 
@@ -60,15 +65,6 @@ async function savedFirstPage(
 	await expect.poll(() => fsState(page, "writes")).toEqual([name]);
 	const bytes = await readSimulatedFile(page, name);
 	return (await pageTexts(bytes ?? new Uint8Array()))[0] ?? "";
-}
-
-/** Would closing the window ask about unsaved changes? */
-function asksWhenClosing(page: Page): Promise<boolean> {
-	return page.evaluate(() => {
-		const event = new Event("beforeunload", { cancelable: true });
-		window.dispatchEvent(event);
-		return event.defaultPrevented;
-	});
 }
 
 test("Ctrl+S s rozepsaným řádkem uloží i rozepsaný text", async ({ page }) => {

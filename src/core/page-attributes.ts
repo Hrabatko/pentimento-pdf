@@ -6,8 +6,10 @@ import {
 	PDFName,
 	PDFNumber,
 	type PDFObject,
+	type PDFPage,
 	type PDFPageLeaf,
 } from "@cantoo/pdf-lib";
+import { type Box, boxAround, intersect } from "./text/geometry.ts";
 
 const RESOURCES = PDFName.of("Resources");
 const MEDIA_BOX = PDFName.of("MediaBox");
@@ -16,6 +18,23 @@ const ROTATE = PDFName.of("Rotate");
 
 /** Letter size, which viewers use for a page without any size. */
 const DEFAULT_MEDIA_BOX = [0, 0, 612, 792];
+
+/** The part of the page a reader shows; null = it can't be read. */
+export function visibleArea(page: PDFPage): Box | null {
+	try {
+		const [media, crop] = [page.getMediaBox(), page.getCropBox()].map(
+			// The corners may be given in any order.
+			({ x, y, width, height }) =>
+				boxAround([
+					[x, y],
+					[x + width, y + height],
+				]),
+		);
+		return intersect(media ?? null, crop ?? null);
+	} catch {
+		return null;
+	}
+}
 
 /** Writes inherited attributes into the page (before it leaves its group). */
 export function keepInherited(page: PDFPageLeaf): void {

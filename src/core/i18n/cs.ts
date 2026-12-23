@@ -6,7 +6,7 @@ export const CS = {
 	"app.version": "verze {version}",
 	"app.versionDev": "{version} (rozpracovaná)",
 	"program.closeUnsaved":
-		"Dokument má neuložené změny. Zavřít okno bez uložení?",
+		"V okně jsou neuložené změny nebo nedokončená práce. Zavřít ho bez uložení?",
 	"program.closeWithoutSaving": "Zavřít bez uložení",
 	"program.crashed": "Okno programu přestalo fungovat.",
 	"program.crashedDetail":
@@ -307,6 +307,8 @@ export const CS = {
 		"Nejde upravit: vnořený objekt stránky, který aplikace neumí přečíst",
 	"textEdit.input": "Upravit řádek textu",
 	"addText.empty": "Prázdný text se nevkládá.",
+	"addText.offPage":
+		"Část přidaného textu je mimo stránku a není vidět. Přetáhněte ho zpět na stránku, nebo ho vraťte přes Zpět.",
 	"addText.hintAdded":
 		"Přetažením přesunout, kliknutím vybrat (Delete smaže), dvojklikem upravit",
 	"addText.bar": "Formát nového textu",

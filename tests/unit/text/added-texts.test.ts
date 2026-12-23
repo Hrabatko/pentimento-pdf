@@ -59,6 +59,10 @@ describe("přidaný text: najít, přesunout, smazat (020)", () => {
 		close(find(all, "Puvodni text").bbox[0], 50);
 		close((moved.newBox?.[0] ?? 0) - moved.oldBox[0], 50);
 		// A second move adds up (one translation, not stacked).
+		assert.equal(moved.offPage, false);
+		// Partly out of the page (Z-040).
+		const out = value(await moveAddedText(moved.bytes, 0, "a", 400, 0));
+		assert.equal(out.offPage, true);
 		const again = value(await moveAddedText(moved.bytes, 0, "a", 10, 0));
 		close(find(await lines(again.bytes, 0), "Jan Novák").bbox[0], 160);
 		const texts = value(await listAddedTexts(again.bytes, 0));

@@ -1093,7 +1093,8 @@ export class Walk {
 							{ added: true, lines, turned: item.rotation !== 0 },
 						],
 					}));
-					return `strana ${index + 1}: „${lines.join("/")}“`;
+					const back = await this.#takeBackCutOff(index, lines);
+					return `strana ${index + 1}: „${lines.join("/")}“${back}`;
 				},
 			},
 			{
@@ -1114,7 +1115,9 @@ export class Walk {
 					});
 					await page.mouse.up();
 					this.#model.editPage(index, (item) => ({ ...item }));
-					return `strana ${index + 1}: text ${t + 1}`;
+					const lines = this.#model.pages[index]?.texts[t]?.lines ?? [];
+					const back = await this.#takeBackCutOff(index, lines);
+					return `strana ${index + 1}: text ${t + 1}${back}`;
 				},
 			},
 			{
@@ -1322,6 +1325,38 @@ export class Walk {
 		});
 		expect(Math.abs(middle.x - scan.x), "slovo vodorovně").toBeLessThan(0.04);
 		expect(Math.abs(middle.y - scan.y), "slovo svisle").toBeLessThan(0.05);
+	}
+
+	/**
+	 * A text in a large font may run off the page: the app says so and the user
+	 * takes it back. Outside the page it can't be seen or found (finding Z-040).
+	 */
+	async #takeBackCutOff(
+		index: number,
+		lines: readonly string[],
+	): Promise<string> {
+		const changed = this.#page.locator(".thumb[data-before]");
+		await expect(changed).toHaveCount(0);
+		await this.#goTo(index);
+		const notice = this.#page
+			.locator("#message:visible")
+			.getByText("mimo stránku");
+		// Either the whole text is there, or the app says it isn't.
+		let whole = false;
+		await expect(async () => {
+			const found = await Promise.all(
+				lines.map((line) => this.#lineSpan(index, line).count()),
+			);
+			whole = !found.includes(0);
+			expect(whole || (await notice.count()) > 0).toBe(true);
+		}).toPass({ timeout: 5000 });
+		if (whole) {
+			return "";
+		}
+		await this.#markShown();
+		await this.#undo();
+		await expect(changed).toHaveCount(0);
+		return " přes okraj stránky, vráceno";
 	}
 
 	async #undo(): Promise<void> {

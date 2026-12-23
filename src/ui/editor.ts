@@ -88,7 +88,7 @@ import {
 	type Rotation,
 	removeSignature,
 } from "../core/signature/signature-pdf.ts";
-import { addText } from "../core/text/add-text.ts";
+import { addText, OFF_PAGE_NOTICE } from "../core/text/add-text.ts";
 import {
 	type ChangedText,
 	fitUnderlines,
@@ -182,6 +182,13 @@ export type PageAction =
 	| "insert-images"
 	| "extract";
 
+/** The browser has nothing else to do now, or `timeout` ms have passed. */
+function whenIdle(timeout: number): Promise<IdleDeadline> {
+	return new Promise((resolve) => {
+		requestIdleCallback(resolve, { timeout });
+	});
+}
+
 export class Editor {
 	private readonly deps: EditorDeps;
 	private readonly thumbnails: ThumbnailPanel;
@@ -206,6 +213,10 @@ export class Editor {
 	 * Ctrl+S during an edit) is not lost, it just waits.
 	 */
 	private queue: Promise<unknown> = Promise.resolve();
+	/** Actions running or waiting whose result closing the window would lose. */
+	private unfinished = 0;
+	/** How many of them wait for the user's answer now. */
+	private asking = 0;
 	/** Counts the opened documents: an action belongs to the one it started on. */
 	private documentNumber = 0;
 	/** Counts the edits after which pages are in other places. */
@@ -231,7 +242,14 @@ export class Editor {
 		// Tooltip of the Recognise text button and the window title in the new language (011).
 		onLanguageChange(() => this.updateState());
 		window.addEventListener("beforeunload", (event) => {
-			if (this.isDirty || this.deps.typing.hasText()) {
+			if (
+				this.isDirty ||
+				this.deps.typing.hasText() ||
+				// An edit counts as a change only when it is done; recognising a long
+				// scan takes minutes (finding Z-043). A dialog waiting for the user has
+				// nothing to lose.
+				this.unfinished > this.asking
+			) {
 				// Chrome then shows its own warning about unsaved changes (003).
 				event.preventDefault();
 			}
@@ -245,17 +263,36 @@ export class Editor {
 	/**
 	 * Runs the action after the ones started before it. When another document is
 	 * opened meanwhile, the action doesn't run and the result is `skipped`.
+	 * `harmless` = closing the window during the action loses nothing.
 	 */
-	private enqueue<T>(task: () => Promise<T>, skipped: T): Promise<T> {
+	private enqueue<T>(
+		task: () => Promise<T>,
+		skipped: T,
+		{ harmless = false } = {},
+	): Promise<T> {
 		const started = this.documentNumber;
-		const run = this.queue.then(() =>
-			started === this.documentNumber ? task() : skipped,
-		);
+		const weight = harmless ? 0 : 1;
+		this.unfinished += weight;
+		const run = this.queue
+			.then(() => (started === this.documentNumber ? task() : skipped))
+			.finally(() => {
+				this.unfinished -= weight;
+			});
 		// An error in one action must not stop the queue.
 		this.queue = run.catch(() => undefined);
 		// A new promise: the queue has handled the error of `run`, so an unexpected
 		// failure of an action nobody waits for would stay silent (review 2026-12-23).
 		return run.then((value) => value);
+	}
+
+	/** Waits for the user's answer to a question an action asks. */
+	private async answer<T>(question: Promise<T>): Promise<T> {
+		this.asking++;
+		try {
+			return await question;
+		} finally {
+			this.asking--;
+		}
 	}
 
 	/** Resolves once no action is running or waiting. */
@@ -302,15 +339,19 @@ export class Editor {
 	 * edit can't show its result over the new document (review 2026-12-23).
 	 */
 	openDocument(show: () => Promise<ShownDocument | null>): Promise<boolean> {
-		return this.enqueue(async () => {
-			const shown = await show();
-			if (shown === null) {
-				return false;
-			}
-			this.documentNumber++;
-			await this.prepareDocument(shown);
-			return true;
-		}, false);
+		return this.enqueue(
+			async () => {
+				const shown = await show();
+				if (shown === null) {
+					return false;
+				}
+				this.documentNumber++;
+				await this.prepareDocument(shown);
+				return true;
+			},
+			false,
+			{ harmless: true },
+		);
 	}
 
 	/**
@@ -349,14 +390,16 @@ export class Editor {
 		if (session === null || !session.isDirty) {
 			return true;
 		}
-		const answer = await choose(
-			tr("unsaved.title"),
-			tr("unsaved.text", { file: session.fileName }),
-			[
-				{ value: "save", label: tr("common.save"), primary: true },
-				{ value: "discard", label: tr("common.dontSave") },
-				{ value: "cancel", label: tr("common.cancel") },
-			],
+		const answer = await this.answer(
+			choose(
+				tr("unsaved.title"),
+				tr("unsaved.text", { file: session.fileName }),
+				[
+					{ value: "save", label: tr("common.save"), primary: true },
+					{ value: "discard", label: tr("common.dontSave") },
+					{ value: "cancel", label: tr("common.cancel") },
+				],
+			),
 		);
 		if (answer === "save") {
 			return this.save();
@@ -519,7 +562,7 @@ export class Editor {
 		if (this.session === null) {
 			return;
 		}
-		const picked = await files.pickPdfFiles(true);
+		const picked = await this.answer(files.pickPdfFiles(true));
 		if (picked === null || picked.length === 0) {
 			return;
 		}
@@ -527,7 +570,9 @@ export class Editor {
 		const sorted = [...picked].sort((a, b) =>
 			a.file.name.localeCompare(b.file.name, "cs"),
 		);
-		const position = await askInsertPosition(sorted.map((f) => f.file.name));
+		const position = await this.answer(
+			askInsertPosition(sorted.map((f) => f.file.name)),
+		);
 		if (position === null) {
 			return;
 		}
@@ -563,14 +608,16 @@ export class Editor {
 		if (this.session === null) {
 			return;
 		}
-		const picked = await files.pickImageFiles();
+		const picked = await this.answer(files.pickImageFiles());
 		if (picked === null || picked.length === 0) {
 			return;
 		}
 		const sorted = sortByName(picked);
-		const options = await askImageOptions(
-			sorted.map((f) => f.name),
-			true,
+		const options = await this.answer(
+			askImageOptions(
+				sorted.map((f) => f.name),
+				true,
+			),
 		);
 		if (options === null) {
 			return;
@@ -619,7 +666,7 @@ export class Editor {
 		let prepared = await prepareForEditing(bytes);
 		let incorrect = false;
 		while (!prepared.ok && prepared.error === "password-required") {
-			const password = await askPassword(incorrect, file.name);
+			const password = await this.answer(askPassword(incorrect, file.name));
 			if (password === null) {
 				return null;
 			}
@@ -648,11 +695,13 @@ export class Editor {
 		if (bytes === null) {
 			return;
 		}
-		const target = await files.pickSaveTarget(
-			extractFileName(
-				session.fileName,
-				describePages(pages),
-				currentLanguage(),
+		const target = await this.answer(
+			files.pickSaveTarget(
+				extractFileName(
+					session.fileName,
+					describePages(pages),
+					currentLanguage(),
+				),
 			),
 		);
 		if (target === null) {
@@ -779,15 +828,20 @@ export class Editor {
 		// Only after the document is shown and when the browser is idle: walking
 		// through the pages must not delay drawing the first page (002: within 2 s).
 		await this.deps.view.whenLaidOut();
-		await new Promise<void>((resolve) => {
-			requestIdleCallback(() => resolve(), { timeout: 1000 });
-		});
-		if (this.session !== session) {
+		let idle = await whenIdle(1000);
+		const { bytes } = session.current;
+		const isCurrent = () =>
+			this.session === session && session.current.bytes === bytes;
+		if (!isCurrent()) {
 			return;
 		}
-		const bytes = session.current.bytes;
-		const found = await findScanPages(bytes);
-		if (this.session === session && session.current.bytes === bytes) {
+		const found = await findScanPages(bytes, async () => {
+			if (idle.timeRemaining() <= 0) {
+				idle = await whenIdle(100);
+			}
+			return isCurrent();
+		});
+		if (isCurrent()) {
 			this.scanPages = found.ok ? found.value : [];
 			this.updateState();
 		}
@@ -844,15 +898,17 @@ export class Editor {
 			this.updateState();
 			return true;
 		}
-		const answer = await choose(
-			tr("saveFailed.title"),
-			tr("saveFailed.text", {
-				error: writeErrorMessage(written.error, this.handle.name),
-			}),
-			[
-				{ value: "save-as", label: tr("menu.saveAs"), primary: true },
-				{ value: "cancel", label: tr("common.cancel") },
-			],
+		const answer = await this.answer(
+			choose(
+				tr("saveFailed.title"),
+				tr("saveFailed.text", {
+					error: writeErrorMessage(written.error, this.handle.name),
+				}),
+				[
+					{ value: "save-as", label: tr("menu.saveAs"), primary: true },
+					{ value: "cancel", label: tr("common.cancel") },
+				],
+			),
 		);
 		return answer === "save-as" ? this.saveAsNow() : false;
 	}
@@ -869,7 +925,7 @@ export class Editor {
 		if (bytes === null) {
 			return false;
 		}
-		const target = await files.pickSaveTarget(session.fileName);
+		const target = await this.answer(files.pickSaveTarget(session.fileName));
 		if (target === null) {
 			return false;
 		}
@@ -893,10 +949,12 @@ export class Editor {
 		session: DocumentSession,
 	): Promise<boolean> {
 		if (session.pendingSaveWarnings().includes("signature")) {
-			const answer = await choose(tr("signed.title"), tr("signed.text"), [
-				{ value: "save", label: tr("common.save"), primary: true },
-				{ value: "cancel", label: tr("common.cancel") },
-			]);
+			const answer = await this.answer(
+				choose(tr("signed.title"), tr("signed.text"), [
+					{ value: "save", label: tr("common.save"), primary: true },
+					{ value: "cancel", label: tr("common.cancel") },
+				]),
+			);
 			if (answer !== "save") {
 				return false;
 			}
@@ -1133,6 +1191,7 @@ export class Editor {
 				return;
 			}
 			let place: Change | null = null;
+			let offPage = false;
 			let textError: TextEditError | null = null;
 			const result = await session.apply(
 				async (bytes) => {
@@ -1146,6 +1205,7 @@ export class Editor {
 						changed.value.oldBox,
 						changed.value.newBox,
 					);
+					offPage = changed.value.offPage;
 					return ok(changed.value.bytes);
 				},
 				() => place,
@@ -1161,6 +1221,9 @@ export class Editor {
 				return;
 			}
 			await this.showState(pageIndex, true);
+			if (offPage) {
+				this.deps.showMessage(OFF_PAGE_NOTICE, "info");
+			}
 		}, undefined);
 	}
 
@@ -1177,6 +1240,7 @@ export class Editor {
 				return;
 			}
 			let change: Change | null = null;
+			let offPage = false;
 			let textError: TextEditError | null = null;
 			const result = await session.apply(
 				async (bytes) => {
@@ -1196,6 +1260,7 @@ export class Editor {
 						return fail("load-failed");
 					}
 					change = textChange(pageIndex, added.value.box, added.value.box);
+					offPage = added.value.offPage;
 					return ok(added.value.bytes);
 				},
 				() => change,
@@ -1211,6 +1276,9 @@ export class Editor {
 				return;
 			}
 			await this.showState(pageIndex, true);
+			if (offPage) {
+				this.deps.showMessage(OFF_PAGE_NOTICE, "info");
+			}
 		}, undefined);
 	}
 
@@ -1322,7 +1390,9 @@ export class Editor {
 			if (!(await this.confirmLosingPdfA(session))) {
 				return;
 			}
-			const change = await askPasswordChange(session.current.password !== null);
+			const change = await this.answer(
+				askPasswordChange(session.current.password !== null),
+			);
 			if (change === null) {
 				return;
 			}
@@ -1337,10 +1407,12 @@ export class Editor {
 		if (password !== null || !(await isPdfA(bytes))) {
 			return true;
 		}
-		const answer = await choose(tr("pdfa.title"), tr("pdfa.text"), [
-			{ value: "continue", label: tr("pdfa.continue"), primary: true },
-			{ value: "cancel", label: tr("common.cancel") },
-		]);
+		const answer = await this.answer(
+			choose(tr("pdfa.title"), tr("pdfa.text"), [
+				{ value: "continue", label: tr("pdfa.continue"), primary: true },
+				{ value: "cancel", label: tr("common.cancel") },
+			]),
+		);
 		return answer === "continue";
 	}
 
@@ -1355,11 +1427,11 @@ export class Editor {
 		if (session === null) {
 			return;
 		}
-		const ranges = await askSplitPlan(session.current.pageCount);
+		const ranges = await this.answer(askSplitPlan(session.current.pageCount));
 		if (ranges === null) {
 			return;
 		}
-		const directory = await files.pickFolder();
+		const directory = await this.answer(files.pickFolder());
 		if (directory === null) {
 			return;
 		}
@@ -1373,19 +1445,21 @@ export class Editor {
 				const name = splitFileName(session.fileName, range);
 				if (!overwriteAll && (await files.fileExists(directory, name))) {
 					showProgress(null);
-					const answer = await choose(
-						tr("split.exists.title"),
-						tr("split.exists.text", { folder: directory.name, file: name }),
-						[
-							{
-								value: "overwrite",
-								label: tr("split.exists.overwrite"),
-								primary: true,
-							},
-							{ value: "skip", label: tr("split.exists.skip") },
-							{ value: "all", label: tr("split.exists.overwriteAll") },
-							{ value: "cancel", label: tr("common.cancel") },
-						],
+					const answer = await this.answer(
+						choose(
+							tr("split.exists.title"),
+							tr("split.exists.text", { folder: directory.name, file: name }),
+							[
+								{
+									value: "overwrite",
+									label: tr("split.exists.overwrite"),
+									primary: true,
+								},
+								{ value: "skip", label: tr("split.exists.skip") },
+								{ value: "all", label: tr("split.exists.overwriteAll") },
+								{ value: "cancel", label: tr("common.cancel") },
+							],
+						),
 					);
 					if (answer === null || answer === "cancel") {
 						cancelled = true;

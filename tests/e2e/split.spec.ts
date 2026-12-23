@@ -11,6 +11,7 @@ import {
 	setNextSave,
 } from "./fs-mock.ts";
 import {
+	asksWhenClosing,
 	expectOpened,
 	fromMenu,
 	gotoApp,
@@ -150,6 +151,22 @@ test.describe("dialog rozdělení", () => {
 		await expect(preview).toContainText(
 			"Stránka 11 není v žádném rozsahu a do žádného souboru se nedostane.",
 		);
+	});
+
+	test("zavření okna: ptá se během zapisování souborů, ne nad dialogem (Z-043)", async ({
+		page,
+	}) => {
+		await openNumbered(page, 60);
+		await (await fromMenu(page, "Rozdělit")).click();
+		const dialog = splitDialog(page);
+		await expect(dialog).toBeVisible();
+		// Nothing has changed and nothing is being done.
+		expect(await asksWhenClosing(page)).toBe(false);
+		await dialog.getByRole("button", { name: "Rozdělit" }).click();
+		await expect(page.locator("#progress-text")).toContainText("z 60");
+		expect(await asksWhenClosing(page)).toBe(true);
+		await expect(page.getByRole("alert")).toContainText("60 souborů");
+		expect(await asksWhenClosing(page)).toBe(false);
 	});
 
 	for (const [text, error] of [

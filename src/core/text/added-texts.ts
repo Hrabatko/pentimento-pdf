@@ -12,7 +12,7 @@ import {
 	PDFRef,
 } from "@cantoo/pdf-lib";
 import { fail, ok, type Result } from "../result.ts";
-import { UNDERLINE_TAG } from "./add-text.ts";
+import { isOffPage, UNDERLINE_TAG } from "./add-text.ts";
 import {
 	ContentSyntaxError,
 	formatNumber,
@@ -217,6 +217,8 @@ export interface ChangedText {
 	readonly oldBox: Box;
 	/** null = the text was deleted. */
 	readonly newBox: Box | null;
+	/** A part of the text is outside the page now (Z-040). */
+	readonly offPage: boolean;
 }
 
 async function change(
@@ -235,10 +237,16 @@ async function change(
 	if (marked === undefined || oldBox === null) {
 		return fail({ kind: "no-such-line" });
 	}
-	const { edits, newBox } = edit(marked);
+	const { edits, newBox: boxAfter } = edit(marked);
 	rewrite(doc, marked, edits);
+	const newBox = boxAfter(oldBox);
 	try {
-		return ok({ bytes: await doc.save(), oldBox, newBox: newBox(oldBox) });
+		return ok({
+			bytes: await doc.save(),
+			oldBox,
+			newBox,
+			offPage: newBox !== null && isOffPage(page, newBox),
+		});
 	} catch {
 		return fail({ kind: "load-failed" });
 	}
