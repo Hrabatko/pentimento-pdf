@@ -1,6 +1,6 @@
 // Specifikace 005 – Heslo k souboru.
 
-import { DATA_FILES, TEST_PASSWORD } from "../data/test-data.ts";
+import { DATA_FILES, PAGE_LINK, TEST_PASSWORD } from "../data/test-data.ts";
 import {
 	listDirectory,
 	readSimulatedFile,
@@ -14,7 +14,7 @@ import {
 	openBytes,
 	openViaPicker,
 } from "./helpers.ts";
-import { numberedPdf, opensWith } from "./pdf-inspect.ts";
+import { documentDetails, numberedPdf, opensWith } from "./pdf-inspect.ts";
 import { expect, type Page, test } from "./test.ts";
 
 const NAME = "cisla.pdf";
@@ -143,6 +143,42 @@ test.describe("nastavení hesla", () => {
 		await page.getByLabel("Heslo", { exact: true }).fill(NEW_PASSWORD);
 		await page.getByLabel("Heslo", { exact: true }).press("Enter");
 		await expectOpened(page, NAME, 3);
+	});
+
+	test("odkaz, název a autor zůstanou po uložení s heslem i po jeho odstranění (Z-011, Z-001)", async ({
+		page,
+	}) => {
+		const name = DATA_FILES.pageLink;
+		const expected = {
+			title: PAGE_LINK.title,
+			author: PAGE_LINK.author,
+			links: [PAGE_LINK.url],
+		};
+		await gotoApp(page);
+		await openViaPicker(page, name);
+		await expectOpened(page, name, 1);
+		await setPassword(page, NEW_PASSWORD);
+		await page.getByLabel("Zopakovat heslo").press("Enter");
+		const locked = await saveAndRead(page, name);
+		expect(await documentDetails(locked, NEW_PASSWORD)).toEqual(expected);
+		// Nobody can read the address without the password.
+		expect(new TextDecoder("latin1").decode(locked)).not.toContain(
+			PAGE_LINK.url,
+		);
+
+		// In a fresh app: the document that is open now looks the same (title,
+		// lock), so the test couldn't tell when the saved one is loaded.
+		await gotoApp(page);
+		await openBytes(page, name, locked);
+		await page.getByLabel("Heslo", { exact: true }).fill(NEW_PASSWORD);
+		await page.getByLabel("Heslo", { exact: true }).press("Enter");
+		await expectOpened(page, name, 1);
+		await (await fromMenu(page, "Heslo…")).click();
+		await securityDialog(page)
+			.getByRole("button", { name: "Odstranit heslo" })
+			.click();
+		const unlocked = await saveAndRead(page, name);
+		expect(await documentDetails(unlocked)).toEqual(expected);
 	});
 
 	test("Uložit jako uloží také s heslem", async ({ page }) => {

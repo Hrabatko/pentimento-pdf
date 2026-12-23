@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { PDFDocument } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFName, PDFString } from "@cantoo/pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import {
 	countPages,
@@ -13,6 +13,7 @@ import {
 	prepareForEditing,
 	rotatePages,
 } from "../../../src/core/pdf-editing.ts";
+import { withoutUnusedObjects } from "../../../src/core/unused-objects.ts";
 import { DATA_FILES, TEST_PASSWORD } from "../../data/test-data.ts";
 
 // Pages distinguished by width: page i (0-based) has width 100 + i.
@@ -181,6 +182,42 @@ describe("příprava k úpravám", () => {
 			assert.equal((await task.promise).numPages, 1);
 		} finally {
 			await task.destroy();
+		}
+	});
+
+	it("zaheslovaný dokument si nechá název, autora a další popisné údaje (Z-001)", async () => {
+		const doc = await PDFDocument.create();
+		doc.addPage([200, 200]);
+		doc.setTitle("Žluťoučký název");
+		doc.setAuthor("Klient A");
+		doc.encrypt({ userPassword: "heslo123", ownerPassword: "heslo123" });
+		const opened = value(await prepareForEditing(await doc.save(), "heslo123"));
+		// Also after what saving does with the document.
+		const saved = value(await withoutUnusedObjects(opened.bytes));
+		for (const bytes of [opened.bytes, saved]) {
+			const result = await PDFDocument.load(bytes, { updateMetadata: false });
+			assert.equal(result.getTitle(), "Žluťoučký název");
+			assert.equal(result.getAuthor(), "Klient A");
+		}
+	});
+
+	it("popisné údaje, které v souboru s heslem chybí nebo jsou poškozené, otevření nezastaví", async () => {
+		for (const info of [undefined, PDFName.of("X"), PDFString.of("text")]) {
+			const doc = await PDFDocument.create();
+			doc.addPage([200, 200]);
+			doc.encrypt({ userPassword: "heslo123", ownerPassword: "heslo123" });
+			if (info === undefined) {
+				delete doc.context.trailerInfo.Info;
+			} else {
+				doc.context.trailerInfo.Info = doc.context.register(info);
+			}
+			const file = await doc.save({ updateFieldAppearances: false });
+			const opened = value(await prepareForEditing(file, "heslo123"));
+			assert.equal(opened.pageCount, 1);
+			const result = await PDFDocument.load(opened.bytes, {
+				updateMetadata: false,
+			});
+			assert.equal(result.getTitle(), undefined);
 		}
 	});
 

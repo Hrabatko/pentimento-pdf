@@ -148,3 +148,8 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - Tabulka znaků písma (ToUnicode) smí obsahovat bloky `{…}`; přeskočí se.
 - Poškozené nebo neznámé kódování obsahu, poškozené vložené písmo, údaje špatného typu a extrémně vnořený obsah: program úpravu odmítne se srozumitelnou zprávou místo nečekané chyby.
 - Testy: `odd-content.test.ts`, `damaged-content.test.ts` v `tests/unit/text/` (náhodně poškozené dokumenty; program je smí odmítnout, ale nesmí spadnout, zaseknout se ani změnit jiný řádek).
+
+2026-12-22 (druhá revize kódu, Z-012):
+
+- Blok `{…}` jako hodnota ve slovníku uvnitř tabulky znaků písma se čte jako prázdná hodnota; dřív rozhodil další položky a tabulka se odmítla.
+- Uvedená délka obrázku zapsaného přímo v obsahu platí i tehdy, když je za `ID` dvouznakový konec řádku (CR LF). Nejdřív se zkusí jeden znak, jak říká norma; druhý už může patřit datům.

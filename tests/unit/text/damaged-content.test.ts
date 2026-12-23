@@ -6,6 +6,7 @@
 // files themselves differ only in their creation date).
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { isDeepStrictEqual } from "node:util";
 import {
 	PDFDocument,
 	PDFName,
@@ -13,8 +14,15 @@ import {
 	PDFRawStream,
 	type PDFRef,
 } from "@cantoo/pdf-lib";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { findScanPages } from "../../../src/core/ocr/text-layer.ts";
 import { prepareForEditing } from "../../../src/core/pdf-editing.ts";
+import {
+	freezeSignatures,
+	listSignatures,
+	placeSignature,
+} from "../../../src/core/signature/signature-pdf.ts";
+import { addText } from "../../../src/core/text/add-text.ts";
 import { listAddedTexts } from "../../../src/core/text/added-texts.ts";
 import {
 	ContentSyntaxError,
@@ -25,13 +33,17 @@ import {
 	listTextLines,
 	replaceTextLine,
 } from "../../../src/core/text/text-edit.ts";
-import { formatOptions } from "../../../src/core/text/text-format.ts";
+import {
+	DEFAULT_TEXT_FORMAT,
+	formatOptions,
+} from "../../../src/core/text/text-format.ts";
 import { parseToUnicode } from "../../../src/core/text/to-unicode.ts";
+import { withoutUnusedObjects } from "../../../src/core/unused-objects.ts";
 import { DATA_FILES } from "../../data/test-data.ts";
 import { Random } from "../../support/random.ts";
 import { dataFile, loadFallback } from "./helpers.ts";
 
-/** Damaged documents per file (about 20 ms each); more by the variable. */
+/** Damaged documents per file (about 60 ms each); more by the variable. */
 const DOCUMENTS = Number(process.env["DAMAGED_DOCUMENTS"] ?? 60);
 /** Damaged contents for the parser alone (fast). */
 const CONTENTS = 3000;
@@ -107,6 +119,91 @@ async function damagePart(
 	return doc.save();
 }
 
+// A 1 × 1 pixel PNG.
+const PNG = Buffer.from(
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+	"base64",
+);
+
+/** Texts of the page's lines in alphabetical order; null = can't be read. */
+async function texts(
+	bytes: Uint8Array,
+	page: number,
+): Promise<string[] | null> {
+	const result = await listTextLines(bytes, page);
+	return result.ok ? result.value.lines.map((l) => l.text).toSorted() : null;
+}
+
+/** Does a reader (pdf.js) open the file at all? */
+async function opens(bytes: Uint8Array): Promise<boolean> {
+	const task = getDocument({ data: new Uint8Array(bytes), verbosity: 0 });
+	try {
+		await task.promise;
+		return true;
+	} catch {
+		return false;
+	} finally {
+		await task.destroy();
+	}
+}
+
+/**
+ * Added text, a signature and the cleaning before saving (finding Z-013). The
+ * page's own text must stay the same — in files a reader opens: the others
+ * don't get as far as editing in the app.
+ */
+async function addAndClean(opened: Uint8Array, page: number): Promise<void> {
+	const own = await texts(opened, page);
+	const check = async (right: boolean, what: string) => {
+		assert.ok(right || !(await opens(opened)), what);
+	};
+	const checkTexts = async (bytes: Uint8Array, added: string[], what: string) =>
+		check(
+			own === null ||
+				isDeepStrictEqual(
+					await texts(bytes, page),
+					[...own, ...added].toSorted(),
+				),
+			what,
+		);
+	assert.ok((await listSignatures(opened)).ok);
+	const cleaned = await withoutUnusedObjects(opened);
+	if (cleaned.ok) {
+		await checkTexts(cleaned.value, [], "úklid před uložením změnil text");
+	}
+	const added = await addText(
+		opened,
+		{
+			id: "a",
+			pageIndex: page,
+			at: [100, 100],
+			text: NEW_TEXT,
+			format: DEFAULT_TEXT_FORMAT,
+		},
+		loadFallback,
+	);
+	if (added.ok) {
+		await checkTexts(added.value.bytes, [NEW_TEXT], "přidání textu");
+	}
+	const signed = await placeSignature(
+		opened,
+		{ id: "s", pageIndex: page, box: [100, 100, 180, 140], rotation: 0 },
+		PNG,
+	);
+	if (signed.ok) {
+		const signatures = await listSignatures(signed.value);
+		await check(
+			signatures.ok && signatures.value.length === 1,
+			"vložený podpis se nenašel",
+		);
+		const frozen = await freezeSignatures(signed.value);
+		assert.ok(frozen.ok, "podpis nejde uložit");
+		const saved = await withoutUnusedObjects(frozen.value);
+		assert.ok(saved.ok, "dokument s podpisem nejde uložit");
+		await checkTexts(saved.value, [], "vložení podpisu změnilo text");
+	}
+}
+
 /** Everything the app reads from an opened document and one rewritten line. */
 async function use(bytes: Uint8Array, random: Random): Promise<void> {
 	const prepared = await prepareForEditing(bytes);
@@ -115,6 +212,7 @@ async function use(bytes: Uint8Array, random: Random): Promise<void> {
 	}
 	const { bytes: opened, pageCount } = prepared.value;
 	const page = random.whole(0, pageCount - 1);
+	await addAndClean(opened, page);
 	await findScanPages(opened);
 	await listAddedTexts(opened, page);
 	await formatOptions(opened, page, [100, 100]);

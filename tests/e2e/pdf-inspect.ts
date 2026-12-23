@@ -68,6 +68,29 @@ export async function pageTexts(
 	}
 }
 
+/** Title, author and link addresses on the first page through pdf.js. */
+export async function documentDetails(
+	bytes: Uint8Array,
+	password?: string,
+): Promise<{ title: unknown; author: unknown; links: unknown[] }> {
+	const data = new Uint8Array(bytes);
+	const task = getDocument(
+		password === undefined ? { data } : { data, password },
+	);
+	try {
+		const pdf = await task.promise;
+		const info = (await pdf.getMetadata()).info as Record<string, unknown>;
+		const annotations = await (await pdf.getPage(1)).getAnnotations();
+		return {
+			title: info["Title"],
+			author: info["Author"],
+			links: annotations.map((annotation) => annotation.url),
+		};
+	} finally {
+		await task.destroy();
+	}
+}
+
 /** A document with pages distinguished by width: page i has width 100 + offset + i. */
 export async function numberedPdf(
 	count: number,

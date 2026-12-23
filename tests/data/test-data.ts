@@ -16,6 +16,7 @@ export const DATA_FILES = {
 	zeroWidth: "nulova-sirka.pdf",
 	scanText: "sken-text.pdf",
 	oddlyWritten: "podivne-zapsane.pdf",
+	pageLink: "odkaz-ve-strance.pdf",
 } as const;
 
 // An imitation of a scan with text for text recognition (008): page 1 is only
@@ -51,6 +52,16 @@ export const ODDLY_WRITTEN = {
 	picture: "Stranka s drobnym obrazkem",
 	zoomed: "Stranka se zapnutym zmensenim",
 	table: "Písmo s neobvyklou tabulkou znaků",
+} as const;
+
+// A document with a link written directly in the page object, not as an object
+// of its own (finding Z-011), and with a title and an author (Z-001). Both must
+// survive saving with a password.
+export const PAGE_LINK = {
+	text: "Odkaz na example.com (funguje v Adobe Readeru)",
+	url: "https://example.com/faktura",
+	title: "Dokument s odkazem",
+	author: "Klient A",
 } as const;
 
 // A document with text in nested page objects (007), font Helvetica.

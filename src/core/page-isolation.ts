@@ -80,7 +80,12 @@ function imbalance(page: PDFPage): Imbalance {
  */
 export function isolatePageContent(page: PDFPage): void {
 	const { context } = page.doc;
-	const wrapped = contentRefs(page).some(
+	const layers = contentRefs(page);
+	if (layers.length === 0) {
+		// An empty page: nothing to protect from.
+		return;
+	}
+	const wrapped = layers.some(
 		(ref) => streamDict(context, ref)?.get(KEY_WRAP) !== undefined,
 	);
 	if (wrapped) {
