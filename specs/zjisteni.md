@@ -24,6 +24,15 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md).
 - **Zjištěno:** 2026-12-23 při opravě bodu 5 nezávislé revize, ověřeno pokusem.
 
+### Z-040 – Text přidaný u pravého okraje může přečnívat ze stránky bez upozornění
+
+- **Dopad:** když se text napíše blízko pravého okraje (hlavně velkým písmem), jeho konec skončí mimo stránku. V programu ani v tisku není vidět a hledání takový text nenajde. Text v dokumentu je celý; jde ho přetáhnout zpět na stránku nebo vrátit Zpět.
+- **Závažnost:** nízká.
+- **Návrh:** po vložení upozornit, že část textu je mimo stránku, podobně jako u přepsání řádku ve vnořeném objektu (006, 007). Druhá možnost: text posunout doleva, aby se vešel.
+- **Patří k:** [020](020-pridani-textu.md).
+- **Zjištěno:** 2026-12-23 náhodným klikáním po sloučení čtvrté dávky (opakovat: `npm.cmd run walk -- opakovat 652389007`), ověřeno na uloženém souboru. Do opravy může náhodné klikání občas skončit chybou „Nenalezeno“ ze stejného důvodu.
+- **Stav:** čeká na rozhodnutí vlastníka (chování není ve specifikaci).
+
 ## Údržba kódu
 
 ### Z-039 – Zkušební sestavení přepíše hotový balíček pro Store i instalátor
