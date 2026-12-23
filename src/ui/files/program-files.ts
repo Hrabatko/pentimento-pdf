@@ -90,6 +90,37 @@ function isNamedBytes(
 	);
 }
 
+function isUnreadable(value: unknown): value is { name: string } {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		"unreadable" in value &&
+		value.unreadable === true &&
+		"name" in value &&
+		typeof value.name === "string"
+	);
+}
+
+/**
+ * A file the program couldn't read (finding Z-030). Reading it fails just like
+ * reading such a file in a browser, so every action tells the user in its way.
+ */
+class UnreadableFile extends File {
+	constructor(name: string) {
+		super([], name);
+	}
+
+	override arrayBuffer(): Promise<ArrayBuffer> {
+		return Promise.reject(
+			new DOMException("Program soubor nepřečetl.", "NotReadableError"),
+		);
+	}
+
+	override slice(): Blob {
+		return this;
+	}
+}
+
 function isTarget(value: unknown): value is { token: string; name: string } {
 	return (
 		typeof value === "object" &&
@@ -119,13 +150,27 @@ export function createProgramFiles(bridge: Bridge): Files {
 			type: "application/pdf",
 		});
 	const openedList = (value: unknown, what: string): OpenedFile[] => {
-		if (!Array.isArray(value) || !value.every(isPicked)) {
+		if (!Array.isArray(value)) {
 			throw unexpected(what);
 		}
-		return value.map((picked) => ({
-			file: pdf(picked),
-			ref: fileRef(picked.token, picked.name),
-		}));
+		return value.map((picked: unknown) => {
+			if (isUnreadable(picked)) {
+				return { file: new UnreadableFile(picked.name), ref: null };
+			}
+			if (!isPicked(picked)) {
+				throw unexpected(what);
+			}
+			return { file: pdf(picked), ref: fileRef(picked.token, picked.name) };
+		});
+	};
+	const image = (value: unknown, what: string): File => {
+		if (isUnreadable(value)) {
+			return new UnreadableFile(value.name);
+		}
+		if (!isNamedBytes(value)) {
+			throw unexpected(what);
+		}
+		return new File([value.bytes as Uint8Array<ArrayBuffer>], value.name);
 	};
 	const written = (value: unknown): Result<void, WriteError> => {
 		if (value === "ok") {
@@ -164,29 +209,14 @@ export function createProgramFiles(bridge: Bridge): Files {
 			if (value === null) {
 				return null;
 			}
-			if (!Array.isArray(value) || !value.every(isNamedBytes)) {
+			if (!Array.isArray(value)) {
 				throw unexpected("výběr obrázků");
 			}
-			return value.map(
-				(image) =>
-					new File([image.bytes as Uint8Array<ArrayBuffer>], image.name),
-			);
+			return value.map((item: unknown) => image(item, "výběr obrázků"));
 		},
 		async pickImageFile() {
 			const value = await bridge.pickImage();
-			if (value === null) {
-				return null;
-			}
-			if (
-				typeof value !== "object" ||
-				!("name" in value) ||
-				typeof value.name !== "string" ||
-				!("bytes" in value) ||
-				!(value.bytes instanceof Uint8Array)
-			) {
-				throw unexpected("výběr obrázku");
-			}
-			return new File([value.bytes as Uint8Array<ArrayBuffer>], value.name);
+			return value === null ? null : image(value, "výběr obrázku");
 		},
 		async droppedFiles(transfer) {
 			// Files must be taken right away (drag data is available only now).
