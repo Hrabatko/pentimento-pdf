@@ -289,6 +289,32 @@ test.describe("rozdělení do složky", () => {
 		await expect(page.locator("#page-count")).toHaveText("/ 3");
 	});
 
+	test("zkratky pod otevřeným oknem Rozdělit nic neudělají, ani po jeho zavření (Z-024)", async ({
+		page,
+	}) => {
+		await openNumbered(page, 3);
+		await thumb(page, 2).click();
+		await page.keyboard.press("Delete");
+		await expect(page.locator(".thumb")).toHaveCount(2);
+		await (await fromMenu(page, "Rozdělit")).click();
+		const dialog = splitDialog(page);
+		// A button, not a field: in a field the keys belong to the field.
+		await dialog.getByRole("button", { name: "Zrušit" }).focus();
+		await page.keyboard.press("Control+Z");
+		await page.keyboard.press("Control+S");
+		await dialog.getByRole("button", { name: "Zrušit" }).click();
+		await expect(dialog).toBeHidden();
+		// An edit waits in the queue behind whatever the shortcuts would have started.
+		await thumb(page, 1).click();
+		await page.getByRole("button", { name: "Otočit vpravo" }).click();
+		await page.keyboard.press("Control+S");
+		await expect(page).toHaveTitle(`${NAME} – Pentimento PDF`);
+		const saved = await readSimulatedFile(page, NAME);
+		expect(
+			(await pageFacts(saved ?? new Uint8Array())).map((f) => f.rotation),
+		).toEqual([90, 0]);
+	});
+
 	test("chyba zápisu: aplikace česky oznámí, co se nepodařilo", async ({
 		page,
 	}) => {
