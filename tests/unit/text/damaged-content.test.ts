@@ -41,7 +41,7 @@ import { parseToUnicode } from "../../../src/core/text/to-unicode.ts";
 import { withoutUnusedObjects } from "../../../src/core/unused-objects.ts";
 import { DATA_FILES } from "../../data/test-data.ts";
 import { Random } from "../../support/random.ts";
-import { dataFile, loadFallback } from "./helpers.ts";
+import { dataFile, loadFallback, value } from "./helpers.ts";
 
 /** Damaged documents per file (about 60 ms each); more by the variable. */
 const DOCUMENTS = Number(process.env["DAMAGED_DOCUMENTS"] ?? 60);
@@ -258,6 +258,48 @@ async function withinLimit(
 	assert.ok(time < TIME_LIMIT_MS, `${name} trvá ${Math.round(time)} ms`);
 }
 
+const HELVETICA = { Type: "Font", Subtype: "Type1", BaseFont: "Helvetica" };
+const FORM = { Type: "XObject", Subtype: "Form", BBox: [0, 0, 500, 500] };
+
+/**
+ * A line on each page and one text drawn `times` × `times` × … times: objects
+ * lie eight deep and each draws the next one `times` times.
+ */
+async function repeatedObjects(
+	pages: number,
+	times: number,
+): Promise<Uint8Array> {
+	const doc = await PDFDocument.create();
+	const { context } = doc;
+	const fonts = { F1: context.obj(HELVETICA) };
+	let object = context.register(
+		context.stream("BT /F1 8 Tf 10 10 Td (Porad dokola) Tj ET", {
+			...FORM,
+			Resources: { Font: fonts },
+		}),
+	);
+	for (let depth = 0; depth < 8; depth++) {
+		object = context.register(
+			context.stream("/X Do ".repeat(times), {
+				...FORM,
+				Resources: { XObject: { X: object } },
+			}),
+		);
+	}
+	const contents = context.register(
+		context.stream("BT /F1 12 Tf 50 300 Td (Radek stranky) Tj ET /X Do"),
+	);
+	for (let i = 0; i < pages; i++) {
+		const { node } = doc.addPage([500, 500]);
+		node.set(
+			PDFName.of("Resources"),
+			context.obj({ XObject: { X: object }, Font: fonts }),
+		);
+		node.set(PDFName.of("Contents"), contents);
+	}
+	return doc.save();
+}
+
 describe("náhodně poškozené PDF", () => {
 	for (const file of [
 		DATA_FILES.czech,
@@ -321,6 +363,57 @@ describe("náhodně poškozený obsah stránky a tabulka znaků", () => {
 				parseToUnicode(damage(table, new Random(seed)));
 			});
 		}
+	});
+
+	it("malý soubor, který objekty kreslí pořád dokola, čtení nezdrží (Z-028)", async () => {
+		const one = await repeatedObjects(1, 8);
+		assert.ok(one.length < 10_000);
+		await withinLimit("čtení stránky", async () => {
+			const page = value(await listTextLines(one, 0));
+			// The page's own text stays editable, the endless one is only marked.
+			assert.deepEqual(
+				page.lines.map((line) => line.text),
+				["Radek stranky"],
+			);
+			assert.ok(page.nestedAreas.length > 0);
+		});
+		await withinLimit("přepsání řádku", async () => {
+			value(await replaceTextLine(one, 0, 0, NEW_TEXT, loadFallback));
+		});
+		const many = await repeatedObjects(200, 5);
+		await withinLimit("hledání skenů na 200 stranách", async () => {
+			assert.deepEqual(value(await findScanPages(many)), []);
+		});
+	});
+
+	it("symbol nakreslený na stránce mnohokrát se dál čte celý (Z-028)", async () => {
+		const doc = await PDFDocument.create();
+		const page = doc.addPage([500, 500]);
+		const { context } = doc;
+		const font = context.obj(HELVETICA);
+		const symbol = context.register(
+			context.stream("BT /F1 8 Tf 0 0 Td (Symbol) Tj ET", {
+				...FORM,
+				Resources: { Font: { F1: font } },
+			}),
+		);
+		page.node.set(
+			PDFName.of("Resources"),
+			context.obj({ XObject: { S: symbol } }),
+		);
+		const COUNT = 10_000;
+		const draw = Array.from(
+			{ length: COUNT },
+			(_, i) =>
+				`q 1 0 0 1 ${(i % 100) * 5} ${Math.floor(i / 100) * 5} cm /S Do Q`,
+		);
+		page.node.set(
+			PDFName.of("Contents"),
+			context.register(context.flateStream(draw.join("\n"))),
+		);
+		const read = value(await listTextLines(await doc.save(), 0));
+		assert.equal(read.lines.length, COUNT);
+		assert.equal(read.nestedAreas.length, 0);
 	});
 
 	it("vstup schválně sestavený tak, aby čtení trvalo dlouho, se odmítne včas", async () => {

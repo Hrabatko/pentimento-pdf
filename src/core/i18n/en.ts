@@ -291,7 +291,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"textEdit.nestedObject":
 		"This text is in a nested page object that the app can't read (it is damaged, circular or nested too deeply). That's why it can't be edited.",
 	"textEdit.image":
-		"This is an image (e.g. a scan or a logo). Text in an image isn't stored as text, so it can't be edited — that would require text recognition (OCR), which the app doesn't do.",
+		"This is an image (e.g. a scan or a logo). Text in an image isn't stored as text, so it can't be edited. On a scanned page, “Recognize text” makes it possible to search and copy it.",
 	"textEdit.failed": "The edit couldn't be made; the document is unchanged.",
 	"textEdit.fallbackFont":
 		"The edited line uses a substitute font (Noto) because the document's font is missing a character. It may look slightly different.",

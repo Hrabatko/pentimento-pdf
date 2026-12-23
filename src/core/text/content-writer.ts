@@ -45,9 +45,15 @@ export function applyEdits(
 export interface WriteTarget {
 	/** Adds a font to the resources of the edited content and returns its name. */
 	addFont(fontRef: PDFRef): string;
-	/** Writes the edits of the edited unit's content (and any object copies). */
-	commit(edits: readonly Edit[]): void;
+	/** Writes the edits (and any object copies). */
+	commit(edits: UnitEdits): void;
 }
+
+/**
+ * Edits of the content with the line, and of the contents around it up to the
+ * page (a hidden description may lie around a nested object).
+ */
+export type UnitEdits = ReadonlyMap<ContentUnit, readonly Edit[]>;
 
 /** A free name in the dictionary (Noto, Noto1… / Fm, Fm1…). */
 function freeName(dict: PDFDict, base: string): string {
@@ -245,6 +251,9 @@ function writeUnit(
 	edits: readonly Edit[],
 	parts: readonly ContentPart[] | null,
 ): void {
+	if (edits.length === 0) {
+		return;
+	}
 	if (unit.form === null) {
 		writePageEdits(doc, page, unit.content, parts, edits);
 	} else {
@@ -295,6 +304,24 @@ function chainOf(unit: ContentUnit): ContentUnit[] {
 	return chain;
 }
 
+/**
+ * Writes the edits of the contents around `unit`, up to the page. They are all
+ * drawn only once: a shared object is copied together with those in it.
+ */
+function writeAround(
+	doc: PDFDocument,
+	page: PDFPage,
+	unit: ContentUnit,
+	edits: UnitEdits,
+): void {
+	for (let form = unit.form; form !== null; form = form.parent.form) {
+		const { parent } = form;
+		const parts =
+			parent.form === null ? contentParts(doc, page, parent.content) : null;
+		writeUnit(doc, page, parent, edits.get(parent) ?? [], parts);
+	}
+}
+
 /** An edit directly in the page content. */
 function pageTarget(
 	doc: PDFDocument,
@@ -305,7 +332,7 @@ function pageTarget(
 	return {
 		addFont: (fontRef) =>
 			page.node.newFontDictionary("Noto", fontRef).decodeText(),
-		commit: (edits) => writeUnit(doc, page, unit, edits, parts),
+		commit: (edits) => writeUnit(doc, page, unit, edits.get(unit) ?? [], parts),
 	};
 }
 
@@ -327,7 +354,10 @@ function inPlaceTarget(
 			// there; the new name affects nothing else.
 			return addFontTo(doc, resources, fontRef);
 		},
-		commit: (edits) => writeUnit(doc, page, unit, edits, null),
+		commit: (edits) => {
+			writeUnit(doc, page, unit, edits.get(unit) ?? [], null);
+			writeAround(doc, page, unit, edits);
+		},
 	};
 }
 
@@ -384,10 +414,11 @@ function copyTarget(
 				}
 				const child = copied[i + 1]?.form;
 				const childName = names[i + 1];
-				const newContent =
-					child === undefined || child === null || childName === undefined
-						? applyEdits(unit.content, edits)
-						: applyEdits(unit.content, [redirect(child.call, childName)]);
+				const unitEdits = [...(edits.get(unit) ?? [])];
+				if (child !== undefined && child !== null && childName !== undefined) {
+					unitEdits.push(redirect(child.call, childName));
+				}
+				const newContent = applyEdits(unit.content, unitEdits);
 				doc.context.assign(
 					ref,
 					formStream(doc, form.stream, newContent, ownResources),
@@ -398,9 +429,10 @@ function copyTarget(
 				doc,
 				page,
 				top.parent,
-				[redirect(top.call, topName)],
+				[...(edits.get(top.parent) ?? []), redirect(top.call, topName)],
 				parentParts,
 			);
+			writeAround(doc, page, top.parent, edits);
 		},
 	};
 }

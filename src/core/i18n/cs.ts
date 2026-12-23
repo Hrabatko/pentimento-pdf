@@ -289,7 +289,7 @@ export const CS = {
 	"textEdit.nestedObject":
 		"Tento text je ve vnořeném objektu stránky, který aplikace neumí přečíst (je poškozený, zacyklený nebo vnořený příliš hluboko). Upravit ho proto nejde.",
 	"textEdit.image":
-		"Tady je obrázek (např. sken nebo logo). Text v obrázku není uložený jako text, takže ho upravit nejde — na to by bylo potřeba rozpoznání textu (OCR), které aplikace nedělá.",
+		"Tady je obrázek (např. sken nebo logo). Text v obrázku není uložený jako text, takže ho upravit nejde. Na naskenované stránce v něm půjde hledat a kopírovat po stisknutí „Rozpoznat text“.",
 	"textEdit.failed":
 		"Úpravu se nepodařilo provést; dokument zůstal beze změny.",
 	"textEdit.fallbackFont":

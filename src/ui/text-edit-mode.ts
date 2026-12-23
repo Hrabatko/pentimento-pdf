@@ -675,18 +675,28 @@ export class TextEditMode {
 	 */
 	private async openNewText(event: ClickPoint): Promise<void> {
 		// Taken right away, so that a second click doesn't open another field.
-		this.input = document.createElement("textarea");
-		const target = await this.targetWhenReady(event);
-		if (target === null) {
-			this.input = null;
-			return;
+		const place = document.createElement("textarea");
+		this.input = place;
+		try {
+			const target = await this.targetWhenReady(event);
+			if (target !== null) {
+				const at = [target.pdfX, target.pdfY] as const;
+				const options = await this.deps.formatOptions(target.pageIndex, at);
+				if (this.adding) {
+					this.openTextField(target, options);
+				}
+			}
+		} finally {
+			// No field opened, also after an unexpected error (reported elsewhere):
+			// the next click must be able to open one (finding Z-035).
+			if (this.input === place) {
+				this.input = null;
+			}
 		}
+	}
+
+	private openTextField(target: Target, options: FormatOptions): void {
 		const { pageIndex, pageElement, viewport, pdfX, pdfY } = target;
-		const options = await this.deps.formatOptions(pageIndex, [pdfX, pdfY]);
-		if (!this.adding) {
-			this.input = null;
-			return;
-		}
 		let field: HTMLTextAreaElement | null = null;
 		this.current = openAddTextField({
 			pageElement,

@@ -13,7 +13,7 @@ import {
 	type Rotation,
 } from "../signature/signature-pdf.ts";
 import { formatNumber } from "../text/content-stream.ts";
-import { readPageText } from "../text/content-units.ts";
+import { ReadingLimit, readPageText } from "../text/content-units.ts";
 
 /** A recognised word: text and rectangle on the page (PDF coordinates). */
 export interface OcrWord {
@@ -51,8 +51,9 @@ export async function findScanPages(
 		return fail("load-failed");
 	}
 	const pages: number[] = [];
+	const limit = new ReadingLimit();
 	doc.getPages().forEach((page, index) => {
-		const text = readPageText(doc, page);
+		const text = readPageText(doc, page, limit);
 		if (text === null) {
 			return;
 		}

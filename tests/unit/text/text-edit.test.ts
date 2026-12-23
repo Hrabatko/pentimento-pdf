@@ -361,7 +361,9 @@ describe("přepsání řádku", () => {
 		});
 		const message = cs(textEditErrorMessage({ kind: "image" }));
 		assert.match(message, /obrázek/);
-		assert.match(message, /OCR/);
+		// The app recognises text since 008; the message must not deny it (Z-031).
+		assert.match(message, /„Rozpoznat text“/);
+		assert.doesNotMatch(message, /nedělá/);
 	});
 
 	it("obrázek pod textem: řádek má přednost, vnořený objekt před obrázkem", () => {
