@@ -102,3 +102,10 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Navazuje na jádro etapy 1 (`src/core/text/`): řádky z `text-lines.ts` se seskupí do odstavců; přepsání odstraní operátory všech řádků odstavce a zapíše nové řádky v jednom `q … BT … ET Q` s posunem `TD` podle řádkování. Zarovnání do bloku přes mezery mezi slovy (`Tw` u jednobajtových písem, jinak posuny v `TJ`).
 - Rozpoznání odstavce je heuristika; PDF odstavce neobsahuje. Riziko: dokumenty z různých programů. Proto ruční test na skutečných dokumentech a úprava po řádcích (Alt+dvojklik) jako záchrana.
 - Úprava je víc práce než etapa 1; navrhuji stavět po dávkách: (1) rozpoznání a orámování odstavce, (2) úprava a zalamování textu jedním formátem, (3) smíšené formátování a náhradní písmo po úsecích, (4) zarovnání do bloku, spojovníky a upozornění na překryv.
+
+2026-12-23 (z nezávislé revize verze 1.2.4 a jejích oprav, podklady pro stavbu):
+
+- Dokud 018 není, řádek zarovnaný do bloku po úpravě zarovnání ztratí a delší text se nakreslí přes sousední (např. tučnou) část.
+- Jádro teď rozlišuje části řádku i podle barvy, ořezu a čar tabulky (viz poznámka z 2026-12-23 v [006](006-prepsani-textu.md)); odstavec se z těchto částí musí skládat.
+- Nový text se zapisuje na místo původního, ne do samostatného `q … BT … ET Q` za ním, jak předpokládala technická poznámka z 2026-11-18.
+- Sloupce tabulky bez čar (Z-037 v [`zjisteni.md`](zjisteni.md)) řešit spolu s rozpoznáním odstavce.

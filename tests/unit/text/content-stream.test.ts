@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+	formatExact,
 	formatNumber,
 	formatOperation,
 	latin1,
@@ -91,6 +92,11 @@ describe("čtení obsahu stránky", () => {
 	it("zápis čísel a operací", () => {
 		assert.equal(formatNumber(1.23456789), "1.2346");
 		assert.equal(formatNumber(-0.00001), "0");
+		assert.equal(formatNumber(1200), "1200");
+		assert.deepEqual([0, 1, 0.5].map(formatNumber), ["0", "1", "0.5"]);
+		// More decimals, for a place where other text continues; no exponent.
+		assert.equal(formatExact(0.0000001), "0.0000001");
+		assert.equal(formatExact(-0.123456789), "-0.12345679");
 		assert.equal(formatNumber(700), "700");
 		assert.equal(
 			formatOperation("Tf", [

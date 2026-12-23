@@ -26,66 +26,6 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [005](005-heslo.md).
 - **Stav:** čeká na rozhodnutí vlastníka (chování není ve specifikaci).
 
-### Nezávislá revize verze 1.2.4 – úprava textu
-
-Z-015 až Z-022: zjištěno 2026-12-23 nezávislou revizí kódu a ověřeno pokusem. Doporučení: opravit společně před úpravou odstavce ([018](018-uprava-odstavce.md)), která staví na stejném kódu. Pořadí určí vlastník. Pro 018 z revize také plyne: řádek zarovnaný do bloku po úpravě zarovnání ztratí a delší text se nakreslí přes sousední tučnou část.
-
-### Z-015 – Po úpravě části řádku se zbytek řádku posune přes ni (bod 3)
-
-- **Dopad:** ve větě s tučnou a obyčejnou částí skočí po úpravě první části zbytek na začátek řádku a texty se překryjí; po smazání první části se zbytek posune doleva.
-- **Závažnost:** vysoká.
-- **Návrh:** na místě odebraného textu nechat posun stejně široký jako původní text.
-- **Patří k:** [006](006-prepsani-textu.md).
-
-### Z-016 – V některých PDF zmizí při úpravě mezery mezi slovy (bod 4)
-
-- **Dopad:** programy jako LaTeX zapisují mezery jen jako posun. Pole nabídne slova slepená a bez mezer je i zapíše.
-- **Závažnost:** vysoká.
-- **Návrh:** větší posun číst jako mezeru; běžné vyrovnání znaků mezeru vytvořit nesmí.
-- **Patří k:** [006](006-prepsani-textu.md).
-
-### Z-017 – Sousední buňky tabulky se slepí a část textu může zmizet (bod 5)
-
-- **Dopad:** blízké buňky se nabídnou jako jeden řádek; po úpravě text vyjede z buněk, a když má každá buňka vlastní ořez, část textu není vidět.
-- **Závažnost:** vysoká.
-- **Návrh:** nespojovat kusy s různým ořezem ani kusy oddělené svislou čárou; slova z PowerPointu se spojovat musí dál.
-- **Patří k:** [006](006-prepsani-textu.md).
-
-### Z-018 – Po úpravě se změní barva textu (bod 11)
-
-- **Dopad:** barevná část uprostřed řádku převezme barvu první části; text ve výchozí černé převezme barvu nastavenou až za ním.
-- **Závažnost:** střední.
-- **Návrh:** barvu částí zachovat a výchozí barvu zapsat výslovně.
-- **Patří k:** [006](006-prepsani-textu.md).
-
-### Z-019 – Upravený text se posune u základních písem bez uvedených šířek (bod 12)
-
-- **Dopad:** text, před kterým je ve stejném bloku jiný, se po úpravě zapíše na špatné místo. Poznámka v 006, že odhad šířky nemá na zápis vliv, neplatí.
-- **Závažnost:** střední.
-- **Návrh:** použít skutečné šířky 14 standardních písem.
-- **Patří k:** [006](006-prepsani-textu.md).
-
-### Z-020 – Řádek, který začíná posunem, po úpravě uskočí doleva (bod 13)
-
-- **Dopad:** malý posun upraveného řádku proti původnímu místu.
-- **Závažnost:** střední.
-- **Návrh:** začátek textu určit až za úvodním posunem.
-- **Patří k:** [006](006-prepsani-textu.md).
-
-### Z-021 – Text nakreslený dvakrát se změní jen jednou (bod 14)
-
-- **Dopad:** některé programy napodobují tučné písmo dvojím nakreslením. Starý text zůstane vidět pod novým i v souboru.
-- **Závažnost:** střední.
-- **Návrh:** poznat překrývající se kopie se stejným textem a měnit je spolu.
-- **Patří k:** [006](006-prepsani-textu.md).
-
-### Z-022 – Text písmem Symbol se nabídne jako latinka (bod 28)
-
-- **Dopad:** místo „αβχ“ je v poli „abc“.
-- **Závažnost:** nízká.
-- **Návrh:** použít správnou tabulku znaků, nebo řádek označit jako neupravitelný.
-- **Patří k:** [006](006-prepsani-textu.md).
-
 ### Nezávislá revize verze 1.2.4 – drobnější
 
 Z-023 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno pokusem, pokud není uvedeno jinak. Pořadí určí vlastník.
@@ -171,6 +111,14 @@ Z-023 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno poku
 - **Patří k:** [006](006-prepsani-textu.md), [007](007-text-ve-vnorenych-objektech.md).
 - **Zjištěno:** 2026-12-23 při opravě bodu 16 nezávislé revize, průchodem kódu.
 
+### Z-037 – Sousední buňky tabulky bez čar se dál nabídnou jako jeden řádek
+
+- **Dopad:** v tabulce, která nemá svislé čáry ani ořez buněk, se blízké buňky upravují společně (např. „1500 Kč ks“). Když je mezera mezi nimi menší než mezera mezi slovy, jsou v poli slepené.
+- **Závažnost:** střední, jen u části tabulek; text nezmizí a jde to vrátit.
+- **Návrh:** poznat sloupce podle více řádků pod sebou. Souvisí s rozpoznáním odstavce, proto řešit až v [018](018-uprava-odstavce.md).
+- **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md).
+- **Zjištěno:** 2026-12-23 při opravě bodu 5 nezávislé revize, ověřeno pokusem.
+
 ### Nepotvrzená podezření z nezávislé revize
 
 Zbylá dvě podezření (kontrola pravopisu, zápis na disk) jsou v Z-034.
@@ -182,14 +130,6 @@ Zbylá dvě podezření (kontrola pravopisu, zápis na disk) jsou v Z-034.
 - **Závažnost:** nízká.
 - **Návrh:** po chybě uvolnit místo pro další pole.
 - **Patří k:** [020](020-pridani-textu.md).
-
-### Z-036 – U některých vložených písem nemusí sedět kontrola, zda písmo znak má
-
-- **Zjištěno:** 2026-12-23, nezávislá revize verze 1.2.4 (písma CFF s vlastním číslováním znaků, CID); neověřeno.
-- **Dopad:** pokud podezření platí, mohl by se po přepsání místo některého znaku nakreslit jiný nebo žádný, bez náhradního písma.
-- **Závažnost:** zatím neurčená, nejdřív ověřit pokusem.
-- **Návrh:** ověřit společně s opravami úpravy textu (Z-015 až Z-022).
-- **Patří k:** [006](006-prepsani-textu.md).
 
 ## Údržba kódu
 

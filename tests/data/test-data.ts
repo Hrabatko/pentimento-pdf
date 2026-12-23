@@ -18,6 +18,7 @@ export const DATA_FILES = {
 	oddlyWritten: "podivne-zapsane.pdf",
 	pageLink: "odkaz-ve-strance.pdf",
 	contents: "obsah-a-formular.pdf",
+	lineParts: "casti-radku.pdf",
 } as const;
 
 // An imitation of a scan with text for text recognition (008): page 1 is only
@@ -71,6 +72,29 @@ export const PAGE_LINK = {
 export const CONTENTS = {
 	pages: ["Obsah", "Kapitola 2", "Kapitola 3"],
 	values: ["Klient A", "Klient B", "Klient C"],
+} as const;
+
+// Lines made of several parts and a table, written the way common programs
+// write them (review 2026-12-23, findings Z-015 to Z-022). The fonts are
+// embedded whole, so any letter can be typed without a fallback font.
+export const LINE_PARTS = {
+	/** Drawn twice, slightly shifted: an imitation of a bold font. */
+	doubled: "Cenová nabídka",
+	/** Regular, bold and regular again. */
+	bold: ["Cena: ", "1250 Kč", " bez DPH"],
+	/** Black, red and black again. */
+	coloured: ["Stav: ", "nezaplaceno", " do konce roku"],
+	/** The spaces aren't characters, only shifts (LaTeX). */
+	shifts: "Mezery jsou tady jen posuny",
+	/** The same shift between all letters. */
+	spacedOut: "ROZPÁLENÝ",
+	/** Cells next to each other; those of the second row have their own clip. */
+	table: [
+		["Papír", "10", "1500 Kč"],
+		["Tužka", "2", "15 Kč"],
+	],
+	/** Font Symbol, codes "abc". */
+	symbol: "αβχ",
 } as const;
 
 // A document with text in nested page objects (007), font Helvetica.

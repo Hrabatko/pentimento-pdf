@@ -13,6 +13,15 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - Fixed: when saving or another action failed unexpectedly, the program said nothing; now it shows the error.
 - Fixed: opening another file during a long edit skipped the question about unsaved changes, and the old document could be shown over the new one.
 - Fixed: a document with an extremely long list of data could not be saved.
+- Fixed: after rewriting a bold or regular part of a line, the rest of the line moved and texts could overlap; the text around now stays in place.
+- Fixed: in PDFs from some programs (e.g. LaTeX) the words in the field were joined without spaces and were written that way.
+- Fixed: neighbouring cells of a table with lines were edited as one line and part of the text could disappear; now every cell is edited separately.
+- Fixed: a coloured part of a line changed its colour after rewriting; parts of different colours are now edited separately, like bold ones.
+- Fixed: in some documents the rewritten line moved a little.
+- Fixed: text drawn twice (an imitation of a bold font) was rewritten only once and the old text stayed visible under the new one.
+- Fixed: small capitals and titles with spaces between letters keep their look after rewriting, and Greek letters in the Symbol font no longer appear as Latin ones in the field.
+- Fixed: in some fonts a different character could be drawn instead of one the font lacks; now the substitute font is used.
+- Added text takes its size and colour from the text next to it rather than from a heading above.
 - Extracted and split files no longer contain the name of the library used or the creation date, and the password entered when opening a file doesn't stay in the closed dialog.
 
 ### 1.2.4 – Safer saving with a password and other fixes

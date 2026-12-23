@@ -291,7 +291,7 @@ export const CS = {
 	"textEdit.fallbackFont":
 		"Upravený řádek používá náhradní písmo (Noto), protože písmo dokumentu některý znak nemá. Může vypadat trochu jinak.",
 	"textEdit.mayBeClipped":
-		"Nový text je delší, než kolik místa má objekt stránky, ve kterém leží; část textu nemusí být vidět. Případně ho zkraťte nebo vraťte přes Zpět.",
+		"Nový text je delší než místo, které pro něj dokument má (např. buňka tabulky); část textu nemusí být vidět. Případně ho zkraťte nebo vraťte přes Zpět.",
 	"textEdit.hint": "Dvojklikem upravit",
 	"textEdit.hintNotEditable": "Nejde upravit: {reason}",
 	"textEdit.hintNested":

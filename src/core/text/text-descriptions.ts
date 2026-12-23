@@ -212,7 +212,9 @@ export function removeOldDescriptions(
 ): Edit[] {
 	const edits: Edit[] = [];
 	let current = unit;
-	let indexes = new Set(line.records.map((record) => record.operationIndex));
+	let indexes = new Set(
+		[line.records, ...line.copies].flat().map((r) => r.operationIndex),
+	);
 	// From the unit with the text up to the page: a mark may also lie around the
 	// drawing of a nested object.
 	for (;;) {

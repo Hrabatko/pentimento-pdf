@@ -1,0 +1,508 @@
+// What must not change when a line is rewritten: the text around it, the
+// place, the colour (006; independent review 2026-12-23, points 3 and 11–14).
+// Everything is checked by what pdf.js really draws.
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { PDFDict, PDFDocument, PDFName, StandardFonts } from "@cantoo/pdf-lib";
+import { replaceTextLine } from "../../../src/core/text/text-edit.ts";
+import { withoutUnusedObjects } from "../../../src/core/unused-objects.ts";
+import { foundIn } from "../../support/whole-file.ts";
+import { type DrawnChar, drawnChars, placeOf } from "./drawn-text.ts";
+import {
+	contentParts,
+	lines,
+	loadFallback,
+	pageWithFonts,
+	replace,
+	value,
+} from "./helpers.ts";
+
+const FONTS = {
+	F1: StandardFonts.Helvetica,
+	F2: StandardFonts.HelveticaBold,
+	F3: StandardFonts.TimesRoman,
+	F4: StandardFonts.Courier,
+};
+
+const page = (content: string): Promise<Uint8Array> =>
+	pageWithFonts(FONTS, content);
+
+const textOf = (chars: readonly DrawnChar[]): string =>
+	chars.map(({ char }) => char).join("");
+
+function place(chars: readonly DrawnChar[], text: string): DrawnChar {
+	const found = placeOf(chars, text);
+	assert.ok(found, `„${text}“ není nakreslený: ${textOf(chars)}`);
+	return found.start;
+}
+
+function assertSamePlace(actual: DrawnChar, expected: DrawnChar): void {
+	assert.ok(
+		Math.abs(actual.x - expected.x) < 0.02 &&
+			Math.abs(actual.y - expected.y) < 0.02,
+		`„${expected.char}“ se posunulo: ${expected.x}, ${expected.y} → ${actual.x}, ${actual.y}`,
+	);
+}
+
+/**
+ * Rewrites one line; the new text must start where the old one did and the
+ * `kept` texts must stay as they are (place and colour).
+ */
+async function assertRewrite(
+	content: string,
+	oldText: string,
+	newText: string,
+	kept: readonly string[],
+): Promise<Uint8Array> {
+	const bytes = await page(content);
+	const before = await drawnChars(bytes);
+	const { bytes: edited } = await replace(bytes, 0, oldText, newText);
+	const after = await drawnChars(edited);
+	for (const text of kept) {
+		assertSamePlace(place(after, text), place(before, text));
+		assert.equal(place(after, text).color, place(before, text).color, text);
+	}
+	if (newText !== "") {
+		assertSamePlace(place(after, newText), place(before, oldText));
+		assert.equal(
+			place(after, newText).color,
+			place(before, oldText).color,
+			"barva nového textu",
+		);
+	}
+	return edited;
+}
+
+describe("po úpravě části řádku zůstane zbytek na místě (Z-015)", () => {
+	const three =
+		"BT 50 300 Td /F1 12 Tf (Cena: )Tj /F2 12 Tf (1500)Tj /F1 12 Tf ( Kc bez DPH)Tj ET";
+
+	for (const [oldText, newText, kept] of [
+		["Cena: ", "Nova cena: ", ["1500", "Kc bez DPH"]],
+		["Cena: ", "", ["1500", "Kc bez DPH"]],
+		["1500", "9", ["Cena:", "Kc bez DPH"]],
+		["1500", "", ["Cena:", "Kc bez DPH"]],
+		[" Kc bez DPH", " EUR", ["Cena:", "1500"]],
+	] as const) {
+		it(`tři části různým písmem: „${oldText}“ → „${newText}“`, async () => {
+			await assertRewrite(three, oldText, newText.trimEnd(), kept);
+		});
+	}
+
+	it("řádek zapsaný apostrofem a uvozovkami", async () => {
+		await assertRewrite(
+			"BT 12 TL 50 312 Td /F1 12 Tf (Prvni)' /F2 12 Tf (druhy)Tj /F1 12 Tf (dalsi)' ET",
+			"Prvni",
+			"Zmena radku",
+			["druhy", "dalsi"],
+		);
+		await assertRewrite(
+			"BT 12 TL 50 312 Td /F1 12 Tf 3 0.5 (Prvni cast)\" /F2 12 Tf (druha cast)Tj (dalsi cast)' ET",
+			"Prvni cast",
+			"Zmena",
+			["druha cast", "dalsi cast"],
+		);
+	});
+
+	it("rozpaly, zúžené písmo a posunutá účaří", async () => {
+		await assertRewrite(
+			"BT 50 300 Td /F1 12 Tf 1 Tc 4 Tw 80 Tz 3 Ts (Prvni cast )Tj /F2 12 Tf (druha cast)Tj 0 -20 Td (dalsi radek)Tj ET",
+			"Prvni cast ",
+			"Zmena",
+			["druha cast", "dalsi radek"],
+		);
+	});
+
+	it("řádek z částí s různými rozpaly: další text si nechá svoje", async () => {
+		await assertRewrite(
+			"BT 50 300 Td /F1 12 Tf 2 Tw (prvni cast )Tj 5 Tw 0.3 Tc (druha cast )Tj /F2 12 Tf (treti cast)Tj 0 -20 Td (dalsi radek)Tj ET",
+			"prvni cast druha cast ",
+			"zmena",
+			["treti cast", "dalsi radek"],
+		);
+	});
+
+	it("další řádky zapsané posunem od upraveného", async () => {
+		await assertRewrite(
+			"BT /F1 12 Tf 1 0 0 1 50 300 Tm 14 TL (Prvni)Tj ( radek)Tj T* (Druhy radek)Tj 10 -20 Td (Treti radek)Tj ET",
+			"Prvni radek",
+			"Zmena",
+			["Druhy radek", "Treti radek"],
+		);
+	});
+
+	it("náhradní písmo: další text zůstane původním písmem na místě", async () => {
+		const edited = await assertRewrite(
+			"BT 50 300 Td /F1 12 Tf (Cena )Tj /F2 12 Tf (1500)Tj /F1 12 Tf ( Kc)Tj ET",
+			"1500",
+			"čtyři",
+			["Cena", "Kc"],
+		);
+		const [first] = await lines(edited, 0);
+		assert.equal(first?.style.bold, false);
+	});
+
+	it("vzdálený sloupec zapsaný ve stejném příkazu zůstane na místě", async () => {
+		const content =
+			"BT 50 300 Td /F1 12 Tf [(Vlevo) -8000 (Vpra) 20 (vo)]TJ /F2 12 Tf (dal)Tj ET";
+		const texts = (await lines(await page(content), 0)).map((l) => l.text);
+		assert.deepEqual(texts, ["Vlevo", "Vpravo", "dal"]);
+		await assertRewrite(content, "Vlevo", "Leva strana", ["Vpravo", "dal"]);
+		await assertRewrite(content, "Vpravo", "Prava", ["Vlevo", "dal"]);
+		await assertRewrite(content, "Vlevo", "", ["Vpravo", "dal"]);
+	});
+});
+
+describe("poloha upraveného textu", () => {
+	it("text za jiným textem standardním písmem bez šířek (Z-019)", async () => {
+		await assertRewrite(
+			"BT 50 300 Td /F1 12 Tf (iiiiiiiiiiiiiiii: )Tj /F2 12 Tf (konec)Tj ET",
+			"konec",
+			"Konec",
+			["iiii"],
+		);
+	});
+
+	it("rámeček řádku sedí u všech standardních písem (Z-019)", async () => {
+		const text = "Willi: AVATAR, 100 % (iiii)";
+		for (const font of Object.values(StandardFonts)) {
+			if (font === "Symbol" || font === "ZapfDingbats") {
+				continue;
+			}
+			const bytes = await pageWithFonts(
+				{ F1: font },
+				`BT 50 300 Td /F1 20 Tf (${text.replace(/[()]/g, "\\$&")})Tj ET`,
+			);
+			const [line] = await lines(bytes, 0);
+			const last = (await drawnChars(bytes)).at(-1);
+			assert.ok(line && last);
+			assert.ok(
+				Math.abs(line.bbox[2] - last.end) < 0.5,
+				`${font}: ${line.bbox[2]} × ${last.end}`,
+			);
+		}
+	});
+
+	it("řádek, který začíná posunem, neuskočí (Z-020)", async () => {
+		await assertRewrite(
+			"BT 50 300 Td /F1 12 Tf [-3000(posunuto)]TJ 0 -20 Td (dalsi)Tj ET",
+			"posunuto",
+			"Posunuto",
+			["dalsi"],
+		);
+	});
+});
+
+describe("barva textu (Z-018)", () => {
+	const colored =
+		"BT 50 300 Td /F1 12 Tf (Cena )Tj 1 0 0 rg (1500)Tj 0 g ( Kc)Tj ET";
+
+	it("barevná část řádku se upravuje zvlášť a barvy zůstanou", async () => {
+		await assertRewrite(colored, "1500", "1600", ["Cena", "Kc"]);
+		await assertRewrite(colored, "Cena ", "Nova cena", ["1500", "Kc"]);
+	});
+
+	it("výchozí černá nepřevezme barvu nastavenou až za řádkem", async () => {
+		await assertRewrite(
+			"BT /F1 12 Tf 50 300 Td (Prvni radek)Tj 1 0 0 rg 0 -20 Td (Cerveny radek)Tj ET",
+			"Prvni radek",
+			"Novy radek",
+			["Cerveny radek"],
+		);
+	});
+
+	it("stejná barva zapsaná jinak řádek nerozdělí", async () => {
+		const bytes = await page(
+			"BT 50 300 Td /F1 12 Tf (Je)Tj 0 g (den)Tj 0 0 0 rg ( ra)Tj 0.0 G (dek)Tj ET",
+		);
+		assert.deepEqual(
+			(await lines(bytes, 0)).map((l) => l.text),
+			["Jeden radek"],
+		);
+	});
+
+	it("barva obrysu a způsob kreslení zůstanou původní", async () => {
+		const { bytes } = await replace(
+			await page(
+				"BT /F1 24 Tf 50 300 Td 1 Tr (Obrys)Tj 0 1 0 RG 0 Tr 0 -30 Td (Dalsi)Tj ET",
+			),
+			0,
+			"Obrys",
+			"Novy",
+		);
+		const chars = await drawnChars(bytes);
+		assert.equal(place(chars, "Novy").render, 1);
+		assert.equal(place(chars, "Dalsi").render, 0);
+		const doc = await PDFDocument.load(bytes);
+		assert.ok(doc.getPageCount() === 1);
+	});
+
+	it("text ve vnořeném objektu si nechá barvu zděděnou ze stránky", async () => {
+		const doc = await PDFDocument.create({ updateMetadata: false });
+		const sheet = doc.addPage([400, 400]);
+		const font = await doc.embedFont(StandardFonts.Helvetica);
+		const form = doc.context.stream(
+			"BT /F1 12 Tf 50 300 Td (Zdedena)Tj 0 0 1 rg 0 -20 Td (Modra)Tj ET",
+			{
+				Type: "XObject",
+				Subtype: "Form",
+				BBox: [0, 0, 400, 400],
+				Resources: { Font: { F1: font.ref } },
+			},
+		);
+		sheet.node.setXObject(PDFName.of("X"), doc.context.register(form));
+		sheet.node.set(
+			PDFName.of("Contents"),
+			doc.context.register(doc.context.stream("1 0 0 rg /X Do")),
+		);
+		const { bytes } = await replace(await doc.save(), 0, "Zdedena", "Nova");
+		const chars = await drawnChars(bytes);
+		assert.equal(place(chars, "Nova").color, "#ff0000");
+		assert.equal(place(chars, "Modra").color, "#0000ff");
+	});
+});
+
+describe("písmo s více podobami stejného znaku (např. kapitálky)", () => {
+	/** Helvetica whose capital letters stand for small capitals "a", "b"… */
+	async function smallCapitals(content: string): Promise<Uint8Array> {
+		const doc = await PDFDocument.load(await page(content));
+		const fonts = doc.getPage(0).node.Resources()?.lookup(PDFName.of("Font"));
+		assert.ok(fonts instanceof PDFDict);
+		const font = fonts.lookup(PDFName.of("F1"));
+		assert.ok(font instanceof PDFDict);
+		const table = [..."abcdef"].flatMap((char) => {
+			const hex = (text: string): string =>
+				text.charCodeAt(0).toString(16).padStart(2, "0");
+			const unicode = `<00${hex(char)}>`;
+			return [
+				`<${hex(char.toUpperCase())}> ${unicode}`,
+				`<${hex(char)}> ${unicode}`,
+			];
+		});
+		const stream = doc.context.stream(
+			`1 begincodespacerange <00> <ff> endcodespacerange ${table.length} beginbfchar ${table.join(" ")} endbfchar`,
+		);
+		font.set(PDFName.of("ToUnicode"), doc.context.register(stream));
+		return doc.save();
+	}
+	const content =
+		"BT /F1 12 Tf 50 300 Td (abcd)Tj 0 -20 Td (ABCDE)Tj 0 -20 Td (eef)Tj ET";
+
+	it("nový text dostane stejnou podobu, jakou má upravovaný řádek", async () => {
+		const bytes = await smallCapitals(content);
+		for (const [index, codes] of [
+			[0, "64636261"],
+			[1, "44434241"],
+		] as const) {
+			const result = value(
+				await replaceTextLine(bytes, 0, index, "dcba", loadFallback),
+			);
+			assert.equal(result.usedFallbackFont, false);
+			assert.match(
+				(await contentParts(result.bytes, 0)).join("\n"),
+				new RegExp(`<${codes}> Tj`),
+			);
+		}
+	});
+
+	it("znak, který v řádku není, dostane v dokumentu nejčastější podobu", async () => {
+		const bytes = await smallCapitals(content);
+		const result = value(
+			await replaceTextLine(bytes, 0, 0, "ef", loadFallback),
+		);
+		assert.match((await contentParts(result.bytes, 0)).join("\n"), /<6566> Tj/);
+	});
+});
+
+describe("text nakreslený dvakrát (Z-021)", () => {
+	async function assertBothChanged(
+		content: string,
+		oldText: string,
+		newText: string,
+		words: readonly string[],
+	): Promise<DrawnChar[]> {
+		const bytes = await page(content);
+		assert.deepEqual(
+			(await lines(bytes, 0)).map((l) => l.text),
+			[oldText],
+		);
+		const { bytes: edited } = await replace(bytes, 0, oldText, newText);
+		const chars = await drawnChars(edited);
+		assert.equal(textOf(chars), newText + newText);
+		const saved = value(await withoutUnusedObjects(edited));
+		assert.deepEqual(await foundIn(saved, words), []);
+		return chars;
+	}
+
+	it("napodobené tučné písmo: změní se obě kopie", async () => {
+		const chars = await assertBothChanged(
+			"BT /F1 12 Tf 50 300 Td (Nadpis)Tj 0.3 0 Td (Nadpis)Tj ET",
+			"Nadpis",
+			"Titulek",
+			["Nadpis"],
+		);
+		assert.ok(Math.abs((chars[0]?.x ?? 0) - 50) < 0.01);
+		assert.ok(Math.abs((chars[7]?.x ?? 0) - 50.3) < 0.01);
+	});
+
+	it("po slovech, každé hned dvakrát", async () => {
+		await assertBothChanged(
+			"BT /F1 12 Tf 50 300 Td (Velky )Tj ET BT /F1 12 Tf 50.3 300 Td (Velky )Tj ET BT /F1 12 Tf 87 300 Td (nadpis)Tj ET BT /F1 12 Tf 87.3 300 Td (nadpis)Tj ET",
+			"Velky nadpis",
+			"Titulek",
+			["Velky", "nadpis"],
+		);
+	});
+
+	it("stín jinou barvou zůstane stínem", async () => {
+		const chars = await assertBothChanged(
+			"0.7 g BT /F1 12 Tf 51 299 Td (Nad)Tj (pis)Tj ET 0 g BT /F1 12 Tf 50 300 Td (Nad)Tj (pis)Tj ET",
+			"Nadpis",
+			"Titulek",
+			["Nad", "pis"],
+		);
+		assert.notEqual(chars[0]?.color, chars[7]?.color);
+	});
+
+	it("jen jedno slovo dvakrát: zbytek řádku se nezdvojí", async () => {
+		const edited = await assertRewrite(
+			"BT /F1 12 Tf 50 300 Td (Cena )Tj (1500)Tj ET BT /F1 12 Tf 82.31 300 Td (1500)Tj ET BT /F1 12 Tf 109 300 Td (Kc)Tj ET",
+			"1500",
+			"99",
+			["Cena", "Kc"],
+		);
+		assert.equal(textOf(await drawnChars(edited)), "Cena 9999Kc");
+	});
+
+	it("dvě stejná písmena vedle sebe nejsou kopie", async () => {
+		const bytes = await page(
+			"BT /F1 12 Tf 50 300 Td (i)Tj (l)Tj (l)Tj (l)Tj (i)Tj (i)Tj ET",
+		);
+		assert.deepEqual(
+			(await lines(bytes, 0)).map((l) => l.text),
+			["illlii"],
+		);
+	});
+});
+
+/** Numbers that look random but are the same in every run. */
+function randomFrom(seed: number): (limit: number) => number {
+	let state = seed;
+	return (limit) => {
+		state = (state * 48271) % 2147483647;
+		return state % limit;
+	};
+}
+
+const WORDS = ["alfa", "beta ", " gama", "delta", "eta", "theta ", "jota"];
+
+/** A page of short texts written in all the ways the format allows. */
+function randomContent(random: (limit: number) => number): string {
+	const pick = <T>(items: readonly T[]): T => {
+		const item = items[random(items.length)];
+		assert.ok(item !== undefined);
+		return item;
+	};
+	const out = ["BT 50 380 Td /F1 12 Tf 15 TL"];
+	for (let i = 0; i < 24; i++) {
+		// Every text is unique, so that it can be found after the edit.
+		const text = `${pick(WORDS)}${i.toString().padStart(2, "0")}`;
+		out.push(
+			pick(
+				[
+					"",
+					"",
+					() => `/F${1 + random(4)} ${pick([9, 12])} Tf`,
+					() => pick(["1 0 0 rg", "0 g", "0 0 1 rg"]),
+					() => `${pick([0, 0.5, 1])} Tc`,
+					() => `${pick([0, 2])} Tw`,
+					() => `${pick([100, 90])} Tz`,
+					() => `${pick([0, 2])} Ts`,
+					() => `${random(40)} -${15 + random(4)} Td`,
+					() => `1 0 0 1 ${50 + random(60)} ${40 + random(300)} Tm`,
+					() => "ET BT 60 20 Td",
+				].map((item) => (typeof item === "string" ? item : item())),
+			),
+		);
+		out.push(
+			pick([
+				`(${text})Tj`,
+				`(${text})Tj`,
+				`(${text})'`,
+				`1 0.2 (${text})"`,
+				`[-${random(900)}(${text.slice(0, 3)}) 40 (${text.slice(3)})]TJ`,
+				`[(${text}) -${random(600)}]TJ`,
+			]),
+		);
+	}
+	return [...out, "ET"].join("\n");
+}
+
+describe("náhodně složený obsah", () => {
+	it("po úpravě libovolného řádku se ostatní text nepohne a nezmění barvu", async () => {
+		for (let seed = 1; seed <= 60; seed++) {
+			const random = randomFrom(seed);
+			const content = randomContent(random);
+			const bytes = await page(content);
+			const before = await drawnChars(bytes);
+			const all = await lines(bytes, 0);
+			const line = all[random(all.length)];
+			assert.ok(line);
+			const newText = random(4) === 0 ? "" : "NOVY";
+			const result = value(
+				await replaceTextLine(bytes, 0, line.index, newText, () =>
+					Promise.reject(new Error("náhradní písmo není potřeba")),
+				),
+			);
+			const after = await drawnChars(result.bytes);
+			const label = `seed ${seed}, „${line.text}“ → „${newText}“\n${content}`;
+			// What was drawn, without the edited line and with the new text left out.
+			const numbers = new Set(line.text.match(/\d\d/g) ?? []);
+			const groups = (
+				chars: readonly DrawnChar[],
+			): Map<string, DrawnChar[]> => {
+				const map = new Map<string, DrawnChar[]>();
+				const text = textOf(chars);
+				for (const match of text.matchAll(/[a-z]+ ?\d\d/g)) {
+					const number = match[0].slice(-2);
+					if (!numbers.has(number)) {
+						map.set(
+							number,
+							chars.slice(match.index, match.index + match[0].length),
+						);
+					}
+				}
+				return map;
+			};
+			const old = groups(before);
+			const now = groups(after);
+			assert.deepEqual([...now.keys()], [...old.keys()], label);
+			for (const [number, chars] of old) {
+				chars.forEach((char, i) => {
+					const other = now.get(number)?.[i];
+					assert.ok(other, label);
+					assert.equal(other.char, char.char, label);
+					assert.equal(other.color, char.color, label);
+					assert.ok(
+						Math.abs(other.x - char.x) < 0.05 &&
+							Math.abs(other.y - char.y) < 0.05 &&
+							Math.abs(other.end - char.end) < 0.05,
+						`${number}: ${char.x}, ${char.y} → ${other.x}, ${other.y}\n${label}`,
+					);
+				});
+			}
+			if (newText !== "") {
+				// The first character of the old line, found by its number.
+				const [number = ""] = line.text.match(/\d\d/) ?? [];
+				const text = textOf(before);
+				const letters = text.slice(0, text.indexOf(number)).search(/[a-z]+ ?$/);
+				const first = before[line.text.startsWith(" ") ? letters - 1 : letters];
+				const written = placeOf(after, "NOVY")?.start;
+				assert.ok(first && written, label);
+				assert.ok(Math.abs(first.x - written.x) < 0.05, label);
+				assert.ok(Math.abs(first.y - written.y) < 0.05, label);
+				assert.equal(first.color, written.color, label);
+			}
+		}
+	});
+});

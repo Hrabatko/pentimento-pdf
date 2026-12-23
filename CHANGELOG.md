@@ -13,6 +13,15 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Opraveno: když se uložení nebo jiná akce nečekaně nepovedla, program nic neřekl; teď ukáže chybu.
 - Opraveno: otevření jiného souboru během dlouhé úpravy přeskočilo dotaz na neuložené změny a starý dokument se mohl ukázat přes nový.
 - Opraveno: dokument s mimořádně dlouhým seznamem údajů nešel uložit.
+- Opraveno: po přepsání tučné nebo obyčejné části řádku se zbytek řádku posunul a texty se mohly překrýt; okolní text teď zůstane na svém místě.
+- Opraveno: v PDF z některých programů (např. LaTeX) byla slova v poli slepená bez mezer a tak se i zapsala.
+- Opraveno: sousední buňky tabulky s čarami se upravovaly jako jeden řádek a část textu mohla zmizet; teď se každá buňka upravuje zvlášť.
+- Opraveno: barevná část řádku po přepsání změnila barvu; části různých barev se teď upravují zvlášť, stejně jako tučné.
+- Opraveno: přepsaný řádek se v některých dokumentech o kousek posunul.
+- Opraveno: text nakreslený dvakrát (napodobené tučné písmo) se přepsal jen jednou a starý zůstal vidět pod novým.
+- Opraveno: kapitálky a nápisy s rozestupy mezi písmeny si po přepsání nechají svůj vzhled a řecká písmena v písmu Symbol se v poli neukazují jako latinka.
+- Opraveno: v některých písmech se místo znaku, který písmo nemá, mohl nakreslit jiný; teď se použije náhradní písmo.
+- Přidávaný text převezme velikost a barvu přednostně od textu vedle, ne od nadpisu nad ním.
 - Vyjmuté a rozdělené soubory už neobsahují název použité knihovny ani datum vytvoření a heslo zadané při otevření souboru nezůstává v zavřeném okně.
 
 ### 1.2.4 – Bezpečnější uložení s heslem a další opravy

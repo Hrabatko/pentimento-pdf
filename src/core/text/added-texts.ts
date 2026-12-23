@@ -20,9 +20,10 @@ import {
 	type Operation,
 	parseContentStream,
 } from "./content-stream.ts";
-import { type Box, readPageText } from "./content-units.ts";
+import { readPageText } from "./content-units.ts";
 import { applyEdits, type Edit } from "./content-writer.ts";
 import { streamBytes } from "./fonts.ts";
+import type { Box } from "./geometry.ts";
 import type { TextEditError } from "./text-edit.ts";
 
 /** Marked-content tag of added text (the same as in add-text.ts). */

@@ -92,13 +92,21 @@ export async function pdfJsText(
  * One page (400 × 400) with exactly this content, each part in its own content
  * stream. /F1 is Helvetica. Characters are written as single bytes (latin1).
  */
-export async function pageWith(
+export function pageWith(...parts: readonly string[]): Promise<Uint8Array> {
+	return pageWithFonts({ F1: StandardFonts.Helvetica }, ...parts);
+}
+
+/** The same with other standard fonts (without a table of widths). */
+export async function pageWithFonts(
+	fonts: Readonly<Record<string, StandardFonts>>,
 	...parts: readonly string[]
 ): Promise<Uint8Array> {
 	const doc = await PDFDocument.create({ updateMetadata: false });
 	const page = doc.addPage([400, 400]);
-	const font = await doc.embedFont(StandardFonts.Helvetica);
-	page.node.setFontDictionary(PDFName.of("F1"), font.ref);
+	for (const [name, font] of Object.entries(fonts)) {
+		const { ref } = await doc.embedFont(font);
+		page.node.setFontDictionary(PDFName.of(name), ref);
+	}
 	const refs = parts.map((part) =>
 		doc.context.register(
 			doc.context.flateStream(
