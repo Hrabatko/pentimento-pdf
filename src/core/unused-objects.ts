@@ -23,6 +23,17 @@ import { fail, ok, type Result } from "./result.ts";
 // Don't change the "Producer" entry and modification date on the user's behalf.
 const LOAD_OPTIONS = { updateMetadata: false } as const;
 
+/** Objects directly inside the object. */
+function parts(object: PDFObject): readonly PDFObject[] {
+	if (object instanceof PDFDict) {
+		return object.values();
+	}
+	if (object instanceof PDFArray) {
+		return object.asArray();
+	}
+	return object instanceof PDFStream ? object.dict.values() : [];
+}
+
 /** References of all objects reachable from the trailer (Root, Info…). */
 function reachableRefs(doc: PDFDocument): Set<PDFRef> {
 	const { context } = doc;
@@ -43,12 +54,12 @@ function reachableRefs(doc: PDFDocument): Set<PDFRef> {
 					pending.push(target);
 				}
 			}
-		} else if (object instanceof PDFDict) {
-			pending.push(...object.values());
-		} else if (object instanceof PDFArray) {
-			pending.push(...object.asArray());
-		} else if (object instanceof PDFStream) {
-			pending.push(...object.dict.values());
+		} else {
+			// One by one: push(...parts) fails for a field of hundreds of thousands
+			// of items (code review 2026-12-23).
+			for (const part of parts(object)) {
+				pending.push(part);
+			}
 		}
 	}
 	return reached;

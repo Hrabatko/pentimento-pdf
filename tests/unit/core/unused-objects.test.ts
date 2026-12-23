@@ -6,6 +6,7 @@ import { describe, it } from "node:test";
 import {
 	decodePDFRawStream,
 	PDFDocument,
+	PDFName,
 	PDFRawStream,
 	PDFStream,
 } from "@cantoo/pdf-lib";
@@ -55,6 +56,18 @@ describe("úklid nepoužitých objektů před uložením", () => {
 		assert.equal(await streamsWith(saved, "2026-001"), 0);
 		assert.equal(await streamsWith(saved, "2026-002"), 1);
 		assert.match(await pdfJsText(saved, 1), /Invoice 2026-002/);
+	});
+
+	it("velmi dlouhé pole v souboru uložení nezastaví (revize 2026-12-23)", async () => {
+		const doc = await PDFDocument.create();
+		doc.addPage();
+		doc.catalog.set(
+			PDFName.of("Zkouska"),
+			doc.context.obj(new Array<number>(200_000).fill(0)),
+		);
+		const bytes = await doc.save();
+		const saved = value(await withoutUnusedObjects(bytes));
+		assert.equal(await pageCount(saved), 1);
 	});
 
 	it("po smazání stránky její obsah v uloženém souboru není (003)", async () => {

@@ -12,6 +12,9 @@ import {
 	PDFSignature,
 	PDFStream,
 } from "@cantoo/pdf-lib";
+import { removeAnnotationsOf } from "./form-fields.ts";
+import { keepInherited, stopInheriting } from "./page-attributes.ts";
+import { copyPages } from "./page-copy.ts";
 import { normalizeIndices, orderAfterMove } from "./page-order.ts";
 import { fail, ok, type Result } from "./result.ts";
 
@@ -249,6 +252,10 @@ export function deletePages(
 		if (pages.length >= count) {
 			return "all-pages";
 		}
+		removeAnnotationsOf(
+			doc,
+			pages.map((index) => doc.getPage(index)),
+		);
 		// From the end, so that the indexes of the remaining pages don't shift.
 		for (const index of [...pages].reverse()) {
 			doc.removePage(index);
@@ -271,6 +278,12 @@ export function movePages(
 		const moving = normalizeIndices(indices, count);
 		const order = orderAfterMove(count, moving, target);
 		const pages = doc.getPages();
+		for (const index of moving) {
+			const page = pages[index];
+			if (page !== undefined) {
+				keepInherited(page.node);
+			}
+		}
 		// Remove only the moved pages (from the end) and insert them at the new
 		// place; pdf-lib can't handle removing all pages at once.
 		for (const index of [...moving].reverse()) {
@@ -284,6 +297,7 @@ export function movePages(
 				// same reference so that the page isn't duplicated.
 				doc.context.assign(page.ref, page.node);
 				doc.insertPage(firstMovedAt + offset, page);
+				stopInheriting(page.node);
 			}
 		});
 		return null;
@@ -303,12 +317,14 @@ export function insertPages(
 			if (!loaded.ok) {
 				return loaded.error;
 			}
-			const copied = await doc.copyPages(
+			const copied = copyPages(
 				loaded.value,
+				doc,
 				loaded.value.getPageIndices(),
 			);
 			for (const page of copied) {
 				doc.insertPage(position, page);
+				stopInheriting(page.node);
 				position++;
 			}
 		}
@@ -333,9 +349,9 @@ export async function extractPages(
 		return fail("no-pages");
 	}
 	try {
-		const target = await PDFDocument.create();
-		const copied = await target.copyPages(source, pages);
-		for (const page of copied) {
+		// The program doesn't write itself into the document (Producer, dates).
+		const target = await PDFDocument.create({ updateMetadata: false });
+		for (const page of copyPages(source, target, pages)) {
 			target.addPage(page);
 		}
 		return save(target);

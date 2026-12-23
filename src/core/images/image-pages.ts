@@ -9,6 +9,7 @@ import {
 	popGraphicsState,
 	pushGraphicsState,
 } from "@cantoo/pdf-lib";
+import { stopInheriting } from "../page-attributes.ts";
 import type { EditError } from "../pdf-editing.ts";
 import { fail, ok, type Result } from "../result.ts";
 import {
@@ -224,6 +225,7 @@ async function addImagePage(
 			: await doc.embedPng(image.bytes);
 	const { placement } = image;
 	const page = doc.insertPage(at, [placement.pageWidth, placement.pageHeight]);
+	stopInheriting(page.node);
 	const name = page.node.newXObject("Image", embedded.ref);
 	page.pushOperators(
 		pushGraphicsState(),
