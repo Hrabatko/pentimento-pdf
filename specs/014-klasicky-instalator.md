@@ -268,3 +268,5 @@ Návrh řešení (Claude Code, k ověření proti dokumentaci přesných verzí 
 - Ověřeno: `npm.cmd run verify` — 240 jednotkových testů, 189 testů UI a programu, 9 testů instalátoru a sestaveného programu. Při jednom plném běhu jednou neprošel test výkonu a při opakovaném běhu jednou test chyb v konzoli; při dalším plném běhu prošly (zapsáno v `docs/testovani/ke-kontrole.md`, položky 4 a 5).
 
 2026-11-16: ruční test vlastníka (kroky 1–24 v `docs/testovani/014-program.md`) prošel; všechna kritéria splněna, stav `hotovo`. Automatické aktualizace pokračují v 016.
+
+2026-12-23 (oprava Z-030): soubor, který program nepřečte (drží ho jiný program, mezitím byl přesunut), se už tiše nepřeskočí. Hláška řekne jeho název a ostatní vybrané soubory se zpracují. Platí pro Otevřít, Otevřít v programu, přetažení, vložení PDF i obrázků a obrázek podpisu. Testy s opravdu zamčeným souborem: `tests/program/unreadable-files.spec.ts`.

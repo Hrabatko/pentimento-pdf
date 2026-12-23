@@ -8,6 +8,7 @@ import { lockFile } from "../support/locked-file.ts";
 import { pngImage } from "../support/png.ts";
 import {
 	answerDialogs,
+	dropFromDisk,
 	launchProgram,
 	type Program,
 	tempFolder,
@@ -71,6 +72,15 @@ test("Otevřít víc souborů: otevře první čitelný a řekne, který nejde",
 		"„neexistuje.pdf“: Soubor se nepodařilo načíst z disku.",
 	);
 	await expect(window).toHaveTitle(`${NAME} – Pentimento PDF`);
+});
+
+test("přetažení: řekne, který soubor nejde načíst, a otevře ten čitelný", async () => {
+	const window = await start();
+	await dropFromDisk(window, [join(folder, LOCKED)]);
+	await expect(window.getByRole("alert")).toContainText(NOT_READ);
+	await dropFromDisk(window, [join(folder, LOCKED), join(folder, NAME)]);
+	await expectOpened(window, NAME, 2);
+	await expect(window.getByRole("alert")).toContainText(NOT_READ);
 });
 
 test("vložení PDF a obrázků: řekne, který soubor nejde načíst", async () => {

@@ -82,5 +82,6 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - **Odkazy mezi vybranými stránkami** vedou na správné stránky i v novém souboru. Odkaz na stránku, která v novém souboru není, zůstane na stránce, ale po klepnutí nic neudělá.
 - Nový soubor neobsahuje název knihovny ani datum vytvoření (splňuje část specifikace 021).
 - Pole formuláře se jako dřív přenesou s vyplněným údajem, ale do formuláře nového dokumentu se nezapisují.
-- Co zbývá: obrázky jiných stránek mohou v některých dokumentech zůstat ve společném seznamu, viz Z-032 v [`zjisteni.md`](zjisteni.md).
 - Testy: `tests/unit/core/page-content.test.ts` (počet stránek v souboru, cizí údaje, cíle odkazů, stejné vykreslení).
+
+2026-12-23 (oprava Z-032): vyjmuté, rozdělené i vložené stránky si ze společného seznamu obrázků, písem a vnořených objektů vezmou jen to, co samy používají (viz poznámka v [003](003-stranky.md)). Testy: `tests/unit/core/page-leftovers.test.ts`.

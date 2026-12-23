@@ -126,5 +126,13 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - **Přesunutá stránka** si drží velikost, otočení i písma: co dědila od skupiny stránek, se do ní před přesunem zapíše. Vložená stránka ani obrázek (019) od nových sousedů nic nepřevezmou (`src/core/page-attributes.ts`).
 - **Otevření jiného souboru** čeká na běžící úpravu, teprve pak se ptá na neuložené změny. Akce spuštěná na původním dokumentu se na novém neprovede.
 - **Nečekaná chyba** kterékoli úpravy nebo uložení se ukáže hláškou „Akce se nepovedla“ (dřív ji fronta úprav spolkla).
-- Co zbývá: obsah smazané stránky může v některých dokumentech zůstat ve společném seznamu obrázků, viz Z-032 v [`zjisteni.md`](zjisteni.md).
 - Testy: `tests/unit/core/page-content.test.ts`, `tests/e2e/messages.spec.ts`, `tests/e2e/open-file.spec.ts`.
+
+2026-12-23 (oprava Z-032 a Z-025, třetí dávka z nezávislé revize verze 1.2.4):
+
+- **Společné seznamy:** některé programy zapisují obrázky, písma a vnořené objekty všech stránek do jednoho seznamu. Po smazání stránky teď každá zbylá stránka dostane vlastní seznam jen s tím, co její obsah jmenuje (`src/core/unused-resources.ts`). Když obsah nejde spolehlivě přečíst, zůstane seznam celý; stránka se tedy nikdy nepoškodí, jen v ní může něco zbýt.
+- **Struktura dokumentu** (popisky pro předčítání): části patřící smazané stránce se odstraní (`src/core/structure.ts`). Zastaralý formulář XFA se při mazání odstraní celý, protože obsahuje údaje ze všech stránek; běžná pole zbylých stránek zůstanou.
+- **Rychlé úpravy za sebou:** úprava spuštěná na výběru, který mezitím posunula předchozí úprava, se neprovede. Platí pro mazání, otáčení, přesun i vyjmutí.
+- Ověřeno porovnáním staré a nové verze na asi 2 000 náhodně poškozených dokumentech: žádný rozdíl ve vykreslení.
+- Co zbývá: záložka (osnova) smazané stránky zůstane i s názvem, viz Z-038 v [`zjisteni.md`](zjisteni.md).
+- Testy: `tests/unit/core/page-leftovers.test.ts`, `tests/unit/core/change-place.test.ts`, `tests/e2e/pages.spec.ts` („rychle po sobě…“).

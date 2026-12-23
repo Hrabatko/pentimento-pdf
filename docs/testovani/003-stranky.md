@@ -40,6 +40,8 @@ Specifikace: [`specs/003-stranky.md`](../../specs/003-stranky.md)
 | 26  | Kliknout na náhled 1, posunout dokument kolečkem na stránku 3; pak Ctrl+klik na náhledy 1 a 2 a posunout na stránku 4 | Nejdřív se výběr (modrý) přesune na stránku 3 a Otočit se týká jí; ručně vybrané stránky 1 a 2 zůstanou vybrané, aktuální stránka 4 má šedý rámeček | Panel 2 (oprava 2026-11-12) |
 | 27  | Kopie `obsah-a-formular.pdf`: smazat stránku 2, uložit, otevřít v Readeru                                             | Zbylé dvě stránky mají své údaje „Klient A“ a „Klient C“; odkaz na stránku 3 vede na druhou stránku, odkaz na smazanou nedělá nic                   | Revize 1.2.4, bod 7         |
 | 28  | `dlouhy-200-stran.pdf`: Ctrl+A v panelu, Otočit vpravo a hned Ctrl+O, vybrat jiný soubor                              | Program se zeptá na neuložené změny; po Neukládat je vidět jen nový dokument                                                                        | Revize 1.2.4, bod 9         |
+| 29  | `dlouhy-200-stran.pdf`: v panelu vybrat stránky 2 až 4 (klik, Shift+klik) a dvakrát rychle za sebou stisknout Delete | Zbude 197 stránek (nebo 196, když druhý stisk přijde až po dokončení prvního mazání a smaže nově vybranou stránku); nesmí jich zmizet šest | Oprava Z-025 |
+| 30  | Kopie vlastního PDF s obrázky (např. leták nebo prezentace, víc stránek): smazat jednu stránku, uložit, otevřít v Readeru | Zbylé stránky vypadají stejně jako předtím, nechybí obrázek ani písmo | Oprava Z-032 |
 
 ## Výsledky
 
