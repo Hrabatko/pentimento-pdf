@@ -4,6 +4,10 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+Zatím nic.
+
+### 1.2.4 – Bezpečnější uložení s heslem a další opravy
+
 - Opraveno: při uložení s heslem přestaly u některých dokumentů fungovat odkazy a poznámky a jejich text šel ze souboru přečíst i bez hesla. Text a obrázky na stránkách byly chráněné vždy. Soubory uložené s heslem ve starší verzi opraví jen nové uložení z původního dokumentu.
 - Opraveno: soubor s heslem po otevření a uložení ztratil název, autora a další údaje o dokumentu.
 - Opraveno: přepsat text jde i v písmech s dalším neobvyklým zápisem tabulky znaků a na stránkách s neobvykle zapsaným drobným obrázkem.

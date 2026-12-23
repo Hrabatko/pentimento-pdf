@@ -4,6 +4,10 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.2.4 – Safer saving with a password and other fixes
+
 - Fixed: when saving with a password, links and notes stopped working in some documents and their text could be read from the file even without the password. Text and images on pages were always protected. Files saved with a password in an older version are fixed only by saving again from the original document.
 - Fixed: a password-protected file lost its title, author and other document details after opening and saving.
 - Fixed: text can also be rewritten in fonts with another unusual form of the character table and on pages with an unusually written small image.
