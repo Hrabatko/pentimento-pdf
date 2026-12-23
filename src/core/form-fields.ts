@@ -94,6 +94,21 @@ function removeFrom(list: PDFArray, ref: PDFRef): void {
 }
 
 /**
+ * Removes the older description of the form (XFA, ISO 32000-1, 12.7.8). It
+ * holds the texts and values of the whole form in one piece, so a part of it
+ * can't go with a deleted page. The fields themselves stay, with their values;
+ * a reader without XFA has always used only them.
+ */
+export function removeXfa(doc: PDFDocument): void {
+	const form = doc.catalog.lookup(name("AcroForm"));
+	if (form instanceof PDFDict && form.has(name("XFA"))) {
+		form.delete(name("XFA"));
+		// Says that pages are to be drawn by XFA.
+		doc.catalog.delete(name("NeedsRendering"));
+	}
+}
+
+/**
  * Removes the annotations of the pages from the document, together with the
  * form fields that have no box left on any other page. The pages must still be
  * in the document.

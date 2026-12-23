@@ -12,11 +12,13 @@ import {
 	PDFSignature,
 	PDFStream,
 } from "@cantoo/pdf-lib";
-import { removeAnnotationsOf } from "./form-fields.ts";
+import { removeAnnotationsOf, removeXfa } from "./form-fields.ts";
 import { keepInherited, stopInheriting } from "./page-attributes.ts";
 import { copyPages } from "./page-copy.ts";
 import { normalizeIndices, orderAfterMove } from "./page-order.ts";
 import { fail, ok, type Result } from "./result.ts";
+import { removeStructureOfMissingPages } from "./structure.ts";
+import { keepUsedResources } from "./unused-resources.ts";
 
 export type EditError =
 	| "load-failed"
@@ -260,6 +262,10 @@ export function deletePages(
 		for (const index of [...pages].reverse()) {
 			doc.removePage(index);
 		}
+		// What the deleted pages kept outside themselves (finding Z-032).
+		removeXfa(doc);
+		removeStructureOfMissingPages(doc);
+		keepUsedResources(doc, doc.getPages());
 		return null;
 	});
 }

@@ -22,6 +22,7 @@ import {
 } from "@cantoo/pdf-lib";
 import { annotationRefs, fieldParents, isField } from "./form-fields.ts";
 import { keepInherited } from "./page-attributes.ts";
+import { keepUsedResources } from "./unused-resources.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
 
@@ -48,6 +49,7 @@ class PageCopier {
 
 	copy(indices: readonly number[]): PDFPage[] {
 		const pages = indices.map((index) => this.source.getPage(index));
+		keepUsedResources(this.source, pages);
 		for (const page of pages) {
 			// A page chosen twice: links lead to its first copy.
 			if (!this.copies.has(page.ref)) {
@@ -318,7 +320,8 @@ function namedDestinations(doc: PDFDocument): Map<string, PDFObject> {
 
 /**
  * Copies the pages into `target` without inserting them. Nothing that belongs
- * to other pages of `source` comes along.
+ * to other pages of `source` comes along. Lists of what the pages draw are
+ * reduced in `source` too, so it must not be saved afterwards.
  */
 export function copyPages(
 	source: PDFDocument,
