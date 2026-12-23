@@ -280,6 +280,7 @@ describe("vyjmutí a rozdělení: v souboru jsou jen vybrané stránky", () => {
 		DATA_FILES.oddlyWritten,
 		DATA_FILES.scan,
 		DATA_FILES.signed,
+		DATA_FILES.contents,
 	]) {
 		it(`vyjmuté stránky se kreslí stejně jako původní (${file})`, async () => {
 			const bytes = await dataFile(file);

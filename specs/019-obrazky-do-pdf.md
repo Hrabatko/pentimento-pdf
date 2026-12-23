@@ -118,3 +118,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-20 (po vydání): verze 1.2.0 je v Microsoft Storu a vlastník ji má nainstalovanou („sedí to, už to běží“). V jeho Windows ověřeno, že je program ze Storu 1.2.0 zaregistrovaný pro „Otevřít v programu“ u PDF, JPG, JPEG a PNG a že výchozím programem pro JPG a PNG zůstaly Fotky. Tím je splněné i poslední kritérium.
 
 2026-12-22 (zjištění Z-009): obrázky zkoušejí i testy skutečného programu (`tests/program/images.spec.ts`): Otevřít, „Otevřít v programu“, přetažení, vložení do dokumentu a uložení; k tomu přetažení více PDF najednou.
+
+2026-12-23 (oprava bodu 8 nezávislé revize verze 1.2.4): obrázek vložený mezi stránky, které mají společné otočení nebo ořez, ho nepřevezme. Test: „po vložení obrázku mezi otočené stránky“ v `tests/unit/core/page-content.test.ts`.

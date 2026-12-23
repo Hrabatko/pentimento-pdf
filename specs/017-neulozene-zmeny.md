@@ -64,3 +64,5 @@ Chování odpovídá placenému Acrobatu: Uložit je neaktivní, dokud se dokume
 - Zjištěno při kontrole v náhledu: obecný styl tlačítek v liště (průhledné, bez rámečku) přebíjel zvýraznění — tlačítko mělo správný stav, ale nebylo modré. Opraveno stylem `.toolbar button.primary`; test teď kontroluje i skutečnou barvu a bledost (`toHaveCSS`) a bez opravy selže. Ověřeno ve světlém i tmavém režimu.
 
 2026-11-17: ruční test vlastníka (kroky 1–9 v `docs/testovani/017-neulozene-zmeny.md`) prošel; všechna kritéria splněna, stav `hotovo`.
+
+2026-12-23 (oprava bodů 2 a 15 nezávislé revize verze 1.2.4): Uložit a Ctrl+S nejdřív potvrdí rozepsaný text (006, 020). Tlačítko Uložit proto reaguje na klik i ve chvíli, kdy ještě vypadá neaktivně; když není co uložit, nestane se nic (kritérium 5 platí). Vzhled tlačítka a hvězdička v titulku se nemění, dokud text není potvrzený. Test: `tests/e2e/unsaved-text.spec.ts`.

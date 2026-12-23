@@ -194,3 +194,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-23 (rozhodnutí vlastníka): opravy z druhé revize kódu (Z-001, Z-011 až Z-013) a oprava skoku na stránku hned po úpravě (002) jsou ručně ověřené a v `main`. Nově čeká na rozhodnutí Z-014 (PDF/A s heslem).
 
 2026-12-23 (rozhodnutí vlastníka): opravy z druhé revize kódu vychází hned jako opravná verze 1.2.4.
+
+2026-12-23 (rozhodnutí vlastníka): z nezávislé revize verze 1.2.4 se jako první opraví soukromí a ztráta práce (body 1, 2, 6–9, 15, 16, 21, 22 a 26, k tomu chybné odkazy mezi stránkami), ve vlastní větvi `oprava-revize-3`. Ostatní body jsou v [`zjisteni.md`](zjisteni.md) jako Z-015 až Z-034; jejich pořadí vlastník ještě určí.

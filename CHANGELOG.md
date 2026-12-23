@@ -4,7 +4,16 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
-Zatím nic.
+- Opraveno: text rozepsaný v poli se neuložil a zavření programu se na něj nezeptalo. Uložit, Uložit jako i Ctrl+S teď rozepsaný text nejdřív potvrdí a pak uloží; při zavření nebo otevření jiného souboru se program zeptá.
+- Opraveno: vyjmuté a rozdělené PDF mohlo skrytě obsahovat i stránky, které jste nevybrali (když na ně vedl odkaz), a údaje z jejich formulářů. Soubory vytvořené ve starší verzi opraví jen nové vyjmutí nebo rozdělení z původního dokumentu.
+- Opraveno: po smazání stránky zůstaly v uloženém souboru údaje vyplněné do jejích formulářových polí.
+- Opraveno: odkazy mezi stránkami (např. v obsahu) vedly po vyjmutí, rozdělení nebo vložení PDF na nesprávnou stránku.
+- Opraveno: přesunutá nebo vložená stránka mohla v některých dokumentech změnit velikost, otočení i písmo.
+- Opraveno: po přepsání řádku mohl starý text zůstat v souboru ve skrytém popisku pro kopírování a předčítání.
+- Opraveno: když se uložení nebo jiná akce nečekaně nepovedla, program nic neřekl; teď ukáže chybu.
+- Opraveno: otevření jiného souboru během dlouhé úpravy přeskočilo dotaz na neuložené změny a starý dokument se mohl ukázat přes nový.
+- Opraveno: dokument s mimořádně dlouhým seznamem údajů nešel uložit.
+- Vyjmuté a rozdělené soubory už neobsahují název použité knihovny ani datum vytvoření a heslo zadané při otevření souboru nezůstává v zavřeném okně.
 
 ### 1.2.4 – Bezpečnější uložení s heslem a další opravy
 

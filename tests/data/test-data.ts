@@ -17,6 +17,7 @@ export const DATA_FILES = {
 	scanText: "sken-text.pdf",
 	oddlyWritten: "podivne-zapsane.pdf",
 	pageLink: "odkaz-ve-strance.pdf",
+	contents: "obsah-a-formular.pdf",
 } as const;
 
 // An imitation of a scan with text for text recognition (008): page 1 is only
@@ -62,6 +63,14 @@ export const PAGE_LINK = {
 	url: "https://example.com/faktura",
 	title: "Dokument s odkazem",
 	author: "Klient A",
+} as const;
+
+// A document whose page 1 links to pages 2 and 3, with a form field filled in
+// on every page (review 2026-12-23): extracting or deleting pages must not
+// leave the other pages or their values in the file.
+export const CONTENTS = {
+	pages: ["Obsah", "Kapitola 2", "Kapitola 3"],
+	values: ["Klient A", "Klient B", "Klient C"],
 } as const;
 
 // A document with text in nested page objects (007), font Helvetica.

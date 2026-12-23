@@ -153,3 +153,10 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 
 - Blok `{…}` jako hodnota ve slovníku uvnitř tabulky znaků písma se čte jako prázdná hodnota; dřív rozhodil další položky a tabulka se odmítla.
 - Uvedená délka obrázku zapsaného přímo v obsahu platí i tehdy, když je za `ID` dvouznakový konec řádku (CR LF). Nejdřív se zkusí jeden znak, jak říká norma; druhý už může patřit datům.
+
+2026-12-23 (oprava bodů 2, 15 a 16 nezávislé revize verze 1.2.4):
+
+- **Rozepsaný řádek** se při Ctrl+S, Uložit, Uložit jako a při otevření jiného souboru potvrdí, jako kdyby uživatel klikl jinam (běžné chování editorů; kritéria to neřešila). Zavření programu se zeptá, i když je text jen rozepsaný. Nezměněné pole se za změnu nepovažuje, Esc rozepsaný text dál zahodí.
+- **Skryté popisky** přepsaného textu (`ActualText`, který se používá při kopírování a předčítání) se odstraní, ať jsou zapsané u textu, ve zdrojích stránky nebo ve struktuře dokumentu. Popis (`Alt`) a vysvětlivka (`E`) jen tehdy, když obsahují starý text; popis obrázku kolem textu tedy zůstane. Kód: `src/core/text/text-descriptions.ts`.
+- Co zbývá: popisek zapsaný kolem celého vnořeného objektu, viz Z-033 v [`zjisteni.md`](zjisteni.md).
+- Testy: `tests/e2e/unsaved-text.spec.ts`, `tests/unit/text/text-descriptions.test.ts`.
