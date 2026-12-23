@@ -133,7 +133,9 @@ const view = new PdfView(ui.viewerContainer, ui.viewer, {
 		shownZoom = zoom;
 		ui.zoomValue.textContent = formatZoom(zoom, currentLanguage());
 		// Frame of the selected signature according to the new zoom (012).
-		requestAnimationFrame(() => signatureMode.refresh());
+		requestAnimationFrame(() => {
+			void signatureMode.refresh();
+		});
 	},
 	onFindResult: showFindResult,
 });
@@ -213,6 +215,7 @@ const signatureMode = new SignatureMode({
 	container: ui.viewerContainer,
 	currentBytes: () => editor.currentBytes(),
 	signatures: () => editor.editableSignatures(),
+	pagesStay: () => editor.pagesStay(),
 	place: (pageIndex, box, rotation, signature) =>
 		editor.placeSignature(pageIndex, box, rotation, signature),
 	move: (id, pageIndex, from, to) =>

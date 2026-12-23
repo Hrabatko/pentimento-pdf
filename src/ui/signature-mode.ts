@@ -30,6 +30,8 @@ export interface SignatureModeDeps {
 	currentBytes(): Uint8Array | null;
 	/** Signatures that can still be moved and deleted. */
 	signatures(): Promise<PlacedSignature[]>;
+	/** Waits for running edits; false = the pages changed places meanwhile. */
+	pagesStay(): Promise<boolean>;
 	place(
 		pageIndex: number,
 		box: PageBox,
@@ -54,6 +56,8 @@ interface PageTarget {
 	readonly pdfX: number;
 	readonly pdfY: number;
 }
+
+type ClickPoint = Pick<MouseEvent, "clientX" | "clientY" | "target">;
 
 interface Placing {
 	readonly signature: SavedSignature;
@@ -167,10 +171,25 @@ export class SignatureMode {
 		return false;
 	}
 
-	/** After a zoom change: the frame to its new place. */
-	refresh(): void {
-		if (this.selected !== null && this.drag === null) {
-			this.showFrame(this.selected);
+	/**
+	 * After a zoom change or an edit of the document: the frame to its new place.
+	 * Undo or deleting pages may have moved the signature or removed it.
+	 */
+	async refresh(): Promise<void> {
+		const { selected } = this;
+		if (selected === null || this.drag !== null) {
+			return;
+		}
+		const signature = (await this.signatures()).find(
+			(candidate) => candidate.id === selected.id,
+		);
+		if (this.selected !== selected || this.drag !== null) {
+			return;
+		}
+		if (signature === undefined) {
+			this.deselect();
+		} else {
+			this.select(signature);
 		}
 	}
 
@@ -227,12 +246,12 @@ export class SignatureMode {
 			this.drag = null;
 			this.dragImage.hidden = true;
 			this.frame.classList.remove("dragging");
-			this.refresh();
+			void this.refresh();
 		});
 		return frame;
 	}
 
-	private target(event: MouseEvent): PageTarget | null {
+	private target(event: ClickPoint): PageTarget | null {
 		const target = event.target;
 		const pageElement =
 			target instanceof Element ? target.closest<HTMLElement>(".page") : null;
@@ -318,8 +337,8 @@ export class SignatureMode {
 	}
 
 	private async placeAt(event: MouseEvent, placing: Placing): Promise<void> {
-		const target = this.target(event);
-		if (target === null || this.busy) {
+		const target = await this.targetWhenReady(event);
+		if (target === null || this.placing !== placing) {
 			return;
 		}
 		const { signature } = placing;
@@ -350,6 +369,29 @@ export class SignatureMode {
 				return id;
 			},
 		);
+	}
+
+	/**
+	 * The clicked place once the running edits are finished and shown. null also
+	 * when the page the user clicked on is being deleted or moved: the signature
+	 * must not land on the page that takes its place (finding Z-026). It stays at
+	 * the cursor, so another click places it.
+	 */
+	private async targetWhenReady(event: MouseEvent): Promise<PageTarget | null> {
+		if (this.busy || this.target(event) === null) {
+			return null;
+		}
+		const { clientX, clientY } = event;
+		this.busy = true;
+		try {
+			if (!(await this.deps.pagesStay())) {
+				return null;
+			}
+		} finally {
+			this.busy = false;
+		}
+		const target = document.elementFromPoint(clientX, clientY);
+		return this.target({ clientX, clientY, target });
 	}
 
 	private async selectAt(event: PointerEvent): Promise<void> {
@@ -476,7 +518,7 @@ export class SignatureMode {
 		const viewport = this.deps.view.pageViewport(selected.pageIndex);
 		if (moved < 3 || viewport === null) {
 			this.dragImage.hidden = true;
-			this.refresh();
+			void this.refresh();
 			return;
 		}
 		const left = this.frame.offsetLeft;
