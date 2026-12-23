@@ -42,6 +42,8 @@ Specifikace: [`specs/003-stranky.md`](../../specs/003-stranky.md)
 | 28  | `dlouhy-200-stran.pdf`: Ctrl+A v panelu, Otočit vpravo a hned Ctrl+O, vybrat jiný soubor                                  | Program se zeptá na neuložené změny; po Neukládat je vidět jen nový dokument                                                                        | Revize 1.2.4, bod 9         |
 | 29  | `dlouhy-200-stran.pdf`: v panelu vybrat stránky 2 až 4 (klik, Shift+klik) a dvakrát rychle za sebou stisknout Delete      | Zbude 197 stránek (nebo 196, když druhý stisk přijde až po dokončení prvního mazání a smaže nově vybranou stránku); nesmí jich zmizet šest          | Oprava Z-025                |
 | 30  | Kopie vlastního PDF s obrázky (např. leták nebo prezentace, víc stránek): smazat jednu stránku, uložit, otevřít v Readeru | Zbylé stránky vypadají stejně jako předtím, nechybí obrázek ani písmo                                                                               | Oprava Z-032                |
+| 31  | Kopie `zalozky-pdfa.pdf`: smazat stránku 2, uložit pod jiným názvem, otevřít v Adobe Readeru                              | V panelu záložek Readeru jsou jen „Úvod“ a „Závěr“ a obě vedou na svou stránku                                                                      | Oprava Z-038                |
+| 32  | Velké vlastní PDF (sken nad 20 MB, když nějaký máte): 12× otočit stránku, pak 10× Ctrl+Z                                  | Všech 10 kroků zpět proběhne, program se nezpomalí                                                                                                  | Změna 4 (Z-004)             |
 
 ## Výsledky
 

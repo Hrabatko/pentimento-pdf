@@ -9,6 +9,7 @@
 		"ignoreUnknown": true,
 		"includes": [
 			"**",
+			"!.claude",
 			"!node_modules",
 			"!dist",
 			"!dist-e2e",

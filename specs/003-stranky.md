@@ -37,7 +37,7 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 
 ### Zpět a znovu
 
-- [x] Ctrl+Z vrátí poslední úpravu stránek, Ctrl+Y (i Ctrl+Shift+Z) ji znovu provede; jde to opakovaně, nejméně 50 kroků zpět.
+- [x] Ctrl+Z vrátí poslední úpravu stránek, Ctrl+Y (i Ctrl+Shift+Z) ji znovu provede; jde to opakovaně, nejméně 50 kroků zpět; u souborů nad 20 MB méně, vždy aspoň 10 (změna 2026-12-23, rozhodnutí vlastníka).
 - [x] Tlačítka Zpět/Znovu jsou neaktivní, když není co vrátit / znovu provést.
 - [x] Otevřením jiného dokumentu se historie úprav zahodí.
 
@@ -58,7 +58,7 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - Vložení prázdné stránky, vložení obrázků nebo jiných formátů.
 - Ořez stránek, změna velikosti stránek, číslování stránek, záhlaví a zápatí.
 - Samostatná obrazovka „Uspořádat stránky“ (mřížka velkých náhledů).
-- Osnova (záložky) a odkazy uvnitř dokumentu: zachovají se, pokud to jde, ale po smazání nebo vyjmutí stránek můžou odkazy na ně přestat fungovat; aplikace je neopravuje.
+- Osnova (záložky) a odkazy uvnitř dokumentu: zachovají se, pokud to jde, ale po smazání nebo vyjmutí stránek můžou odkazy na ně přestat fungovat; aplikace je neopravuje. (Od 2026-12-23 se s odstraněnou stránkou odstraní i její záložka, rozhodnutí vlastníka.)
 
 ## Nastavení
 
@@ -134,5 +134,11 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - **Struktura dokumentu** (popisky pro předčítání): části patřící smazané stránce se odstraní (`src/core/structure.ts`). Zastaralý formulář XFA se při mazání odstraní celý, protože obsahuje údaje ze všech stránek; běžná pole zbylých stránek zůstanou.
 - **Rychlé úpravy za sebou:** úprava spuštěná na výběru, který mezitím posunula předchozí úprava, se neprovede. Platí pro mazání, otáčení, přesun i vyjmutí.
 - Ověřeno porovnáním staré a nové verze na asi 2 000 náhodně poškozených dokumentech: žádný rozdíl ve vykreslení.
-- Co zbývá: záložka (osnova) smazané stránky zůstane i s názvem, viz Z-038 v [`zjisteni.md`](zjisteni.md).
 - Testy: `tests/unit/core/page-leftovers.test.ts`, `tests/unit/core/change-place.test.ts`, `tests/e2e/pages.spec.ts` („rychle po sobě…“).
+
+2026-12-23 (čtvrtá dávka oprav z nezávislé revize verze 1.2.4):
+
+- **Zpět u velkých souborů** (Z-004, rozhodnutí vlastníka, mění kritérium): každý krok si pamatuje celý dokument, takže 50 úprav souboru o 100 MB zabralo přes 5 GB. Historie má teď nejvýš asi 1 GB a vždy aspoň 10 kroků; do 20 MB zůstává 50 kroků (`src/core/history.ts`).
+- **Záložky** (Z-038, rozhodnutí vlastníka): se smazanou stránkou se odstraní záložka, která na ni vede, i s názvem. Záložka, pod kterou jsou jiné záložky vedoucí na zbylé stránky, zůstane, jen nikam nevede (`src/core/bookmarks.ts`). Zpět vrátí stránku i záložku.
+- **Stejná stránka uvedená dvakrát** (Z-027, vadné PDF): druhý výskyt se při otevření zkopíruje, takže smazání nebo přesun jednoho neovlivní druhý (`src/core/repeated-pages.ts`).
+- Testy: `tests/unit/core/history.test.ts`, `document-session.test.ts`, `bookmarks.test.ts`, `repeated-pages.test.ts`.

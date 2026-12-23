@@ -24,6 +24,19 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Opraveno: po smazání stránky a ve vyjmutém nebo rozděleném PDF mohly v některých dokumentech skrytě zůstat obrázky, písma a popisky jiných stránek. Soubory vytvořené ve starší verzi opraví jen nová úprava původního dokumentu.
 - Opraveno: rychlý dvojí stisk Delete smazal kromě vybraných stránek i další.
 - Opraveno: soubor, který nejde přečíst (např. ho drží jiný program), se při otevírání nebo vkládání tiše přeskočil; teď program řekne, který to je, a ostatní soubory zpracuje.
+- Opraveno: se smazanou stránkou zmizí i její záložka; dřív v souboru zůstal její název. Záložka, pod kterou patří i jiné stránky, zůstane.
+- Opraveno: v PDF, které uvádí stejnou stránku dvakrát, byla po smazání nebo přesunu jedné z nich druhá nečitelná.
+- Opraveno: dokument PDF/A (formát pro archivaci) nešel uložit s heslem. Program teď předem upozorní, že s heslem přestane být PDF/A, a po souhlasu ho uloží.
+- Opraveno: po přepsání řádku mohl starý text zůstat ve skrytém popisku kolem vložené části stránky (např. v PDF z PowerPointu).
+- Opraveno: malé PDF schválně sestavené tak, aby se jeho obsah kreslil pořád dokola, zablokovalo okno programu.
+- Opraveno: podpis vložený na stránku, která se právě mazala, skončil na následující; teď zůstane u kurzoru a vloží se dalším kliknutím.
+- Opraveno: rámeček vybraného podpisu zůstal po Zpět na místě, kde už podpis nebyl.
+- Opraveno: Ctrl+Z a další zkratky fungovaly i pod otevřeným oknem (např. Rozdělit) a provedly se po jeho zavření.
+- Opraveno: po nečekané chybě při přidávání textu další kliknutí už pole neotevřelo.
+- Opraveno: soubor s velmi dlouhým názvem (asi od 214 znaků) nešel uložit.
+- Zpět u velkých souborů nezabere tolik paměti: do 20 MB si dál pamatuje nejméně 50 kroků, u větších méně (u 100 MB asi 10).
+- Když okno programu spadne, program to řekne a nabídne nové načtení; dřív zůstalo prázdné. Uložený soubor je odolnější proti výpadku proudu.
+- Hláška u naskenovaného textu odkáže na „Rozpoznat text“ místo tvrzení, že to program neumí.
 - Přidávaný text převezme velikost a barvu přednostně od textu vedle, ne od nadpisu nad ním.
 - Vyjmuté a rozdělené soubory už neobsahují název použité knihovny ani datum vytvoření a heslo zadané při otevření souboru nezůstává v zavřeném okně.
 

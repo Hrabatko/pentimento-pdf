@@ -8,8 +8,8 @@ export interface PdfAMark {
 	readonly attributes?: boolean;
 }
 
-/** Two pages with metadata: the mark and the title „Smlouva klienta A“. */
-export async function pdfA(mark: PdfAMark): Promise<Uint8Array> {
+/** Adds the metadata: the mark and the title „Smlouva klienta A“. */
+export function markAsPdfA(doc: PDFDocument, mark: PdfAMark): void {
 	const entries: Array<readonly [string, string]> = [
 		["pdfaid:part", String(mark.part)],
 	];
@@ -23,13 +23,18 @@ export async function pdfA(mark: PdfAMark): Promise<Uint8Array> {
 <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">Smlouva klienta A</rdf:li></rdf:Alt></dc:title></rdf:Description>
 <rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/"${mark.attributes ? attributes.join("") : ""}>${mark.attributes ? "" : elements.join("")}</rdf:Description>
 </rdf:RDF></x:xmpmeta><?xpacket end="w"?>`;
-	const doc = await PDFDocument.create({ updateMetadata: false });
-	doc.addPage([200, 300]);
-	doc.addPage([210, 300]);
 	const { context, catalog } = doc;
 	catalog.set(
 		PDFName.of("Metadata"),
 		context.register(context.stream(xmp, { Type: "Metadata", Subtype: "XML" })),
 	);
+}
+
+/** Two pages with the mark and the title. */
+export async function pdfA(mark: PdfAMark): Promise<Uint8Array> {
+	const doc = await PDFDocument.create({ updateMetadata: false });
+	doc.addPage([200, 300]);
+	doc.addPage([210, 300]);
+	markAsPdfA(doc, mark);
 	return doc.save();
 }

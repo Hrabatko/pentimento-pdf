@@ -206,3 +206,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-23 (rozhodnutí vlastníka): jako třetí dávka z nezávislé revize verze 1.2.4 se opraví Z-032, Z-025, Z-030 a Z-023, ve vlastní větvi `oprava-revize-5`. Nově čeká na rozhodnutí Z-038 (záložky smazaných stránek).
 
 2026-12-23 (rozhodnutí vlastníka): třetí dávka oprav z nezávislé revize verze 1.2.4 (Z-032, Z-025, Z-030 a Z-023) je ručně ověřená a v `main`. O pořadí zbylých zjištění a o Z-038 vlastník teprve rozhodne.
+
+2026-12-23 (rozhodnutí vlastníka): jako čtvrtá dávka z nezávislé revize verze 1.2.4 se opraví všechna zbylá zjištění (Z-004, Z-014, Z-024, Z-026 až Z-029, Z-031, Z-033 až Z-035 a Z-038) ve vlastní větvi `oprava-revize-6`. Z-037 se řeší až s úpravou odstavce (018) a Z-006 až se záložkami (015). Rozhodnuto přitom: Zpět u souborů nad 20 MB pamatuje méně než 50 kroků (mění kritérium 003), PDF/A jde po upozornění uložit s heslem, se smazanou stránkou zmizí její záložka. Verze 1.2.5 se připraví až potom.

@@ -85,3 +85,5 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - Testy: `tests/unit/core/page-content.test.ts` (počet stránek v souboru, cizí údaje, cíle odkazů, stejné vykreslení).
 
 2026-12-23 (oprava Z-032): vyjmuté, rozdělené i vložené stránky si ze společného seznamu obrázků, písem a vnořených objektů vezmou jen to, co samy používají (viz poznámka v [003](003-stranky.md)). Testy: `tests/unit/core/page-leftovers.test.ts`.
+
+2026-12-23 (oprava Z-024): zkratky programu (Ctrl+Z, Ctrl+S…) pod otevřeným oknem (Rozdělit, Heslo…) nic neudělají; dřív se provedly po jeho zavření. Test: „zkratky pod otevřeným oknem…“ v `tests/e2e/split.spec.ts`.

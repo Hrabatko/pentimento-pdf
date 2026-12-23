@@ -5,7 +5,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { isPdfA } from "../../../src/core/pdfa.ts";
 import {
+	BOOKMARKS,
 	CZECH_PAGES,
 	CZECH_WORD_COUNT,
 	DATA_FILES,
@@ -37,6 +39,27 @@ function countOccurrences(haystack: string, needle: string): number {
 }
 
 describe("testovací PDF", () => {
+	it("dokument PDF/A má záložku pro každou stránku", async () => {
+		const bytes = new Uint8Array(
+			await readFile(dataPath(DATA_FILES.bookmarks)),
+		);
+		assert.equal(await isPdfA(bytes), true);
+		const task = await load(DATA_FILES.bookmarks);
+		try {
+			const pdf = await task.promise;
+			const outline = await pdf.getOutline();
+			assert.deepEqual(
+				outline.map(({ title }) => title),
+				BOOKMARKS.pages,
+			);
+			for (const [i, title] of BOOKMARKS.pages.entries()) {
+				assert.ok((await pageText(pdf, i + 1)).includes(title));
+			}
+		} finally {
+			await task.destroy();
+		}
+	});
+
 	it("český dokument má 3 stránky s různou velikostí a českým textem", async () => {
 		const task = await load(DATA_FILES.czech);
 		try {

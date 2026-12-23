@@ -77,6 +77,8 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 
 2026-12-22 (oprava Z-011, nalezeno při ověřování druhé revize kódu): knihovna `pdf-lib` při ukládání s heslem šifruje jen proudy. Texty v objektech, které zapisuje samostatně (stránka, hlavní objekt dokumentu, slovníky proudů, objekty s generací jinou než 0), zůstaly nezašifrované: odkaz nebo poznámka zapsané přímo ve stránce po uložení nefungovaly a jejich text šel přečíst bez hesla. Program je teď před uložením zašifruje sám (`src/core/encrypt-strings.ts`; výjimky podle ISO 32000-1, 7.6.1). Který objekt knihovna zapisuje samostatně, je v kódu zopakované podle `PDFStreamWriter` verze 2.11.1; kdyby se to s novou verzí změnilo, testy v `password.test.ts` selžou. Otevření cizích souborů s heslem bylo v pořádku.
 
-2026-12-22 (zjištění, čeká na rozhodnutí vlastníka): dokument ve formátu PDF/A s heslem uložit nejde, viz Z-014 v [`zjisteni.md`](zjisteni.md).
+2026-12-22 (zjištění Z-014): dokument ve formátu PDF/A s heslem uložit nejde. Vyřešeno 2026-12-23, viz níže.
 
 2026-12-23 (oprava bodu 26 nezávislé revize verze 1.2.4): heslo zadané při otevření nebo vložení souboru zůstávalo ve skrytém poli zavřeného dialogu; po zavření se teď pole vymaže. Test: „zadané heslo nezůstane v zavřeném dialogu“ v `tests/e2e/password.spec.ts`.
+
+2026-12-23 (Z-014, rozhodnutí vlastníka): norma PDF/A šifrování zakazuje. Při nastavení hesla u takového dokumentu program proto nejdřív upozorní, že přestane být PDF/A, a po „Pokračovat“ ukáže dialog hesla. Při uložení s heslem odstraní jen označení PDF/A v údajích dokumentu; obsah, název a autor zůstanou (`src/core/pdfa.ts`). Při změně hesla se už neptá. Testy: `tests/unit/core/password.test.ts`, `tests/e2e/password.spec.ts`.

@@ -188,3 +188,8 @@ Navrhované pořadí:
 2026-11-19 (ruční test vlastníka): program 1.0.0 nainstalovaný z Microsoft Storu funguje (otevření, úpravy, uložení). Kritéria splněna, stav `hotovo`. Poznámky ke kritériím Microsoft Store: balíček sestavuje `npm.cmd run store:release` (místo `.cmd`); zásada „offline“ v `CLAUDE.md` upravena (žádné síťové spojení, aktualizace řeší Store); souběh s instalátorem MSI je zajištěn konstrukcí (balíček ze Storu má vlastní úložiště dat), ručně se zvlášť nezkoušel. Značka verze 1.0.1 (bez „(rozpracovaná)“) se ověří po schválení aktualizace ve Storu (`docs/testovani/016-zverejneni.md`, krok 16).
 
 2026-11-19 (ruční test vlastníka): aktualizace 1.0.1 ze Storu schválená a zveřejněná; značka verze je v pořádku (bez „(rozpracovaná)“).
+
+2026-12-23 (pojistky Z-034):
+
+- **Balíček pro Store** má vypnuté přepínače Electronu, přes které by šlo nainstalovaný program použít ke spuštění cizího kódu, a program kontroluje, že jeho soubory nikdo nezměnil (`electronFuses` v `electron-builder.store.yml`). Ověřeno spuštěním sestaveného programu a testem v `tests/package/store.spec.ts`.
+- **Kontrola před zveřejněním** (`scripts/public-check.ts`) prochází i commity, které na GitHubu ještě nejsou: každou verzi jejich souborů (i později smazaných), zprávy, autory a značky verzí.

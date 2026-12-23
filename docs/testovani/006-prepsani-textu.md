@@ -31,7 +31,7 @@ Specifikace: [`specs/006-prepsani-textu.md`](../../specs/006-prepsani-textu.md)
 | 17  | `dlouhy-200-stran.pdf`: upravit řádek                                                                                      | Projeví se skoro hned                                                                      | Návaznost 3           |
 | 17a | `upravy-textu.pdf`, stránka 4: dvojklik na „title“                                                                         | Pole obsahuje celý řádek „Slide title here“, ne jen jedno slovo                            | Úprava 1              |
 | 17b | Stránka 5: najet myší na „Nested slide text“ a dvojkliknout                                                                | Červené orámování; hláška, že text je ve vnořeném objektu a zatím upravit nejde            | Úprava (řekne proč)   |
-| 17c | `sken.pdf`: Upravit text, dvojklik doprostřed stránky                                                                      | Hláška, že jde o obrázek a text upravit nejde (OCR aplikace nedělá); nic se nezmění        | Úprava (řekne proč)   |
+| 17c | `sken.pdf`: Upravit text, dvojklik doprostřed stránky                                                                      | Hláška, že jde o obrázek a text upravit nejde; nic se nezmění                              | Úprava (řekne proč)   |
 | 18  | **Vaše dokumenty:** v každém upravit 2–3 různé řádky (číslo, jméno, datum, slovo s diakritikou), uložit, otevřít v Readeru | Vypadá to jako původní text; když řádek upravit nejde, aplikace řekne proč a nic nepokazí  | všechna               |
 | 19  | Přepsat řádek a **bez Enteru** stisknout Ctrl+S; soubor zavřít a znovu otevřít                                             | Nový text je uložený                                                                       | Revize 1.2.4, bod 2   |
 | 20  | Přepsat řádek a bez Enteru kliknout na **Uložit**                                                                          | Uloží se napoprvé, hvězdička zmizí                                                         | Revize 1.2.4, bod 15  |
@@ -45,6 +45,7 @@ Specifikace: [`specs/006-prepsani-textu.md`](../../specs/006-prepsani-textu.md)
 | 28  | „ROZPÁLENÝ“ přepsat na „ROZPÁLENÁ“; dvojklik na „αβχ“                                                                      | Rozestupy písmen zůstanou; v poli jsou řecká písmena                                       | Revize 1.2.4, bod 28  |
 | 29  | Uložit a otevřít v **Adobe Readeru**                                                                                       | Vypadá stejně jako v programu, Reader nehlásí chybu                                        | Návaznost 2           |
 | 30  | **Vaše dokumenty** (hlavně faktura nebo jiná tabulka): přepsat 2–3 buňky a část řádku s tučným slovem                      | Mění se jen to, co jste přepsali; okolní text zůstane na místě                             | všechna               |
+| 31  | `sken.pdf`: Upravit text, dvojklik doprostřed stránky                                                                      | Hláška, že jde o obrázek a upravit nejde, a odkaz na „Rozpoznat text“                      | Oprava Z-031          |
 
 Ke krokům 18 a 30 prosím zapište do poznámky, co se dělo u každého dokumentu (jaký program ho vytvořil, co šlo a co ne) — zjištění se zapíší do specifikace a budou podkladem pro etapu 2.
 

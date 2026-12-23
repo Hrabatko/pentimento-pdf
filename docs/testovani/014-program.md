@@ -59,10 +59,11 @@ Zamčený soubor se připraví v PowerShellu ve složce projektu (soubor se nezm
 $f = [IO.File]::Open("$PWD\tests\data\cesky.pdf", "Open", "Read", "None"); Read-Host "Zamčeno, Enter odemkne"; $f.Close()
 ```
 
-| #   | Krok                                                                              | Očekávaný výsledek                                                                  | Kritérium    |
-| --- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------ |
-| 25  | Zamknout `cesky.pdf` (příkaz výše) a přetáhnout ho z Průzkumníku do okna programu | Hláška „cesky.pdf“: Soubor se nepodařilo načíst z disku…; otevřený dokument zůstane | Oprava Z-030 |
-| 26  | Označit `cesky.pdf` a `sken.pdf` a přetáhnout je do okna najednou                 | Otevře se `sken.pdf` a hláška řekne, že `cesky.pdf` nejde načíst                    | Oprava Z-030 |
+| #   | Krok                                                                                                            | Očekávaný výsledek                                                                  | Kritérium    |
+| --- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------ |
+| 25  | Zamknout `cesky.pdf` (příkaz výše) a přetáhnout ho z Průzkumníku do okna programu                               | Hláška „cesky.pdf“: Soubor se nepodařilo načíst z disku…; otevřený dokument zůstane | Oprava Z-030 |
+| 26  | Označit `cesky.pdf` a `sken.pdf` a přetáhnout je do okna najednou                                               | Otevře se `sken.pdf` a hláška řekne, že `cesky.pdf` nejde načíst                    | Oprava Z-030 |
+| 27  | Kopii `cesky.pdf` přejmenovat na velmi dlouhý název (asi 220 znaků), otevřít v programu, otočit stránku, Ctrl+S | Uloží se bez hlášky, ve složce nezůstane žádný soubor `.tmp`                        | Oprava Z-029 |
 
 ## Výsledky
 
