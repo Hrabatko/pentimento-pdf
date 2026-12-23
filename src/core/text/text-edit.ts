@@ -7,18 +7,26 @@ import fontkit from "@cantoo/fontkit";
 import { PDFDocument, type PDFPage } from "@cantoo/pdf-lib";
 import { joinMessages, type Message, message } from "../i18n/index.ts";
 import { fail, ok, type Result } from "../result.ts";
-import { formatNumber, hexString } from "./content-stream.ts";
-import { type Box, type PageText, readPageText } from "./content-units.ts";
-import { type Edit, prepareWrite } from "./content-writer.ts";
-import type { FontInfo, FontStyle } from "./fonts.ts";
-import { removeOldDescriptions } from "./text-descriptions.ts";
+import { type PageText, readPageText } from "./content-units.ts";
+import { prepareWrite } from "./content-writer.ts";
+import type { FontStyle } from "./fonts.ts";
 import {
 	apply,
+	type Box,
+	boxAround,
 	type Matrix,
 	multiply,
-	type ShowRecord,
-	type TextState,
-} from "./text-lines.ts";
+	overflow,
+} from "./geometry.ts";
+import {
+	advanceOf,
+	drawingState,
+	encodeLine,
+	type NewText,
+	rewriteLine,
+} from "./line-rewrite.ts";
+import { removeOldDescriptions } from "./text-descriptions.ts";
+import type { TextState } from "./text-lines.ts";
 
 export type TextEditError =
 	| { kind: "load-failed" }
@@ -48,9 +56,10 @@ export interface ReplaceResult {
 	/** The line was written with a fallback font (the document's font lacked a character). */
 	readonly usedFallbackFont: boolean;
 	/**
-	 * The new text extends beyond the nested object's boundary (/BBox), so a
-	 * reader may partly clip it (007). The boundary is not changed — hidden
-	 * content could appear.
+	 * The new text extends beyond the nested object's boundary (/BBox), or
+	 * further out of its clip (a table cell) than the old one, so a reader may
+	 * partly cut it off (007). The boundary is not changed — hidden content
+	 * could appear.
 	 */
 	readonly mayBeClipped: boolean;
 	/** Rectangle of the original line on the page (for Undo, 009). */
@@ -59,46 +68,22 @@ export interface ReplaceResult {
 	readonly newBox: Box | null;
 }
 
-/** Width of the encoded text in the original font (in text units). */
-function fontAdvance(
-	font: FontInfo,
-	encoded: Uint8Array,
-	ts: TextState,
-): number {
-	let advance = 0;
-	const step = font.codeLength;
-	for (let i = 0; i + step <= encoded.length; i += step) {
-		const code =
-			step === 2
-				? ((encoded[i] ?? 0) << 8) | (encoded[i + 1] ?? 0)
-				: (encoded[i] ?? 0);
-		const space = step === 1 && code === 32 ? ts.wordSpacing : 0;
-		advance += (font.width(code) / 1000) * ts.size + ts.charSpacing + space;
-	}
-	return advance * (ts.scale / 100);
-}
-
 /** Line rectangle on the page (the same height estimate as when reading lines). */
 function textBox(matrix: Matrix, advance: number, ts: TextState): Box {
-	const corners = [
-		apply(matrix, 0, ts.rise - 0.25 * ts.size),
-		apply(matrix, advance, ts.rise - 0.25 * ts.size),
-		apply(matrix, 0, ts.rise + 0.85 * ts.size),
-		apply(matrix, advance, ts.rise + 0.85 * ts.size),
-	];
-	const xs = corners.map(([x]) => x);
-	const ys = corners.map(([, y]) => y);
-	return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+	const [low, high] = [ts.rise - 0.25 * ts.size, ts.rise + 0.85 * ts.size];
+	return boxAround([
+		apply(matrix, 0, low),
+		apply(matrix, advance, low),
+		apply(matrix, 0, high),
+		apply(matrix, advance, high),
+	]);
 }
 
-/** Does the rectangle lie inside the boundary (with a tolerance of half a point)? */
-function insideBox(box: Box, clip: Box): boolean {
-	const tolerance = 0.5;
+/** Does the new text stick out of the clip (more than half a point) more than the old one? */
+function isCutOff(newBox: Box, oldBox: Box, clip: Box | null): boolean {
 	return (
-		box[0] >= clip[0] - tolerance &&
-		box[1] >= clip[1] - tolerance &&
-		box[2] <= clip[2] + tolerance &&
-		box[3] <= clip[3] + tolerance
+		clip !== null &&
+		overflow(newBox, clip) > Math.max(0.5, overflow(oldBox, clip) + 0.01)
 	);
 }
 
@@ -196,48 +181,6 @@ export function lineAt(
 	);
 }
 
-/** Removes the drawing of the line's text; ' and " keep their move to the next line. */
-function removalEdits(records: readonly ShowRecord[]): Edit[] {
-	return records.map(({ operation }) => {
-		const { operator, operands, start, end } = operation;
-		if (operator === "'") {
-			return { start, end, text: "T*" };
-		}
-		if (operator === '"') {
-			const [aw, ac] = operands;
-			const value = (o: typeof aw): string =>
-				o?.kind === "number" ? formatNumber(o.value) : "0";
-			return { start, end, text: `${value(aw)} Tw ${value(ac)} Tc T*` };
-		}
-		return { start, end, text: "" };
-	});
-}
-
-/** Text in the font's codes; null = the font lacks a character. */
-export function encodeWithFont(
-	font: FontInfo,
-	text: string,
-): Uint8Array | null {
-	const codes: number[] = [];
-	for (const char of text) {
-		const code = font.encode(char);
-		if (code === undefined) {
-			return null;
-		}
-		codes.push(code);
-	}
-	const out = new Uint8Array(codes.length * font.codeLength);
-	codes.forEach((code, i) => {
-		if (font.codeLength === 2) {
-			out[2 * i] = code >> 8;
-			out[2 * i + 1] = code & 0xff;
-		} else {
-			out[i] = code;
-		}
-	});
-	return out;
-}
-
 /**
  * Replaces the text of line `lineIndex` on page `pageIndex`. Empty text
  * removes the line. On error the document doesn't change.
@@ -279,72 +222,54 @@ export async function replaceTextLine(
 	if (first === undefined || last === undefined) {
 		return fail({ kind: "no-such-line" });
 	}
-	// End of the text object after which the new text is written.
-	const endIndex = operations.findIndex(
-		(op, i) => i > last.operationIndex && op.operator === "ET",
-	);
-	const endOperation = operations[endIndex];
-	if (endOperation === undefined) {
+	if (
+		!operations.some((op, i) => i > last.operationIndex && op.operator === "ET")
+	) {
 		return fail({
 			kind: "not-editable",
 			reason: message("reason.unterminated"),
 		});
 	}
 
-	const edits = [
-		...removalEdits(line.records),
-		...removeOldDescriptions(doc, page, unit, line),
-	];
+	const descriptions = removeOldDescriptions(doc, page, unit, line);
 	let usedFallbackFont = false;
 	let mayBeClipped = false;
 	let newBox: Box | null = null;
+	let written: NewText | null = null;
 	const text = newText.replace(/[\r\n]+/g, " ");
 	if (text !== "") {
-		const ts = first.textState;
+		const ts = drawingState(first, line);
 		const fontName = ts.font ?? "";
 		const font = fonts.get(fontName) ?? null;
-		let fontResource = fontName;
-		let encoded = font === null ? null : encodeWithFont(font, text);
-		let advance =
-			font === null || encoded === null ? 0 : fontAdvance(font, encoded, ts);
-		if (encoded === null) {
+		const items = font === null ? null : encodeLine(font, text, line);
+		let advance = 0;
+		if (font !== null && items !== null) {
+			written = { font: fontName, items };
+			advance = advanceOf(font, items, ts);
+		} else {
 			usedFallbackFont = true;
 			doc.registerFontkit(fontkit);
 			const fallback = await doc.embedFont(await loadFallbackFont(line.style), {
 				subset: true,
 			});
-			fontResource = target.addFont(fallback.ref);
-			encoded = hexToBytes(fallback.encodeText(text).toString());
+			const bytes = hexToBytes(fallback.encodeText(text).toString());
+			written = {
+				font: target.addFont(fallback.ref),
+				items: [{ kind: "string", bytes }],
+			};
 			advance =
 				(fallback.widthOfTextAtSize(text, ts.size) +
 					[...text].length * ts.charSpacing) *
 				(ts.scale / 100);
 		}
 		newBox = textBox(multiply(first.startTm, first.ctm), advance, ts);
-		const clip = unit.form?.clip ?? null;
-		mayBeClipped = clip !== null && !insideBox(newBox, clip);
-		const m = first.startTm;
-		const snippet = [
-			"",
-			"q",
-			...first.fillColor,
-			"BT",
-			`/${fontResource} ${formatNumber(ts.size)} Tf`,
-			`${formatNumber(ts.charSpacing)} Tc ${formatNumber(ts.wordSpacing)} Tw`,
-			`${formatNumber(ts.scale)} Tz ${formatNumber(ts.rise)} Ts ${formatNumber(ts.render)} Tr`,
-			`${m.map(formatNumber).join(" ")} Tm`,
-			`${hexString(encoded)} Tj`,
-			"ET",
-			"Q",
-			"",
-		].join("\n");
-		edits.push({
-			start: endOperation.end,
-			end: endOperation.end,
-			text: snippet,
-		});
+		const boundary = unit.form?.clip ?? null;
+		mayBeClipped =
+			(boundary !== null && overflow(newBox, boundary) > 0.5) ||
+			isCutOff(newBox, line.bbox, first.clip);
 	}
 
+	const edits = [...rewriteLine(operations, line, written), ...descriptions];
 	target.commit(edits);
 	try {
 		return ok({

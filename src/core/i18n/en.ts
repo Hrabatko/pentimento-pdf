@@ -292,7 +292,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"textEdit.fallbackFont":
 		"The edited line uses a substitute font (Noto) because the document's font is missing a character. It may look slightly different.",
 	"textEdit.mayBeClipped":
-		"The new text is longer than the page object it sits in has room for; part of it may not be visible. Shorten it, or use Undo.",
+		"The new text is longer than the space the document has for it (e.g. a table cell); part of it may not be visible. Shorten it, or use Undo.",
 	"textEdit.hint": "Double-click to edit",
 	"textEdit.hintNotEditable": "Can't be edited: {reason}",
 	"textEdit.hintNested":

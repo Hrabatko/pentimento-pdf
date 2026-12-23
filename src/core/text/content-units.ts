@@ -28,16 +28,15 @@ import {
 	streamBytes,
 } from "./fonts.ts";
 import {
-	apply,
-	collectShowRecords,
-	groupLines,
+	type Box,
+	boxOf,
 	IDENTITY,
+	intersect,
 	type Matrix,
 	multiply,
-	type TextLine,
-} from "./text-lines.ts";
-
-export type Box = readonly [number, number, number, number];
+	toMatrix,
+} from "./geometry.ts";
+import { collectShowRecords, groupLines, type TextLine } from "./text-lines.ts";
 
 /**
  * The most levels of nested objects the app reads. PowerPoint uses up to 3;
@@ -61,22 +60,6 @@ export interface FormPlace {
 	 * null = unknown.
 	 */
 	readonly clip: Box | null;
-}
-
-/** Intersection of two rectangles (null = unlimited). */
-function intersect(a: Box | null, b: Box | null): Box | null {
-	if (a === null) {
-		return b;
-	}
-	if (b === null) {
-		return a;
-	}
-	return [
-		Math.max(a[0], b[0]),
-		Math.max(a[1], b[1]),
-		Math.min(a[2], b[2]),
-		Math.min(a[3], b[3]),
-	];
 }
 
 export interface ContentUnit {
@@ -149,19 +132,6 @@ function subtypeOf(doc: PDFDocument, stream: PDFRawStream): string | null {
 	return subtype instanceof PDFName ? subtype.decodeText() : null;
 }
 
-/** A rectangle after transformation (the smallest axis-aligned one containing it). */
-export function boxOf(matrix: Matrix, [x0, y0, x1, y1]: Box): Box {
-	const corners = [
-		apply(matrix, x0, y0),
-		apply(matrix, x1, y0),
-		apply(matrix, x0, y1),
-		apply(matrix, x1, y1),
-	];
-	const xs = corners.map(([x]) => x);
-	const ys = corners.map(([, y]) => y);
-	return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
-}
-
 function numbersOf(
 	doc: PDFDocument,
 	stream: PDFRawStream,
@@ -181,7 +151,7 @@ function numbersOf(
 function formMatrix(doc: PDFDocument, form: PDFRawStream): Matrix {
 	const m = numbersOf(doc, form, "Matrix");
 	return m !== null && m.length === 6 && !m.some(Number.isNaN)
-		? [m[0] ?? 1, m[1] ?? 0, m[2] ?? 0, m[3] ?? 1, m[4] ?? 0, m[5] ?? 0]
+		? toMatrix(m)
 		: IDENTITY;
 }
 

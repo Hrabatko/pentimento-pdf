@@ -1,41 +1,40 @@
 // Walks through page content like a PDF reader (graphics and text state,
 // ISO 32000-1 sections 8.4 and 9.3–9.4) and finds lines of text: contiguous
-// pieces of text on one baseline, with the same font and size, in one text
-// object.
+// pieces of text on one baseline that look the same and belong together — the
+// same font, size, colour and clip, with no line of a table between them.
 import { type Message, message } from "../i18n/index.ts";
 import type { Operand, Operation } from "./content-stream.ts";
 import type { FontInfo, FontStyle } from "./fonts.ts";
+import {
+	apply,
+	type Box,
+	boxAround,
+	IDENTITY,
+	intersect,
+	type Matrix,
+	multiply,
+	overflow,
+	sameBox,
+	sameMatrix,
+	toMatrix,
+} from "./geometry.ts";
+import { type LineBetween, lineBetween, PathReader } from "./page-shapes.ts";
 
-/** Matice [a b c d e f]; bod (x, y) → (a·x + c·y + e, b·x + d·y + f). */
-export type Matrix = readonly [number, number, number, number, number, number];
+/**
+ * A shift at least this wide (in font sizes) is a space between words. Some
+ * programs (LaTeX) write no space characters at all. The narrowest space they
+ * make is about 0.19; adjusting the distance of two letters stays under 0.11.
+ */
+const WORD_GAP = 0.15;
 
-export const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
+/** A usual space, written when the line has none to measure (in font sizes). */
+const USUAL_SPACE = 0.25;
 
-/** m1 × m2 (m1 first, then m2 — as in PDF). */
-export function multiply(m1: Matrix, m2: Matrix): Matrix {
-	const [a1, b1, c1, d1, e1, f1] = m1;
-	const [a2, b2, c2, d2, e2, f2] = m2;
-	return [
-		a1 * a2 + b1 * c2,
-		a1 * b2 + b1 * d2,
-		c1 * a2 + d1 * c2,
-		c1 * b2 + d1 * d2,
-		e1 * a2 + f1 * c2 + e2,
-		e1 * b2 + f1 * d2 + f2,
-	];
-}
+/** A gap wider than this (in font sizes) starts another line (a column). */
+const COLUMN_GAP = 2;
 
-function sameMatrix(a: Matrix, b: Matrix): boolean {
-	return a.every((value, i) => Math.abs(value - (b[i] ?? Number.NaN)) < 1e-9);
-}
-
-function toMatrix(n: readonly number[]): Matrix {
-	return [n[0] ?? 1, n[1] ?? 0, n[2] ?? 0, n[3] ?? 1, n[4] ?? 0, n[5] ?? 0];
-}
-
-export function apply(m: Matrix, x: number, y: number): [number, number] {
-	return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
-}
+/** Fewer characters don't show whether the letters are spaced out. */
+const SPACED_OUT_MIN = 5;
 
 export interface TextState {
 	readonly font: string | null;
@@ -48,21 +47,44 @@ export interface TextState {
 	readonly rise: number;
 }
 
-/** One text drawing operation (Tj, TJ, ', "). */
+/**
+ * Text drawn by one operation (Tj, TJ, ', "). An operation with a wide gap in
+ * it (two columns) makes more records, each with its part of the operation.
+ */
 export interface ShowRecord {
 	readonly operationIndex: number;
 	readonly operation: Operation;
+	/** What the operation draws before and after this part. */
+	readonly before: readonly Operand[];
+	readonly after: readonly Operand[];
 	/** Index of the BT operation the text is in. */
 	readonly beginIndex: number;
 	readonly textState: TextState;
-	/** Operations setting the fill colour valid at that moment (to repeat them). */
+	/** Operations setting the fill colour valid at that moment. */
 	readonly fillColor: readonly string[];
+	/** The fill colour, the same for the same colour written differently. */
+	readonly colorKey: string;
+	/** The area outside which a reader draws nothing, on the page; null = all. */
+	readonly clip: Box | null;
 	readonly ctm: Matrix;
-	/** Text matrix at the start and at the end of drawing. */
+	/** Text line matrix (moved by Td, T*…) and how far this part ends from it. */
+	readonly lineTm: Matrix;
+	readonly advance: number;
+	/** Text matrix at the first character and after the last one. */
 	readonly startTm: Matrix;
 	readonly endTm: Matrix;
+	readonly chars: readonly ReadChar[];
+	/** The characters as written (without spaces made by shifts). */
 	readonly text: string;
 	readonly undecodable: boolean;
+}
+
+/** A character and the shift before it (in font sizes; 0 for the first one). */
+export interface ReadChar {
+	readonly code: number;
+	/** undefined = the font doesn't tell what character it is. */
+	readonly char: string | undefined;
+	readonly gap: number;
 }
 
 export interface TextLine {
@@ -76,10 +98,21 @@ export interface TextLine {
 	readonly fontSize: number;
 	readonly style: FontStyle;
 	readonly records: readonly ShowRecord[];
+	/**
+	 * The same text drawn again over the first one (imitated bold, a shadow):
+	 * every copy with the same number of records. They change together.
+	 */
+	readonly copies: readonly (readonly ShowRecord[])[];
+	/** Width of a space in the line when the font has none (in font sizes). */
+	readonly spaceWidth: number;
+	/** Shift between all letters of a spaced-out line (in font sizes). */
+	readonly letterSpacing: number;
 }
 
 interface GraphicsState {
 	ctm: Matrix;
+	clip: Box | null;
+	colorKey: string;
 	fillSpace: string | null;
 	fillColor: string | null;
 	text: TextState;
@@ -106,6 +139,66 @@ function opText(operation: Operation, source: string): string {
 	return source.slice(operation.start, operation.end);
 }
 
+/** Text pieces of the content and the vertical lines drawn in it. */
+export interface PageRecords {
+	readonly records: readonly ShowRecord[];
+	readonly verticals: readonly Box[];
+}
+
+const shifted = (matrix: Matrix, x: number): Matrix =>
+	multiply([1, 0, 0, 1, x, 0], matrix);
+
+/** The place of the text matrix on the page. */
+const origin = (tm: Matrix, ctm: Matrix): [number, number] =>
+	apply(multiply(tm, ctm), 0, 0);
+
+function sizeOnPage(tm: Matrix, ctm: Matrix, size: number): number {
+	const m = multiply(tm, ctm);
+	return size * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+}
+
+/**
+ * Puts the characters of a line together; a wide shift between them is a
+ * space. In a spaced-out text ("T I T L E") the shift is between all of them,
+ * so only a wider one is a space.
+ */
+function readText(
+	chars: readonly ReadChar[],
+): Pick<TextLine, "text" | "letterSpacing" | "spaceWidth"> {
+	const narrowest = chars
+		.slice(1)
+		.reduce((least, { gap }) => Math.min(least, gap), Infinity);
+	const spacing =
+		chars.length >= SPACED_OUT_MIN && narrowest > 0 && narrowest < USUAL_SPACE
+			? narrowest
+			: 0;
+	const gaps: number[] = [];
+	let text = "";
+	for (const [i, { char, gap }] of chars.entries()) {
+		const extra = gap - spacing;
+		if (
+			i > 0 &&
+			extra >= WORD_GAP &&
+			!/\s$/.test(text) &&
+			char?.trim() !== ""
+		) {
+			text += " ";
+			gaps.push(extra);
+		}
+		text += char ?? "";
+	}
+	// A gap wider than a letter isn't a usual space.
+	const usual = gaps.filter((gap) => gap <= 1);
+	return {
+		text,
+		letterSpacing: spacing,
+		spaceWidth:
+			usual.length === 0
+				? USUAL_SPACE
+				: usual.reduce((sum, gap) => sum + gap, 0) / usual.length,
+	};
+}
+
 /**
  * Finds text drawing records. `source` is the page content as latin1 text
  * (for repeating colour operations), `fonts` returns the font description by
@@ -122,83 +215,129 @@ export function collectShowRecords(
 	fonts: (name: string) => FontInfo | null,
 	onXObject?: (name: string, ctm: Matrix, operationIndex: number) => void,
 	initialCtm: Matrix = IDENTITY,
-): ShowRecord[] {
+): PageRecords {
 	const records: ShowRecord[] = [];
+	const paths = new PathReader();
 	const stack: GraphicsState[] = [];
 	let state: GraphicsState = {
 		ctm: initialCtm,
+		clip: null,
 		fillSpace: null,
 		fillColor: null,
+		// Black by default.
+		colorKey: "0 0 0",
 		text: INITIAL_TEXT,
 	};
-	let tm: Matrix = IDENTITY;
 	let tlm: Matrix = IDENTITY;
+	// Every drawn character moves the text matrix along the line, so the text
+	// matrix = the line matrix moved by this.
+	let advance = 0;
 	let beginIndex = -1;
 
 	const setText = (change: Partial<TextState>): void => {
 		state = { ...state, text: { ...state.text, ...change } };
 	};
+	const setLine = (matrix: Matrix): void => {
+		tlm = matrix;
+		advance = 0;
+	};
 	const nextLine = (tx: number, ty: number): void => {
-		tlm = multiply([1, 0, 0, 1, tx, ty], tlm);
-		tm = tlm;
+		setLine(multiply([1, 0, 0, 1, tx, ty], tlm));
 	};
 
 	const show = (
 		index: number,
 		operation: Operation,
-		strings: Operand[],
+		items: readonly Operand[],
 	): void => {
-		const font = state.text.font === null ? null : fonts(state.text.font);
-		const startTm = tm;
-		let text = "";
-		let undecodable = font === null || font.unsupported !== null;
-		const { size, charSpacing, wordSpacing, scale } = state.text;
-		const horizontal = scale / 100;
-		for (const item of strings) {
+		const { ctm, text: textState } = state;
+		const { size, charSpacing, wordSpacing } = textState;
+		const font = textState.font === null ? null : fonts(textState.font);
+		const horizontal = textState.scale / 100;
+		// The part of the operation being read.
+		let from = 0;
+		let start: number | null = null;
+		let end = 0;
+		let endItem = 0;
+		let chars: ReadChar[] = [];
+
+		const finish = (to: number, after: number): void => {
+			if (start === null) {
+				return;
+			}
+			records.push({
+				operationIndex: index,
+				operation,
+				before: items.slice(0, from),
+				after: items.slice(to),
+				beginIndex,
+				textState,
+				fillColor: [state.fillSpace, state.fillColor].filter(
+					(op): op is string => op !== null,
+				),
+				colorKey: state.colorKey,
+				clip: state.clip,
+				ctm,
+				lineTm: tlm,
+				advance: after,
+				startTm: shifted(tlm, start),
+				endTm: shifted(tlm, end),
+				chars,
+				text: chars.map(({ char }) => char ?? "").join(""),
+				undecodable:
+					font === null ||
+					font.unsupported !== null ||
+					chars.some(({ char }) => char === undefined),
+			});
+			from = to;
+			start = null;
+			chars = [];
+		};
+
+		/** Is the shift after the last character so wide that a column starts? */
+		const startsColumn = (): boolean => {
+			const [endX] = origin(shifted(tlm, end), ctm);
+			const [startX] = origin(shifted(tlm, advance), ctm);
+			return startX - endX >= COLUMN_GAP * sizeOnPage(tlm, ctm, size);
+		};
+
+		items.forEach((item, itemIndex) => {
 			if (item.kind === "number") {
-				tm = multiply(
-					[1, 0, 0, 1, (-item.value / 1000) * size * horizontal, 0],
-					tm,
-				);
-				continue;
+				advance -= (item.value / 1000) * size * horizontal;
+				return;
 			}
-			if (item.kind !== "string" || font === null) {
-				continue;
+			if (item.kind !== "string" || item.bytes.length === 0) {
+				return;
 			}
-			const length = font.codeLength;
+			const length = font?.codeLength ?? item.bytes.length;
 			for (let i = 0; i + length <= item.bytes.length; i += length) {
 				const code =
 					length === 2
 						? ((item.bytes[i] ?? 0) << 8) | (item.bytes[i + 1] ?? 0)
 						: (item.bytes[i] ?? 0);
 				// A used code has a glyph in the font — it may also be used in the new version of the line.
-				font.markUsed(code);
-				const decoded = font.decode(code);
-				if (decoded === undefined) {
-					undecodable = true;
-				} else {
-					text += decoded;
+				font?.markUsed(code);
+				if (start !== null && advance !== end && startsColumn()) {
+					finish(endItem, end);
 				}
-				const space = length === 1 && code === 32 ? wordSpacing : 0;
-				const advance =
-					((font.width(code) / 1000) * size + charSpacing + space) * horizontal;
-				tm = multiply([1, 0, 0, 1, advance, 0], tm);
+				const gap = start === null ? 0 : advance - end;
+				start ??= advance;
+				chars.push({
+					code,
+					char: font?.decode(code),
+					gap: gap === 0 ? 0 : gap / (size * horizontal),
+				});
+				if (font !== null) {
+					const space = length === 1 && code === 32 ? wordSpacing : 0;
+					advance +=
+						((font.width(code) / 1000) * size + charSpacing + space) *
+						horizontal;
+				}
+				end = advance;
+				endItem = itemIndex + 1;
 			}
-		}
-		records.push({
-			operationIndex: index,
-			operation,
-			beginIndex,
-			textState: state.text,
-			fillColor: [state.fillSpace, state.fillColor].filter(
-				(op): op is string => op !== null,
-			),
-			ctm: state.ctm,
-			startTm,
-			endTm: tm,
-			text,
-			undecodable,
 		});
+		finish(items.length, advance);
 	};
 
 	operations.forEach((operation, index) => {
@@ -221,27 +360,38 @@ export function collectShowRecords(
 				break;
 			case "g":
 			case "rg":
-			case "k":
+			case "k": {
+				const [gray] = n;
 				state = {
 					...state,
 					fillSpace: null,
 					fillColor: opText(operation, source),
+					colorKey: (operator === "g" ? [gray, gray, gray] : n).join(" "),
 				};
 				break;
-			case "cs":
+			}
+			case "cs": {
+				const space = opText(operation, source);
 				state = {
 					...state,
-					fillSpace: opText(operation, source),
+					fillSpace: space,
 					fillColor: null,
+					colorKey: space,
 				};
 				break;
+			}
 			case "sc":
-			case "scn":
-				state = { ...state, fillColor: opText(operation, source) };
+			case "scn": {
+				const color = opText(operation, source);
+				state = {
+					...state,
+					fillColor: color,
+					colorKey: `${state.fillSpace} ${color}`,
+				};
 				break;
+			}
 			case "BT":
-				tm = IDENTITY;
-				tlm = IDENTITY;
+				setLine(IDENTITY);
 				beginIndex = index;
 				break;
 			case "Do": {
@@ -289,19 +439,18 @@ export function collectShowRecords(
 				break;
 			case "Tm":
 				if (n.length === 6 && n.every(Number.isFinite)) {
-					tlm = toMatrix(n);
-					tm = tlm;
+					setLine(toMatrix(n));
 				}
 				break;
 			case "T*":
 				nextLine(0, -state.text.leading);
 				break;
 			case "Tj":
-				show(index, operation, [...operands]);
+				show(index, operation, operands);
 				break;
 			case "'":
 				nextLine(0, -state.text.leading);
-				show(index, operation, [...operands]);
+				show(index, operation, operands);
 				break;
 			case '"':
 				setText({ wordSpacing: n[0] ?? 0, charSpacing: n[1] ?? 0 });
@@ -313,11 +462,16 @@ export function collectShowRecords(
 				show(index, operation, array?.kind === "array" ? array.items : []);
 				break;
 			}
-			default:
+			default: {
+				const clip = paths.read(operator, n, state.ctm);
+				if (clip !== null) {
+					state = { ...state, clip: intersect(state.clip, clip) };
+				}
 				break;
+			}
 		}
 	});
-	return records;
+	return { records, verticals: paths.verticals };
 }
 
 /**
@@ -337,8 +491,7 @@ function isInvisible(record: ShowRecord): boolean {
 }
 
 function effectiveSize(record: ShowRecord): number {
-	const m = multiply(record.startTm, record.ctm);
-	return record.textState.size * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
+	return sizeOnPage(record.startTm, record.ctm, record.textState.size);
 }
 
 function isSkewedOrRotated(record: ShowRecord): boolean {
@@ -349,30 +502,17 @@ function isSkewedOrRotated(record: ShowRecord): boolean {
 	);
 }
 
-function bboxOf(
-	records: readonly ShowRecord[],
-): [number, number, number, number] {
-	const xs: number[] = [];
-	const ys: number[] = [];
-	for (const record of records) {
-		const m = multiply(record.startTm, record.ctm);
-		const end = multiply(record.endTm, record.ctm);
-		const { size, rise } = record.textState;
-		for (const [matrix, y] of [
-			[m, rise - 0.25 * size],
-			[m, rise + 0.85 * size],
-			[end, rise - 0.25 * size],
-			[end, rise + 0.85 * size],
-		] as const) {
-			const [px, py] = apply(matrix, 0, y);
-			xs.push(px);
-			ys.push(py);
-		}
-	}
-	return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+function bboxOf(records: readonly ShowRecord[]): Box {
+	return boxAround(
+		records.flatMap(({ startTm, endTm, ctm, textState: { size, rise } }) =>
+			[multiply(startTm, ctm), multiply(endTm, ctm)].flatMap((matrix) => [
+				apply(matrix, 0, rise - 0.25 * size),
+				apply(matrix, 0, rise + 0.85 * size),
+			]),
+		),
+	);
 }
 
-/** Groups drawing records into lines. */
 /**
  * Text in a font missing from the resources stays hidden (the reader can't
  * draw it either); only text in a font that is there but can't be read is
@@ -380,22 +520,84 @@ function bboxOf(
  */
 const FONT_MISSING: Message = message("reason.fontMissing");
 
+/** A piece of text with its copies drawn over it. */
+interface DrawnText {
+	readonly record: ShowRecord;
+	readonly copies: ShowRecord[];
+	readonly start: readonly [number, number];
+	readonly size: number;
+	readonly width: number;
+}
+
+/**
+ * Is the record the same text drawn again at (almost) the same place? Two
+ * equal letters next to each other are at least their own width apart.
+ */
+function isCopy(original: DrawnText, copy: DrawnText): boolean {
+	const { record } = original;
+	const near = 0.2 * original.size;
+	const dx = Math.abs(copy.start[0] - original.start[0]);
+	const dy = Math.abs(copy.start[1] - original.start[1]);
+	return (
+		dx < near &&
+		dx < original.width / 2 &&
+		dy < near &&
+		record.operationIndex !== copy.record.operationIndex &&
+		record.textState.font === copy.record.textState.font &&
+		Math.abs(original.size - copy.size) < 0.01 * original.size &&
+		isInvisible(record) === isInvisible(copy.record)
+	);
+}
+
+/** Puts texts drawn more than once together. */
+function joinCopies(records: readonly ShowRecord[]): DrawnText[] {
+	const drawn: DrawnText[] = [];
+	const byText = new Map<string, DrawnText[]>();
+	for (const record of records) {
+		const start = origin(record.startTm, record.ctm);
+		const [endX, endY] = origin(record.endTm, record.ctm);
+		const text: DrawnText = {
+			record,
+			copies: [],
+			start,
+			size: effectiveSize(record),
+			width: Math.hypot(endX - start[0], endY - start[1]),
+		};
+		const key = record.text.trimEnd();
+		const same = byText.get(key) ?? [];
+		const original = record.undecodable
+			? undefined
+			: same.find((other) => isCopy(other, text));
+		if (original !== undefined) {
+			original.copies.push(record);
+			continue;
+		}
+		drawn.push(text);
+		same.push(text);
+		byText.set(key, same);
+	}
+	return drawn;
+}
+
+/** Groups drawing records into lines. */
 export function groupLines(
-	records: readonly ShowRecord[],
+	{ records, verticals }: PageRecords,
 	fonts: (name: string) => FontInfo | null,
 ): TextLine[] {
-	const groups: ShowRecord[][] = [];
-	for (const record of records) {
+	const crossed = lineBetween(verticals);
+	const groups: DrawnText[][] = [];
+	for (const drawn of joinCopies(records)) {
 		const current = groups.at(-1);
 		const last = current?.at(-1);
 		if (
 			current !== undefined &&
 			last !== undefined &&
-			continues(last, record)
+			last.copies.length === drawn.copies.length &&
+			continues(last.record, drawn.record, crossed)
 		) {
-			current.push(record);
+			current.push(drawn);
 		} else {
-			groups.push([record]);
+			groups.push([drawn]);
 		}
 	}
 	// Lines with only spaces are dropped. Text that is drawn but can't be
@@ -412,51 +614,77 @@ export function groupLines(
 		);
 }
 
-function continues(previous: ShowRecord, next: ShowRecord): boolean {
-	// Different text objects (PowerPoint writes every word separately) are joined
-	// only with the same transformation — the new text is written with the
-	// matrix of the first piece after the end of the last one, so the
-	// transformation must match.
-	const sameObject = previous.beginIndex === next.beginIndex;
+/**
+ * Do both texts lie in the same clip? Cells of a table often have their own:
+ * a line written into one of them would be cut off. Different clips don't
+ * matter when neither cuts anything off (one is the whole page).
+ */
+function sharesClip(previous: ShowRecord, next: ShowRecord): boolean {
+	const [a, b] = [previous.clip, next.clip];
+	if (a === b || (a !== null && b !== null && sameBox(a, b))) {
+		return true;
+	}
+	const both = bboxOf([previous, next]);
+	return [a, b].every((clip) => clip === null || overflow(both, clip) <= 0);
+}
+
+function continues(
+	previous: ShowRecord,
+	next: ShowRecord,
+	crossed: LineBetween,
+): boolean {
+	// The new text is written with the matrix of the first piece at the place of
+	// the last one, possibly in another text object (PowerPoint writes every
+	// word separately), so the transformation must match. A different colour or
+	// way of drawing would be lost, so that part of the line is edited
+	// separately, the same as a part in another font.
 	if (
-		(!sameObject && !sameMatrix(previous.ctm, next.ctm)) ||
+		previous.operationIndex === next.operationIndex ||
+		!sameMatrix(previous.ctm, next.ctm) ||
 		previous.textState.font !== next.textState.font ||
-		previous.textState.size !== next.textState.size
+		previous.textState.size !== next.textState.size ||
+		previous.textState.render !== next.textState.render ||
+		previous.colorKey !== next.colorKey
 	) {
 		return false;
 	}
 	const size = effectiveSize(next);
-	const [endX, endY] = apply(multiply(previous.endTm, previous.ctm), 0, 0);
-	const [startX, startY] = apply(multiply(next.startTm, next.ctm), 0, 0);
+	const [endX, endY] = origin(previous.endTm, previous.ctm);
+	const [startX, startY] = origin(next.startTm, next.ctm);
 	// The same baseline and an adjacent position (not another column).
 	return (
 		Math.abs(startY - endY) < 0.2 * size &&
 		startX > endX - 0.5 * size &&
-		startX < endX + 2 * size
+		startX < endX + COLUMN_GAP * size &&
+		sharesClip(previous, next) &&
+		!crossed(
+			endX - 0.1 * size,
+			startX + 0.1 * size,
+			startY + 0.1 * size,
+			startY + 0.4 * size,
+		)
 	);
 }
 
 function toLine(
-	records: ShowRecord[],
+	drawn: readonly DrawnText[],
 	index: number,
 	fonts: (name: string) => FontInfo | null,
 ): TextLine {
-	let text = "";
-	records.forEach((record, i) => {
+	const records = drawn.map(({ record }) => record);
+	const chars = records.flatMap((record, i): readonly ReadChar[] => {
 		const previous = records[i - 1];
-		if (previous !== undefined) {
-			const [endX] = apply(multiply(previous.endTm, previous.ctm), 0, 0);
-			const [startX] = apply(multiply(record.startTm, record.ctm), 0, 0);
-			const gap = startX - endX;
-			if (
-				gap > 0.2 * effectiveSize(record) &&
-				!text.endsWith(" ") &&
-				!record.text.startsWith(" ")
-			) {
-				text += " ";
-			}
+		const [firstChar, ...rest] = record.chars;
+		if (previous === undefined || firstChar === undefined) {
+			return record.chars;
 		}
-		text += record.text;
+		const [endX] = origin(previous.endTm, previous.ctm);
+		const [startX] = origin(record.startTm, record.ctm);
+		const unit = (effectiveSize(record) * record.textState.scale) / 100;
+		return [
+			{ ...firstChar, gap: unit === 0 ? 0 : (startX - endX) / unit },
+			...rest,
+		];
 	});
 	const first = records[0];
 	const fontName = first?.textState.font ?? null;
@@ -475,11 +703,14 @@ function toLine(
 	}
 	return {
 		index,
-		text,
+		...readText(chars),
 		notEditable,
 		bbox: bboxOf(records),
 		fontSize: first === undefined ? 0 : effectiveSize(first),
 		style: font?.style ?? { serif: false, bold: false, italic: false },
 		records,
+		copies: (drawn[0]?.copies ?? []).map((_, i) =>
+			drawn.flatMap(({ copies }) => copies[i] ?? []),
+		),
 	};
 }

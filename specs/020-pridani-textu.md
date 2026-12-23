@@ -129,3 +129,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-22 (nalezeno novými testy, oprava): na některých stránkách, jejichž obsah po sobě nechává „zapnuté“ zvětšení nebo posun (víc neuzavřených `q`, přebytečná `Q`), se přidaný text zapsal na jiné místo a v jiné velikosti. Program teď původní obsah nejdřív uzavře (`src/core/page-isolation.ts`, společné pro 008, 012 a 020). Test: `tests/unit/text/unclosed-state.test.ts`.
 
 2026-12-23 (oprava bodů 2 a 15 nezávislé revize verze 1.2.4): rozepsaný přidávaný text se při uložení a při otevření jiného souboru potvrdí a zavření programu se na něj zeptá, stejně jako u přepisovaného řádku (006). Prázdné pole se za změnu nepovažuje. Test: `tests/e2e/unsaved-text.spec.ts`.
+
+2026-12-23 (důsledek opravy šířek písem v 006): „nejbližší text“ pro výchozí formát měří vzdálenost nahoru a dolů dvojnásobně. S přesnými šířkami jinak vedle krátkého řádku vyhrál o kousek bližší nadpis nad ním. Test: „vedle textu platí jeho formát…“ v `tests/unit/text/text-format.test.ts`.

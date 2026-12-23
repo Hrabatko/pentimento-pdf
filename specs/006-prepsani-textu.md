@@ -94,7 +94,7 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - „Řádek“ = souvislý text stejného písma a velikosti na jedné základní linii v jednom textovém objektu. Když je v řádku tučné slovo jiným písmem, je to samostatný „řádek“ (aby se zachoval vzhled).
 - Vyrovnání mezer mezi znaky (kerning v TJ) se u upraveného řádku nezachová; text se zapíše jedním Tj.
 - Text uvnitř vnořených objektů stránky (Form XObject) se v etapě 1 neupravuje; od 2026-11-06 to aplikace říká poctivě (viz níže).
-- U standardních písem bez tabulky šířek (Helvetica apod., nevložená) aplikace šířku znaků odhaduje; orámování řádku pak může být o kousek kratší nebo delší než text. Na zápis to vliv nemá.
+- U standardních písem bez tabulky šířek (Helvetica apod., nevložená) aplikace šířku znaků odhaduje; orámování řádku pak může být o kousek kratší nebo delší než text. Na zápis to vliv nemá. _(Neplatilo: text zapsaný za takovým řádkem se po úpravě posunul. Od 2026-12-23 se berou skutečné šířky, viz níže.)_
 - Při testu vzhledu se ukázalo, že při šířce okna 1200 px už se horní lišta nevejde (je o ~130 px širší) a posouvá se; „Rozdělit“ a „Heslo…“ jsou pak vpravo mimo obraz. Mimo rozsah 006, k případnému řešení později.
 - Ověřeno: `npm.cmd run verify` — 129 jednotkových testů (z toho 33 pro přepis textu), 103 testů UI v Chrome (13 v `tests/e2e/text-edit.spec.ts`). Čeká na ruční test vlastníka včetně jeho skutečných dokumentů (`docs/testovani/006-prepsani-textu.md`), pak stav `hotovo`.
 
@@ -160,3 +160,13 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - **Skryté popisky** přepsaného textu (`ActualText`, který se používá při kopírování a předčítání) se odstraní, ať jsou zapsané u textu, ve zdrojích stránky nebo ve struktuře dokumentu. Popis (`Alt`) a vysvětlivka (`E`) jen tehdy, když obsahují starý text; popis obrázku kolem textu tedy zůstane. Kód: `src/core/text/text-descriptions.ts`.
 - Co zbývá: popisek zapsaný kolem celého vnořeného objektu, viz Z-033 v [`zjisteni.md`](zjisteni.md).
 - Testy: `tests/e2e/unsaved-text.spec.ts`, `tests/unit/text/text-descriptions.test.ts`.
+
+2026-12-23 (oprava bodů 3, 4, 5, 11–14 a 28 nezávislé revize verze 1.2.4 a podezření na chybnou kontrolu znaků písma, dosud Z-015 až Z-022 a Z-036):
+
+- **Zápis:** nový text se zapisuje přímo na místo původního (dřív až za konec textového objektu). Barva, ořez i ostatní nastavení tak zůstanou a text, který v řádku následuje, se nepohne. Kód: `src/core/text/line-rewrite.ts`. Mění se tím zápis popsaný v poznámce z 2026-11-06.
+- **Co je řádek:** části s jiným písmem, velikostí, **barvou** nebo ořezem a části oddělené **svislou čárou tabulky** se upravují zvlášť. Slova z PowerPointu se spojují dál.
+- **Mezery zapsané posunem:** posun od 0,15 velikosti písma se čte jako mezera, od dvojnásobku velikosti písma jako další sloupec. U nápisu s rozestupy mezi všemi písmeny je mezerou až širší posun a rozestup po úpravě zůstane.
+- **Dvojitý text** (napodobené tučné písmo) se mění ve všech vrstvách.
+- **Písma:** skutečné šířky 14 standardních písem a znaky písem Symbol a ZapfDingbats (z knihovny pdf-lib, bez nové závislosti). Když má písmo pro stejný znak víc podob (kapitálky), použije se ta z upravovaného řádku, jinak nejčastější v dokumentu. Kontrola, zda písmo znak má, už nepovažuje jiné písmeno pod stejným kódem za hledaný znak.
+- **Známá omezení:** řádek zarovnaný do bloku po úpravě zarovnání ztratí a delší text se nakreslí přes sousední část (obojí patří do [018](018-uprava-odstavce.md)); tabulky bez čar viz Z-037 v [`zjisteni.md`](zjisteni.md); rozmazaný stín nadpisu (např. PDF z Chrome) je v souboru jako obrázek, takže se starým textem zůstane.
+- Testy: `tests/unit/text/line-rewrite.test.ts` a `line-reading.test.ts` (kontrola nakreslených znaků nezávisle přes pdf.js, i na 60 náhodně složených stránkách), `tests/e2e/text-edit.spec.ts` („části řádku…“) s novým dokumentem `casti-radku.pdf`.

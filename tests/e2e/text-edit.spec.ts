@@ -2,6 +2,7 @@
 
 import {
 	DATA_FILES,
+	LINE_PARTS,
 	NESTED,
 	TEST_PASSWORD,
 	TEXT_EDIT,
@@ -347,6 +348,73 @@ test.describe("úprava řádku", () => {
 		await editor(page).press("Enter");
 		await expect(textSpan(page, 1, "Druhý kůň stál.")).toBeVisible();
 		await expect(page.getByRole("alert")).toBeHidden();
+	});
+
+	test("části řádku, mezery z posunů, buňky tabulky a dvojitý nadpis: v poli je správný text a mění se jen on (nezávislá revize 2026-12-23)", async ({
+		page,
+	}) => {
+		const name = DATA_FILES.lineParts;
+		const { bold, coloured, table } = LINE_PARTS;
+		await gotoApp(page);
+		await openViaPicker(page, name);
+		await expectOpened(page, name, 1);
+		await modeButton(page).click();
+		const edits = [
+			[LINE_PARTS.doubled, "Cenová nabídka 2"],
+			[bold[1], "990 Kč"],
+			[coloured[1], "zaplaceno"],
+			[LINE_PARTS.shifts, "Mezery jsou tady pořád"],
+			[LINE_PARTS.spacedOut, "ROZPÁLENÁ"],
+			[table[0][2], "1750 Kč"],
+			[table[1][0], "Pero"],
+			[LINE_PARTS.symbol, "χβα"],
+		] as const;
+		// The text layer (pdf.js) divides the page differently from the program: a
+		// row of the table is one part there and spaced-out letters have spaces
+		// between them. So click the place of the first word, not a whole part.
+		const firstWord = (text: string) =>
+			new RegExp([...(text.split(" ")[0] ?? "")].join("\\s*"));
+		const part = (text: string) =>
+			page
+				.locator(".textLayer span")
+				.filter({ hasText: firstWord(text) })
+				.first();
+		for (const [before, after] of edits) {
+			await part(before).scrollIntoViewIfNeeded();
+			const [x, y] = await part(before).evaluate((span, word) => {
+				const found = new RegExp(word).exec(span.textContent);
+				const range = document.createRange();
+				range.setStart(span.firstChild ?? span, found?.index ?? 0);
+				range.setEnd(
+					span.firstChild ?? span,
+					(found?.index ?? 0) + (found?.[0].length ?? 0),
+				);
+				const box = range.getBoundingClientRect();
+				return [box.x + box.width / 2, box.y + box.height / 2] as const;
+			}, firstWord(before).source);
+			await page.mouse.dblclick(x, y);
+			await expect(editor(page)).toHaveValue(before);
+			await editor(page).fill(after);
+			await editor(page).press("Enter");
+			await expect(part(after)).toBeVisible();
+			await expect(page.getByRole("alert")).toBeHidden();
+		}
+		const saved = await saveAndRead(page, name);
+		const squeezed = (text: string) => text.replaceAll(/\s+/g, "");
+		const text = squeezed((await pageTexts(saved)).join(" "));
+		for (const [before, after] of edits) {
+			expect(text).toContain(squeezed(after));
+			if (!after.includes(before)) {
+				expect(text).not.toContain(squeezed(before));
+			}
+		}
+		for (const kept of [
+			...[bold[0], bold[2], coloured[0], coloured[2]],
+			...[table[0][0], table[0][1], table[1][1], table[1][2]],
+		]) {
+			expect(text).toContain(squeezed(kept));
+		}
+		expect(await unusedInFile(saved)).toEqual([]);
 	});
 
 	test("prázdné pole řádek odstraní", async ({ page }) => {

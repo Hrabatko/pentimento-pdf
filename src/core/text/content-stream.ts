@@ -581,13 +581,23 @@ export function latin1(bytes: Uint8Array): string {
 
 // --- Writing operations ------------------------------------------------------
 
-/** A number in PDF notation: no exponent, at most 4 decimal places. */
-export function formatNumber(value: number): string {
+/** A number in PDF notation: no exponent, at most `decimals` decimal places. */
+function decimal(value: number, decimals: number): string {
 	if (!Number.isFinite(value)) {
 		return "0";
 	}
-	const rounded = Math.round(value * 10000) / 10000;
-	return Object.is(rounded, -0) ? "0" : String(rounded);
+	const text = value.toFixed(decimals).replace(/\.?0+$/, "");
+	return text === "-0" ? "0" : text;
+}
+
+/** A number in PDF notation, at most 4 decimal places. */
+export function formatNumber(value: number): string {
+	return decimal(value, 4);
+}
+
+/** The same with 8 decimal places: for a place where other text continues. */
+export function formatExact(value: number): string {
+	return decimal(value, 8);
 }
 
 export function hexString(bytes: Uint8Array): string {

@@ -21,6 +21,11 @@ import {
 	baseEncodingTable,
 	glyphNameToText,
 } from "./encodings.ts";
+import {
+	standardGlyphName,
+	standardWidth,
+	symbolEncoding,
+} from "./standard-fonts.ts";
 import { parseToUnicode } from "./to-unicode.ts";
 
 export interface FontStyle {
@@ -182,6 +187,44 @@ function unsupportedFont(reason: Message, style: FontStyle): FontInfo {
 	};
 }
 
+/** Codes used with a font in the document and how many times. */
+class UsedCodes {
+	readonly #counts = new Map<number, number>();
+
+	mark(code: number): void {
+		this.#counts.set(code, (this.#counts.get(code) ?? 0) + 1);
+	}
+
+	/**
+	 * The code to write a character with: the one used most often (a font may
+	 * have several shapes of a character, e.g. small capitals), otherwise the
+	 * first one whose glyph is in the font.
+	 */
+	choose(
+		codes: readonly number[],
+		available: (code: number) => boolean,
+	): number | undefined {
+		const count = (code: number): number => this.#counts.get(code) ?? 0;
+		const most = Math.max(0, ...codes.map(count));
+		return codes.find((code) =>
+			most > 0 ? count(code) === most : available(code),
+		);
+	}
+}
+
+/** Characters → codes. A ligature isn't a character people type. */
+function codesByChar(
+	codes: Iterable<readonly [number, string | undefined]>,
+): Map<string, number[]> {
+	const result = new Map<string, number[]>();
+	for (const [code, text] of codes) {
+		if (text !== undefined && text.length === 1) {
+			result.set(text, [...(result.get(text) ?? []), code]);
+		}
+	}
+	return result;
+}
+
 /** Font description from the font dictionary in the page resources. */
 export function readFont(doc: PDFDocument, fontDict: PDFDict): FontInfo {
 	const subtype = nameOf(doc, get(fontDict, "Subtype")) ?? "";
@@ -212,18 +255,22 @@ function readSimpleFont(
 ): FontInfo {
 	// Code → text: the encoding first (+Differences), ToUnicode takes precedence.
 	const encodingValue = lookup(doc, get(fontDict, "Encoding"));
-	let baseName: BaseEncoding = "StandardEncoding";
+	let baseName: BaseEncoding | undefined;
 	let differences: PDFArray | undefined;
 	if (encodingValue instanceof PDFName) {
-		baseName = encodingName(encodingValue.decodeText()) ?? baseName;
+		baseName = encodingName(encodingValue.decodeText());
 	} else if (encodingValue instanceof PDFDict) {
-		baseName =
-			encodingName(nameOf(doc, get(encodingValue, "BaseEncoding"))) ?? baseName;
+		baseName = encodingName(nameOf(doc, get(encodingValue, "BaseEncoding")));
 		differences = arrayOf(doc, get(encodingValue, "Differences"));
-	} else if (/Arial|Helvetica|Times|Courier/.test(baseFont)) {
-		baseName = "StandardEncoding";
 	}
-	const table = [...baseEncodingTable(baseName)];
+	const fontName = baseFont.replace(/^[A-Z]{6}\+/, "");
+	// Symbol and ZapfDingbats have their own encoding: the code of "a" is "α".
+	const symbols = baseName === undefined ? symbolEncoding(fontName) : null;
+	const table =
+		symbols === null
+			? [...baseEncodingTable(baseName ?? "StandardEncoding")]
+			: Array.from({ length: 256 }, (_, code) => symbols.get(code)?.char);
+	const glyphNames = new Map<number, string>();
 	if (differences !== undefined) {
 		let code = 0;
 		for (let i = 0; i < differences.size(); i++) {
@@ -232,6 +279,7 @@ function readSimpleFont(
 				code = item.asNumber();
 			} else if (item instanceof PDFName) {
 				table[code] = glyphNameToText(item.decodeText());
+				glyphNames.set(code, item.decodeText());
 				code++;
 			}
 		}
@@ -246,56 +294,54 @@ function readSimpleFont(
 	const firstChar = numberOf(doc, get(fontDict, "FirstChar")) ?? 0;
 	const widths = arrayOf(doc, get(fontDict, "Widths"));
 	const missingWidth = numberOf(doc, get(descriptor, "MissingWidth")) ?? 0;
+	const ofStandardFont = standardWidth(fontName, style);
 	const width = (code: number): number => {
-		const index = code - firstChar;
-		if (widths !== undefined && index >= 0 && index < widths.size()) {
-			return numberOf(doc, widths.get(index)) ?? missingWidth;
+		if (widths !== undefined) {
+			const index = code - firstChar;
+			return index >= 0 && index < widths.size()
+				? (numberOf(doc, widths.get(index)) ?? missingWidth)
+				: missingWidth;
 		}
-		// Standard fonts without /Widths: an estimate (enough for finding a line).
-		return widths === undefined ? 556 : missingWidth;
+		// Only the standard fonts may leave out /Widths. Of another font without
+		// them (a damaged file) the width is an estimate.
+		const char = table[code];
+		const glyph =
+			glyphNames.get(code) ??
+			symbols?.get(code)?.glyph ??
+			standardGlyphName(char ?? "");
+		return ofStandardFont(glyph) ?? 556;
 	};
 
 	// Text → code by the encoding. Whether the glyph really is in the font is
 	// checked only when writing (glyphIsAvailable).
-	const reverse = new Map<string, number>();
-	for (let code = 255; code >= 0; code--) {
-		const text = decode(code);
-		if (text !== undefined && text.length === 1) {
-			reverse.set(text, code);
-		}
-	}
+	const candidates = codesByChar(
+		Array.from({ length: 256 }, (_, code) => [code, decode(code)] as const),
+	);
 	const embedded = hasEmbeddedProgram(descriptor);
-	const standard = STANDARD_14.test(baseFont.replace(/^[A-Z]{6}\+/, ""));
+	const standard = STANDARD_14.test(fontName);
 	const glyphs = embedded ? programGlyphCheck(doc, descriptor, "simple") : null;
-	const used = new Set<number>();
+	const used = new UsedCodes();
 	return {
 		unsupported: null,
 		codeLength: 1,
 		style,
 		decode,
-		encode: (char) => {
-			const code = reverse.get(char);
-			if (code === undefined) {
-				return undefined;
-			}
-			// A reader has a non-embedded standard font complete. Otherwise only
-			// characters already used with this font in the document, or whose
-			// glyph really is in the embedded font (an embedded font is often only
-			// a subset, even when the character table lists more).
-			if (used.has(code)) {
-				return code;
-			}
-			// For unused characters PowerPoint writes zero into /Widths, even when the
-			// glyph is in the font; a reader would draw the character over the
-			// next one (007).
-			if (widths !== undefined && width(code) <= 0 && !/\s/.test(char)) {
-				return undefined;
-			}
-			const available = embedded ? glyphs?.(code, char) === true : standard;
-			return available ? code : undefined;
-		},
+		// A reader has a non-embedded standard font complete. Otherwise only
+		// characters already used with this font in the document, or whose
+		// glyph really is in the embedded font (an embedded font is often only
+		// a subset, even when the character table lists more).
+		encode: (char) =>
+			used.choose(candidates.get(char) ?? [], (code) => {
+				// For unused characters PowerPoint writes zero into /Widths, even when
+				// the glyph is in the font; a reader would draw the character over the
+				// next one (007).
+				if (widths !== undefined && width(code) <= 0 && !/\s/.test(char)) {
+					return false;
+				}
+				return embedded ? glyphs?.(code, char) === true : standard;
+			}),
 		width,
-		markUsed: (code) => used.add(code),
+		markUsed: (code) => used.mark(code),
 	};
 }
 
@@ -345,6 +391,12 @@ function programGlyphCheck(
 		}
 	};
 	if (kind === "cid") {
+		// A CFF font can number its characters by itself (CID-keyed); fontkit
+		// doesn't tell which glyph belongs to a number.
+		const tables = font as unknown as FontTables;
+		if (safely(() => tables["CFF "]?.isCIDFont === true)) {
+			return null;
+		}
 		return (code, char) => {
 			const gid = cidToGid === undefined ? code : cidToGid(code);
 			return safely(
@@ -352,14 +404,39 @@ function programGlyphCheck(
 			);
 		};
 	}
-	return (code, char) => {
-		// Symbolic TrueType fonts have a (3,0) table with codes 0xF000+code
-		// or (1,0) with codes directly; others Unicode.
-		const candidates = [char.codePointAt(0) ?? 0, 0xf000 + code, code];
-		return candidates.some((cp) =>
-			safely(() => hasOutline(font.glyphForCodePoint(cp), char)),
-		);
+	const has = (codePoint: number, char: string): boolean =>
+		safely(() => hasOutline(font.glyphForCodePoint(codePoint), char));
+	if (hasUnicodeTable(font)) {
+		// Only the character decides: under the number of the code there may be
+		// another one (Z-036).
+		return (_, char) => has(char.codePointAt(0) ?? 0, char);
+	}
+	// Symbolic TrueType fonts have a (3,0) table with codes 0xF000+code, or
+	// (1,0) with codes directly. For the second one the character must fit too:
+	// better a fallback font than a wrong letter.
+	return (code, char) =>
+		has(0xf000 + code, char) ||
+		(has(code, char) && has(char.codePointAt(0) ?? 0, char));
+}
+
+/** Tables of a font as fontkit reads them (its types leave them out). */
+interface FontTables {
+	readonly cmap?: {
+		readonly tables?: readonly {
+			readonly platformID: number;
+			readonly encodingID: number;
+		}[];
 	};
+	readonly "CFF "?: { readonly isCIDFont?: boolean };
+}
+
+/** Does the font tell its characters by Unicode (not only by its own codes)? */
+function hasUnicodeTable(font: Font): boolean {
+	const { cmap }: FontTables = font as unknown as FontTables;
+	return (cmap?.tables ?? []).some(
+		({ platformID, encodingID }) =>
+			platformID === 0 || (platformID === 3 && encodingID !== 0),
+	);
 }
 
 function encodingName(name: string | undefined): BaseEncoding | undefined {
@@ -427,29 +504,25 @@ function readCidFont(
 	// Text → code by ToUnicode; only a code whose glyph really is in the font,
 	// or that is already used in the document, is used (ToUnicode sometimes
 	// lists characters that the embedded font subset doesn't have).
-	const candidates = new Map<string, number[]>();
-	for (const [code, text] of toUnicode.map) {
-		if (text.length === 1) {
-			candidates.set(text, [...(candidates.get(text) ?? []), code]);
-		}
-	}
+	const candidates = codesByChar(toUnicode.map);
 	const cidToGid = readCidToGid(doc, cidFont);
 	const glyphs =
 		cidToGid === null
 			? null
 			: programGlyphCheck(doc, descriptor, "cid", cidToGid ?? undefined);
-	const used = new Set<number>();
+	const used = new UsedCodes();
 	return {
 		unsupported: null,
 		codeLength: 2,
 		style,
 		decode: (code) => toUnicode.map.get(code),
 		encode: (char) =>
-			(candidates.get(char) ?? []).find(
-				(code) => used.has(code) || glyphs?.(code, char) === true,
+			used.choose(
+				candidates.get(char) ?? [],
+				(code) => glyphs?.(code, char) === true,
 			),
 		width: (code) => widths.get(code) ?? defaultWidth,
-		markUsed: (code) => used.add(code),
+		markUsed: (code) => used.mark(code),
 	};
 }
 

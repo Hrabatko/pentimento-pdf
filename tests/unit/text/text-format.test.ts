@@ -11,7 +11,7 @@ import {
 	parseFillColor,
 	parseSize,
 } from "../../../src/core/text/text-format.ts";
-import { loadFallback, pdfJsText, value } from "./helpers.ts";
+import { loadFallback, pageWith, pdfJsText, value } from "./helpers.ts";
 
 /** A page with "Jméno:" (Helvetica 14 red) and a line in an embedded Noto Serif. */
 async function formPdf(): Promise<Uint8Array> {
@@ -73,6 +73,14 @@ describe("formát přidaného textu (020)", () => {
 		assert.ok(helvetica);
 		assert.equal(helvetica.supports("Jan Novak"), true);
 		assert.equal(helvetica.supports("Jan Novák ř"), false);
+	});
+
+	it("vedle textu platí jeho formát, i když je nadpis nad ním o kousek blíž", async () => {
+		const bytes = await pageWith(
+			"BT /F1 18 Tf 50 300 Td (Dlouhy nadpis nad tabulkou)Tj /F1 12 Tf 0 -30 Td (Celkem)Tj ET",
+		);
+		const options = value(await formatOptions(bytes, 0, [125, 276]));
+		assert.equal(options.defaultFormat.size, 12);
 	});
 
 	it("u textu v písmu s češtinou je výchozí písmo dokumentu", async () => {

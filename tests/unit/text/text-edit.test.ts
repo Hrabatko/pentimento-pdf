@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PDFDocument } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import {
 	lineAt,
 	listTextLines,
@@ -16,12 +16,12 @@ import {
 	ZERO_WIDTH,
 } from "../../data/test-data.ts";
 import { cs } from "../czech.ts";
+import { drawnChars, placeOf } from "./drawn-text.ts";
 import {
 	dataFile,
 	find,
 	lines,
 	loadFallback,
-	pageContent,
 	pdfJsText,
 	replace,
 	value,
@@ -186,6 +186,47 @@ describe("přepsání řádku", () => {
 		assert.match(await pdfJsText(result.bytes, 1), /TEST/);
 	});
 
+	it("znak pod kódem jiného písmene, které písmo má: náhradní písmo (Z-036)", async () => {
+		// The encoding gives the code of "A" to a character that the font lacks.
+		// Finding "A" under that code must not count as finding the character.
+		const doc = await PDFDocument.create({ updateMetadata: false });
+		const page = doc.addPage([400, 400]);
+		const program = doc.context.register(
+			doc.context.flateStream(
+				await loadFallback({ serif: false, bold: false, italic: false }),
+			),
+		);
+		const descriptor = doc.context.register(
+			doc.context.obj({
+				Type: "FontDescriptor",
+				FontName: "AAAAAA+Noto",
+				Flags: 32,
+				FontFile2: program,
+			}),
+		);
+		const font = doc.context.obj({
+			Type: "Font",
+			Subtype: "TrueType",
+			BaseFont: "AAAAAA+Noto",
+			FirstChar: 32,
+			Widths: Array.from({ length: 224 }, () => 600),
+			FontDescriptor: descriptor,
+			Encoding: { Differences: [65, "uni0F40", "ecaron"] },
+		});
+		page.node.setFontDictionary(PDFName.of("F1"), doc.context.register(font));
+		page.node.set(
+			PDFName.of("Contents"),
+			doc.context.register(
+				doc.context.stream("BT 50 300 Td /F1 12 Tf (text)Tj ET"),
+			),
+		);
+		const bytes = await doc.save();
+		const known = await replace(bytes, 0, "text", "tě");
+		assert.equal(known.usedFallbackFont, false);
+		const unknown = await replace(bytes, 0, "text", "t\u0f40");
+		assert.equal(unknown.usedFallbackFont, true);
+	});
+
 	it("znak s nulovou šířkou v tabulce šířek písma: náhradní písmo (chyba z PowerPointu)", async () => {
 		// A PDF from PowerPoint: the font has the "Z" glyph, but the width table
 		// lists 0 for the unused character. Previously "Z" was written with the
@@ -206,8 +247,8 @@ describe("přepsání řádku", () => {
 	it("TJ, barva a transformace: barva zůstane, další řádky se neposunou", async () => {
 		const bytes = await dataFile(DATA_FILES.textEdit);
 		const result = await replace(bytes, 1, TEXT_EDIT.page2.kerned, "Hi there");
-		const content = await pageContent(result.bytes, 1);
-		assert.match(content, /q\n0 0 0\.6 rg\nBT/);
+		const written = placeOf(await drawnChars(result.bytes, 2), "Hi there");
+		assert.equal(written?.start.color, "#000099");
 		const before = await lines(bytes, 1);
 		const after = await lines(result.bytes, 1);
 		assert.deepEqual(

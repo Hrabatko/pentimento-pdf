@@ -13,13 +13,11 @@ import {
 	type Rotation,
 } from "../signature/signature-pdf.ts";
 import { formatNumber, hexString } from "./content-stream.ts";
-import { type Box, readPageText } from "./content-units.ts";
+import { readPageText } from "./content-units.ts";
 import type { FontInfo } from "./fonts.ts";
-import {
-	encodeWithFont,
-	type FallbackFontLoader,
-	type TextEditError,
-} from "./text-edit.ts";
+import type { Box } from "./geometry.ts";
+import { encodeWithFont } from "./line-rewrite.ts";
+import type { FallbackFontLoader, TextEditError } from "./text-edit.ts";
 import type { TextFormat } from "./text-format.ts";
 
 export { DEFAULT_TEXT_FORMAT, type TextFormat } from "./text-format.ts";

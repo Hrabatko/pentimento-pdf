@@ -5,7 +5,7 @@ Specifikace: [`specs/006-prepsani-textu.md`](../../specs/006-prepsani-textu.md)
 ## Příprava
 
 1. `npm.cmd run testdata`, `npm.cmd run dev`, Chrome na **http://127.0.0.1:5173**.
-2. Do pracovní složky (např. `D:\pokus\006\`) zkopírovat `tests\data\upravy-textu.pdf`, `cesky.pdf`, `sken.pdf`, `heslo.pdf` (heslo `testovaci-heslo`).
+2. Do pracovní složky (např. `D:\pokus\006\`) zkopírovat `tests\data\upravy-textu.pdf`, `cesky.pdf`, `casti-radku.pdf`, `sken.pdf`, `heslo.pdf` (heslo `testovaci-heslo`).
 3. **Vaše skutečné dokumenty** (2–3 PDF bez citlivých údajů: export z Wordu, faktura z účetního programu, „Microsoft Print to PDF“) — také jen kopie.
 
 ## Kroky
@@ -37,8 +37,16 @@ Specifikace: [`specs/006-prepsani-textu.md`](../../specs/006-prepsani-textu.md)
 | 20  | Přepsat řádek a bez Enteru kliknout na **Uložit**                                                                          | Uloží se napoprvé, hvězdička zmizí                                                         | Revize 1.2.4, bod 15  |
 | 21  | Přepsat řádek a bez Enteru zavřít okno; totéž s rozepsaným přidávaným textem                                               | Program se zeptá na neuložené změny; Zrušit okno nechá otevřené                            | Revize 1.2.4, bod 2   |
 | 22  | Dvojkliknout na řádek, nic nezměnit a zavřít okno                                                                          | Zavře se bez dotazu                                                                        | Revize 1.2.4, bod 2   |
+| 23  | `casti-radku.pdf`: tučné „1250 Kč“ přepsat na „990 Kč“                                                                     | Zůstane tučné; „Cena:“ i „bez DPH“ se nepohnou                                             | Revize 1.2.4, bod 3   |
+| 24  | Červené „nezaplaceno“ přepsat na „zaplaceno“, pak „Stav:“ na „Kdy:“                                                        | Červená zůstane červená, černá černá                                                       | Revize 1.2.4, bod 11  |
+| 25  | Dvojklik na „Mezery jsou tady jen posuny“, jedno slovo změnit                                                              | V poli jsou mezi slovy mezery a po potvrzení zůstanou                                      | Revize 1.2.4, bod 4   |
+| 26  | Dvojklik na „1500 Kč“ v tabulce, přepsat na „1750 Kč“; totéž „Tužka“ na „Pero“                                             | V poli je jen jedna buňka; ostatní buňky se nezmění                                        | Revize 1.2.4, bod 5   |
+| 27  | Nadpis „Cenová nabídka“ přepsat na „Nabídka 2026“                                                                          | Starý nadpis pod novým není vidět                                                          | Revize 1.2.4, bod 14  |
+| 28  | „ROZPÁLENÝ“ přepsat na „ROZPÁLENÁ“; dvojklik na „αβχ“                                                                      | Rozestupy písmen zůstanou; v poli jsou řecká písmena                                       | Revize 1.2.4, bod 28  |
+| 29  | Uložit a otevřít v **Adobe Readeru**                                                                                       | Vypadá stejně jako v programu, Reader nehlásí chybu                                        | Návaznost 2           |
+| 30  | **Vaše dokumenty** (hlavně faktura nebo jiná tabulka): přepsat 2–3 buňky a část řádku s tučným slovem                      | Mění se jen to, co jste přepsali; okolní text zůstane na místě                             | všechna               |
 
-Ke kroku 18 prosím zapište do poznámky, co se dělo u každého dokumentu (jaký program ho vytvořil, co šlo a co ne) — zjištění se zapíší do specifikace a budou podkladem pro etapu 2.
+Ke krokům 18 a 30 prosím zapište do poznámky, co se dělo u každého dokumentu (jaký program ho vytvořil, co šlo a co ne) — zjištění se zapíší do specifikace a budou podkladem pro etapu 2.
 
 ## Výsledky
 

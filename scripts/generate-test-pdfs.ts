@@ -24,6 +24,7 @@ import {
 	CONTENTS,
 	CZECH_PAGES,
 	DATA_FILES,
+	LINE_PARTS,
 	LONG_DOCUMENT_PAGES,
 	MISSING_GLYPH,
 	NESTED,
@@ -39,14 +40,9 @@ import { rasterizeText } from "./raster-text.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "tests", "data");
-const fontPath = join(
-	root,
-	"node_modules",
-	"@expo-google-fonts",
-	"noto-sans",
-	"400Regular",
-	"NotoSans_400Regular.ttf",
-);
+const fontDir = join(root, "node_modules", "@expo-google-fonts", "noto-sans");
+const fontPath = join(fontDir, "400Regular", "NotoSans_400Regular.ttf");
+const boldFontPath = join(fontDir, "700Bold", "NotoSans_700Bold.ttf");
 
 async function newDocument(): Promise<{ doc: PDFDocument; font: PDFFont }> {
 	const doc = await PDFDocument.create();
@@ -617,6 +613,63 @@ async function contentsDocument(): Promise<Uint8Array> {
 	return doc.save();
 }
 
+// Described in tests/data/test-data.ts (LINE_PARTS).
+async function linePartsDocument(): Promise<Uint8Array> {
+	const { doc } = await newDocument();
+	const font = await doc.embedFont(await readFile(fontPath));
+	const bold = await doc.embedFont(await readFile(boldFontPath));
+	const symbol = await doc.embedFont(StandardFonts.Symbol);
+	const page = doc.addPage(PageSizes.A4);
+	for (const [name, { ref }] of Object.entries({
+		F1: font,
+		F2: bold,
+		F3: symbol,
+	})) {
+		page.node.setFontDictionary(PDFName.of(name), ref);
+	}
+	const show = (text: string, by = font): string =>
+		`${by.encodeText(text).toString()} Tj`;
+	/** Pieces with a shift between them (in thousandths of the font size). */
+	const shifted = (pieces: readonly string[], shift: number): string =>
+		`[${pieces.map((piece) => font.encodeText(piece).toString()).join(` -${shift} `)}] TJ`;
+
+	const {
+		doubled,
+		bold: price,
+		coloured,
+		shifts,
+		spacedOut,
+		table,
+	} = LINE_PARTS;
+	const lines = [
+		`BT /F1 20 Tf 50 770 Td ${show(doubled)} 0.4 0 Td ${show(doubled)} ET`,
+		`BT /F1 14 Tf 50 720 Td ${show(price[0])} /F2 14 Tf ${show(price[1], bold)} /F1 14 Tf ${show(price[2])} ET`,
+		`BT /F1 14 Tf 50 690 Td ${show(coloured[0])} 0.8 0 0 rg ${show(coloured[1])} 0 g ${show(coloured[2])} ET`,
+		`BT /F1 14 Tf 50 660 Td ${shifted(shifts.split(" "), 260)} ET`,
+		`BT /F1 14 Tf 50 630 Td ${shifted([...spacedOut], 190)} ET`,
+		"BT /F3 14 Tf 50 600 Td (abc) Tj ET",
+	];
+	const columns = [50, 92, 113, 175];
+	const [top, rowHeight] = [570, 22];
+	table.forEach((row, r) => {
+		const y = top - (r + 1) * rowHeight;
+		row.forEach((cell, c) => {
+			const [left = 0, right = 0] = columns.slice(c);
+			const area = `${left} ${y} ${right - left} ${rowHeight} re`;
+			const clip = r === 0 ? "" : `${area} W n `;
+			lines.push(
+				`0.5 G ${area} S`,
+				`q ${clip}BT /F1 14 Tf ${left + 3} ${y + 6} Td ${show(cell)} ET Q`,
+			);
+		});
+	});
+	page.node.set(
+		PDFName.of("Contents"),
+		doc.context.register(doc.context.flateStream(lines.join("\n"))),
+	);
+	return doc.save();
+}
+
 function corruptedDocument(): Uint8Array {
 	// A valid header, but the rest of the file is garbage.
 	return new TextEncoder().encode(
@@ -646,6 +699,7 @@ async function main(): Promise<void> {
 		[DATA_FILES.oddlyWritten]: await oddlyWrittenDocument(),
 		[DATA_FILES.pageLink]: await pageLinkDocument(),
 		[DATA_FILES.contents]: await contentsDocument(),
+		[DATA_FILES.lineParts]: await linePartsDocument(),
 	};
 	for (const [name, bytes] of Object.entries(files)) {
 		await writeFile(join(outDir, name), bytes);

@@ -3,7 +3,7 @@
 // choices in the format bar. No DOM — the UI only shows the choices.
 import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import { fail, ok, type Result } from "../result.ts";
-import type { Box, UnitLine } from "./content-units.ts";
+import type { UnitLine } from "./content-units.ts";
 import { readPageText } from "./content-units.ts";
 import {
 	dictIn,
@@ -11,7 +11,9 @@ import {
 	type FontStyle,
 	pageResources,
 } from "./fonts.ts";
-import { encodeWithFont, type TextEditError } from "./text-edit.ts";
+import type { Box } from "./geometry.ts";
+import { encodeWithFont } from "./line-rewrite.ts";
+import type { TextEditError } from "./text-edit.ts";
 
 /** Colour as red, green, blue in 0–1. */
 export type Rgb = readonly [number, number, number];
@@ -123,11 +125,15 @@ export function parseFillColor(operations: readonly string[]): Rgb {
 	}
 }
 
-/** Distance of a point from a rectangle (0 inside). */
+/**
+ * Distance of a point from a line of text (0 inside). Up and down counts
+ * double: next to a text people expect the format of that text, not of a
+ * heading above it that happens to be a bit closer.
+ */
 function distance(box: Box, x: number, y: number): number {
 	const dx = Math.max(box[0] - x, 0, x - box[2]);
 	const dy = Math.max(box[1] - y, 0, y - box[3]);
-	return Math.hypot(dx, dy);
+	return Math.hypot(dx, 2 * dy);
 }
 
 function pageFont(name: string, baseFont: string, font: FontInfo): PageFont {
