@@ -171,6 +171,26 @@ Z-023 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno poku
 - **Patří k:** [006](006-prepsani-textu.md), [007](007-text-ve-vnorenych-objektech.md).
 - **Zjištěno:** 2026-12-23 při opravě bodu 16 nezávislé revize, průchodem kódu.
 
+### Nepotvrzená podezření z nezávislé revize
+
+Zbylá dvě podezření (kontrola pravopisu, zápis na disk) jsou v Z-034.
+
+### Z-035 – „Přidat text“ může po nečekané chybě přestat reagovat
+
+- **Zjištěno:** 2026-12-23, nezávislá revize verze 1.2.4; potvrzeno průchodem kódu (`openNewText` v `src/ui/text-edit-mode.ts`), pokusem zatím ne.
+- **Dopad:** když příprava pole skončí nečekanou chybou, další kliknutí už pole neotevře, dokud se neotevře jiný dokument. Samotná chyba se od oprav z 2026-12-23 ukáže hláškou.
+- **Závažnost:** nízká.
+- **Návrh:** po chybě uvolnit místo pro další pole.
+- **Patří k:** [020](020-pridani-textu.md).
+
+### Z-036 – U některých vložených písem nemusí sedět kontrola, zda písmo znak má
+
+- **Zjištěno:** 2026-12-23, nezávislá revize verze 1.2.4 (písma CFF s vlastním číslováním znaků, CID); neověřeno.
+- **Dopad:** pokud podezření platí, mohl by se po přepsání místo některého znaku nakreslit jiný nebo žádný, bez náhradního písma.
+- **Závažnost:** zatím neurčená, nejdřív ověřit pokusem.
+- **Návrh:** ověřit společně s opravami úpravy textu (Z-015 až Z-022).
+- **Patří k:** [006](006-prepsani-textu.md).
+
 ## Údržba kódu
 
 ### Z-034 – Návrhy na pojistky z nezávislé revize
