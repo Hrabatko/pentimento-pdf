@@ -75,3 +75,12 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 2026-11-14 (drobnost po vydání 0.10.0): zprávy a dialog rozdělení mají tvary podle počtu — „Dokument má 3 stránky.“, „Po 1 stránce / Po 5 stránkách“, „Vzniknou 3 soubory“, „Uloženy 3 soubory“, „Stránka 11 není v žádném rozsahu“ (dřív všude „souborů / stránek“). Anglicky „1 file / 3 files“. Tvary vybírá `pluralForm` (Intl.PluralRules) v `src/core/i18n/`; test úplnosti hlídá, že každý text má všechny tvary.
 
 2026-11-16 (po 014, změna záměru v `CLAUDE.md`): výběr složky a uložení souborů obstarává v samostatném programu dialog Windows a program sám, bez dotazu Chrome na povolení. Chování pro uživatele se jinak nemění.
+
+2026-12-23 (oprava bodů 1 a 22 nezávislé revize verze 1.2.4):
+
+- Knihovna `pdf-lib` kopíruje se stránkou vše, na co stránka odkazuje, tedy i stránky, na které vede odkaz, a pole formuláře z celého dokumentu. Vyjmutí, rozdělení i vložení proto používá vlastní kopírování (`src/core/page-copy.ts`): kopírují se jen vybrané stránky a jejich vlastní pole.
+- **Odkazy mezi vybranými stránkami** vedou na správné stránky i v novém souboru. Odkaz na stránku, která v novém souboru není, zůstane na stránce, ale po klepnutí nic neudělá.
+- Nový soubor neobsahuje název knihovny ani datum vytvoření (splňuje část specifikace 021).
+- Pole formuláře se jako dřív přenesou s vyplněným údajem, ale do formuláře nového dokumentu se nezapisují.
+- Co zbývá: obrázky jiných stránek mohou v některých dokumentech zůstat ve společném seznamu, viz Z-032 v [`zjisteni.md`](zjisteni.md).
+- Testy: `tests/unit/core/page-content.test.ts` (počet stránek v souboru, cizí údaje, cíle odkazů, stejné vykreslení).

@@ -4,7 +4,16 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
-Nothing yet.
+- Fixed: text still being typed into a field was not saved, and closing the program didn't ask about it. Save, Save as and Ctrl+S now confirm the typed text first and then save; when closing or opening another file, the program asks.
+- Fixed: extracted and split PDFs could contain hidden copies of pages you didn't choose (when a link led to them) and the data from their forms. Files created in an older version are fixed only by extracting or splitting the original document again.
+- Fixed: after deleting a page, the data filled in its form fields stayed in the saved file.
+- Fixed: links between pages (e.g. in a table of contents) led to the wrong page after extracting, splitting or inserting a PDF.
+- Fixed: in some documents a moved or inserted page could change its size, rotation and font.
+- Fixed: after rewriting a line, the old text could stay in the file in a hidden description used for copying and reading aloud.
+- Fixed: when saving or another action failed unexpectedly, the program said nothing; now it shows the error.
+- Fixed: opening another file during a long edit skipped the question about unsaved changes, and the old document could be shown over the new one.
+- Fixed: a document with an extremely long list of data could not be saved.
+- Extracted and split files no longer contain the name of the library used or the creation date, and the password entered when opening a file doesn't stay in the closed dialog.
 
 ### 1.2.4 – Safer saving with a password and other fixes
 

@@ -33,6 +33,10 @@ Specifikace: [`specs/006-prepsani-textu.md`](../../specs/006-prepsani-textu.md)
 | 17b | Stránka 5: najet myší na „Nested slide text“ a dvojkliknout                                                                | Červené orámování; hláška, že text je ve vnořeném objektu a zatím upravit nejde            | Úprava (řekne proč)   |
 | 17c | `sken.pdf`: Upravit text, dvojklik doprostřed stránky                                                                      | Hláška, že jde o obrázek a text upravit nejde (OCR aplikace nedělá); nic se nezmění        | Úprava (řekne proč)   |
 | 18  | **Vaše dokumenty:** v každém upravit 2–3 různé řádky (číslo, jméno, datum, slovo s diakritikou), uložit, otevřít v Readeru | Vypadá to jako původní text; když řádek upravit nejde, aplikace řekne proč a nic nepokazí  | všechna               |
+| 19  | Přepsat řádek a **bez Enteru** stisknout Ctrl+S; soubor zavřít a znovu otevřít                                             | Nový text je uložený                                                                       | Revize 1.2.4, bod 2   |
+| 20  | Přepsat řádek a bez Enteru kliknout na **Uložit**                                                                          | Uloží se napoprvé, hvězdička zmizí                                                         | Revize 1.2.4, bod 15  |
+| 21  | Přepsat řádek a bez Enteru zavřít okno; totéž s rozepsaným přidávaným textem                                               | Program se zeptá na neuložené změny; Zrušit okno nechá otevřené                            | Revize 1.2.4, bod 2   |
+| 22  | Dvojkliknout na řádek, nic nezměnit a zavřít okno                                                                          | Zavře se bez dotazu                                                                        | Revize 1.2.4, bod 2   |
 
 Ke kroku 18 prosím zapište do poznámky, co se dělo u každého dokumentu (jaký program ho vytvořil, co šlo a co ne) — zjištění se zapíší do specifikace a budou podkladem pro etapu 2.
 

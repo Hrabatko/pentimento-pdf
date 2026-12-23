@@ -80,3 +80,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-21 (zjištění při opravách z revize, zatím neopraveno): po **otevření souboru s heslem** v programu se ztratí popisné údaje (název, autor…): pdf-lib po načtení s heslem ztratí odkaz na slovník /Info, takže je nemá ani znovu uložený soubor. Samotné šifrování je zachová. Patří k této specifikaci (dávka 1: oprava zápisu údajů).
 
 2026-12-22 (Z-001 vyřešeno předem, rozhodnutí vlastníka opravit s druhou revizí kódu): popisné údaje souboru s heslem po otevření zůstanou. `prepareForEditing` vrátí odkaz na slovník /Info z nedešifrovaného čtení (knihovna ho při dešifrování ztrácí u souborů s tabulkou objektů zapsanou jako proud). Z dávky 1 tím tato část odpadá.
+
+2026-12-23 (bod 22 nezávislé revize vyřešen předem): vyjmuté a rozdělené soubory už neobsahují název knihovny ani datum vytvoření. Z dávky 1 tím odpadá „oprava zápisu údajů u nových dokumentů“.

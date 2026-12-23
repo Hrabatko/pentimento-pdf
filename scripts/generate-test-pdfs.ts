@@ -21,6 +21,7 @@ import {
 	StandardFonts,
 } from "@cantoo/pdf-lib";
 import {
+	CONTENTS,
 	CZECH_PAGES,
 	DATA_FILES,
 	LONG_DOCUMENT_PAGES,
@@ -581,6 +582,41 @@ async function pageLinkDocument(): Promise<Uint8Array> {
 	return doc.save();
 }
 
+// Described in tests/data/test-data.ts (CONTENTS).
+async function contentsDocument(): Promise<Uint8Array> {
+	const { doc, font } = await newDocument();
+	const [x, size] = [50, 14];
+	const pages = CONTENTS.pages.map((title) => {
+		const page = doc.addPage(PageSizes.A4);
+		page.drawText(title, { x, y: 760, size: 20, font });
+		page.drawText("Klient:", { x, y: 600, size, font });
+		return page;
+	});
+	const [first, ...chapters] = pages;
+	const links = chapters.map((page, i) => {
+		const text = `Odkaz na stránku ${i + 2}`;
+		const y = 720 - i * 30;
+		first?.drawText(text, { x, y, size, font, color: rgb(0, 0, 0.8) });
+		return doc.context.register(
+			doc.context.obj({
+				Type: "Annot",
+				Subtype: "Link",
+				Rect: [x, y - 4, x + font.widthOfTextAtSize(text, size), y + size],
+				Border: [0, 0, 0],
+				A: { S: "GoTo", D: [page.ref, "Fit"] },
+			}),
+		);
+	});
+	first?.node.set(PDFName.of("Annots"), doc.context.obj(links));
+	const form = doc.getForm();
+	for (const [i, page] of pages.entries()) {
+		const field = form.createTextField(`klient.strana${i + 1}`);
+		field.setText(CONTENTS.values[i]);
+		field.addToPage(page, { x: 110, y: 594, width: 200, height: 22, font });
+	}
+	return doc.save();
+}
+
 function corruptedDocument(): Uint8Array {
 	// A valid header, but the rest of the file is garbage.
 	return new TextEncoder().encode(
@@ -609,6 +645,7 @@ async function main(): Promise<void> {
 		[DATA_FILES.scanText]: await scanTextDocument(),
 		[DATA_FILES.oddlyWritten]: await oddlyWrittenDocument(),
 		[DATA_FILES.pageLink]: await pageLinkDocument(),
+		[DATA_FILES.contents]: await contentsDocument(),
 	};
 	for (const [name, bytes] of Object.entries(files)) {
 		await writeFile(join(outDir, name), bytes);

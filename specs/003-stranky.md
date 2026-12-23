@@ -119,3 +119,12 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 2026-11-16 (po 014, změna záměru v `CLAUDE.md`): v samostatném programu uloží Ctrl+S změny do původního souboru **bez dotazu na povolení** (dotaz je vlastnost Chrome). Dotaz na neuložené změny při zavření se týká okna programu místo karty Chrome. Ostatní kritéria platí beze změny.
 
 2026-12-21 (nalezeno revizí kódu, oprava): **obsah smazané stránky zůstával v uloženém souboru** (nepoužité objekty). Opraveno spolu s 006: před zápisem na disk se odstraní vše, na co dokument neodkazuje. Test: „po smazání stránky její obsah v uloženém souboru není (003)“ v `tests/unit/core/unused-objects.test.ts`.
+
+2026-12-23 (oprava bodů 6–9 nezávislé revize verze 1.2.4):
+
+- **Smazaná stránka** s sebou vezme i své odkazy, poznámky a formulářová pole. Pole, které má políčko i na jiné stránce, zůstane. Dřív vyplněné údaje v souboru zůstávaly (`src/core/form-fields.ts`).
+- **Přesunutá stránka** si drží velikost, otočení i písma: co dědila od skupiny stránek, se do ní před přesunem zapíše. Vložená stránka ani obrázek (019) od nových sousedů nic nepřevezmou (`src/core/page-attributes.ts`).
+- **Otevření jiného souboru** čeká na běžící úpravu, teprve pak se ptá na neuložené změny. Akce spuštěná na původním dokumentu se na novém neprovede.
+- **Nečekaná chyba** kterékoli úpravy nebo uložení se ukáže hláškou „Akce se nepovedla“ (dřív ji fronta úprav spolkla).
+- Co zbývá: obsah smazané stránky může v některých dokumentech zůstat ve společném seznamu obrázků, viz Z-032 v [`zjisteni.md`](zjisteni.md).
+- Testy: `tests/unit/core/page-content.test.ts`, `tests/e2e/messages.spec.ts`, `tests/e2e/open-file.spec.ts`.

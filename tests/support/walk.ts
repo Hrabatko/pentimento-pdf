@@ -1032,6 +1032,9 @@ export class Walk {
 					]);
 					await this.#setEditing(true);
 					const at = await this.#lineOnScreen(index, before);
+					if (!(await this.#fitsOnPage(index, before, after))) {
+						return `strana ${index + 1}: „${after}“ se na stránku nevejde`;
+					}
 					await page.mouse.dblclick(at.x, at.y);
 					const field = page.locator(".text-line-editor");
 					await expect(field).toHaveValue(before);
@@ -1471,6 +1474,37 @@ export class Walk {
 			throw new Error(`Řádek „${line}“ není na obrazovce.`);
 		}
 		return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	}
+
+	/**
+	 * Is there room on the page for `text` in place of `line`? The app writes a
+	 * longer one whole, but pdf.js doesn't return letters beyond the page edge,
+	 * so the saved file couldn't be checked (walk 365057019, 2026-12-23).
+	 */
+	async #fitsOnPage(
+		index: number,
+		line: string,
+		text: string,
+	): Promise<boolean> {
+		const span = await this.#lineSpan(index, line).boundingBox();
+		const page = await this.#page
+			.locator(`.page[data-page-number="${index + 1}"] .canvasWrapper`)
+			.boundingBox();
+		if (span === null || page === null) {
+			throw new Error(`Řádek „${line}“ není na obrazovce.`);
+		}
+		// The text runs in the direction the page is turned to.
+		const rotation = this.#model.pages[index]?.rotation ?? 0;
+		const [long, room] =
+			rotation === 90
+				? [span.height, page.y + page.height - span.y]
+				: rotation === 180
+					? [span.width, span.x + span.width - page.x]
+					: rotation === 270
+						? [span.height, span.y + span.height - page.y]
+						: [span.width, page.x + page.width - span.x];
+		// Letters aren't equally wide, so a reserve.
+		return (long / line.length) * text.length * 1.3 < room;
 	}
 
 	/** Moves the mouse over a random added text of the page; returns its order and where in it. */

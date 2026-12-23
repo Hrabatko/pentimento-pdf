@@ -127,3 +127,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-21 (nalezeno revizí kódu, oprava): klávesové zkratky okna nepoznaly víceřádkové pole přidaného textu – **Home a End** skočily na první nebo poslední stránku místo posunu kurzoru a **Ctrl+Z** vrátilo předchozí úpravu dokumentu. Teď patří klávesy v poli poli (`isTyping` v `src/ui/main.ts`). Test: „Home, End a Ctrl+Z při psaní pracují v poli, ne s dokumentem“ v `tests/e2e/add-text.spec.ts` (před opravou selhal).
 
 2026-12-22 (nalezeno novými testy, oprava): na některých stránkách, jejichž obsah po sobě nechává „zapnuté“ zvětšení nebo posun (víc neuzavřených `q`, přebytečná `Q`), se přidaný text zapsal na jiné místo a v jiné velikosti. Program teď původní obsah nejdřív uzavře (`src/core/page-isolation.ts`, společné pro 008, 012 a 020). Test: `tests/unit/text/unclosed-state.test.ts`.
+
+2026-12-23 (oprava bodů 2 a 15 nezávislé revize verze 1.2.4): rozepsaný přidávaný text se při uložení a při otevření jiného souboru potvrdí a zavření programu se na něj zeptá, stejně jako u přepisovaného řádku (006). Prázdné pole se za změnu nepovažuje. Test: `tests/e2e/unsaved-text.spec.ts`.

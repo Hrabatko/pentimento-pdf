@@ -157,6 +157,10 @@ const editor = new Editor({
 	showMessage,
 	// After saving, the signature is also deselected (012).
 	onSignaturesFrozen: () => signatureMode.cancel(),
+	typing: {
+		hasText: () => textMode.hasTypedText,
+		finish: () => textMode.finishTyping(),
+	},
 	elements: {
 		panel: ui.panel,
 		list: ui.thumbnailList,
@@ -329,25 +333,34 @@ async function openFile({ file, ref }: OpenedFile): Promise<boolean> {
 }
 
 /** Shows PDF bytes in the viewer and prepares them for editing. */
-async function showOpenedPdf(
+function showOpenedPdf(
 	name: string,
 	bytes: Uint8Array,
 	ref: OpenedFile["ref"],
 	options: { readonly unsaved?: boolean } = {},
 ): Promise<boolean> {
-	const result = await view.open(bytes, (incorrect) => askPassword(incorrect));
-	if (!result.ok) {
-		if (result.reason === "error") {
-			showMessage(loadErrorMessage(result.kind, name), "error");
+	return editor.openDocument(async () => {
+		const result = await view.open(bytes, (incorrect) =>
+			askPassword(incorrect),
+		);
+		if (!result.ok) {
+			if (result.reason === "error") {
+				showMessage(loadErrorMessage(result.kind, name), "error");
+			}
+			return null;
 		}
-		return false;
-	}
-	hideMessage();
-	textMode.reset();
-	signatureMode.reset();
-	showDocument(result.pageCount);
-	await editor.documentOpened(name, bytes, result.password, ref, options);
-	return true;
+		hideMessage();
+		textMode.reset();
+		signatureMode.reset();
+		showDocument(result.pageCount);
+		return {
+			fileName: name,
+			bytes,
+			password: result.password,
+			handle: ref,
+			...options,
+		};
+	});
 }
 
 /**

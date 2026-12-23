@@ -125,6 +125,13 @@ export interface EditorDeps {
 	readonly showMessage: (text: Message, kind: "error" | "info") => void;
 	/** Signatures became baked in (saving, opening): they can no longer be edited (012). */
 	readonly onSignaturesFrozen: () => void;
+	/** Text being typed into an open field (006, 020), not in the document yet. */
+	readonly typing: {
+		/** There is text that closing the window would lose. */
+		hasText(): boolean;
+		/** Confirms the open field, like a click elsewhere. */
+		finish(): void;
+	};
 	readonly elements: {
 		readonly panel: HTMLElement;
 		readonly list: HTMLElement;
@@ -149,6 +156,17 @@ export interface EditorDeps {
 		readonly insertButton: HTMLButtonElement;
 		readonly insertMenu: HTMLElement;
 	};
+}
+
+/** A document just shown in the viewer, to be prepared for editing. */
+export interface ShownDocument {
+	readonly fileName: string;
+	readonly bytes: Uint8Array;
+	readonly password: string | undefined;
+	/** Where to save it back; null = not known. */
+	readonly handle: FileRef | null;
+	/** A new document (from images, 019): it has unsaved changes right away. */
+	readonly unsaved?: boolean;
 }
 
 export type PageAction =
@@ -183,6 +201,8 @@ export class Editor {
 	 * Ctrl+S during an edit) is not lost, it just waits.
 	 */
 	private queue: Promise<unknown> = Promise.resolve();
+	/** Counts the opened documents: an action belongs to the one it started on. */
+	private documentNumber = 0;
 
 	constructor(deps: EditorDeps) {
 		this.deps = deps;
@@ -190,7 +210,7 @@ export class Editor {
 			onClick: (index, modifiers) => this.clickThumbnail(index, modifiers),
 			onMove: (target) => {
 				const pages = [...this.selection.selected];
-				void this.enqueue(() => this.move(pages, target));
+				void this.enqueue(() => this.move(pages, target), undefined);
 			},
 			onContextMenu: (index, x, y) => this.openContextMenu(index, x, y),
 		});
@@ -203,7 +223,7 @@ export class Editor {
 		// Tooltip of the Recognise text button and the window title in the new language (011).
 		onLanguageChange(() => this.updateState());
 		window.addEventListener("beforeunload", (event) => {
-			if (this.isDirty) {
+			if (this.isDirty || this.deps.typing.hasText()) {
 				// Chrome then shows its own warning about unsaved changes (003).
 				event.preventDefault();
 			}
@@ -214,11 +234,29 @@ export class Editor {
 		return this.session?.isDirty ?? false;
 	}
 
-	private enqueue<T>(task: () => Promise<T>): Promise<T> {
-		const run = this.queue.then(task, task);
+	/**
+	 * Runs the action after the ones started before it. When another document is
+	 * opened meanwhile, the action doesn't run and the result is `skipped`.
+	 */
+	private enqueue<T>(task: () => Promise<T>, skipped: T): Promise<T> {
+		const started = this.documentNumber;
+		const run = this.queue.then(() =>
+			started === this.documentNumber ? task() : skipped,
+		);
 		// An error in one action must not stop the queue.
 		this.queue = run.catch(() => undefined);
-		return run;
+		// A new promise: the queue has handled the error of `run`, so an unexpected
+		// failure of an action nobody waits for would stay silent (review 2026-12-23).
+		return run.then((value) => value);
+	}
+
+	/** Resolves once no action is running or waiting. */
+	private async idle(): Promise<void> {
+		let last: Promise<unknown>;
+		do {
+			last = this.queue;
+			await last;
+		} while (last !== this.queue);
 	}
 
 	/** Resolves once the actions started so far are finished and shown. */
@@ -235,34 +273,36 @@ export class Editor {
 	// --- Opening ---------------------------------------------------------------
 
 	/**
-	 * After a successful open in the viewer: prepares the document for editing.
-	 * When pdf-lib can't handle it, it stays view-only.
+	 * Replaces the open document: `show` shows the new one in the viewer (null =
+	 * it didn't, the current document stays). In the queue, so that a running
+	 * edit can't show its result over the new document (review 2026-12-23).
 	 */
-	documentOpened(
-		fileName: string,
-		bytes: Uint8Array,
-		password: string | undefined,
-		handle: FileRef | null,
-		options: { readonly unsaved?: boolean } = {},
-	): Promise<void> {
-		return this.enqueue(() =>
-			this.prepareDocument(fileName, bytes, password, handle, options),
-		);
+	openDocument(show: () => Promise<ShownDocument | null>): Promise<boolean> {
+		return this.enqueue(async () => {
+			const shown = await show();
+			if (shown === null) {
+				return false;
+			}
+			this.documentNumber++;
+			await this.prepareDocument(shown);
+			return true;
+		}, false);
 	}
 
-	private async prepareDocument(
-		fileName: string,
-		bytes: Uint8Array,
-		password: string | undefined,
-		handle: FileRef | null,
-		options: { readonly unsaved?: boolean },
-	): Promise<void> {
+	/**
+	 * Prepares the shown document for editing. When pdf-lib can't handle it, it
+	 * stays view-only.
+	 */
+	private async prepareDocument(shown: ShownDocument): Promise<void> {
+		const { fileName, bytes, password } = shown;
 		this.fileName = fileName;
-		this.handle = handle;
+		this.handle = shown.handle;
 		this.selection = singleSelection(0);
 		const prepared = await prepareForEditing(bytes, password);
 		this.session = prepared.ok
-			? new DocumentSession(fileName, prepared.value, password ?? null, options)
+			? new DocumentSession(fileName, prepared.value, password ?? null, {
+					unsaved: shown.unsaved ?? false,
+				})
 			: null;
 		this.frozenSignatures = new Set();
 		await this.freezeShownSignatures();
@@ -278,6 +318,9 @@ export class Editor {
 
 	/** Asks about unsaved changes; true = it may continue (open another file). */
 	async confirmDiscard(): Promise<boolean> {
+		this.deps.typing.finish();
+		// A running edit isn't an unsaved change yet; it is once it finishes.
+		await this.idle();
 		const session = this.session;
 		if (session === null || !session.isDirty) {
 			return true;
@@ -388,7 +431,7 @@ export class Editor {
 				case "extract":
 					return this.extract(pages);
 			}
-		});
+		}, undefined);
 	}
 
 	private currentIndex(): number {
@@ -602,11 +645,11 @@ export class Editor {
 	// --- Undo and redo ---------------------------------------------------------
 
 	undo(): Promise<void> {
-		return this.enqueue(() => this.step("undo"));
+		return this.enqueue(() => this.step("undo"), undefined);
 	}
 
 	redo(): Promise<void> {
-		return this.enqueue(() => this.step("redo"));
+		return this.enqueue(() => this.step("redo"), undefined);
 	}
 
 	/**
@@ -710,14 +753,16 @@ export class Editor {
 
 	// --- Saving ----------------------------------------------------------------
 
-	/** Ctrl+S. Returns true when it saved. */
+	/** Ctrl+S. Returns true when it saved. Text being typed is saved too. */
 	save(): Promise<boolean> {
-		return this.enqueue(() => this.saveNow());
+		this.deps.typing.finish();
+		return this.enqueue(() => this.saveNow(), false);
 	}
 
 	/** Ctrl+Shift+S. */
 	saveAs(): Promise<boolean> {
-		return this.enqueue(() => this.saveAsNow());
+		this.deps.typing.finish();
+		return this.enqueue(() => this.saveAsNow(), false);
 	}
 
 	private async saveNow(): Promise<boolean> {
@@ -923,7 +968,7 @@ export class Editor {
 			}
 			await this.showState(pageIndex, true);
 			return true;
-		});
+		}, false);
 	}
 
 	// --- Rewriting text (006) ----------------------------------------------------
@@ -986,7 +1031,7 @@ export class Editor {
 			if (notice !== null) {
 				this.deps.showMessage(notice, "info");
 			}
-		});
+		}, undefined);
 	}
 
 	/**
@@ -1062,7 +1107,7 @@ export class Editor {
 				return;
 			}
 			await this.showState(pageIndex, true);
-		});
+		}, undefined);
 	}
 
 	/** Adds new text to a page (020; in the edit queue, can be undone). */
@@ -1112,7 +1157,7 @@ export class Editor {
 				return;
 			}
 			await this.showState(pageIndex, true);
-		});
+		}, undefined);
 	}
 
 	// --- Text recognition in scans (008) ---------------------------------------
@@ -1209,7 +1254,7 @@ export class Editor {
 			}
 			await this.showState(this.currentIndex(), true);
 			this.deps.showMessage(ocrDoneMessage(describePages(pages)), "info");
-		});
+		}, undefined);
 	}
 
 	// --- Heslo k souboru (005) -------------------------------------------------
@@ -1226,13 +1271,13 @@ export class Editor {
 			}
 			session.setPassword(change.action === "set" ? change.password : null);
 			this.updateState();
-		});
+		}, undefined);
 	}
 
 	// --- Splitting (004) -------------------------------------------------------
 
 	split(): Promise<void> {
-		return this.enqueue(() => this.splitNow());
+		return this.enqueue(() => this.splitNow(), undefined);
 	}
 
 	private async splitNow(): Promise<void> {
@@ -1413,11 +1458,9 @@ export class Editor {
 		);
 		undo.addEventListener("click", () => void this.undo());
 		redo.addEventListener("click", () => void this.redo());
-		save.addEventListener("click", () => {
-			if (save.getAttribute("aria-disabled") !== "true") {
-				void this.save();
-			}
-		});
+		// Also when it looks inactive: the click may have just confirmed typed text.
+		// Whether there is anything to save is decided in the queue, as for Ctrl+S.
+		save.addEventListener("click", () => void this.save());
 		saveAs.addEventListener("click", () => void this.saveAs());
 		split.addEventListener("click", () => void this.split());
 		panelToggle.addEventListener("click", () => this.togglePanel());
