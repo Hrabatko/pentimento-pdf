@@ -20,7 +20,7 @@ import {
 	textEditErrorMessage,
 } from "../core/text/text-edit.ts";
 import type { FormatOptions, TextFormat } from "../core/text/text-format.ts";
-import { openAddTextField } from "./add-text-field.ts";
+import { openAddTextField, type TypingField } from "./add-text-field.ts";
 import { screenBox } from "./change-highlight.ts";
 import { tr } from "./i18n.ts";
 import type { PdfView } from "./pdf-view.ts";
@@ -87,8 +87,10 @@ export class TextEditMode {
 	private adding = false;
 	private readonly outline: HTMLDivElement;
 	private input: HTMLInputElement | HTMLTextAreaElement | null = null;
-	/** Cancels an edit in progress (if there is one). */
-	private cancelCurrent: (() => void) | null = null;
+	/** The open field: a line being rewritten or new text. */
+	private current: TypingField | null = null;
+	/** Confirmed texts still being written into the document. */
+	private writing = 0;
 	private lines = new Map<number, Promise<PageLines>>();
 	private linesFor: Uint8Array | null = null;
 	/** Added texts per page (020); `addedReady` holds the already known ones. */
@@ -131,6 +133,23 @@ export class TextEditMode {
 		this.deps.button.setAttribute("aria-pressed", String(active));
 		this.deps.addButton.hidden = !active;
 		this.setAdding(false);
+	}
+
+	/** Typed text that isn't in the document yet (closing would lose it). */
+	get hasTypedText(): boolean {
+		return this.writing > 0 || (this.current?.hasText() ?? false);
+	}
+
+	/** Confirms the open field, like a click elsewhere (saving, another file). */
+	finishTyping(): void {
+		this.current?.confirm();
+	}
+
+	private write(done: Promise<void>): void {
+		this.writing++;
+		void done.finally(() => {
+			this.writing--;
+		});
 	}
 
 	/** Turns "Add text" on or off (only in the edit mode). */
@@ -610,9 +629,17 @@ export class TextEditMode {
 			if (this.input === input) {
 				this.input = null;
 			}
-			if (save && text !== line.text) {
-				void this.deps.commit(target.pageIndex, line.index, text);
+			if (this.current === field) {
+				this.current = null;
 			}
+			if (save && text !== line.text) {
+				this.write(this.deps.commit(target.pageIndex, line.index, text));
+			}
+		};
+		const field: TypingField = {
+			cancel: () => finish(false),
+			confirm: () => finish(true),
+			hasText: () => !finished && input.value !== line.text,
 		};
 		input.addEventListener("input", grow);
 		input.addEventListener("keydown", (keyEvent) => {
@@ -629,7 +656,7 @@ export class TextEditMode {
 		// Not right away: the field also loses focus when pdf.js removes it while
 		// redrawing the page (zoom, window size), and it must not find it gone.
 		input.addEventListener("blur", () => queueMicrotask(() => finish(true)));
-		this.cancelCurrent = () => finish(false);
+		this.current = field;
 
 		input.focus();
 		// The caret where the user clicked (by the ratio along the line length).
@@ -661,7 +688,7 @@ export class TextEditMode {
 			return;
 		}
 		let field: HTMLTextAreaElement | null = null;
-		const cancel = openAddTextField({
+		this.current = openAddTextField({
 			pageElement,
 			viewport,
 			at: [pdfX, pdfY],
@@ -670,11 +697,11 @@ export class TextEditMode {
 				if (this.input === field) {
 					this.input = null;
 				}
-				this.cancelCurrent = null;
+				this.current = null;
 				if (text !== null && text.trim() !== "") {
 					// After adding, the button turns off (more text = the button again).
 					this.setAdding(false);
-					void this.deps.addText(pageIndex, [pdfX, pdfY], text, format);
+					this.write(this.deps.addText(pageIndex, [pdfX, pdfY], text, format));
 				}
 			},
 		});
@@ -682,12 +709,11 @@ export class TextEditMode {
 			".text-add-box:last-of-type .text-add-editor",
 		);
 		this.input = field;
-		this.cancelCurrent = cancel;
 	}
 
 	private cancelEditing(): void {
-		const cancel = this.cancelCurrent;
-		this.cancelCurrent = null;
-		cancel?.();
+		const field = this.current;
+		this.current = null;
+		field?.cancel();
 	}
 }

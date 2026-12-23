@@ -1,14 +1,22 @@
 // Spec 002, the "Opening a file" part.
 
 import { DATA_FILES, TEST_PASSWORD } from "../data/test-data.ts";
-import { fsState, seedDataFile, setNextOpen, setNextSave } from "./fs-mock.ts";
+import {
+	fsState,
+	seedDataFile,
+	seedFile,
+	setNextOpen,
+	setNextSave,
+} from "./fs-mock.ts";
 import {
 	collectErrors,
 	dropFiles,
 	expectOpened,
 	gotoApp,
+	openBytes,
 	openViaPicker,
 } from "./helpers.ts";
+import { numberedPdf } from "./pdf-inspect.ts";
 import { expect, test } from "./test.ts";
 
 test.beforeEach(async ({ page }) => {
@@ -212,4 +220,57 @@ test("soubor se nikam neodesílá: žádné síťové požadavky mimo vlastní s
 	expect(foreign).toEqual([]);
 	// The file content isn't sent even to the app's own server (no POST).
 	expect(requests.length).toBeGreaterThan(0);
+});
+
+test("otevření jiného souboru během běžící úpravy se zeptá a ukáže nový dokument (revize 2026-12-23)", async ({
+	page,
+}) => {
+	await openBytes(page, "stary.pdf", await numberedPdf(200));
+	await expectOpened(page, "stary.pdf", 200);
+	await seedFile(page, "novy.pdf", await numberedPdf(3));
+	await setNextOpen(page, ["novy.pdf"]);
+	await page.locator('.thumb[data-index="0"]').click();
+	await page.keyboard.press("Control+A");
+	// Both clicks at once: the edit is still running when the file is picked.
+	await page.evaluate(() => {
+		document.querySelector<HTMLElement>("#rotate-right")?.click();
+		document.querySelector<HTMLElement>("#open-button")?.click();
+	});
+	await page
+		.getByRole("dialog", { name: "Neuložené změny" })
+		.getByRole("button", { name: "Neukládat" })
+		.click();
+	await expectOpened(page, "novy.pdf", 3);
+	await expect(page.locator(".page")).toHaveCount(3);
+	await expect(page.locator(".thumb")).toHaveCount(3);
+	await expect(page.locator("#page-count")).toHaveText("/ 3");
+	// The next edit changes what the user sees.
+	await page.locator('.thumb[data-index="1"]').click();
+	await page.keyboard.press("Delete");
+	await expect(page.locator(".page")).toHaveCount(2);
+	await expect(page).toHaveTitle("*novy.pdf – Pentimento PDF");
+});
+
+test("akce spuštěná na původním dokumentu se neprovede na nově otevřeném (revize 2026-12-23)", async ({
+	page,
+}) => {
+	await openBytes(page, "stary.pdf", await numberedPdf(3));
+	await expectOpened(page, "stary.pdf", 3);
+	await openViaPicker(page, DATA_FILES.password);
+	const dialog = page.getByRole("dialog");
+	await expect(dialog).toBeVisible();
+	// The old document is still shown under the dialog.
+	await page.evaluate(() =>
+		document.querySelector<HTMLElement>("#rotate-right")?.click(),
+	);
+	await page.locator("#password-input").fill(TEST_PASSWORD);
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveTitle(`${DATA_FILES.password} – Pentimento PDF`);
+	await expect(page.locator("#save-button")).toBeVisible();
+	// An edit would add the asterisk within this time.
+	await page.waitForTimeout(700);
+	await expect(page).toHaveTitle(`${DATA_FILES.password} – Pentimento PDF`);
+	// Actions started on the new document work.
+	await page.locator("#rotate-right").click();
+	await expect(page).toHaveTitle(/^\*/);
 });

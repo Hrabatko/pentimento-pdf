@@ -25,6 +25,16 @@ export interface AddTextFieldOptions {
 	onFinish(text: string | null, format: TextFormat): void;
 }
 
+/** An open field with typed text (a rewritten line or new text). */
+export interface TypingField {
+	/** Closes the field without using the text (Esc). */
+	cancel(): void;
+	/** Closes the field and uses the text (Enter, a click elsewhere). */
+	confirm(): void;
+	/** Text that closing the window would lose. */
+	hasText(): boolean;
+}
+
 const COLOR_NAMES = [
 	"addText.color.black",
 	"addText.color.darkBlue",
@@ -69,7 +79,7 @@ function button(label: string, text: string): HTMLButtonElement {
  * line, Ctrl+Enter or focus leaving the field and the bar = add, Esc =
  * cancel. Returns a function that cancels the field.
  */
-export function openAddTextField(field: AddTextFieldOptions): () => void {
+export function openAddTextField(field: AddTextFieldOptions): TypingField {
 	const { pageElement, viewport, at, options } = field;
 	let format = options.defaultFormat;
 	const [left, top] = viewport.convertToViewportPoint(at[0], at[1]) as [
@@ -319,6 +329,12 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 		box.remove();
 		field.onFinish(save ? input.value : null, format);
 	};
+	const confirm = (): void => {
+		if (document.activeElement === sizeCombo.input) {
+			sizeCombo.applyTyped();
+		}
+		finish(true);
+	};
 	input.addEventListener("input", () => {
 		grow();
 		updateFonts();
@@ -330,11 +346,8 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 			event.stopPropagation();
 			finish(false);
 		} else if (key === "enter" && event.ctrlKey) {
-			if (event.target === sizeCombo.input) {
-				sizeCombo.applyTyped();
-			}
 			event.preventDefault();
-			finish(true);
+			confirm();
 		} else if (event.ctrlKey && (key === "b" || key === "i")) {
 			event.preventDefault();
 			toggleStyle(key === "b" ? "bold" : "italic");
@@ -361,5 +374,9 @@ export function openAddTextField(field: AddTextFieldOptions): () => void {
 	updateFonts();
 	placeBar();
 	input.focus();
-	return () => finish(false);
+	return {
+		cancel: () => finish(false),
+		confirm,
+		hasText: () => !finished && input.value.trim() !== "",
+	};
 }
