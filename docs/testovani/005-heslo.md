@@ -33,8 +33,9 @@ Jako u 003: `npm.cmd run testdata`, `npm.cmd run dev`, Chrome na **http://127.0.
 
 ## Výsledky
 
-| Datum      | Verze                         | Tester      | Výsledek             | Poznámka                             |
-| ---------- | ----------------------------- | ----------- | -------------------- | ------------------------------------ |
-| 2026-11-06 | 0.3.0                         | Claude Code | prošlo (automaticky) | testy v `tests/e2e/password.spec.ts` |
-| 2026-11-06 | 0.3.0                         | Hrabatko    | prošlo (kroky 1–15)  | ruční test vlastníka                 |
-| 2026-12-23 | 1.2.3 + opravy z druhé revize | Hrabatko    | prošlo (kroky 16–18) | ruční test vlastníka                 |
+| Datum      | Verze                                         | Tester      | Výsledek               | Poznámka                             |
+| ---------- | --------------------------------------------- | ----------- | ---------------------- | ------------------------------------ |
+| 2026-11-06 | 0.3.0                                         | Claude Code | prošlo (automaticky)   | testy v `tests/e2e/password.spec.ts` |
+| 2026-11-06 | 0.3.0                                         | Hrabatko    | prošlo (kroky 1–15)    | ruční test vlastníka                 |
+| 2026-12-23 | 1.2.3 + opravy z druhé revize                 | Hrabatko    | prošlo (kroky 16–18)   | ruční test vlastníka                 |
+| 2026-12-23 | 1.2.4 + čtvrtá dávka oprav z nezávislé revize | Hrabatko    | prošlo (kroky 19 a 20) | ruční test vlastníka                 |

@@ -37,9 +37,10 @@ Všechny tři dávky jsou hotové; testovat jde celý checklist.
 
 ## Výsledky
 
-| Datum      | Verze                 | Tester      | Výsledek             | Poznámka                                                                                    |
-| ---------- | --------------------- | ----------- | -------------------- | ------------------------------------------------------------------------------------------- |
-| 2026-11-14 | 0.9.0 + 012 (dávka 1) | Claude Code | prošlo (automaticky) | `tests/unit/core/signature.test.ts`, `tests/e2e/signature.spec.ts`                          |
-| 2026-11-14 | 0.9.0 + 012 (dávka 2) | Claude Code | prošlo (automaticky) | + `tests/unit/core/signature-pdf.test.ts`; 213 jednotkových testů, 168 testů UI             |
-| 2026-11-14 | 0.9.0 + 012 (dávka 3) | Claude Code | prošlo (automaticky) | uložení, heslo, podepsaný dokument, otočená stránka, 200 stran, angličtina; 213 + 174 testů |
-| 2026-11-14 | 0.9.0 + 012           | Hrabatko    | prošlo               | ruční test kroků 1–19 včetně Adobe Readeru                                                  |
+| Datum      | Verze                                         | Tester      | Výsledek             | Poznámka                                                                                    |
+| ---------- | --------------------------------------------- | ----------- | -------------------- | ------------------------------------------------------------------------------------------- |
+| 2026-11-14 | 0.9.0 + 012 (dávka 1)                         | Claude Code | prošlo (automaticky) | `tests/unit/core/signature.test.ts`, `tests/e2e/signature.spec.ts`                          |
+| 2026-11-14 | 0.9.0 + 012 (dávka 2)                         | Claude Code | prošlo (automaticky) | + `tests/unit/core/signature-pdf.test.ts`; 213 jednotkových testů, 168 testů UI             |
+| 2026-11-14 | 0.9.0 + 012 (dávka 3)                         | Claude Code | prošlo (automaticky) | uložení, heslo, podepsaný dokument, otočená stránka, 200 stran, angličtina; 213 + 174 testů |
+| 2026-11-14 | 0.9.0 + 012                                   | Hrabatko    | prošlo               | ruční test kroků 1–19 včetně Adobe Readeru                                                  |
+| 2026-12-23 | 1.2.4 + čtvrtá dávka oprav z nezávislé revize | Hrabatko    | prošlo (krok 20)     | ruční test vlastníka                                                                        |
