@@ -190,3 +190,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-22 (rozhodnutí vlastníka): testy a drobné opravy z revize kódu jsou ručně ověřené a v `main`; kontroly na GitHubu (Z-007) po prvním nahrání téhož dne prošly. Další na řadě je úprava odstavce (M5, 018).
 
 2026-12-22 (rozhodnutí vlastníka): před vydáním 1.2.4 se opraví všechny ověřené nálezy druhé revize kódu (Z-001, Z-011 až Z-013), ve vlastní větvi `oprava-revize-2`. Z-001 se tím předbíhá před vlastnosti dokumentu (021).
+
+2026-12-23 (rozhodnutí vlastníka): opravy z druhé revize kódu (Z-001, Z-011 až Z-013) a oprava skoku na stránku hned po úpravě (002) jsou ručně ověřené a v `main`. Nově čeká na rozhodnutí Z-014 (PDF/A s heslem).
