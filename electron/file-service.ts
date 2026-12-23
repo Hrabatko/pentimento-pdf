@@ -22,6 +22,12 @@ export interface PickedFile {
 	readonly bytes: Uint8Array;
 }
 
+/** A picked file the program couldn't read. */
+export interface UnreadableFile {
+	readonly name: string;
+	readonly unreadable: true;
+}
+
 export type WriteResult = "ok" | "write-failed";
 
 const PDF_FILTERS = [{ name: "PDF", extensions: ["pdf"] }];
@@ -45,21 +51,24 @@ function fileToken(path: string): string {
 	return token;
 }
 
-/** Loads a PDF and issues a token for it; null = can't be read (the page reports it). */
-export async function pickedFile(path: string): Promise<PickedFile | null> {
+/**
+ * Loads a file and issues a token for it. When it can't be read (another
+ * program holds it, it was moved meanwhile), the page gets at least its name
+ * and tells the user (finding Z-030).
+ */
+export async function pickedFile(
+	path: string,
+): Promise<PickedFile | UnreadableFile> {
+	const name = basename(path);
 	try {
-		const info = await stat(path);
-		if (!info.isFile()) {
-			return null;
+		if (!(await stat(path)).isFile()) {
+			throw new Error("Není to soubor.");
 		}
-		return {
-			token: fileToken(path),
-			name: basename(path),
-			bytes: new Uint8Array(await readFile(path)),
-		};
+		const bytes = new Uint8Array(await readFile(path));
+		return { token: fileToken(path), name, bytes };
 	} catch (error) {
 		console.error("Soubor se nepodařilo přečíst:", error);
-		return null;
+		return { name, unreadable: true };
 	}
 }
 
@@ -139,11 +148,7 @@ export function registerFileService(
 			properties:
 				multiple === true ? ["openFile", "multiSelections"] : ["openFile"],
 		});
-		if (paths === null) {
-			return null;
-		}
-		const picked = await Promise.all(paths.map(pickedFile));
-		return picked.filter((file) => file !== null);
+		return paths === null ? null : Promise.all(paths.map(pickedFile));
 	});
 
 	handle("files:pick-documents", async (event) => {
@@ -152,26 +157,21 @@ export function registerFileService(
 			filters: DOCUMENT_FILTERS,
 			properties: ["openFile", "multiSelections"],
 		});
-		if (paths === null) {
-			return null;
-		}
-		const picked = await Promise.all(paths.map(pickedFile));
-		return picked.filter((file) => file !== null);
+		return paths === null ? null : Promise.all(paths.map(pickedFile));
 	});
 
-	// Images to insert (019): only read, never written, so without a token.
+	// Images (019, 012) are only read, never written, so without a token.
+	const pickedImage = async (path: string) => {
+		const file = await pickedFile(path);
+		return "unreadable" in file ? file : { name: file.name, bytes: file.bytes };
+	};
+
 	handle("files:pick-images", async (event) => {
 		const paths = await open(event, {
 			filters: IMAGE_FILTERS,
 			properties: ["openFile", "multiSelections"],
 		});
-		if (paths === null) {
-			return null;
-		}
-		const picked = await Promise.all(paths.map(pickedFile));
-		return picked
-			.filter((file) => file !== null)
-			.map(({ name, bytes }) => ({ name, bytes }));
+		return paths === null ? null : Promise.all(paths.map(pickedImage));
 	});
 
 	handle("files:pick-image", async (event) => {
@@ -180,13 +180,7 @@ export function registerFileService(
 			properties: ["openFile"],
 		});
 		const path = paths?.[0];
-		if (path === undefined) {
-			return null;
-		}
-		return {
-			name: basename(path),
-			bytes: new Uint8Array(await readFile(path)),
-		};
+		return path === undefined ? null : pickedImage(path);
 	});
 
 	handle("files:pick-save", async (event, suggestedName) => {
@@ -280,8 +274,7 @@ export function registerFileService(
 		return null;
 	});
 
-	handle("files:launched", async (event) => {
-		const picked = await Promise.all(launchedFor(event).map(pickedFile));
-		return picked.filter((file) => file !== null);
-	});
+	handle("files:launched", (event) =>
+		Promise.all(launchedFor(event).map(pickedFile)),
+	);
 }

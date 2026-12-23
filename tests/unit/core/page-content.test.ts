@@ -31,6 +31,7 @@ import {
 } from "../../../src/core/pdf-editing.ts";
 import { withoutUnusedObjects } from "../../../src/core/unused-objects.ts";
 import { DATA_FILES } from "../../data/test-data.ts";
+import { drawings } from "../../support/drawings.ts";
 import { pngImage } from "../../support/png.ts";
 import { foundIn, wholeFile } from "../../support/whole-file.ts";
 import { dataFile, pdfJsText, value } from "../text/helpers.ts";
@@ -250,6 +251,11 @@ describe("vyjmutí a rozdělení: v souboru jsou jen vybrané stránky", () => {
 				doc.context.obj({ Font: doc.context.register(fonts) }),
 			),
 		);
+		const content = ["T", ...names].map((key) => `/${key} 12 Tf`).join("\n");
+		page.node.set(
+			name("Contents"),
+			doc.context.register(doc.context.stream(content)),
+		);
 		const extracted = value(await extractPages(await doc.save(), [0]));
 		const copy = (await PDFDocument.load(extracted)).getPage(0);
 		const copied = copy.node.Resources()?.lookup(name("Font"), PDFDict);
@@ -285,26 +291,9 @@ describe("vyjmutí a rozdělení: v souboru jsou jen vybrané stránky", () => {
 	]) {
 		it(`vyjmuté stránky se kreslí stejně jako původní (${file})`, async () => {
 			const bytes = await dataFile(file);
-			const drawing = (data: Uint8Array) =>
-				inPdfJs(data, async (doc) => {
-					const pages = [];
-					for (let i = 1; i <= doc.numPages; i++) {
-						const page = await doc.getPage(i);
-						const operators = await page.getOperatorList();
-						const { items } = await page.getTextContent();
-						pages.push({
-							view: page.view,
-							rotate: page.rotate,
-							operators: operators.fnArray,
-							text: items.map((item) => ("str" in item ? item.str : "")),
-							annotations: (await page.getAnnotations()).length,
-						});
-					}
-					return pages;
-				});
-			const original = await drawing(bytes);
+			const original = await drawings(bytes);
 			const extracted = value(await extractPages(bytes, [...original.keys()]));
-			assert.deepEqual(await drawing(extracted), original);
+			assert.deepEqual(await drawings(extracted), original);
 		});
 	}
 });

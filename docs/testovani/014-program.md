@@ -51,6 +51,19 @@ Před krokem 13: odinstalovat pokusný Pentimento PDF, pokud je ještě nainstal
 | 23  | Odinstalovat (krok 21 → Odinstalovat)                                              | Program zmizí ze Startu, z plochy i z Otevřít v programu                                                                                         | Instalace 4     |
 | 24  | Znovu nainstalovat (krok 14)                                                       | Podpis z kroku 20 je zase k dispozici (odinstalace data nesmazala)                                                                               | Instalace 4     |
 
+### Opravy z nezávislé revize verze 1.2.4 (2026-12-23)
+
+Zamčený soubor se připraví v PowerShellu ve složce projektu (soubor se nezmění, Enter ho zase odemkne):
+
+```powershell
+$f = [IO.File]::Open("$PWD\tests\data\cesky.pdf", "Open", "Read", "None"); Read-Host "Zamčeno, Enter odemkne"; $f.Close()
+```
+
+| #   | Krok                                                                              | Očekávaný výsledek                                                                  | Kritérium    |
+| --- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------ |
+| 25  | Zamknout `cesky.pdf` (příkaz výše) a přetáhnout ho z Průzkumníku do okna programu | Hláška „cesky.pdf“: Soubor se nepodařilo načíst z disku…; otevřený dokument zůstane | Oprava Z-030 |
+| 26  | Označit `cesky.pdf` a `sken.pdf` a přetáhnout je do okna najednou                 | Otevře se `sken.pdf` a hláška řekne, že `cesky.pdf` nejde načíst                    | Oprava Z-030 |
+
 ## Výsledky
 
 | Datum      | Verze                                      | Kroky | Výsledek               |

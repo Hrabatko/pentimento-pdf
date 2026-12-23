@@ -25,6 +25,7 @@ Jako u 003: aplikace běží (`npm.cmd run dev`), testovací soubory zkopírovan
 | 13  | Rozdělit 200 stránek po každé stránce                                                                             | Během ukládání „Ukládám N z 200“; hotovo do 30 s                                                         | Rozdělení 10        |
 | 14  | `obsah-a-formular.pdf`: vyjmout stránky 1 a 3, nový soubor otevřít v Readeru                                      | Dvě stránky; „Odkaz na stránku 3“ vede na druhou z nich, „Odkaz na stránku 2“ nedělá nic                 | Revize 1.2.4, bod 1 |
 | 15  | Otevřít `cesky.pdf`, vložit `obsah-a-formular.pdf` na konec, uložit pod jiným názvem, otevřít v Readeru           | Odkazy na vložené stránce Obsah vedou na vložené kapitoly (5. a 6. stránka)                              | Revize 1.2.4        |
+| 16  | Stejné vlastní PDF s obrázky: vyjmout jednu stránku, nový soubor otevřít v Readeru                                | Stránka vypadá stejně jako v původním dokumentu                                                          | Oprava Z-032        |
 
 ## Výsledky
 

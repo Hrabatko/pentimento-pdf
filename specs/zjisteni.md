@@ -28,14 +28,7 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 
 ### Nezávislá revize verze 1.2.4 – drobnější
 
-Z-023 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno pokusem, pokud není uvedeno jinak. Pořadí určí vlastník.
-
-### Z-023 – Měsíční kontrola knihoven hlásí „vše v pořádku“, i když neproběhla (bod 10)
-
-- **Dopad:** pro uživatele žádný; bez spojení se serverem zpráva tvrdí, že nejsou známé žádné bezpečnostní chyby.
-- **Závažnost:** střední (údržba).
-- **Návrh:** poznat chybovou odpověď a skončit chybou.
-- **Patří k:** údržba knihoven, `scripts/dependency-report.ts`.
+Z-024 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno pokusem, pokud není uvedeno jinak. Pořadí určí vlastník.
 
 ### Z-024 – Ctrl+Z funguje i pod otevřeným oknem Rozdělit (bod 17)
 
@@ -43,13 +36,6 @@ Z-023 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno poku
 - **Závažnost:** nízká.
 - **Návrh:** zkratky při otevřeném dialogu ignorovat.
 - **Patří k:** [004](004-slouceni-rozdeleni.md).
-
-### Z-025 – Dvojí rychlé Delete smaže i další stránky (bod 18)
-
-- **Dopad:** při třech vybraných stránkách smaže rychlý dvojí stisk šest stránek; jde to vrátit.
-- **Závažnost:** střední.
-- **Návrh:** dokud mazání běží, další Delete se starým výběrem nepřijmout.
-- **Patří k:** [003](003-stranky.md).
 
 ### Z-026 – Podpis vložený na právě mazanou stránku skončí na následující (bod 19)
 
@@ -79,13 +65,6 @@ Z-023 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno poku
 - **Návrh:** krátký dočasný název nezávislý na původním.
 - **Patří k:** [014](014-klasicky-instalator.md).
 
-### Z-030 – Nečitelný soubor se při otevírání tiše přeskočí (bod 25, jen průchodem kódu)
-
-- **Dopad:** otevření zamčeného souboru z Průzkumníku nic neudělá a neřekne proč.
-- **Závažnost:** střední.
-- **Návrh:** vypsat, které soubory se nepodařilo načíst.
-- **Patří k:** [014](014-klasicky-instalator.md).
-
 ### Z-031 – Hláška u obrázku tvrdí, že aplikace neumí rozpoznat text (bod 27, jen průchodem kódu)
 
 - **Dopad:** zavádějící text; od 008 to program umí.
@@ -94,14 +73,6 @@ Z-023 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno poku
 - **Patří k:** [006](006-prepsani-textu.md).
 
 ### Nalezeno při opravách nezávislé revize
-
-### Z-032 – Obsah jiných stránek může zůstat ve společných seznamech dokumentu
-
-- **Dopad:** některé programy zapisují obrázky a vnořené objekty všech stránek do jednoho společného seznamu. Po smazání stránky i ve vyjmutém PDF v něm zůstane i to, co už žádná stránka nekreslí. Po smazání stránky zůstanou v souboru také její popisky ve struktuře dokumentu a údaje v zastaralém formátu formulářů XFA (XFA jen průchodem kódu).
-- **Závažnost:** vysoká (prozradí data), týká se jen části dokumentů.
-- **Návrh:** ze seznamu odstranit položky, které zbylé stránky opravdu nepoužívají; když to nejde bezpečně zjistit, nechat je. Ze struktury odstranit části patřící smazané stránce.
-- **Patří k:** [003](003-stranky.md), [004](004-slouceni-rozdeleni.md).
-- **Zjištěno:** 2026-12-23 při opravě bodů 1 a 7 nezávislé revize, ověřeno pokusem.
 
 ### Z-033 – Skrytý popisek kolem celého vnořeného objektu po přepsání textu zůstane
 
@@ -118,6 +89,15 @@ Z-023 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno poku
 - **Návrh:** poznat sloupce podle více řádků pod sebou. Souvisí s rozpoznáním odstavce, proto řešit až v [018](018-uprava-odstavce.md).
 - **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md).
 - **Zjištěno:** 2026-12-23 při opravě bodu 5 nezávislé revize, ověřeno pokusem.
+
+### Z-038 – Záložka smazané stránky zůstane v dokumentu i s názvem
+
+- **Zjištěno:** 2026-12-23 při opravě Z-032, ověřeno pokusem na PDF z Chrome.
+- **Dopad:** po smazání stránky zůstane v souboru její záložka (osnova): v Adobe Readeru je vidět její název, např. nadpis smazané kapitoly, a klepnutí na ni nikam nevede. Program záložky nezobrazuje, takže se to v něm nepozná. Vyjmuté a rozdělené soubory záložky neobsahují.
+- **Závažnost:** střední (prozradí jen název, ne obsah stránky).
+- **Návrh:** se stránkou odstranit i záložky, které vedou na ni; záložku s podřízenými položkami, které vedou jinam, nechat.
+- **Patří k:** [003](003-stranky.md).
+- **Stav:** čeká na rozhodnutí vlastníka (003 říká, že záložky program neopravuje).
 
 ### Nepotvrzená podezření z nezávislé revize
 

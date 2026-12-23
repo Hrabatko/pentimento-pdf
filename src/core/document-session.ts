@@ -35,6 +35,21 @@ export function stepPlace(
 		: (after.change?.redo ?? null);
 }
 
+/**
+ * Are pages in different places in the two states? `change` = the edit between
+ * them. When they are, a selection made in one means other pages in the other.
+ */
+export function pagesMoved(
+	from: DocumentState,
+	to: DocumentState,
+	change: Change | null,
+): boolean {
+	const places = [change?.undo, change?.redo].map((place) =>
+		place?.kind === "pages" ? place.pages.join() : "",
+	);
+	return from.pageCount !== to.pageCount || places[0] !== places[1];
+}
+
 export class DocumentSession {
 	private readonly history: History<DocumentState>;
 	/** null = a new document that has never been saved (from images, 019). */

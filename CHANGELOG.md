@@ -21,6 +21,9 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Opraveno: text nakreslený dvakrát (napodobené tučné písmo) se přepsal jen jednou a starý zůstal vidět pod novým.
 - Opraveno: kapitálky a nápisy s rozestupy mezi písmeny si po přepsání nechají svůj vzhled a řecká písmena v písmu Symbol se v poli neukazují jako latinka.
 - Opraveno: v některých písmech se místo znaku, který písmo nemá, mohl nakreslit jiný; teď se použije náhradní písmo.
+- Opraveno: po smazání stránky a ve vyjmutém nebo rozděleném PDF mohly v některých dokumentech skrytě zůstat obrázky, písma a popisky jiných stránek. Soubory vytvořené ve starší verzi opraví jen nová úprava původního dokumentu.
+- Opraveno: rychlý dvojí stisk Delete smazal kromě vybraných stránek i další.
+- Opraveno: soubor, který nejde přečíst (např. ho drží jiný program), se při otevírání nebo vkládání tiše přeskočil; teď program řekne, který to je, a ostatní soubory zpracuje.
 - Přidávaný text převezme velikost a barvu přednostně od textu vedle, ne od nadpisu nad ním.
 - Vyjmuté a rozdělené soubory už neobsahují název použité knihovny ani datum vytvoření a heslo zadané při otevření souboru nezůstává v zavřeném okně.
 

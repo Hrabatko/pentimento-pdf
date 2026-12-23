@@ -287,49 +287,87 @@ window.addEventListener("error", (event) => {
 
 // --- Opening a file ----------------------------------------------------------
 
+/** Messages about files that can't be read, e.g. held by another program. */
+async function unreadableFiles(
+	picked: readonly OpenedFile[],
+): Promise<Map<OpenedFile, Message>> {
+	const errors = new Map<OpenedFile, Message>();
+	for (const each of picked) {
+		try {
+			await each.file.slice(0, 1).arrayBuffer();
+		} catch {
+			errors.set(each, loadErrorMessage("read-failed", each.file.name));
+		}
+	}
+	return errors;
+}
+
 /**
- * Opens the first of the picked files; asks about unsaved changes first.
- * When the first file is an image, all picked files become one new
- * document, one image per page (019).
+ * Opens the first of the picked files that can be read; asks about unsaved
+ * changes first. When that file is an image, all picked files become one new
+ * document, one image per page (019). Files that can't be read are reported
+ * (finding Z-030).
  */
-async function openFiles(files: readonly OpenedFile[]): Promise<void> {
-	const choice = chooseFile(files);
-	if (choice.kind === "none" || opening) {
+async function openFiles(picked: readonly OpenedFile[]): Promise<void> {
+	if (picked.length === 0 || opening) {
 		return;
 	}
 	opening = true;
 	try {
+		const unreadable = await unreadableFiles(picked);
+		const errors = [...unreadable.values()];
+		const readable = picked.filter((each) => !unreadable.has(each));
+		const choice = chooseFile(readable);
+		if (choice.kind === "none") {
+			showMessage(joinMessages(errors), "error");
+			return;
+		}
 		const images = await looksLikeImage(choice.file.file);
 		if (!(await editor.confirmDiscard())) {
 			return;
 		}
 		if (images) {
 			// Several images at once in the order of their names (019, as when inserting).
-			await openImages(sortByName(files.map((f) => f.file)));
+			await openImages(sortByName(readable.map((f) => f.file)), errors);
 			return;
 		}
-		const opened = await openFile(choice.file);
-		if (opened && choice.kind === "first-of-many") {
-			showMessage(multipleFilesMessage(choice.count), "info");
+		if (errors.length > 0) {
+			// Stays when the user cancels the password of the file being opened.
+			showMessage(joinMessages(errors), "error");
+		}
+		if (!(await openFile(choice.file, errors))) {
+			return;
+		}
+		if (choice.kind === "first-of-many") {
+			errors.push(multipleFilesMessage(choice.count));
+		}
+		if (errors.length > 0) {
+			showMessage(joinMessages(errors), unreadable.size > 0 ? "error" : "info");
 		}
 	} finally {
 		opening = false;
 	}
 }
 
-async function openFile({ file, ref }: OpenedFile): Promise<boolean> {
+/** `errors` = what else to report when this file doesn't open. */
+async function openFile(
+	{ file, ref }: OpenedFile,
+	errors: readonly Message[],
+): Promise<boolean> {
+	const refuse = (error: Message): false => {
+		showMessage(joinMessages([...errors, error]), "error");
+		return false;
+	};
 	let bytes: Uint8Array;
 	try {
 		bytes = new Uint8Array(await file.arrayBuffer());
 	} catch {
-		showMessage(loadErrorMessage("read-failed", file.name), "error");
-		return false;
+		return refuse(loadErrorMessage("read-failed", file.name));
 	}
 	if (!hasPdfSignature(bytes)) {
-		showMessage(message("load.notPdfOrImage", { file: file.name }), "error");
-		return false;
+		return refuse(message("load.notPdfOrImage", { file: file.name }));
 	}
-	return showOpenedPdf(file.name, bytes, ref);
+	return showOpenedPdf(file.name, bytes, ref, { errors });
 }
 
 /** Shows PDF bytes in the viewer and prepares them for editing. */
@@ -337,7 +375,10 @@ function showOpenedPdf(
 	name: string,
 	bytes: Uint8Array,
 	ref: OpenedFile["ref"],
-	options: { readonly unsaved?: boolean } = {},
+	{
+		unsaved = false,
+		errors = [],
+	}: { readonly unsaved?: boolean; readonly errors?: readonly Message[] },
 ): Promise<boolean> {
 	return editor.openDocument(async () => {
 		const result = await view.open(bytes, (incorrect) =>
@@ -345,7 +386,8 @@ function showOpenedPdf(
 		);
 		if (!result.ok) {
 			if (result.reason === "error") {
-				showMessage(loadErrorMessage(result.kind, name), "error");
+				const error = loadErrorMessage(result.kind, name);
+				showMessage(joinMessages([...errors, error]), "error");
 			}
 			return null;
 		}
@@ -358,7 +400,7 @@ function showOpenedPdf(
 			bytes,
 			password: result.password,
 			handle: ref,
-			...options,
+			unsaved,
 		};
 	});
 }
@@ -367,7 +409,10 @@ function showOpenedPdf(
  * A new unsaved document from images (019), named after the first image;
  * the images on disk don't change. Images that can't be used are reported.
  */
-async function openImages(images: readonly File[]): Promise<void> {
+async function openImages(
+	images: readonly File[],
+	unreadable: readonly Message[],
+): Promise<void> {
 	const options = await askImageOptions(
 		images.map((f) => f.name),
 		false,
@@ -384,7 +429,7 @@ async function openImages(images: readonly File[]): Promise<void> {
 		showProgress(null);
 	}
 	const [first] = images;
-	const errors = [...prepared.errors];
+	const errors = [...unreadable, ...prepared.errors];
 	if (prepared.images.length > 0 && first !== undefined) {
 		const created = await createPdfFromImages(prepared.images);
 		if (created.ok) {
@@ -394,7 +439,7 @@ async function openImages(images: readonly File[]): Promise<void> {
 		} else {
 			errors.push(editErrorMessage(created.error));
 		}
-	} else if (errors.length === 0) {
+	} else if (prepared.errors.length === 0) {
 		errors.push(message("images.none"));
 	}
 	if (errors.length > 0) {

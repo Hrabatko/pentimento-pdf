@@ -11,7 +11,11 @@ import {
 	rotateChange,
 	textChange,
 } from "../core/change-place.ts";
-import { DocumentSession, stepPlace } from "../core/document-session.ts";
+import {
+	DocumentSession,
+	pagesMoved,
+	stepPlace,
+} from "../core/document-session.ts";
 import {
 	editErrorMessage,
 	VIEW_ONLY_MESSAGE,
@@ -203,14 +207,15 @@ export class Editor {
 	private queue: Promise<unknown> = Promise.resolve();
 	/** Counts the opened documents: an action belongs to the one it started on. */
 	private documentNumber = 0;
+	/** Counts the edits after which pages are in other places. */
+	private pageOrderNumber = 0;
 
 	constructor(deps: EditorDeps) {
 		this.deps = deps;
 		this.thumbnails = new ThumbnailPanel(deps.elements.list, {
 			onClick: (index, modifiers) => this.clickThumbnail(index, modifiers),
 			onMove: (target) => {
-				const pages = [...this.selection.selected];
-				void this.enqueue(() => this.move(pages, target), undefined);
+				void this.withSelection((pages) => this.move(pages, target));
 			},
 			onContextMenu: (index, x, y) => this.openContextMenu(index, x, y),
 		});
@@ -412,11 +417,32 @@ export class Editor {
 
 	// --- Page edits ------------------------------------------------------------
 
-	/** Runs an action on the pages selected right now (not when it executes). */
+	/**
+	 * Runs an action on the pages selected right now (not when it executes).
+	 * When pages change places before its turn comes (Delete pressed twice
+	 * quickly), the selection would mean other pages, so the action doesn't run
+	 * unless it `acceptsNewSelection` (finding Z-025).
+	 */
+	private withSelection(
+		action: (pages: readonly number[]) => Promise<void>,
+		acceptsNewSelection = false,
+	): Promise<void> {
+		const pages = [...this.selection.selected];
+		const started = this.pageOrderNumber;
+		return this.enqueue(async () => {
+			if (started === this.pageOrderNumber) {
+				await action(pages);
+			} else if (acceptsNewSelection) {
+				await action([...this.selection.selected]);
+			}
+		}, undefined);
+	}
+
 	runAction(action: PageAction): Promise<void> {
 		this.closeContextMenu();
-		const pages = [...this.selection.selected];
-		return this.enqueue(() => {
+		// Inserting changes no page and asks where to insert first.
+		const inserts = action === "insert" || action === "insert-images";
+		return this.withSelection((pages) => {
 			switch (action) {
 				case "rotate-left":
 					return this.rotate(pages, -90);
@@ -431,7 +457,7 @@ export class Editor {
 				case "extract":
 					return this.extract(pages);
 			}
-		}, undefined);
+		}, inserts);
 	}
 
 	private currentIndex(): number {
@@ -633,10 +659,14 @@ export class Editor {
 		if (session === null) {
 			return;
 		}
+		const before = session.current;
 		const result = await session.apply(edit, () => after.change);
 		if (!result.ok) {
 			this.deps.showMessage(editErrorMessage(result.error), "error");
 			return;
+		}
+		if (pagesMoved(before, result.value, after.change)) {
+			this.pageOrderNumber++;
 		}
 		this.selection = after.selection;
 		await this.showState(after.page);
@@ -667,6 +697,10 @@ export class Editor {
 		const after = direction === "undo" ? session.undo() : session.redo();
 		if (after === null) {
 			return;
+		}
+		const change = direction === "undo" ? before.change : after.change;
+		if (pagesMoved(before, after, change)) {
+			this.pageOrderNumber++;
 		}
 		const place = stepPlace(direction, before, after);
 		this.highlighter.clear();

@@ -2,6 +2,7 @@
 // via canvas and converting to PNG with a transparent background. The rules
 // (file type, size, background removal, cropping) are in the core.
 import { type Message, message } from "../core/i18n/index.ts";
+import { loadErrorMessage } from "../core/load-error.ts";
 import { fail, ok, type Result } from "../core/result.ts";
 import {
 	extractSignature,
@@ -57,7 +58,12 @@ export async function prepareSignature(
 	if (file.size > MAX_SIGNATURE_FILE_BYTES) {
 		return fail(message("signature.tooLarge", { file: file.name }));
 	}
-	const bytes = new Uint8Array(await file.arrayBuffer());
+	let bytes: Uint8Array<ArrayBuffer>;
+	try {
+		bytes = new Uint8Array(await file.arrayBuffer());
+	} catch {
+		return fail(loadErrorMessage("read-failed", file.name));
+	}
 	const kind = imageKind(bytes);
 	if (kind === null) {
 		return fail(message("signature.notImage", { file: file.name }));

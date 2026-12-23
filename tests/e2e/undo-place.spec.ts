@@ -232,6 +232,8 @@ test.describe("heslo", () => {
 		await dialog.getByLabel("Zopakovat heslo").fill(TEST_PASSWORD);
 		await dialog.getByLabel("Zopakovat heslo").press("Enter");
 		await expect(dialog).toBeHidden();
+		// The hidden field has the keyboard for one more frame; Ctrl+Z would be its own.
+		await expect(dialog.getByLabel("Zopakovat heslo")).not.toBeFocused();
 		await page.keyboard.press("Control+Z");
 		await expect(page.getByRole("alert")).toContainText(
 			"Vráceno: nastavení hesla",

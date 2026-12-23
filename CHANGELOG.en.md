@@ -21,6 +21,9 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - Fixed: text drawn twice (an imitation of a bold font) was rewritten only once and the old text stayed visible under the new one.
 - Fixed: small capitals and titles with spaces between letters keep their look after rewriting, and Greek letters in the Symbol font no longer appear as Latin ones in the field.
 - Fixed: in some fonts a different character could be drawn instead of one the font lacks; now the substitute font is used.
+- Fixed: after deleting a page, and in extracted or split PDFs, images, fonts and descriptions of other pages could stay hidden in some documents. Files created in an older version are fixed only by editing the original document again.
+- Fixed: pressing Delete twice quickly deleted other pages besides the selected ones.
+- Fixed: a file that can't be read (e.g. held by another program) was skipped silently when opening or inserting; now the program says which one it is and processes the others.
 - Added text takes its size and colour from the text next to it rather than from a heading above.
 - Extracted and split files no longer contain the name of the library used or the creation date, and the password entered when opening a file doesn't stay in the closed dialog.
 
