@@ -40,7 +40,7 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Opraveno: po smazání, přesunu nebo vložení stránek patřila vlastní čísla stránek (např. i, ii, A-1, ukazuje je třeba Adobe Reader) k jiným stránkám.
 - Opraveno: v dlouhých dokumentech s hustým textem okno po otevření i po každé úpravě na chvíli zamrzlo.
 - Opraveno: vložený odkaz nebo poznámka mohly mít při předčítání popis z jiného místa dokumentu.
-- Když část přidaného nebo přepsaného textu skončí mimo stránku, program na to upozorní.
+- Když část přidaného textu skončí mimo stránku, program na to upozorní.
 - Zpět u velkých souborů nezabere tolik paměti: do 20 MB si dál pamatuje nejméně 50 kroků, u větších méně (u 100 MB asi 10).
 - Když okno programu spadne, program to řekne a nabídne nové načtení; dřív zůstalo prázdné. Uložený soubor je odolnější proti výpadku proudu.
 - Hláška u naskenovaného textu odkáže na „Rozpoznat text“ místo tvrzení, že to program neumí.

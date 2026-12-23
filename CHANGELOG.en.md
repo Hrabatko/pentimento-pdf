@@ -40,7 +40,7 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - Fixed: after deleting, moving or inserting pages, the document's own page numbers (e.g. i, ii, A-1, shown by Adobe Reader and others) belonged to different pages.
 - Fixed: in long documents full of text, the window froze for a moment after opening and after every edit.
 - Fixed: an inserted link or comment could be read aloud with a description from another place in the document.
-- When a part of an added or rewritten text ends up outside the page, the program says so.
+- When a part of an added text ends up outside the page, the program says so.
 - Undo takes less memory with large files: up to 20 MB it still remembers at least 50 steps, with larger ones fewer (about 10 with 100 MB).
 - When the program window crashes, the program says so and offers to reload it; before, it stayed empty. A saved file is better protected against a power failure.
 - The message about scanned text points to “Recognize text” instead of claiming the program can't do it.

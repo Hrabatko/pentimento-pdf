@@ -135,17 +135,6 @@ describe("buňky tabulky (Z-017)", () => {
 		assert.equal(shorter.mayBeClipped, false);
 	});
 
-	it("text delší než stránka: aplikace upozorní (Z-040)", async () => {
-		const bytes = await pageWith("BT /F1 20 Tf 300 300 Td (Cena)Tj ET");
-		const long = await replace(bytes, 0, "Cena", "Cena bez dane");
-		assert.equal(long.mayBeClipped, true);
-		const short = await replace(bytes, 0, "Cena", "Cena 5");
-		assert.equal(short.mayBeClipped, false);
-		// A line that sticks out already isn't reported again when shortened.
-		const again = await replace(long.bytes, 0, "Cena bez dane", "Cena bez");
-		assert.equal(again.mayBeClipped, false);
-	});
-
 	for (const [name, border] of [
 		["úzký vyplněný obdélník (Chrome)", "91 290 1 25 re f"],
 		["vyplněný čtyřúhelník", "90 290 m 90 315 l 91 314 l 91 291 l f"],

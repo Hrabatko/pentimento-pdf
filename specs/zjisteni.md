@@ -24,6 +24,15 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md).
 - **Zjištěno:** 2026-12-23 při opravě bodu 5 nezávislé revize, ověřeno pokusem.
 
+### Z-049 – Přepsaný řádek může přesáhnout okraj stránky bez upozornění
+
+- **Dopad:** když se řádek na stránce (původní i přidaný) dvojklikem přepíše na text, který se do šířky stránky nevejde, jeho konec není vidět a program nic neřekne. V dokumentu je text celý, jde ho zkrátit nebo vrátit Zpět. U vložení a přetažení přidaného textu a u buněk tabulky program upozorní.
+- **Závažnost:** nízká.
+- **Návrh:** ukázat stejné upozornění jako u buňky tabulky, když řádek přesáhne okraj víc než před úpravou.
+- **Patří k:** [006](006-prepsani-textu.md), [020](020-pridani-textu.md).
+- **Zjištěno:** 2026-12-23 při opravě Z-040.
+- **Stav:** čeká na rozhodnutí vlastníka (007 upozornění popisuje jen u hranice vnořeného objektu a test u běžného řádku hlídá, že žádné není).
+
 ## Údržba kódu
 
 ### Z-006 – Rozdělit `src/ui/editor.ts` před záložkami
