@@ -44,7 +44,7 @@ Z-041 až Z-048: zjištěno 2026-12-23 kontrolou stavu `main` po čtyřech dávk
 
 ### Z-043 – Zavření okna během běžící akce se nezeptá a výsledek je pryč
 
-- **Dopad:** kdo zavře okno během rozpoznávání textu nebo otáčení mnoha stránek, přijde bez dotazu o výsledek; u dlouhého skenu to jsou minuty práce. Rozdělení může skončit jen s částí souborů. Původní soubor se nepoškodí.
+- **Dopad:** kdo zavře okno během rozpoznávání textu nebo otáčení mnoha stránek, přijde bez dotazu o výsledek; u dlouhého skenu to jsou minuty práce. Rozdělení může skončit jen s částí souborů (to jen průchodem kódem). Původní soubor se nepoškodí.
 - **Závažnost:** střední.
 - **Návrh:** zeptat se i tehdy, když nějaká akce běží nebo čeká.
 - **Patří k:** [003](003-stranky.md), [008](008-rozpoznani-textu-ocr.md), [017](017-neulozene-zmeny.md).
