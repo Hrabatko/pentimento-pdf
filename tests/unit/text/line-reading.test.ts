@@ -188,6 +188,74 @@ describe("buňky tabulky (Z-017)", () => {
 	});
 });
 
+describe("čáry tabulky a text v různém obsahu stránky (Z-047)", () => {
+	const cells =
+		"BT /F1 12 Tf 60 300 Td (1500 Kc)Tj ET BT /F1 12 Tf 109 300 Td (ks)Tj ET";
+	const border = "0.5 w 106 290 m 106 320 l S";
+
+	/** The page draws `content` and in it the object X with `inner`. */
+	async function withObject(
+		content: string,
+		inner: string,
+		width = 400,
+	): Promise<Uint8Array> {
+		const doc = await PDFDocument.load(await pageWith(content));
+		const page = doc.getPage(0);
+		const fonts = page.node.Resources()?.get(PDFName.of("Font"));
+		assert.ok(fonts);
+		const form = doc.context.stream(inner, {
+			Type: "XObject",
+			Subtype: "Form",
+			BBox: [0, 0, width, 400],
+			Resources: { Font: fonts },
+		});
+		page.node.setXObject(PDFName.of("X"), doc.context.register(form));
+		return doc.save();
+	}
+
+	it("čára na stránce rozdělí text ve vnořeném objektu", async () => {
+		assert.deepEqual(await texts(await withObject(`${border} /X Do`, cells)), [
+			"1500 Kc",
+			"ks",
+		]);
+		assert.deepEqual(await texts(await withObject("/X Do", cells)), [
+			"1500 Kc ks",
+		]);
+	});
+
+	it("čára ve vnořeném objektu rozdělí text na stránce, jen když je vidět", async () => {
+		assert.deepEqual(await texts(await withObject(`${cells} /X Do`, border)), [
+			"1500 Kc",
+			"ks",
+		]);
+		// The object is only 50 points wide: its line is cut off.
+		assert.deepEqual(
+			await texts(await withObject(`${cells} /X Do`, border, 50)),
+			["1500 Kc ks"],
+		);
+		assert.deepEqual(
+			await texts(await pageWith(`q 0 0 50 400 re W n ${border} Q ${cells}`)),
+			["1500 Kc ks"],
+		);
+	});
+});
+
+describe("mnoho stejných textů na stránce (Z-046)", () => {
+	it("tisíce stejných buněk čtení nezdrží", async () => {
+		const cell = (i: number): string =>
+			`BT /F1 4 Tf ${(i % 80) * 5} ${Math.floor(i / 80) * 4} Td (0)Tj ET`;
+		const bytes = await pageWith(
+			Array.from({ length: 8000 }, (_, i) => cell(i)).join("\n"),
+		);
+		const start = performance.now();
+		const count = (await texts(bytes)).join("").replace(/\s/g, "").length;
+		const time = performance.now() - start;
+		assert.equal(count, 8000);
+		// About 0.1 s; comparing every cell with all the others took 0.75 s.
+		assert.ok(time < 500, `${Math.round(time)} ms`);
+	});
+});
+
 describe("písma se symboly (Z-022)", () => {
 	it("Symbol se čte jako řecká písmena a jde upravit stejným písmem", async () => {
 		const bytes = await pageWithFonts(

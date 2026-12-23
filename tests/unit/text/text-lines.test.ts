@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { message } from "../../../src/core/i18n/index.ts";
 import { parseContentStream } from "../../../src/core/text/content-stream.ts";
 import type { FontInfo } from "../../../src/core/text/fonts.ts";
+import { lineBetween } from "../../../src/core/text/page-shapes.ts";
 import { textEditErrorMessage } from "../../../src/core/text/text-edit.ts";
 import {
 	collectShowRecords,
@@ -31,11 +32,13 @@ const type3Font: FontInfo = {
 
 function linesOf(content: string, fonts: Record<string, FontInfo>): TextLine[] {
 	const bytes = Uint8Array.from(content, (c) => c.charCodeAt(0));
-	const lookup = (name: string): FontInfo | null => fonts[name] ?? null;
-	return groupLines(
-		collectShowRecords(parseContentStream(bytes), content, lookup),
-		lookup,
+	const font = (name: string): FontInfo | null => fonts[name] ?? null;
+	const { records, verticals } = collectShowRecords(
+		parseContentStream(bytes),
+		content,
+		{ font },
 	);
+	return groupLines(records, lineBetween(verticals), font);
 }
 
 describe("kdy řádek upravit nejde", () => {

@@ -217,7 +217,7 @@ export async function replaceTextLine(
 			reason: message("reason.nestedCopy"),
 		});
 	}
-	const first = line.records[0];
+	const [first, ...rest] = line.records;
 	const last = line.records.at(-1);
 	if (first === undefined || last === undefined) {
 		return fail({ kind: "no-such-line" });
@@ -238,7 +238,7 @@ export async function replaceTextLine(
 	let written: NewText | null = null;
 	const text = newText.replace(/[\r\n]+/g, " ");
 	if (text !== "") {
-		const ts = drawingState(first, line);
+		const ts = drawingState([first, ...rest], line);
 		const fontName = ts.font ?? "";
 		const font = fonts.get(fontName) ?? null;
 		const items = font === null ? null : encodeLine(font, text, line);

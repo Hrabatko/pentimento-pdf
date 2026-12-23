@@ -20,15 +20,22 @@ import {
 import { Destinations, isGoTo } from "./destinations.ts";
 import { annotationRefs, fieldParents, isField } from "./form-fields.ts";
 import { keepInherited } from "./page-attributes.ts";
+import { carryLayers } from "./page-layers.ts";
 import { keepUsedResources } from "./unused-resources.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
 
 /**
  * Entries of a page that mean nothing without the rest of its document: the
- * group of pages, article threads and the number in the document's structure.
+ * group of pages and article threads.
  */
-const LEFT_OUT_OF_PAGE = ["Parent", "B", "StructParents"].map(name);
+const LEFT_OUT_OF_PAGE = ["Parent", "B"].map(name);
+
+/**
+ * Numbers in the document's structure (14.7.4.4), which isn't copied. In the
+ * other document they could lead to a part of its own structure (Z-048).
+ */
+const STRUCTURE_NUMBERS = ["StructParent", "StructParents"].map(name);
 
 class PageCopier {
 	private readonly source: PDFDocument;
@@ -62,7 +69,7 @@ class PageCopier {
 			}
 		}
 		const used = new Set<PDFRef>();
-		return pages.map((page) => {
+		const result = pages.map((page) => {
 			const first = this.copies.get(page.ref);
 			const ref =
 				first === undefined || used.has(first)
@@ -74,6 +81,8 @@ class PageCopier {
 			this.copyPending();
 			return PDFPage.of(node, ref, this.target);
 		});
+		carryLayers(this.source, this.target, this.copies);
+		return result;
 	}
 
 	private copyPage(original: PDFPageLeaf): PDFPageLeaf {
@@ -104,6 +113,9 @@ class PageCopier {
 
 	/** Replaces the entries of a cloned dictionary by their copies. */
 	private copyEntries(dict: PDFDict): void {
+		for (const key of STRUCTURE_NUMBERS) {
+			dict.delete(key);
+		}
 		// Found out first: copying the entries changes the dictionary.
 		const goTo = isGoTo(dict);
 		const link = dict.get(name("Subtype")) === name("Link");

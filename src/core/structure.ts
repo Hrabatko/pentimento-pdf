@@ -47,6 +47,39 @@ function itemsOf(dict: PDFDict, key: string): readonly PDFObject[] {
 	return single === undefined ? [] : [single];
 }
 
+/**
+ * Article threads (12.4.3): the way of reading a text over more pages, with a
+ * title. One that lay only on missing pages is removed.
+ */
+export function removeThreadsOfMissingPages(doc: PDFDocument): void {
+	const threads = doc.catalog.lookup(name("Threads"));
+	if (!(threads instanceof PDFArray)) {
+		return;
+	}
+	const pages = new Set<PDFObject>(doc.getPages().map((page) => page.ref));
+	const isLeft = (thread: PDFObject | undefined): boolean => {
+		const visited = new Set<PDFObject>();
+		let part = thread instanceof PDFDict ? thread.lookup(name("F")) : undefined;
+		while (part instanceof PDFDict && !visited.has(part)) {
+			visited.add(part);
+			const page = part.get(name("P"));
+			if (page !== undefined && pages.has(page)) {
+				return true;
+			}
+			part = part.lookup(name("N"));
+		}
+		return false;
+	};
+	const left = threads
+		.asArray()
+		.filter((thread) => isLeft(doc.context.lookup(thread)));
+	if (left.length === 0) {
+		doc.catalog.delete(name("Threads"));
+	} else if (left.length < threads.size()) {
+		doc.catalog.set(name("Threads"), doc.context.obj(left));
+	}
+}
+
 class Structure {
 	private readonly doc: PDFDocument;
 	private readonly pages: ReadonlySet<PDFObject>;

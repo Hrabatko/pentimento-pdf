@@ -10,6 +10,7 @@ import {
 	pushGraphicsState,
 } from "@cantoo/pdf-lib";
 import { stopInheriting } from "../page-attributes.ts";
+import { NO_LABEL, readPageLabels, writePageLabels } from "../page-labels.ts";
 import type { EditError } from "../pdf-editing.ts";
 import { fail, ok, type Result } from "../result.ts";
 import {
@@ -260,10 +261,13 @@ export async function insertImagePages(
 	}
 	try {
 		let position = Math.min(Math.max(at, 0), doc.getPageCount());
+		const labels = readPageLabels(doc);
 		for (const image of images) {
 			await addImagePage(doc, image, position);
+			labels?.splice(position, 0, NO_LABEL);
 			position++;
 		}
+		writePageLabels(doc, labels);
 	} catch {
 		return fail("load-failed");
 	}

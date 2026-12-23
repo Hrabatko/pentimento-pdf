@@ -262,6 +262,94 @@ describe("barva textu (Z-018)", () => {
 	});
 });
 
+describe("jinak nakreslená část řádku (Z-042)", () => {
+	/** A page with two graphics states: G1 is transparent, G2 is as usual. */
+	async function pageWithStates(content: string): Promise<Uint8Array> {
+		const doc = await PDFDocument.load(await page(content));
+		const states = doc.context.obj({
+			G1: { ca: 0.3 },
+			G2: { ca: 1, BM: "Normal", SMask: "None" },
+			G3: { ca: 1, BM: ["Multiply", "Normal"] },
+			G4: { CA: 0.3 },
+		});
+		doc.getPage(0).node.Resources()?.set(PDFName.of("ExtGState"), states);
+		return doc.save();
+	}
+	const read = async (content: string): Promise<string[]> =>
+		(await lines(await pageWithStates(content), 0)).map(({ text }) => text);
+	const START = "BT /F1 14 Tf 50 300 Td";
+
+	for (const [what, content] of [
+		["průhlednost", `${START} (Plny )Tj /G1 gs (jiny)Tj ET`],
+		["prolínání barev", `${START} (Plny )Tj /G3 gs (jiny)Tj ET`],
+		["barva obrysu", `1 Tr 1 0 0 RG ${START} (Plny )Tj 0 0 1 RG (jiny)Tj ET`],
+		["průhlednost obrysu", `1 Tr ${START} (Plny )Tj /G4 gs (jiny)Tj ET`],
+		["horní index", `${START} (Plny )Tj 4 Ts (jiny)Tj ET`],
+		["rozestupy písmen", `${START} (Plny )Tj 4 Tc (jiny)Tj ET`],
+		["zúžené písmo", `${START} (Plny )Tj 60 Tz (jiny)Tj ET`],
+		[
+			"zúžení maticí",
+			"BT /F1 1 Tf 14 0 0 14 50 300 Tm (Plny )Tj 9 0 0 14 86 300 Tm (jiny)Tj ET",
+		],
+		[
+			"velikost maticí",
+			"BT /F1 1 Tf 14 0 0 14 50 300 Tm (Plny )Tj 20 0 0 20 86 300 Tm (jiny)Tj ET",
+		],
+	] as const) {
+		it(`${what}: část se upravuje zvlášť a druhá zůstane beze změny`, async () => {
+			const bytes = await pageWithStates(content);
+			assert.deepEqual(
+				(await lines(bytes, 0)).map(({ text }) => text),
+				["Plny ", "jiny"],
+			);
+			const { bytes: edited } = await replace(bytes, 0, "Plny ", "Novy ");
+			const [before, after] = [
+				await drawnChars(bytes),
+				await drawnChars(edited),
+			];
+			// Everything pdf.js knows about the letters of the other part.
+			const look = (chars: readonly DrawnChar[]): unknown[] =>
+				chars.slice(-4).map((char) => ({
+					...char,
+					x: char.x.toFixed(2),
+					end: char.end.toFixed(2),
+				}));
+			assert.deepEqual(look(after), look(before));
+			// The new text is written before the change of the look.
+			const [written = ""] = await contentParts(edited, 0);
+			const change = /\/G\d gs|0 0 1 RG/.exec(written);
+			assert.ok(change === null || written.lastIndexOf("Tm", change.index) > 0);
+		});
+	}
+
+	it("malé rozdíly, mezery a stejné hodnoty řádek nerozdělí", async () => {
+		for (const content of [
+			`/G2 gs ${START} (Stale )Tj /G2 gs (stejny)Tj ET`,
+			`${START} (Stale )Tj /G2 gs (stejny)Tj ET`,
+			// Without outlines their colour can't be seen.
+			`${START} (Stale )Tj 0 0 1 RG /G4 gs (stejny)Tj ET`,
+			`${START} (Stale )Tj 0.2 Tc 97 Tz 0.3 Ts (stejny)Tj ET`,
+			// Word writes the spaces between spaced-out words without the spacing.
+			`${START} 3 Tc (Stale)Tj 0 Tc ( )Tj 3 Tc (stejny)Tj ET`,
+		]) {
+			assert.deepEqual(await read(content), ["Stale stejny"], content);
+		}
+	});
+
+	it("nový text má vzhled prvního písmene, ne mezery před ním", async () => {
+		const { bytes } = await replace(
+			await page(`${START} 4 Tc ( )Tj 0 Tc (Nadpis)Tj ET`),
+			0,
+			" Nadpis",
+			"Text",
+		);
+		const [first, second] = await drawnChars(bytes);
+		assert.ok(first && second);
+		// Helvetica: T is 0.611 of the size wide.
+		assert.ok(Math.abs(second.x - first.x - 0.611 * 14) < 0.1);
+	});
+});
+
 describe("písmo s více podobami stejného znaku (např. kapitálky)", () => {
 	/** Helvetica whose capital letters stand for small capitals "a", "b"… */
 	async function smallCapitals(content: string): Promise<Uint8Array> {
@@ -362,6 +450,30 @@ describe("text nakreslený dvakrát (Z-021)", () => {
 			["Nad", "pis"],
 		);
 		assert.notEqual(chars[0]?.color, chars[7]?.color);
+	});
+
+	it("každá vrstva rozdělená na kusy jinak (Z-044)", async () => {
+		for (const [first, second] of [
+			["(Dve slova)Tj", "(Dve )Tj (slova)Tj"],
+			["(Dve )Tj (slova)Tj", "(Dve slova)Tj"],
+			["(Dve )Tj (slova)Tj", "(Dve sl)Tj (ova)Tj"],
+			["(Dve)Tj 24.67 0 Td (slova)Tj", "[(Dve )(sl)(ova)]TJ"],
+		]) {
+			await assertBothChanged(
+				`BT /F1 12 Tf 50 300 Td ${first} ET BT /F1 12 Tf 50.3 300 Td ${second} ET`,
+				"Dve slova",
+				"Titulek",
+				["Dve", "slova"],
+			);
+		}
+	});
+
+	it("tři vrstvy, dvě z nich rozdělené stejně", async () => {
+		const bytes = await page(
+			"BT /F1 12 Tf 50 300 Td (Dve slova)Tj ET BT /F1 12 Tf 50.2 300 Td (Dve )Tj (slova)Tj ET BT /F1 12 Tf 50.4 300 Td (Dve slova)Tj ET",
+		);
+		const { bytes: edited } = await replace(bytes, 0, "Dve slova", "Nove");
+		assert.equal(textOf(await drawnChars(edited)), "NoveNoveNove");
 	});
 
 	it("jen jedno slovo dvakrát: zbytek řádku se nezdvojí", async () => {

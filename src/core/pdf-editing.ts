@@ -16,10 +16,14 @@ import { removeBookmarksOf } from "./bookmarks.ts";
 import { removeAnnotationsOf, removeXfa } from "./form-fields.ts";
 import { keepInherited, stopInheriting } from "./page-attributes.ts";
 import { copyPages } from "./page-copy.ts";
+import { NO_LABEL, readPageLabels, writePageLabels } from "./page-labels.ts";
 import { normalizeIndices, orderAfterMove } from "./page-order.ts";
 import { separateRepeatedPages } from "./repeated-pages.ts";
 import { fail, ok, type Result } from "./result.ts";
-import { removeStructureOfMissingPages } from "./structure.ts";
+import {
+	removeStructureOfMissingPages,
+	removeThreadsOfMissingPages,
+} from "./structure.ts";
 import { keepUsedResources } from "./unused-resources.ts";
 
 export type EditError =
@@ -259,6 +263,7 @@ export function deletePages(
 		if (pages.length >= count) {
 			return "all-pages";
 		}
+		const labels = readPageLabels(doc);
 		const deleted = pages.map((index) => doc.getPage(index));
 		removeAnnotationsOf(doc, deleted);
 		removeBookmarksOf(doc, deleted);
@@ -266,9 +271,15 @@ export function deletePages(
 		for (const index of [...pages].reverse()) {
 			doc.removePage(index);
 		}
+		const missing = new Set(pages);
+		writePageLabels(
+			doc,
+			labels?.filter((_, index) => !missing.has(index)) ?? null,
+		);
 		// What the deleted pages kept outside themselves (finding Z-032).
 		removeXfa(doc);
 		removeStructureOfMissingPages(doc);
+		removeThreadsOfMissingPages(doc);
 		keepUsedResources(doc, doc.getPages());
 		return null;
 	});
@@ -288,6 +299,7 @@ export function movePages(
 		const moving = normalizeIndices(indices, count);
 		const order = orderAfterMove(count, moving, target);
 		const pages = doc.getPages();
+		const labels = readPageLabels(doc);
 		for (const index of moving) {
 			const page = pages[index];
 			if (page !== undefined) {
@@ -310,6 +322,12 @@ export function movePages(
 				stopInheriting(page.node);
 			}
 		});
+		writePageLabels(
+			doc,
+			labels === null
+				? null
+				: order.map((original) => labels[original] ?? NO_LABEL),
+		);
 		return null;
 	});
 }
@@ -322,22 +340,26 @@ export function insertPages(
 ): Promise<Result<Uint8Array, EditError>> {
 	return edit(bytes, async (doc) => {
 		let position = Math.min(Math.max(at, 0), doc.getPageCount());
+		const labels = readPageLabels(doc);
 		for (const source of sources) {
 			const loaded = await load(source);
 			if (!loaded.ok) {
 				return loaded.error;
 			}
+			const own = readPageLabels(loaded.value);
 			const copied = copyPages(
 				loaded.value,
 				doc,
 				loaded.value.getPageIndices(),
 			);
-			for (const page of copied) {
+			for (const [index, page] of copied.entries()) {
 				doc.insertPage(position, page);
 				stopInheriting(page.node);
+				labels?.splice(position, 0, own?.[index] ?? NO_LABEL);
 				position++;
 			}
 		}
+		writePageLabels(doc, labels);
 		return null;
 	});
 }
