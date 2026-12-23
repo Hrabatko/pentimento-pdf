@@ -104,8 +104,44 @@ describe("měsíční kontrola knihoven", () => {
 		const report = buildReport(
 			"2026-12",
 			parseOutdated("{}"),
-			parseAudit("", new Set()),
+			parseAudit('{"auditReportVersion": 2, "vulnerabilities": {}}', new Set()),
 		);
 		assert.equal(report.hasFindings, false);
+	});
+
+	// What npm 11.20 prints without a connection to the server; its exit code is
+	// the same as when it finds something.
+	const FAILED_OUTDATED =
+		'{"error": {"code": "ECONNREFUSED", "summary": "request failed", "detail": ""}}';
+	const FAILED_AUDIT =
+		'{"message": "request failed", "error": {"summary": "", "detail": ""}}';
+	for (const [title, output] of [
+		["npm outdated bez spojení", FAILED_OUTDATED],
+		["npm audit bez spojení", FAILED_AUDIT],
+		["prázdná odpověď", ""],
+		["neplatná odpověď", "npm error network"],
+		["odpověď jiného druhu", "[]"],
+	] as const) {
+		it(`kontrola, která neproběhla, skončí chybou: ${title} (Z-023)`, () => {
+			assert.throws(() => parseOutdated(output), /npm outdated/);
+			assert.throws(() => parseAudit(output, new Set()), /npm audit/);
+			assert.throws(() => auditedNames(output), /npm audit/);
+		});
+	}
+
+	it("důvod od npm je v chybě; odpověď bez seznamu chyb neprojde (Z-023)", () => {
+		assert.throws(() => parseOutdated(FAILED_OUTDATED), /request failed/);
+		assert.throws(() => parseAudit(FAILED_AUDIT, new Set()), /request failed/);
+		assert.throws(() => parseAudit('{"metadata": {}}', new Set()), /npm audit/);
+	});
+
+	it("knihovna, která se jmenuje „error“, není chyba", () => {
+		const outdated = parseOutdated(
+			'{"error": {"current": "1.0.0", "latest": "1.1.0", "type": "dependencies"}}',
+		);
+		assert.deepEqual(
+			outdated.map((p) => p.name),
+			["error"],
+		);
 	});
 });

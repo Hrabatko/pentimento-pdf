@@ -66,12 +66,43 @@ function text(value: unknown): string {
 	return typeof value === "string" ? value : "";
 }
 
+/**
+ * What npm answered. Throws when the check didn't run, e.g. without a
+ * connection to the server: the report would otherwise say that there is
+ * nothing to update (finding Z-023). The exit code can't tell, npm returns 1
+ * also when it finds something.
+ */
+function npmAnswer(command: string, json: string): Record<string, unknown> {
+	let data: unknown;
+	try {
+		data = JSON.parse(json);
+	} catch {
+		throw new Error(`${command} nevrátil platnou odpověď.`);
+	}
+	if (!isRecord(data)) {
+		throw new Error(`${command} nevrátil očekávanou odpověď.`);
+	}
+	const { error } = data;
+	// A package may be called "error" too; that one has a version.
+	if (isRecord(error) && !("latest" in error)) {
+		const reason = text(error["summary"]) || text(data["message"]);
+		throw new Error(`${command} selhal: ${reason || "neznámý důvod"}`);
+	}
+	return data;
+}
+
+/** The list of vulnerable packages from `npm audit --json`. */
+function vulnerablePackages(json: string): Record<string, unknown> {
+	const vulnerabilities = npmAnswer("npm audit", json)["vulnerabilities"];
+	if (!isRecord(vulnerabilities)) {
+		throw new Error("npm audit nevrátil seznam bezpečnostních chyb.");
+	}
+	return vulnerabilities;
+}
+
 /** Parses `npm outdated --long --json` (an object keyed by package name). */
 export function parseOutdated(json: string): OutdatedPackage[] {
-	const data: unknown = json.trim() === "" ? {} : JSON.parse(json);
-	if (!isRecord(data)) {
-		return [];
-	}
+	const data = npmAnswer("npm outdated", json);
 	return Object.entries(data).flatMap(([name, info]) =>
 		isRecord(info) &&
 		compareVersions(text(info["latest"]), text(info["current"])) > 0
@@ -98,14 +129,9 @@ export function parseAudit(
 	json: string,
 	runtimeNames: ReadonlySet<string>,
 ): Advisory[] {
-	const data: unknown = json.trim() === "" ? {} : JSON.parse(json);
-	const vulnerabilities =
-		isRecord(data) && isRecord(data["vulnerabilities"])
-			? data["vulnerabilities"]
-			: {};
 	const seen = new Set<string>();
 	const result: Advisory[] = [];
-	for (const [packageName, info] of Object.entries(vulnerabilities)) {
+	for (const [packageName, info] of Object.entries(vulnerablePackages(json))) {
 		const via = isRecord(info) && Array.isArray(info["via"]) ? info["via"] : [];
 		for (const entry of via) {
 			if (!isRecord(entry)) {
@@ -133,12 +159,7 @@ export function parseAudit(
 
 /** Package names in `npm audit --json` output. */
 export function auditedNames(json: string): Set<string> {
-	const data: unknown = json.trim() === "" ? {} : JSON.parse(json);
-	return new Set(
-		isRecord(data) && isRecord(data["vulnerabilities"])
-			? Object.keys(data["vulnerabilities"])
-			: [],
-	);
+	return new Set(Object.keys(vulnerablePackages(json)));
 }
 
 function major(version: string): string {
@@ -239,7 +260,7 @@ function npm(args: string): string {
 	return result.stdout;
 }
 
-if (import.meta.main) {
+function run(): void {
 	const outdated = parseOutdated(npm("outdated --long --json"));
 	const runtimeNames = auditedNames(npm("audit --omit=dev --json"));
 	const advisories = parseAudit(npm("audit --json"), runtimeNames);
@@ -253,5 +274,17 @@ if (import.meta.main) {
 		console.log(`${report.title}: zapsáno do ${file}.`);
 	} else {
 		console.log(`${report.title}: nic k hlášení.`);
+	}
+}
+
+if (import.meta.main) {
+	try {
+		run();
+	} catch (error) {
+		// The task on GitHub then fails, and GitHub writes to the owner.
+		console.error(
+			`Kontrola knihoven neproběhla: ${error instanceof Error ? error.message : String(error)}`,
+		);
+		process.exitCode = 1;
 	}
 }
