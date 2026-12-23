@@ -163,3 +163,9 @@ Návrh řešení (Claude Code, k ověření při implementaci):
 2026-12-21 (nalezeno revizí kódu, oprava): po **přepsání řádku na stránce s vloženým podpisem** (006) podpis přestal jít posunout a smazat – přepsání spojilo obsah stránky do jednoho nového proudu a značka podpisu se ztratila. Teď se mění jen proud s upraveným řádkem, i když se použije náhradní písmo. Test: „po přepsání řádku na téže stránce jde podpis dál posunout i smazat“ v `tests/unit/core/signature-pdf.test.ts` (před opravou selhal); náhodné klikání má nově kroky „posunout podpis“ a „smazat podpis“ později v průchodu.
 
 2026-12-22 (nalezeno novými testy, oprava): na některých stránkách, jejichž obsah po sobě nechává „zapnuté“ zvětšení nebo posun (víc neuzavřených `q`, přebytečná `Q`), se podpis vložil na jiné místo a v jiné velikosti. Program teď původní obsah nejdřív uzavře (`src/core/page-isolation.ts`, společné pro 008, 012 a 020). Test: `tests/unit/text/unclosed-state.test.ts`.
+
+2026-12-23 (oprava Z-026 a nález při ní):
+
+- Kliknutí podpisem počká na běžící úpravy. Když se mezitím stránky přesunuly nebo smazaly, podpis se nevloží, zůstane u kurzoru a vloží ho další kliknutí. Dřív skončil na stránce, která se posunula na místo smazané.
+- Rámeček vybraného podpisu se po každé úpravě řídí skutečným umístěním podpisu: po Zpět se s ním vrátí, nebo zmizí, když podpis v dokumentu už není.
+- Testy: „klik na stránku, která se právě maže…“ a „rámeček vybraného podpisu jde s podpisem…“ v `tests/e2e/signature.spec.ts`.

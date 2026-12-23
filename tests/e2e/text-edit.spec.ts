@@ -600,7 +600,7 @@ test.describe("sken", () => {
 		await page.locator('.page[data-page-number="1"]').dblclick();
 		await expect(editor(page)).toBeHidden();
 		await expect(page.getByRole("alert")).toContainText("obrázek");
-		await expect(page.getByRole("alert")).toContainText("OCR");
+		await expect(page.getByRole("alert")).toContainText("„Rozpoznat text“");
 		await expect(page).toHaveTitle(`${DATA_FILES.scan} – Pentimento PDF`);
 	});
 });

@@ -44,6 +44,36 @@ import { collectShowRecords, groupLines, type TextLine } from "./text-lines.ts";
  */
 export const MAX_FORM_DEPTH = 8;
 
+/**
+ * How much reading may cost because the same objects are drawn over and over:
+ * a file of 2 kB can draw an object five times in an object drawn five times…
+ * and freeze the window (finding Z-028). The first reading of each object is
+ * free, so a large document isn't limited, only the repeating.
+ */
+const MAX_REPEATED_WORK = 1_000_000;
+/** Work with a drawn object besides its operations. */
+const WORK_PER_OBJECT = 20;
+
+/** What is common for reading one page, or all pages of a document. */
+export class ReadingLimit {
+	private readonly read = new Set<PDFRawStream>();
+	private left = MAX_REPEATED_WORK;
+	/** Objects known to contain text, or not (formHasText). */
+	readonly hasText = new Map<PDFRawStream, boolean>();
+
+	/** The object can't be read again. */
+	isOver(object: PDFRawStream): boolean {
+		return this.left <= 0 && this.read.has(object);
+	}
+
+	count(object: PDFRawStream, operations: readonly Operation[]): void {
+		if (this.read.has(object)) {
+			this.left -= operations.length + WORK_PER_OBJECT;
+		}
+		this.read.add(object);
+	}
+}
+
 /** The nested object the content unit lies in. */
 export interface FormPlace {
 	readonly ref: PDFRef;
@@ -191,6 +221,25 @@ function formHasText(
 	doc: PDFDocument,
 	form: PDFRawStream,
 	resources: PDFDict | undefined,
+	known: Map<PDFRawStream, boolean>,
+	depth = 0,
+): boolean {
+	const before = known.get(form);
+	if (before !== undefined) {
+		return before;
+	}
+	// An object that draws itself adds nothing to what is found in it.
+	known.set(form, false);
+	const found = searchForText(doc, form, resources, known, depth);
+	known.set(form, found);
+	return found;
+}
+
+function searchForText(
+	doc: PDFDocument,
+	form: PDFRawStream,
+	resources: PDFDict | undefined,
+	known: Map<PDFRawStream, boolean>,
 	depth: number,
 ): boolean {
 	if (subtypeOf(doc, form) !== "Form" || depth > MAX_FORM_DEPTH) {
@@ -217,7 +266,8 @@ function formHasText(
 		}
 		const child = inner?.lookup(PDFName.of(name.value));
 		return (
-			child instanceof PDFRawStream && formHasText(doc, child, own, depth + 1)
+			child instanceof PDFRawStream &&
+			formHasText(doc, child, own, known, depth + 1)
 		);
 	});
 }
@@ -226,6 +276,7 @@ interface Collector {
 	readonly lines: UnitLine[];
 	readonly nestedAreas: Box[];
 	readonly imageAreas: Box[];
+	readonly limit: ReadingLimit;
 }
 
 interface FormCall {
@@ -296,16 +347,18 @@ function readForm(
 	const parentResources = parent.resources;
 	const resources = formResources(stream, parentResources);
 	const unreadable = (): void => {
-		if (formHasText(doc, stream, parentResources, 0)) {
+		if (formHasText(doc, stream, parentResources, out.limit.hasText)) {
 			const area = formArea(doc, stream, ctm);
 			if (area !== null) {
 				out.nestedAreas.push(area);
 			}
 		}
 	};
-	// Writing needs a reference to the object; cycles and depth are not read.
+	// Writing needs a reference to the object; cycles, depth and what would take
+	// too long are not read.
 	if (
 		!(raw instanceof PDFRef) ||
+		out.limit.isOver(stream) ||
 		path.length >= MAX_FORM_DEPTH ||
 		path.some((ref) => ref === raw)
 	) {
@@ -318,6 +371,7 @@ function readForm(
 		unreadable();
 		return;
 	}
+	out.limit.count(stream, operations);
 	readUnit(
 		doc,
 		content,
@@ -338,15 +392,25 @@ function readForm(
 
 /**
  * Reads the page's lines including nested objects. Lines are numbered across
- * the page (page content first, then objects in drawing order).
+ * the page (page content first, then objects in drawing order). For several
+ * pages at once `limit` is common.
  */
-export function readPageText(doc: PDFDocument, page: PDFPage): PageText | null {
+export function readPageText(
+	doc: PDFDocument,
+	page: PDFPage,
+	limit: ReadingLimit = new ReadingLimit(),
+): PageText | null {
 	const content = pageContent(doc, page);
 	const operations = content === undefined ? null : parse(content);
 	if (content === undefined || operations === null) {
 		return null;
 	}
-	const out: Collector = { lines: [], nestedAreas: [], imageAreas: [] };
+	const out: Collector = {
+		lines: [],
+		nestedAreas: [],
+		imageAreas: [],
+		limit,
+	};
 	readUnit(doc, content, operations, pageResources(page), IDENTITY, null, out);
 	return {
 		lines: out.lines.map(({ line, unit }, index) => ({
@@ -361,7 +425,8 @@ export function readPageText(doc: PDFDocument, page: PDFPage): PageText | null {
 /**
  * How many times each nested object is drawn in the document (on all pages,
  * also inside other objects). An object drawn more than once is shared — an
- * edit in it would change the other places too.
+ * edit in it would change the other places too. More than two are not counted
+ * exactly: objects drawn in it are looked at only twice (finding Z-028).
  */
 export function formUseCounts(doc: PDFDocument): Map<PDFRef, number> {
 	const counts = new Map<PDFRef, number>();
@@ -390,8 +455,9 @@ export function formUseCounts(doc: PDFDocument): Map<PDFRef, number> {
 			if (path.includes(raw)) {
 				continue;
 			}
-			counts.set(raw, (counts.get(raw) ?? 0) + 1);
-			if (path.length >= MAX_FORM_DEPTH) {
+			const count = (counts.get(raw) ?? 0) + 1;
+			counts.set(raw, count);
+			if (count > 2 || path.length >= MAX_FORM_DEPTH) {
 				continue;
 			}
 			const bytes = streamBytes(doc, stream);

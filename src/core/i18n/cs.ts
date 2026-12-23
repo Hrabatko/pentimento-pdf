@@ -8,6 +8,11 @@ export const CS = {
 	"program.closeUnsaved":
 		"Dokument má neuložené změny. Zavřít okno bez uložení?",
 	"program.closeWithoutSaving": "Zavřít bez uložení",
+	"program.crashed": "Okno programu přestalo fungovat.",
+	"program.crashedDetail":
+		"Změny od posledního uložení se ztratily. Soubor na disku zůstal, jak byl naposledy uložený.",
+	"program.reload": "Načíst znovu",
+	"program.closeWindow": "Zavřít okno",
 	"error.unexpected": "Akce se nepovedla: {detail}",
 	"toolbar.label": "Nástroje",
 	"toolbar.open": "Otevřít",
@@ -235,6 +240,10 @@ export const CS = {
 	"securityDialog.textChange":
 		"Můžete heslo změnit (zadejte nové), nebo ho odstranit. Změna se zapíše při uložení.",
 	"securityDialog.change": "Změnit heslo",
+	"pdfa.title": "S heslem přestane být soubor PDF/A",
+	"pdfa.text":
+		"Dokument je ve formátu PDF/A pro dlouhodobou archivaci, který heslo nedovoluje. S heslem se uloží jako běžné PDF; stránky se nezmění.",
+	"pdfa.continue": "Pokračovat",
 	"passwordUndo.set": "Vráceno: nastavení hesla — dokument se uloží bez hesla.",
 	"passwordRedo.set": "Znovu: heslo nastaveno — dokument se uloží s heslem.",
 	"passwordUndo.remove":
@@ -285,7 +294,7 @@ export const CS = {
 	"textEdit.nestedObject":
 		"Tento text je ve vnořeném objektu stránky, který aplikace neumí přečíst (je poškozený, zacyklený nebo vnořený příliš hluboko). Upravit ho proto nejde.",
 	"textEdit.image":
-		"Tady je obrázek (např. sken nebo logo). Text v obrázku není uložený jako text, takže ho upravit nejde — na to by bylo potřeba rozpoznání textu (OCR), které aplikace nedělá.",
+		"Tady je obrázek (např. sken nebo logo). Text v obrázku není uložený jako text, takže ho upravit nejde. Na naskenované stránce v něm půjde hledat a kopírovat po stisknutí „Rozpoznat text“.",
 	"textEdit.failed":
 		"Úpravu se nepodařilo provést; dokument zůstal beze změny.",
 	"textEdit.fallbackFont":

@@ -19,6 +19,7 @@ export const DATA_FILES = {
 	pageLink: "odkaz-ve-strance.pdf",
 	contents: "obsah-a-formular.pdf",
 	lineParts: "casti-radku.pdf",
+	bookmarks: "zalozky-pdfa.pdf",
 } as const;
 
 // An imitation of a scan with text for text recognition (008): page 1 is only
@@ -64,6 +65,12 @@ export const PAGE_LINK = {
 	url: "https://example.com/faktura",
 	title: "Dokument s odkazem",
 	author: "Klient A",
+} as const;
+
+// A document for archiving (PDF/A) with a bookmark for each page: deleting a
+// page removes its bookmark (Z-038), and a password needs consent (Z-014).
+export const BOOKMARKS = {
+	pages: ["Úvod", "Tajná kapitola", "Závěr"],
 } as const;
 
 // A document whose page 1 links to pages 2 and 3, with a form field filled in

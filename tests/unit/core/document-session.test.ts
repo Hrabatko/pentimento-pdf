@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { DocumentSession } from "../../../src/core/document-session.ts";
 import { deletePages, rotatePages } from "../../../src/core/pdf-editing.ts";
+import { ok } from "../../../src/core/result.ts";
 
 async function session(
 	options: {
@@ -81,6 +82,24 @@ describe("relace dokumentu", () => {
 		);
 		assert.equal(kept.ok, true);
 		assert.equal(s.current.pageCount, 3);
+	});
+
+	it("u velkého souboru si pamatuje méně kroků zpět, vždy ale aspoň 10 (Z-004)", async () => {
+		const s = await session();
+		for (let i = 0; i < 30; i++) {
+			// Pretends to be 100 MB, without really taking that much memory.
+			const bytes = Object.defineProperty(new Uint8Array(1), "byteLength", {
+				value: 100 * 1024 * 1024,
+			});
+			await s.apply(() => Promise.resolve(ok(bytes)), undefined, {
+				samePageCount: true,
+			});
+		}
+		let steps = 0;
+		while (s.undo() !== null) {
+			steps++;
+		}
+		assert.equal(steps, 10);
 	});
 
 	it("neúspěšná úprava stav nezmění", async () => {

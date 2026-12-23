@@ -12,10 +12,12 @@ import {
 	PDFSignature,
 	PDFStream,
 } from "@cantoo/pdf-lib";
+import { removeBookmarksOf } from "./bookmarks.ts";
 import { removeAnnotationsOf, removeXfa } from "./form-fields.ts";
 import { keepInherited, stopInheriting } from "./page-attributes.ts";
 import { copyPages } from "./page-copy.ts";
 import { normalizeIndices, orderAfterMove } from "./page-order.ts";
+import { separateRepeatedPages } from "./repeated-pages.ts";
 import { fail, ok, type Result } from "./result.ts";
 import { removeStructureOfMissingPages } from "./structure.ts";
 import { keepUsedResources } from "./unused-resources.ts";
@@ -96,11 +98,13 @@ export async function prepareForEditing(
 	// After unlocking with the password, pdf-lib no longer reports the document
 	// as encrypted; but the password is needed only for an encrypted file.
 	const wasEncrypted = doc.isEncrypted || password !== undefined;
-	const signed = hasFilledSignature(doc);
 	let editableBytes = bytes;
+	const separated = separateRepeatedPages(doc);
 	if (wasEncrypted) {
 		await restoreInfo(doc, bytes);
 		removeEncryptionLeftovers(doc);
+	}
+	if (wasEncrypted || separated) {
 		const saved = await save(doc);
 		if (!saved.ok) {
 			return saved;
@@ -111,7 +115,8 @@ export async function prepareForEditing(
 		bytes: editableBytes,
 		pageCount,
 		wasEncrypted,
-		signed,
+		// Only after saving: looking for signatures changes the loaded form.
+		signed: hasFilledSignature(doc),
 	});
 }
 
@@ -254,10 +259,9 @@ export function deletePages(
 		if (pages.length >= count) {
 			return "all-pages";
 		}
-		removeAnnotationsOf(
-			doc,
-			pages.map((index) => doc.getPage(index)),
-		);
+		const deleted = pages.map((index) => doc.getPage(index));
+		removeAnnotationsOf(doc, deleted);
+		removeBookmarksOf(doc, deleted);
 		// From the end, so that the indexes of the remaining pages don't shift.
 		for (const index of [...pages].reverse()) {
 			doc.removePage(index);

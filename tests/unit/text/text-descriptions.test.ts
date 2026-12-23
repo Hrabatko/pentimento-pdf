@@ -188,4 +188,71 @@ describe("po přepsání starý text nezůstane ani ve skrytém popisku", () => 
 		assert.match(await pdfJsText(both, 2), /Tajna cena 1500/);
 		assert.deepEqual(await foundIn(await rewritten(both, 1), [OLD]), []);
 	});
+
+	/** The text in an object in another object, on `pages` pages. */
+	async function nested(
+		pages: number,
+		marks: { readonly page?: string; readonly outer?: string },
+	): Promise<Uint8Array> {
+		const doc = await PDFDocument.create();
+		const font = await doc.embedFont(StandardFonts.Helvetica);
+		await doc.flush();
+		const { context } = doc;
+		const form = (content: string, resources: PDFDict) =>
+			context.register(
+				context.stream(content, {
+					Type: "XObject",
+					Subtype: "Form",
+					BBox: [0, 0, 400, 400],
+					Resources: resources,
+				}),
+			);
+		const inner = form(show(OLD), context.obj({ Font: { F1: font.ref } }));
+		const outer = form(
+			`${marks.outer ?? "/Artifact BMC"} q /Inner Do Q EMC`,
+			context.obj({ XObject: { Inner: inner } }),
+		);
+		for (let i = 0; i < pages; i++) {
+			const page = doc.addPage([400, 400]);
+			page.node.set(
+				name("Resources"),
+				context.obj({ XObject: { Outer: outer }, Font: { F1: font.ref } }),
+			);
+			page.node.set(
+				name("Contents"),
+				context.register(
+					context.stream(
+						`${marks.page ?? "/Artifact BMC"} /Outer Do EMC ${show("Jiny radek", 200)}`,
+					),
+				),
+			);
+		}
+		return doc.save();
+	}
+
+	const MARK = `/Span <</ActualText (${OLD})/MCID 3>> BDC`;
+	for (const [title, marks] of [
+		["na stránce", { page: MARK }],
+		["v nadřazeném objektu", { outer: MARK }],
+		["na stránce i v nadřazeném objektu", { page: MARK, outer: MARK }],
+	] as const) {
+		it(`popisek kolem celého vnořeného objektu: ${title} (Z-033)`, async () => {
+			const saved = await rewritten(await nested(1, marks));
+			assert.deepEqual(await foundIn(saved, [OLD]), []);
+			const text = await pdfJsText(saved, 1);
+			assert.match(text, /Jiny radek/);
+			assert.doesNotMatch(text, /Tajna/);
+		});
+
+		it(`totéž u objektu na dvou stránkách; druhá se nezmění: ${title} (Z-033)`, async () => {
+			const bytes = await nested(2, marks);
+			const once = await rewritten(bytes);
+			assert.match(await pdfJsText(once, 2), /Tajna cena 1500/);
+			assert.match(await pdfJsText(once, 1), /Cena dohodou/);
+			// With the second page rewritten too, nothing of the old text is left.
+			const twice = await rewritten(once, 1);
+			assert.deepEqual(await foundIn(twice, [OLD]), []);
+			assert.match(await pdfJsText(twice, 1), /Cena dohodou/);
+		});
+	}
 });

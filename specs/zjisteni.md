@@ -16,72 +16,6 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 
 ## Chyby
 
-### Z-014 – Dokument PDF/A nejde uložit s heslem
-
-- **Zjištěno:** 2026-12-22 při opravě Z-011, ověřeno pokusem.
-- **Dopad:** PDF/A je formát pro archivaci (některé faktury a úřední dokumenty). Heslo v dialogu nastavit jde, ale uložení pak skončí obecnou hláškou, že soubor nejde uložit; důvod program neřekne. Dokument se nepoškodí, po Zpět nebo odstranění hesla se uložit dá.
-- **Závažnost:** střední.
-- **Příčina:** norma PDF/A šifrování zakazuje, a knihovna pdf-lib proto takový dokument zašifrovat odmítne.
-- **Návrh:** (a) při nastavení hesla upozornit, že soubor přestane být PDF/A, a po souhlasu označení PDF/A odstranit; nebo (b) heslo u PDF/A nenabídnout a vysvětlit proč. Doporučení: (a).
-- **Patří k:** [005](005-heslo.md).
-- **Stav:** čeká na rozhodnutí vlastníka (chování není ve specifikaci).
-
-### Nezávislá revize verze 1.2.4 – drobnější
-
-Z-024 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno pokusem, pokud není uvedeno jinak. Pořadí určí vlastník.
-
-### Z-024 – Ctrl+Z funguje i pod otevřeným oknem Rozdělit (bod 17)
-
-- **Dopad:** krok zpět se provede, až když rozdělení skončí.
-- **Závažnost:** nízká.
-- **Návrh:** zkratky při otevřeném dialogu ignorovat.
-- **Patří k:** [004](004-slouceni-rozdeleni.md).
-
-### Z-026 – Podpis vložený na právě mazanou stránku skončí na následující (bod 19)
-
-- **Dopad:** jen když uživatel klikne podpisem hned po smazání stránky; jde to vrátit.
-- **Závažnost:** nízká.
-- **Návrh:** počkat na dokončení úprav a místo určit až potom.
-- **Patří k:** [012](012-podpis.md).
-
-### Z-027 – Vadné PDF se stejnou stránkou uvedenou dvakrát (bod 20)
-
-- **Dopad:** po smazání nebo přesunu jedné z nich je druhá nečitelná.
-- **Závažnost:** nízká.
-- **Návrh:** druhý výskyt při otevření zkopírovat.
-- **Patří k:** [003](003-stranky.md).
-
-### Z-028 – Záměrně škodlivé malé PDF zamrazí okno (bod 23)
-
-- **Dopad:** soubor o několika kB zablokuje okno na sekundy až desítky sekund.
-- **Závažnost:** nízká.
-- **Návrh:** omezit celkový počet zpracovaných vnořených objektů na stránce, nejen hloubku.
-- **Patří k:** [007](007-text-ve-vnorenych-objektech.md).
-
-### Z-029 – Soubor s názvem od 214 znaků nejde v programu přepsat (bod 24)
-
-- **Dopad:** uložení skončí chybou; Uložit jako pod kratším názvem funguje.
-- **Závažnost:** nízká.
-- **Návrh:** krátký dočasný název nezávislý na původním.
-- **Patří k:** [014](014-klasicky-instalator.md).
-
-### Z-031 – Hláška u obrázku tvrdí, že aplikace neumí rozpoznat text (bod 27, jen průchodem kódu)
-
-- **Dopad:** zavádějící text; od 008 to program umí.
-- **Závažnost:** nízká.
-- **Návrh:** odkázat na „Rozpoznat text“, česky i anglicky.
-- **Patří k:** [006](006-prepsani-textu.md).
-
-### Nalezeno při opravách nezávislé revize
-
-### Z-033 – Skrytý popisek kolem celého vnořeného objektu po přepsání textu zůstane
-
-- **Dopad:** starý text zůstane v souboru v popisku; popisky u samotného textu, ve zdrojích stránky a ve struktuře dokumentu už se odstraňují.
-- **Závažnost:** nízká, vzácný zápis.
-- **Návrh:** upravit i obsah, ve kterém je objekt nakreslený.
-- **Patří k:** [006](006-prepsani-textu.md), [007](007-text-ve-vnorenych-objektech.md).
-- **Zjištěno:** 2026-12-23 při opravě bodu 16 nezávislé revize, průchodem kódu.
-
 ### Z-037 – Sousední buňky tabulky bez čar se dál nabídnou jako jeden řádek
 
 - **Dopad:** v tabulce, která nemá svislé čáry ani ořez buněk, se blízké buňky upravují společně (např. „1500 Kč ks“). Když je mezera mezi nimi menší než mezera mezi slovy, jsou v poli slepené.
@@ -90,44 +24,15 @@ Z-024 až Z-031: zjištěno 2026-12-23 nezávislou revizí kódu, ověřeno poku
 - **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md).
 - **Zjištěno:** 2026-12-23 při opravě bodu 5 nezávislé revize, ověřeno pokusem.
 
-### Z-038 – Záložka smazané stránky zůstane v dokumentu i s názvem
-
-- **Zjištěno:** 2026-12-23 při opravě Z-032, ověřeno pokusem na PDF z Chrome.
-- **Dopad:** po smazání stránky zůstane v souboru její záložka (osnova): v Adobe Readeru je vidět její název, např. nadpis smazané kapitoly, a klepnutí na ni nikam nevede. Program záložky nezobrazuje, takže se to v něm nepozná. Vyjmuté a rozdělené soubory záložky neobsahují.
-- **Závažnost:** střední (prozradí jen název, ne obsah stránky).
-- **Návrh:** se stránkou odstranit i záložky, které vedou na ni; záložku s podřízenými položkami, které vedou jinam, nechat.
-- **Patří k:** [003](003-stranky.md).
-- **Stav:** čeká na rozhodnutí vlastníka (003 říká, že záložky program neopravuje).
-
-### Nepotvrzená podezření z nezávislé revize
-
-Zbylá dvě podezření (kontrola pravopisu, zápis na disk) jsou v Z-034.
-
-### Z-035 – „Přidat text“ může po nečekané chybě přestat reagovat
-
-- **Zjištěno:** 2026-12-23, nezávislá revize verze 1.2.4; potvrzeno průchodem kódu (`openNewText` v `src/ui/text-edit-mode.ts`), pokusem zatím ne.
-- **Dopad:** když příprava pole skončí nečekanou chybou, další kliknutí už pole neotevře, dokud se neotevře jiný dokument. Samotná chyba se od oprav z 2026-12-23 ukáže hláškou.
-- **Závažnost:** nízká.
-- **Návrh:** po chybě uvolnit místo pro další pole.
-- **Patří k:** [020](020-pridani-textu.md).
-
 ## Údržba kódu
 
-### Z-034 – Návrhy na pojistky z nezávislé revize
+### Z-039 – Zkušební sestavení přepíše hotový balíček pro Store i instalátor
 
-- **Zjištěno:** 2026-12-23, nezávislá revize verze 1.2.4 (průchodem kódu).
-- **Dopad:** pro uživatele žádný přímý; jde o prevenci.
-- **Závažnost:** nízká.
-- **Návrh:** kontrola před zveřejněním projde i nahrávané commity a jejich zprávy, nejen aktuální soubory; pojistky Electronu (fuses) u balíčku pro Store; hláška s nabídkou znovu načíst při pádu okna programu; výslovně vypnutá kontrola pravopisu v okně programu; při uložení počkat, až Windows data opravdu zapíšou na disk.
-- **Patří k:** [014](014-klasicky-instalator.md), [016](016-zverejneni.md).
-
-### Z-004 – Paměť pro Zpět u velkých souborů
-
-- **Zjištěno:** 2026-12-21, revize kódu (neověřeno měřením).
-- **Dopad:** každý krok Zpět si pamatuje celý dokument a kroků je nejméně 50. U velkého souboru (např. sken o desítkách MB) to může zabrat hodně paměti a program zpomalit nebo shodit.
-- **Závažnost:** střední, jen u velkých souborů; zatím se neprojevilo.
-- **Návrh revize:** omezit historii velikostí v paměti. To je v rozporu s kritériem [003](003-stranky.md) „nejméně 50 kroků zpět“. Možnosti: limit jen pro velké soubory (u běžných dál 50 kroků), nebo pamatovat si jen změněné části (složité).
-- **Stav:** čeká na rozhodnutí vlastníka (změna kritéria 003); před rozhodnutím změřit skutečnou spotřebu paměti.
+- **Zjištěno:** 2026-12-23 při ověřování Z-034.
+- **Dopad:** pro uživatele žádný přímý. Kontrola `verify` ukládá zkušební balíček do `release\store` pod stejným názvem jako `store:release` (a instalátor MSI do `release`). Kdo by balíček nahrával do Storu až po další práci, nahrál by rozpracovanou verzi s „(rozpracovaná)“ u čísla verze.
+- **Závažnost:** nízká; stačí balíček před nahráním znovu sestavit příkazem `npm.cmd run store:release`.
+- **Návrh:** zkušební sestavení ukládat do vlastní složky.
+- **Patří k:** [016](016-zverejneni.md).
 
 ### Z-006 – Rozdělit `src/ui/editor.ts` před záložkami
 

@@ -8,18 +8,16 @@ import {
 	PDFCatalog,
 	PDFDict,
 	type PDFDocument,
-	PDFHexString,
 	PDFName,
 	PDFNull,
-	PDFNumber,
 	type PDFObject,
 	PDFPage,
 	PDFPageLeaf,
 	PDFPageTree,
 	PDFRef,
 	PDFStream,
-	PDFString,
 } from "@cantoo/pdf-lib";
+import { Destinations, isGoTo } from "./destinations.ts";
 import { annotationRefs, fieldParents, isField } from "./form-fields.ts";
 import { keepInherited } from "./page-attributes.ts";
 import { keepUsedResources } from "./unused-resources.ts";
@@ -40,11 +38,12 @@ class PageCopier {
 	/** Annotations and form fields that belong to the chosen pages. */
 	private readonly kept = new Set<PDFRef>();
 	private readonly pending: Array<readonly [PDFObject, PDFRef]> = [];
-	private destinations: Map<string, PDFObject> | null = null;
+	private readonly destinations: Destinations;
 
 	constructor(source: PDFDocument, target: PDFDocument) {
 		this.source = source;
 		this.target = target;
+		this.destinations = new Destinations(source);
 	}
 
 	copy(indices: readonly number[]): PDFPage[] {
@@ -228,15 +227,11 @@ class PageCopier {
 
 	/** The place a link leads to, on the copied page; null = that page isn't copied. */
 	private copyDestination(value: PDFObject | undefined): PDFArray | null {
-		const place = this.findDestination(value);
-		const [page, ...position] = place?.asArray() ?? [];
-		// Some programs write the number of the page instead of a reference.
-		const ref =
-			page instanceof PDFNumber
-				? this.source.getPages()[page.asNumber()]?.ref
-				: page;
-		const copy = ref instanceof PDFRef ? this.copies.get(ref) : undefined;
+		const place = this.destinations.find(value);
+		const ref = this.destinations.pageRef(place);
+		const copy = ref === null ? undefined : this.copies.get(ref);
 		if (
+			ref === null ||
 			copy === undefined ||
 			!(this.source.context.lookup(ref) instanceof PDFPageLeaf)
 		) {
@@ -244,78 +239,11 @@ class PageCopier {
 		}
 		const destination = PDFArray.withContext(this.target.context);
 		destination.push(copy);
-		for (const item of position) {
+		for (const item of place?.asArray().slice(1) ?? []) {
 			destination.push(this.copyValue(item) ?? PDFNull);
 		}
 		return destination;
 	}
-
-	/** A destination may be given by a name kept in the document's lists. */
-	private findDestination(value: PDFObject | undefined): PDFArray | null {
-		const { context } = this.source;
-		let found = value === undefined ? undefined : context.lookup(value);
-		const text = nameText(found);
-		if (text !== null) {
-			this.destinations ??= namedDestinations(this.source);
-			found = context.lookup(this.destinations.get(text) ?? value);
-		}
-		if (found instanceof PDFDict) {
-			found = found.lookup(name("D"));
-		}
-		return found instanceof PDFArray ? found : null;
-	}
-}
-
-function isGoTo(dict: PDFDict): boolean {
-	return dict.get(name("S")) === name("GoTo");
-}
-
-function nameText(value: PDFObject | undefined): string | null {
-	if (value instanceof PDFName) {
-		return value.decodeText();
-	}
-	return value instanceof PDFString || value instanceof PDFHexString
-		? value.decodeText()
-		: null;
-}
-
-/** Named destinations: the older dictionary and the tree of names (12.3.2.3). */
-function namedDestinations(doc: PDFDocument): Map<string, PDFObject> {
-	const found = new Map<string, PDFObject>();
-	const { catalog } = doc;
-	const older = catalog.lookup(name("Dests"));
-	if (older instanceof PDFDict) {
-		for (const [key, value] of older.entries()) {
-			found.set(key.decodeText(), value);
-		}
-	}
-	const names = catalog.lookup(name("Names"));
-	const tree = names instanceof PDFDict ? names.get(name("Dests")) : undefined;
-	const nodes: PDFObject[] = tree === undefined ? [] : [tree];
-	const visited = new Set<PDFObject>();
-	for (let node = nodes.pop(); node !== undefined; node = nodes.pop()) {
-		const dict = doc.context.lookup(node);
-		if (!(dict instanceof PDFDict) || visited.has(dict)) {
-			continue;
-		}
-		visited.add(dict);
-		const pairs = dict.lookup(name("Names"));
-		if (pairs instanceof PDFArray) {
-			for (let i = 0; i + 1 < pairs.size(); i += 2) {
-				const key = nameText(pairs.lookup(i));
-				if (key !== null) {
-					found.set(key, pairs.get(i + 1));
-				}
-			}
-		}
-		const kids = dict.lookup(name("Kids"));
-		if (kids instanceof PDFArray) {
-			for (const kid of kids.asArray()) {
-				nodes.push(kid);
-			}
-		}
-	}
-	return found;
 }
 
 /**

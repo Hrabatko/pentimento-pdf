@@ -24,6 +24,19 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - Fixed: after deleting a page, and in extracted or split PDFs, images, fonts and descriptions of other pages could stay hidden in some documents. Files created in an older version are fixed only by editing the original document again.
 - Fixed: pressing Delete twice quickly deleted other pages besides the selected ones.
 - Fixed: a file that can't be read (e.g. held by another program) was skipped silently when opening or inserting; now the program says which one it is and processes the others.
+- Fixed: a deleted page takes its bookmark with it; before, the bookmark's name stayed in the file. A bookmark that has other pages under it stays.
+- Fixed: in a PDF that lists the same page twice, deleting or moving one of them made the other unreadable.
+- Fixed: a PDF/A document (the format for archiving) could not be saved with a password. The program now warns first that with a password it stops being PDF/A, and saves it after you agree.
+- Fixed: after rewriting a line, the old text could stay in a hidden description around an inserted part of the page (e.g. in PDFs from PowerPoint).
+- Fixed: a small PDF made on purpose to draw its content over and over froze the program window.
+- Fixed: a signature placed on a page just being deleted ended up on the next one; now it stays at the cursor and another click places it.
+- Fixed: after Undo, the frame of the selected signature stayed where the signature no longer was.
+- Fixed: Ctrl+Z and other shortcuts also worked under an open dialog (e.g. Split) and took effect after it closed.
+- Fixed: after an unexpected error while adding text, another click no longer opened a field.
+- Fixed: a file with a very long name (from about 214 characters) could not be saved.
+- Undo takes less memory with large files: up to 20 MB it still remembers at least 50 steps, with larger ones fewer (about 10 with 100 MB).
+- When the program window crashes, the program says so and offers to reload it; before, it stayed empty. A saved file is better protected against a power failure.
+- The message about scanned text points to “Recognize text” instead of claiming the program can't do it.
 - Added text takes its size and colour from the text next to it rather than from a heading above.
 - Extracted and split files no longer contain the name of the library used or the creation date, and the password entered when opening a file doesn't stay in the closed dialog.
 

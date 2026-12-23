@@ -158,7 +158,7 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 
 - **Rozepsaný řádek** se při Ctrl+S, Uložit, Uložit jako a při otevření jiného souboru potvrdí, jako kdyby uživatel klikl jinam (běžné chování editorů; kritéria to neřešila). Zavření programu se zeptá, i když je text jen rozepsaný. Nezměněné pole se za změnu nepovažuje, Esc rozepsaný text dál zahodí.
 - **Skryté popisky** přepsaného textu (`ActualText`, který se používá při kopírování a předčítání) se odstraní, ať jsou zapsané u textu, ve zdrojích stránky nebo ve struktuře dokumentu. Popis (`Alt`) a vysvětlivka (`E`) jen tehdy, když obsahují starý text; popis obrázku kolem textu tedy zůstane. Kód: `src/core/text/text-descriptions.ts`.
-- Co zbývá: popisek zapsaný kolem celého vnořeného objektu, viz Z-033 v [`zjisteni.md`](zjisteni.md).
+- Popisek zapsaný kolem celého vnořeného objektu (Z-033) se odstraňuje od čtvrté dávky oprav, viz níže.
 - Testy: `tests/e2e/unsaved-text.spec.ts`, `tests/unit/text/text-descriptions.test.ts`.
 
 2026-12-23 (oprava bodů 3, 4, 5, 11–14 a 28 nezávislé revize verze 1.2.4 a podezření na chybnou kontrolu znaků písma, dosud Z-015 až Z-022 a Z-036):
@@ -170,3 +170,9 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - **Písma:** skutečné šířky 14 standardních písem a znaky písem Symbol a ZapfDingbats (z knihovny pdf-lib, bez nové závislosti). Když má písmo pro stejný znak víc podob (kapitálky), použije se ta z upravovaného řádku, jinak nejčastější v dokumentu. Kontrola, zda písmo znak má, už nepovažuje jiné písmeno pod stejným kódem za hledaný znak.
 - **Známá omezení:** řádek zarovnaný do bloku po úpravě zarovnání ztratí a delší text se nakreslí přes sousední část (obojí patří do [018](018-uprava-odstavce.md)); tabulky bez čar viz Z-037 v [`zjisteni.md`](zjisteni.md); rozmazaný stín nadpisu (např. PDF z Chrome) je v souboru jako obrázek, takže se starým textem zůstane.
 - Testy: `tests/unit/text/line-rewrite.test.ts` a `line-reading.test.ts` (kontrola nakreslených znaků nezávisle přes pdf.js, i na 60 náhodně složených stránkách), `tests/e2e/text-edit.spec.ts` („části řádku…“) s novým dokumentem `casti-radku.pdf`.
+
+2026-12-23 (čtvrtá dávka oprav z nezávislé revize verze 1.2.4):
+
+- **Skrytý popisek kolem vnořeného objektu** (Z-033): když je popisek starého textu zapsaný na stránce nebo v nadřazeném objektu kolem místa, kde se objekt kreslí, po přepsání se odstraní také. U objektu sdíleného víc stránkami se ostatní místa nezmění.
+- **Hláška u obrázku** (Z-031) odkazuje na „Rozpoznat text“ (008); dřív tvrdila, že to aplikace neumí.
+- Testy: `tests/unit/text/text-descriptions.test.ts`, `text-edit.test.ts`.

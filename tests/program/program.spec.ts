@@ -120,3 +120,60 @@ test("soubory aplikace se načtou (i data pro rozpoznání a WebAssembly); nic m
 	expect(responses.licenses.status).toBe(200);
 	expect(responses.license.status).toBe(200);
 });
+
+test("kontrola pravopisu je vypnutá (nestahuje slovníky)", async () => {
+	program = await launchProgram();
+	const spellcheck = await program.app.evaluate(({ BrowserWindow }) =>
+		BrowserWindow.getAllWindows()[0]?.webContents.session.isSpellCheckerEnabled(),
+	);
+	expect(spellcheck).toBe(false);
+});
+
+test("když okno spadne, program to řekne a nabídne nové načtení nebo zavření (Z-034)", async ({
+	errorWatch,
+}) => {
+	errorWatch.allow(/stránka spadla|Okno programu spadlo/);
+	program = await launchProgram();
+	const { app, window } = program;
+	await expect(window.locator("#empty-state")).toBeVisible();
+	await app.evaluate(({ dialog }) => {
+		const seen: unknown[] = [];
+		Reflect.set(globalThis, "seenDialogs", seen);
+		// The first time reload, the second time close the window.
+		Reflect.set(
+			dialog,
+			"showMessageBox",
+			async (_window: unknown, options: Electron.MessageBoxOptions) => {
+				seen.push([options.message, options.detail, options.buttons]);
+				return { response: seen.length - 1, checkboxChecked: false };
+			},
+		);
+	});
+	const seen = () =>
+		app.evaluate((): unknown => Reflect.get(globalThis, "seenDialogs"));
+	const title = () =>
+		app.evaluate(async ({ BrowserWindow }): Promise<unknown> => {
+			const contents = BrowserWindow.getAllWindows()[0]?.webContents;
+			return contents === undefined || contents.isCrashed()
+				? null
+				: contents.executeJavaScript(
+						"document.querySelector('#app-title')?.textContent",
+					);
+		});
+	const crash = () =>
+		app.evaluate(({ BrowserWindow }) => {
+			BrowserWindow.getAllWindows()[0]?.webContents.forcefullyCrashRenderer();
+		});
+	const expected = [
+		"Okno programu přestalo fungovat.",
+		"Změny od posledního uložení se ztratily. Soubor na disku zůstal, jak byl naposledy uložený.",
+		["Načíst znovu", "Zavřít okno"],
+	];
+	await crash();
+	await expect.poll(seen).toEqual([expected]);
+	await expect.poll(title).toBe("Pentimento PDF");
+	const closed = app.waitForEvent("close");
+	await crash();
+	// Closing the last window ends the program.
+	await closed;
+});

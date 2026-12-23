@@ -75,6 +75,7 @@ import {
 	rotatePages,
 } from "../core/pdf-editing.ts";
 import { hasPdfSignature } from "../core/pdf-signature.ts";
+import { isPdfA } from "../core/pdfa.ts";
 import { fail, ok, type Result } from "../core/result.ts";
 import { saveButtonState } from "../core/save-state.ts";
 import type { SavedSignature } from "../core/signature/signature-list.ts";
@@ -209,6 +210,8 @@ export class Editor {
 	private documentNumber = 0;
 	/** Counts the edits after which pages are in other places. */
 	private pageOrderNumber = 0;
+	/** The `pageOrderNumber` of the pages the user sees. */
+	private shownPageOrder = 0;
 
 	constructor(deps: EditorDeps) {
 		this.deps = deps;
@@ -268,6 +271,22 @@ export class Editor {
 	async ready(): Promise<void> {
 		await this.queue;
 		await this.deps.view.whenLaidOut();
+	}
+
+	/**
+	 * Waits until no action is running or waiting and the result is shown.
+	 * false = the pages the user saw changed places meanwhile, so a place clicked
+	 * before is now on another page (finding Z-026).
+	 */
+	async pagesStay(): Promise<boolean> {
+		const seen = this.shownPageOrder;
+		let last: Promise<unknown>;
+		do {
+			last = this.queue;
+			await this.ready();
+		} while (last !== this.queue);
+		this.shownPageOrder = this.pageOrderNumber;
+		return seen === this.pageOrderNumber;
 	}
 
 	/** The document can be edited (pdf-lib managed to load it). */
@@ -732,6 +751,7 @@ export class Editor {
 			() => Promise.resolve(null),
 			{ page: Math.min(Math.max(page, 0), pageCount - 1) + 1, samePlace },
 		);
+		this.shownPageOrder = this.pageOrderNumber;
 		if (!shown.ok) {
 			this.deps.showMessage(editErrorMessage("load-failed"), "error");
 			return;
@@ -1299,6 +1319,9 @@ export class Editor {
 			if (session === null) {
 				return;
 			}
+			if (!(await this.confirmLosingPdfA(session))) {
+				return;
+			}
 			const change = await askPasswordChange(session.current.password !== null);
 			if (change === null) {
 				return;
@@ -1306,6 +1329,19 @@ export class Editor {
 			session.setPassword(change.action === "set" ? change.password : null);
 			this.updateState();
 		}, undefined);
+	}
+
+	/** PDF/A forbids passwords: asks before the first one is set (Z-014). */
+	private async confirmLosingPdfA(session: DocumentSession): Promise<boolean> {
+		const { bytes, password } = session.current;
+		if (password !== null || !(await isPdfA(bytes))) {
+			return true;
+		}
+		const answer = await choose(tr("pdfa.title"), tr("pdfa.text"), [
+			{ value: "continue", label: tr("pdfa.continue"), primary: true },
+			{ value: "cancel", label: tr("common.cancel") },
+		]);
+		return answer === "continue";
 	}
 
 	// --- Splitting (004) -------------------------------------------------------

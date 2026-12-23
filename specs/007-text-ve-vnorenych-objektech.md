@@ -133,3 +133,5 @@ Návrh Claude Code ze dne 2026-11-11; všechna kritéria schválil vlastník 202
 2026-11-12 (rozhodnutí vlastníka): ruční test vlastníka prošel (checklist `docs/testovani/007-text-ve-vnorenych-objektech.md`, včetně kontroly v Adobe Readeru a na přednášce z PowerPointu); specifikace 007 je **hotová**, milník M6 dokončen, větev `007-vnorene-objekty` sloučena do `main`.
 
 2026-12-22 (nalezeno novými testy, oprava): vnořený objekt, který kreslí sám sebe (chybně vytvořené PDF), se počítal jako použitý vícekrát a přepsání v něm nechalo starý text. Test v `tests/unit/text/nested-objects.test.ts`.
+
+2026-12-23 (oprava Z-028): soubor o 2 kB může objekt kreslit pětkrát v objektu kresleném pětkrát… a zablokovat okno. Hloubka vnoření (nejvýš 8) k ochraně nestačila. Opakované čtení stejných objektů má teď společný limit na stránku (u hledání skenů na celý dokument); co je nad ním, se nabídne jako oblast, kterou nejde upravit. První čtení každého objektu se nepočítá, takže velké dokumenty omezené nejsou; symbol nakreslený na stránce 10 000× se přečte celý. Testy: „…čtení nezdrží (Z-028)“ a „symbol nakreslený…“ v `tests/unit/text/damaged-content.test.ts`.

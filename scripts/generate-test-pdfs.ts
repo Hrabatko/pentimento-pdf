@@ -21,6 +21,7 @@ import {
 	StandardFonts,
 } from "@cantoo/pdf-lib";
 import {
+	BOOKMARKS,
 	CONTENTS,
 	CZECH_PAGES,
 	DATA_FILES,
@@ -36,6 +37,7 @@ import {
 	TEXT_EDIT,
 	ZERO_WIDTH,
 } from "../tests/data/test-data.ts";
+import { markAsPdfA } from "../tests/support/pdfa.ts";
 import { rasterizeText } from "./raster-text.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -613,6 +615,48 @@ async function contentsDocument(): Promise<Uint8Array> {
 	return doc.save();
 }
 
+// Described in tests/data/test-data.ts (BOOKMARKS).
+async function bookmarksDocument(): Promise<Uint8Array> {
+	const { doc, font } = await newDocument();
+	const { context, catalog } = doc;
+	const outline = context.nextRef();
+	const items = BOOKMARKS.pages.map((title) => {
+		const page = doc.addPage(PageSizes.A4);
+		page.drawText(title, { x: 50, y: 760, size: 20, font });
+		return { title, page: page.ref, ref: context.nextRef() };
+	});
+	items.forEach(({ title, page, ref }, i) => {
+		const [previous, next] = [items[i - 1], items[i + 1]];
+		context.assign(
+			ref,
+			context.obj({
+				Title: PDFHexString.fromText(title),
+				Parent: outline,
+				Dest: [page, "Fit"],
+				...(previous === undefined ? {} : { Prev: previous.ref }),
+				...(next === undefined ? {} : { Next: next.ref }),
+			}),
+		);
+	});
+	const [first, last] = [items[0], items.at(-1)];
+	if (first !== undefined && last !== undefined) {
+		context.assign(
+			outline,
+			context.obj({
+				Type: "Outlines",
+				First: first.ref,
+				Last: last.ref,
+				Count: items.length,
+			}),
+		);
+	}
+	catalog.set(PDFName.of("Outlines"), outline);
+	// Adobe Reader opens it with the bookmarks shown.
+	catalog.set(PDFName.of("PageMode"), PDFName.of("UseOutlines"));
+	markAsPdfA(doc, { part: 2, level: "B" });
+	return doc.save();
+}
+
 // Described in tests/data/test-data.ts (LINE_PARTS).
 async function linePartsDocument(): Promise<Uint8Array> {
 	const { doc } = await newDocument();
@@ -700,6 +744,7 @@ async function main(): Promise<void> {
 		[DATA_FILES.pageLink]: await pageLinkDocument(),
 		[DATA_FILES.contents]: await contentsDocument(),
 		[DATA_FILES.lineParts]: await linePartsDocument(),
+		[DATA_FILES.bookmarks]: await bookmarksDocument(),
 	};
 	for (const [name, bytes] of Object.entries(files)) {
 		await writeFile(join(outDir, name), bytes);

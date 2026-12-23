@@ -454,6 +454,86 @@ test("vložení kliknutím: podpis asi 5 cm široký na místě kliknutí, hvěz
 	);
 });
 
+test("klik na stránku, která se právě maže: podpis nepřejde na následující a jde vložit znovu (Z-026)", async ({
+	page,
+}) => {
+	await openForSigning(page);
+	const count = page.locator("#page-count");
+	for (const placeFirst of [false, true]) {
+		await page.locator('.thumb[data-index="0"]').click();
+		await chooseSignature(page, "Jan Novák");
+		const box = await pageBox(page, 1);
+		// Both before the deletion finishes, in one or the other order.
+		await page.evaluate(
+			({ x, y, placeFirst }) => {
+				const place = () =>
+					document.elementFromPoint(x, y)?.dispatchEvent(
+						new PointerEvent("pointerdown", {
+							clientX: x,
+							clientY: y,
+							button: 0,
+							bubbles: true,
+						}),
+					);
+				if (placeFirst) {
+					place();
+				}
+				document.querySelector<HTMLElement>("#delete-pages")?.click();
+				if (!placeFirst) {
+					place();
+				}
+			},
+			{ x: box.x + 200, y: box.y + 300, placeFirst },
+		);
+		await expect(count).toHaveText("/ 1");
+		await expect(frame(page)).toBeHidden();
+		await expect(page.locator("#viewer-container")).toHaveClass(
+			/signature-placing/,
+		);
+		// The next click places it on the page that is there now.
+		await placeAt(page, 200, 300);
+		await page.keyboard.press("Control+Z");
+		await expect(frame(page)).toBeHidden();
+		await page.keyboard.press("Control+Z");
+		await expect(count).toHaveText("/ 2");
+		// Nothing more to undo: only the deletion and one signature happened.
+		await expect(page).not.toHaveTitle(/^\*/);
+	}
+});
+
+test("rámeček vybraného podpisu jde s podpisem: posun a vložení vrácené Zpět, smazaná stránka před ním", async ({
+	page,
+}) => {
+	await openForSigning(page);
+	await chooseSignature(page, "Jan Novák");
+	await placeAt(page, 200, 300);
+	const placed = await frameBox(page);
+	await dragBy(page, { x: placed.x + 40, y: placed.y + 40 }, 80, 60);
+	const movedBy = async () => (await frameBox(page)).x - placed.x;
+	await expect.poll(movedBy).toBeGreaterThan(75);
+	await page.keyboard.press("Control+Z");
+	await expect.poll(movedBy).toBeLessThan(3);
+	await page.keyboard.press("Control+Z");
+	await expect(frame(page)).toBeHidden();
+
+	// On page 2; then page 1 is deleted and the frame stays with the signature.
+	await page
+		.locator('.page[data-page-number="2"] .canvasWrapper')
+		.scrollIntoViewIfNeeded();
+	await chooseSignature(page, "Jan Novák");
+	const second = await pageBox(page, 2);
+	await page.mouse.click(second.x + 200, second.y + second.height / 2);
+	await expect(
+		page.locator('.page[data-page-number="2"] .signature-frame'),
+	).toBeVisible();
+	await page.locator('.thumb[data-index="0"]').click();
+	await page.locator("#delete-pages").click();
+	await expect(page.locator("#page-count")).toHaveText("/ 1");
+	await expect(
+		page.locator('.page[data-page-number="1"] .signature-frame'),
+	).toBeVisible();
+});
+
 test("posun, zvětšení za roh se zachovaným poměrem stran, mimo stránku nejde", async ({
 	page,
 }) => {

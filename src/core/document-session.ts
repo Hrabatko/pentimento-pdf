@@ -6,7 +6,7 @@ import {
 	type ChangePlace,
 	passwordChange,
 } from "./change-place.ts";
-import { History } from "./history.ts";
+import { History, MIN_UNDO_STEPS } from "./history.ts";
 import type { EditableDocument, EditError } from "./pdf-editing.ts";
 import { countPages } from "./pdf-editing.ts";
 import { fail, ok, type Result } from "./result.ts";
@@ -77,7 +77,11 @@ export class DocumentSession {
 			password: document.wasEncrypted ? password : null,
 			change: null,
 		};
-		this.history = new History<DocumentState>(initial);
+		this.history = new History<DocumentState>(
+			initial,
+			MIN_UNDO_STEPS,
+			(state) => state.bytes,
+		);
 		this.savedState = options.unsaved === true ? null : initial;
 		this.fileName = fileName;
 		this.signed = document.signed;

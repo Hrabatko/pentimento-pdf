@@ -23,7 +23,7 @@ import {
 	type Operation,
 } from "./content-stream.ts";
 import type { ContentUnit } from "./content-units.ts";
-import type { Edit } from "./content-writer.ts";
+import type { Edit, UnitEdits } from "./content-writer.ts";
 import { dictIn } from "./fonts.ts";
 import type { TextLine } from "./text-lines.ts";
 
@@ -201,16 +201,16 @@ function cleanMark(
 
 /**
  * Removes the descriptions of the old text of a line. Those written in the
- * content of the edited unit are returned as edits of it; the rest changes in
- * the document right away.
+ * content of the edited unit and of those around it are returned as edits; the
+ * rest changes in the document right away.
  */
 export function removeOldDescriptions(
 	doc: PDFDocument,
 	page: PDFPage,
 	unit: ContentUnit,
 	line: TextLine,
-): Edit[] {
-	const edits: Edit[] = [];
+): UnitEdits {
+	const edits = new Map<ContentUnit, Edit[]>();
 	let current = unit;
 	let indexes = new Set(
 		[line.records, ...line.copies].flat().map((r) => r.operationIndex),
@@ -220,13 +220,15 @@ export function removeOldDescriptions(
 	for (;;) {
 		const { form } = current;
 		const ids: number[] = [];
+		const own: Edit[] = [];
+		edits.set(current, own);
 		for (const mark of marksAround(current.operations, indexes)) {
 			const { id, edit } = cleanMark(mark, current, line.text);
 			if (id !== null) {
 				ids.push(id);
 			}
-			if (edit !== null && current === unit) {
-				edits.push(edit);
+			if (edit !== null) {
+				own.push(edit);
 			}
 		}
 		cleanStructure(doc, form?.stream.dict ?? page.node, ids, line.text);

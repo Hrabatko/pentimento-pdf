@@ -269,8 +269,12 @@ export async function replaceTextLine(
 			isCutOff(newBox, line.bbox, first.clip);
 	}
 
-	const edits = [...rewriteLine(operations, line, written), ...descriptions];
-	target.commit(edits);
+	target.commit(
+		new Map(descriptions).set(unit, [
+			...rewriteLine(operations, line, written),
+			...(descriptions.get(unit) ?? []),
+		]),
+	);
 	try {
 		return ok({
 			bytes: await doc.save(),

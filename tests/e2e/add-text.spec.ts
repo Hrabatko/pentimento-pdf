@@ -95,6 +95,40 @@ test.describe("přidání textu (020)", () => {
 		expect(errors).toEqual([]);
 	});
 
+	test("po nečekané chybě při otevírání pole další klik pole otevře (Z-035)", async ({
+		page,
+		errorWatch,
+	}) => {
+		const CAUSED = "zkouška: pole se neotevřelo";
+		errorWatch.allow(new RegExp(CAUSED));
+		await openDoc(page);
+		await modeButton(page).click();
+		await addButton(page).click();
+		await page.evaluate((text) => {
+			document.elementFromPoint = () => {
+				// Only once: the original is on the prototype.
+				Reflect.deleteProperty(document, "elementFromPoint");
+				throw new Error(text);
+			};
+		}, CAUSED);
+		const box = await firstPage(page).boundingBox();
+		const click = () =>
+			page.mouse.click(
+				(box?.x ?? 0) + (box?.width ?? 0) * 0.2,
+				(box?.y ?? 0) + Math.max(150, (box?.height ?? 0) * 0.3),
+			);
+		await click();
+		await expect(page.getByRole("alert")).toContainText("Akce se nepovedla");
+		await expect(field(page)).toBeHidden();
+		await click();
+		await expect(field(page)).toBeFocused();
+		await page.keyboard.type("Podruhé už ano");
+		await page.keyboard.press("Control+Enter");
+		await expect(
+			firstPage(page).locator(".textLayer").getByText("Podruhé už ano"),
+		).toBeAttached();
+	});
+
 	test("klik mimo pole text vloží; Zpět ho odebere a Znovu vrátí", async ({
 		page,
 	}) => {

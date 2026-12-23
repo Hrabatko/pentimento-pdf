@@ -1,8 +1,13 @@
 // Spec 016 – check before publishing (made-up private terms, never real ones).
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, it } from "node:test";
 import {
 	checkPublicFiles,
+	checkUnpublishedCommits,
 	type PublicFile,
 	termPattern,
 } from "../../../scripts/public-check.ts";
@@ -71,5 +76,78 @@ describe("kontrola před zveřejněním", () => {
 
 	it("příliš krátké výrazy (méně než 3 znaky) se ignorují", () => {
 		assert.deepEqual(checkPublicFiles([text("a.md", "ab ab")], ["ab"]), []);
+	});
+});
+
+describe("kontrola toho, co by se nahrálo (Z-034)", () => {
+	let root: string;
+	const git = (...args: string[]): string =>
+		execFileSync("git", args, { cwd: root, encoding: "utf8" });
+	const commit = (message: string, author = "Hrabatko <a@example.com>") => {
+		git("add", "-A");
+		git("commit", "-q", "--allow-empty", `--author=${author}`, "-m", message);
+	};
+	/** Everything so far counts as already on GitHub. */
+	const published = () => git("update-ref", "refs/remotes/origin/main", "HEAD");
+	const found = () =>
+		checkUnpublishedCommits(root, TERMS).map(
+			({ path, reason }) =>
+				`${path.replace(/commit [0-9a-f]{7}/, "commit")}: ${reason}`,
+		);
+
+	beforeEach(async () => {
+		root = await mkdtemp(join(tmpdir(), "pentimento-git-"));
+		git("init", "-q", "-b", "main");
+		git("config", "user.name", "Hrabatko");
+		git("config", "user.email", "a@example.com");
+		git("config", "commit.gpgsign", "false");
+		await writeFile(join(root, "README.md"), "Projekt");
+		commit("Začátek");
+	});
+
+	afterEach(async () => {
+		await rm(root, { recursive: true, force: true });
+	});
+
+	it("čisté commity projdou, s předchozím nahráním i bez něj", async () => {
+		assert.deepEqual(found(), []);
+		published();
+		assert.deepEqual(found(), []);
+		await writeFile(join(root, "žluťoučký kůň.md"), "Nový text");
+		commit("Přidaný soubor");
+		assert.deepEqual(found(), []);
+	});
+
+	it("najde soukromý výraz a dokument, které další commit zase odstranil", async () => {
+		published();
+		await writeFile(join(root, "README.md"), "Autor: Jan Novák");
+		await mkdir(join(root, "tests", "data"), { recursive: true });
+		await writeFile(join(root, "tests", "data", "Faktura č. 1.pdf"), "%PDF");
+		commit("Rozpracováno");
+		await writeFile(join(root, "README.md"), "Projekt");
+		await rm(join(root, "tests"), { recursive: true });
+		commit("Uklizeno");
+		assert.deepEqual(found(), [
+			"commit: README.md: soukromý výraz na řádku 1",
+			"commit: tests/data/Faktura č. 1.pdf: soubor v tests/data/ (smí tam být jen test-data.ts)",
+		]);
+	});
+
+	it("najde ho i ve zprávě, v autorovi a ve značce verze", () => {
+		published();
+		commit("Oprava podle JNO");
+		commit("Oprava", "Jan Novák <b@example.com>");
+		git("tag", "-a", "v1.0.0", "-m", "Verze pro Jan Novák");
+		assert.deepEqual(found(), [
+			"commit: zpráva nebo autor: soukromý výraz",
+			"commit: zpráva nebo autor: soukromý výraz",
+			"značka v1.0.0: název, zpráva nebo autor: soukromý výraz",
+		]);
+	});
+
+	it("co už je na GitHubu, se znovu nekontroluje", () => {
+		commit("Oprava podle JNO");
+		published();
+		assert.deepEqual(found(), []);
 	});
 });

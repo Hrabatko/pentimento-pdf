@@ -9,6 +9,11 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"program.closeUnsaved":
 		"The document has unsaved changes. Close the window without saving?",
 	"program.closeWithoutSaving": "Close without saving",
+	"program.crashed": "The program window stopped working.",
+	"program.crashedDetail":
+		"Changes since the last save are lost. The file on the disk stays as it was last saved.",
+	"program.reload": "Reload",
+	"program.closeWindow": "Close the window",
 	"error.unexpected": "The action failed: {detail}",
 	"toolbar.label": "Tools",
 	"toolbar.open": "Open",
@@ -235,6 +240,10 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"securityDialog.textChange":
 		"You can change the password (enter a new one) or remove it. The change is applied when you save.",
 	"securityDialog.change": "Change password",
+	"pdfa.title": "With a password the file will no longer be PDF/A",
+	"pdfa.text":
+		"The document is in the PDF/A format for long-term archiving, which doesn't allow passwords. With a password it will be saved as an ordinary PDF; its pages won't change.",
+	"pdfa.continue": "Continue",
 	"passwordUndo.set":
 		"Undone: setting the password — the document will be saved without a password.",
 	"passwordRedo.set":
@@ -287,7 +296,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"textEdit.nestedObject":
 		"This text is in a nested page object that the app can't read (it is damaged, circular or nested too deeply). That's why it can't be edited.",
 	"textEdit.image":
-		"This is an image (e.g. a scan or a logo). Text in an image isn't stored as text, so it can't be edited — that would require text recognition (OCR), which the app doesn't do.",
+		"This is an image (e.g. a scan or a logo). Text in an image isn't stored as text, so it can't be edited. On a scanned page, “Recognize text” makes it possible to search and copy it.",
 	"textEdit.failed": "The edit couldn't be made; the document is unchanged.",
 	"textEdit.fallbackFont":
 		"The edited line uses a substitute font (Noto) because the document's font is missing a character. It may look slightly different.",

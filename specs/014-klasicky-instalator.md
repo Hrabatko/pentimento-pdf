@@ -270,3 +270,12 @@ Návrh řešení (Claude Code, k ověření proti dokumentaci přesných verzí 
 2026-11-16: ruční test vlastníka (kroky 1–24 v `docs/testovani/014-program.md`) prošel; všechna kritéria splněna, stav `hotovo`. Automatické aktualizace pokračují v 016.
 
 2026-12-23 (oprava Z-030): soubor, který program nepřečte (drží ho jiný program, mezitím byl přesunut), se už tiše nepřeskočí. Hláška řekne jeho název a ostatní vybrané soubory se zpracují. Platí pro Otevřít, Otevřít v programu, přetažení, vložení PDF i obrázků a obrázek podpisu. Testy s opravdu zamčeným souborem: `tests/program/unreadable-files.spec.ts`.
+
+2026-12-23 (opravy Z-029 a Z-034):
+
+- **Dlouhý název:** dočasný soubor při ukládání má vlastní krátký název. Dřív se odvozoval od názvu dokumentu a od 214 znaků překročil limit Windows, takže uložení selhalo.
+- **Zápis na disk:** původní soubor se nahradí, až když Windows potvrdí, že jsou data opravdu na disku (`electron/safe-write.ts`). Disk, který potvrzení neumí (např. některé síťové), uložení nebrání.
+- **Pád okna:** program to oznámí a nabídne „Načíst znovu“ nebo „Zavřít okno“. Neuložené změny tím zachránit nejdou, protože byly v okně, které spadlo.
+- **Kontrola pravopisu** je v programu výslovně vypnutá (mohla by stahovat slovníky).
+- Instalátor MSI zůstává bez pojistek Electronu, protože musí mít nezměněný `electron.exe`; pojistky má balíček pro Store ([016](016-zverejneni.md)).
+- Testy: `tests/unit/electron/safe-write.test.ts`, `tests/program/program.spec.ts`.

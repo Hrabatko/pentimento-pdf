@@ -133,7 +133,9 @@ const view = new PdfView(ui.viewerContainer, ui.viewer, {
 		shownZoom = zoom;
 		ui.zoomValue.textContent = formatZoom(zoom, currentLanguage());
 		// Frame of the selected signature according to the new zoom (012).
-		requestAnimationFrame(() => signatureMode.refresh());
+		requestAnimationFrame(() => {
+			void signatureMode.refresh();
+		});
 	},
 	onFindResult: showFindResult,
 });
@@ -213,6 +215,7 @@ const signatureMode = new SignatureMode({
 	container: ui.viewerContainer,
 	currentBytes: () => editor.currentBytes(),
 	signatures: () => editor.editableSignatures(),
+	pagesStay: () => editor.pagesStay(),
 	place: (pageIndex, box, rotation, signature) =>
 		editor.placeSignature(pageIndex, box, rotation, signature),
 	move: (id, pageIndex, from, to) =>
@@ -662,6 +665,26 @@ function inThumbnailPanel(target: EventTarget | null): boolean {
 	return target instanceof Node && ui.panel.contains(target);
 }
 
+/**
+ * Shortcuts of the app that the browser would otherwise handle its own way
+ * (open a file, save the page, find, zoom the whole page).
+ */
+const BROWSER_SHORTCUTS = ["o", "s", "f", "+", "=", "-", "0"];
+
+/**
+ * An open dialog waits for its answer; keys belong to it, not to the document
+ * underneath (finding Z-024: Ctrl+Z ran after the dialog closed).
+ */
+function handleKeyInDialog(event: KeyboardEvent): void {
+	if (
+		(event.ctrlKey || event.metaKey) &&
+		(BROWSER_SHORTCUTS.includes(event.key) ||
+			BROWSER_SHORTCUTS.includes(keyName(event)))
+	) {
+		event.preventDefault();
+	}
+}
+
 /** Shortcuts with Ctrl; returns true when they handled the key. */
 function handleCtrlShortcut(event: KeyboardEvent): boolean {
 	const key = keyName(event);
@@ -702,6 +725,10 @@ function handleCtrlShortcut(event: KeyboardEvent): boolean {
 }
 
 window.addEventListener("keydown", (event) => {
+	if (document.querySelector("dialog[open]") !== null) {
+		handleKeyInDialog(event);
+		return;
+	}
 	if (event.key === "Escape") {
 		editor.closeContextMenu();
 		// Esc cancels placing a signature or its selection (012) and turns off text
