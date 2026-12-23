@@ -164,7 +164,7 @@ LICENSE               licence programu GPL-3.0 (016)
 PRIVACY.md, CONTRIBUTING.md   zásady soukromí a hlášení chyb (česky i anglicky, 016)
 .gitignore, .gitattributes   co git neverzuje; konce řádků LF
 spustit.cmd           běžné spuštění dvojklikem (sestaví a spustí program ze složky, bez instalace; od 014)
-sestavit-instalator.cmd   sestaví instalátor do release/ (014)
+sestavit-instalator.cmd   sestaví instalátor do release/ (014); zkušební sestavení jdou do release-trial/
 electron-builder.yml  nastavení sestavení programu a instalátoru (014); electron-builder.store.yml = balíček pro Microsoft Store (016)
 .github/              šablony hlášení chyb; workflows/ = měsíční kontrola knihoven (2026-11-20) a kontroly po nahrání do main (2026-12-22)
 installer/            doplněk instalátoru MSI (msi-project.ts, open-with.ts: Otevřít v programu bez změny výchozího programu); appx/ = dlaždice balíčku pro Store
@@ -184,7 +184,7 @@ electron/             hlavní proces a most samostatného programu (Electron, 01
 tests/unit/           jednotkové testy core (node --test), soubory *.test.ts
 tests/e2e/            testy UI v Chrome (Playwright), soubory *.spec.ts
 tests/program/        testy samotného programu (Playwright + Electron, 014)
-tests/package/        testy sestaveného programu release/win-unpacked (014)
+tests/package/        testy sestaveného programu release-trial/win-unpacked (014)
 tests/support/        společné části systémových testů: hlídání chyb, náhodné klikání, čtečka PDF ve Windows (2026-12-20)
 tests/data/           ukázková PDF bez citlivých údajů; generuje je scripts/generate-test-pdfs.ts podle tests/data/test-data.ts
 ```

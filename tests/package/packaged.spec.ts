@@ -12,14 +12,9 @@ import { APP_VERSION } from "../../src/core/app-info.ts";
 import { expectOpened } from "../e2e/helpers.ts";
 import { numberedPdf } from "../e2e/pdf-inspect.ts";
 import { expect, programErrorWatch, test } from "../program/test.ts";
+import { BUILD } from "./build-folder.ts";
 
-const UNPACKED = join(
-	import.meta.dirname,
-	"..",
-	"..",
-	"release",
-	"win-unpacked",
-);
+const UNPACKED = join(BUILD, "win-unpacked");
 const EXECUTABLE = join(UNPACKED, "Pentimento PDF.exe");
 
 let app: ElectronApplication | null = null;

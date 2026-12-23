@@ -39,8 +39,9 @@ Instalace přes Chrome (013) je ve specifikaci 014 zrušená (service worker, ma
 
 ## Instalátor
 
-Dvojklik na **`sestavit-instalator.cmd`** (nebo `npm.cmd run installer`) sestaví aplikaci, program a instalátor **MSI** `release/Pentimento PDF X.Y.Z.msi` (electron-builder s WiX, nastavení v `electron-builder.yml`). Číslo verze je v `package.json` a musí odpovídat `APP_VERSION` v `src/core/app-info.ts` (hlídá test).
+Dvojklik na **`sestavit-instalator.cmd`** sestaví aplikaci, program a instalátor **MSI** `release/Pentimento PDF X.Y.Z.msi` (electron-builder s WiX, nastavení v `electron-builder.yml`). Číslo verze je v `package.json` a musí odpovídat `APP_VERSION` v `src/core/app-info.ts` (hlídá test).
 
+- **Zkušební sestavení** má vlastní složku `release-trial/`: ukládají do ní `npm.cmd run installer`, `package` a `store` i ověření `verify`. Ve složce `release/` tak zůstávají jen hotové věci (instalátor ze `sestavit-instalator.cmd`, balíček pro Store ze `store:release`) a zkušební je nepřepíšou.
 - Instalátor jedním klikem, jen pro aktuálního uživatele (do `%LOCALAPPDATA%\Programs`), bez práv správce; zástupci v nabídce Start a na ploše. Novou verzi jde nainstalovat přes starou i se stejným číslem verze. Data programu (podpisy, nastavení) jsou v `%APPDATA%\Pentimento PDF` a odinstalace je nemaže.
 - **Soubor programu je nezměněný `electron.exe`** (jen přejmenovaný; `asar: false`, `win.signAndEditExecutable: false`). Inteligentní řízení aplikací ve Windows 11 pustí nepodepsaný program, jen když ho zná; upravený soubor by zablokovalo. Hlídá to test (`tests/package/msi.spec.ts`). Proto MSI, ne NSIS: instalátor MSI spouští Instalační služba Windows.
 - „Otevřít v programu“ doplní do projektu WiX háček `installer/msi-project.ts` (záznamy z `installer/open-with.ts`, jen `HKCU`); výchozí program pro PDF nemění (vestavěné `fileAssociations` electron-builderu by ho měnily).
@@ -49,7 +50,7 @@ Dvojklik na **`sestavit-instalator.cmd`** (nebo `npm.cmd run installer`) sestav�
 - Do programu jde jen `dist/`, `dist-electron/` a `package.json` (`files` v `electron-builder.yml`); nikdy zdrojové kódy ani `tests/data`. Hlídá to jednotkový test i test sestaveného programu.
 - Při prvním sestavení si electron-builder stáhne z GitHubu balíček Electronu a nástroje pro instalátor (do mezipaměti v `%LOCALAPPDATA%\electron` a `%LOCALAPPDATA%\electron-builder`). Program sám nic nestahuje.
 - Instalátor není podepsaný (placený certifikát vlastník nechce), Windows proto může varovat.
-- `npm.cmd run package` sestaví jen program bez instalátoru do `release/win-unpacked/`. Testy sestaveného programu a instalátoru (`npm.cmd run test:package`, `tests/package/`, `playwright.package.config.ts`) potřebují `npm.cmd run installer`; obojí spouští i `verify`. Testy instalátoru čtou jeho tabulky (`tests/package/msi-tables.ps1`), nic neinstalují.
+- `npm.cmd run package` sestaví jen program bez instalátoru do `release-trial/win-unpacked/`. Testy sestaveného programu a instalátoru (`npm.cmd run test:package`, `tests/package/`, `playwright.package.config.ts`) potřebují `npm.cmd run installer`; obojí spouští i `verify`. Testy instalátoru čtou jeho tabulky (`tests/package/msi-tables.ps1`), nic neinstalují.
 
 Zástupce na plochu: pravým tlačítkem na `spustit.cmd` → Zobrazit další možnosti → Odeslat → Plocha (vytvořit zástupce). Ve vlastnostech zástupce lze nastavit „Spustit: Minimalizováno“ a ikonu.
 
@@ -145,7 +146,7 @@ Plán podle roadmapy: přidání textu (M18) = 1.1.0, obrázky do PDF (M17) = 1.
 4. **Texty pro Store:** do [`docs/microsoft-store.md`](microsoft-store.md) doplnit „Novinky ve verzi X.Y.Z“ česky i anglicky (jedna až tři věty z CHANGELOGu). Když se změnil vzhled nebo přibyla viditelná funkce, nové snímky obrazovky: `npm.cmd run store:screenshots`; jinak se staré nechají.
 5. **Ověření:** `npm.cmd run walk -- 50` (nové náhodné procházky) a `npm.cmd run verify` — sestaví i instalátor MSI a zkušební balíček pro Store a otestuje je.
 6. **Commit** „Vydání X.Y.Z – …“ v `main` a značka `git tag -a vX.Y.Z -m "…"`.
-7. **Balíček pro Store:** `npm.cmd run store:release` v `main` bez neuložených změn → `release\store\Pentimento PDF X.Y.Z.appx`. Jinde příkaz sestavení odmítne, aby balíček neukazoval „(rozpracovaná)“ (chyba verze 1.0.0, 2026-11-19). Zkušební balíček z `npm.cmd run store` (součást `verify`) se do Storu nenahrává.
+7. **Balíček pro Store:** `npm.cmd run store:release` v `main` bez neuložených změn → `release\store\Pentimento PDF X.Y.Z.appx`. Jinde příkaz sestavení odmítne, aby balíček neukazoval „(rozpracovaná)“ (chyba verze 1.0.0, 2026-11-19). Zkušební balíček z `npm.cmd run store` (součást `verify`, složka `release-trial\store`) se do Storu nenahrává.
 8. **GitHub:** `node scripts/public-check.ts` musí projít (kontroluje soubory i commity, zprávy a značky, které na GitHubu ještě nejsou); potom **jen s výslovným souhlasem vlastníka** nahrát `main` i značku (`git push origin main` a `git push origin vX.Y.Z`). Pak na stránce **Actions** počkat, až projde úloha „Kontroly“.
 
 ### 2. Odeslání do Storu (vlastník)

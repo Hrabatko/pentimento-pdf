@@ -7,8 +7,11 @@ appId: com.electron.pentimento-pdf
 # APP_NAME and APP_VERSION in src/core/app-info.ts (checked by a test). The
 # program file and the data folder (%APPDATA%\Pentimento PDF) are named after it.
 
+# Trial builds (verify) have their own folder, so that they don't overwrite a
+# finished installer or Store package in release/ (finding Z-039). The finished
+# ones are built by sestavit-instalator.cmd and `npm run store:release`.
 directories:
-  output: release
+  output: release-trial
 
 # ONLY the built app and the program go into the program. Never source code,
 # tests or tests/data (the owner's real documents) — checked by a test.

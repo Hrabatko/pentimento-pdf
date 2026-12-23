@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 // Tests of the built program (spec 014): start
-// release/win-unpacked/Pentimento PDF.exe directly, i.e. what the installer installs.
+// release-trial/win-unpacked/Pentimento PDF.exe directly, i.e. what the installer installs.
 // The program and installer are built by `npm run installer` (verify runs it
 // before these tests).
 // No server: the program carries the app inside it.

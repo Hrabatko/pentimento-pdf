@@ -11,14 +11,9 @@ import {
 	APP_PUBLISHER,
 	APP_VERSION,
 } from "../../src/core/app-info.ts";
+import { ROOT, STORE_BUILD } from "./build-folder.ts";
 
-const ROOT = join(import.meta.dirname, "..", "..");
-const PACKAGE = join(
-	ROOT,
-	"release",
-	"store",
-	`${APP_NAME} ${APP_VERSION}.appx`,
-);
+const PACKAGE = join(STORE_BUILD, `${APP_NAME} ${APP_VERSION}.appx`);
 
 interface Contents {
 	readonly manifest: string;
@@ -91,7 +86,7 @@ const FUSES_MARK = "dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX";
 
 test("instalovaný program nejde použít ke spuštění cizího kódu (pojistky Electronu, Z-034)", async () => {
 	const program = await readFile(
-		join(ROOT, "release", "store", "win-unpacked", `${APP_NAME}.exe`),
+		join(STORE_BUILD, "win-unpacked", `${APP_NAME}.exe`),
 	);
 	const start = program.indexOf(FUSES_MARK) + FUSES_MARK.length;
 	expect(start).toBeGreaterThan(FUSES_MARK.length);
