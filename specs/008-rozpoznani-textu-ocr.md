@@ -121,3 +121,9 @@ Návrh Claude Code ze dne 2026-11-12, schválený vlastníkem 2026-11-12. **(A)*
 2026-12-22 (nalezeno novými testy, oprava): na některých stránkách, jejichž obsah po sobě nechává „zapnuté“ zvětšení nebo posun (víc neuzavřených `q`, přebytečná `Q`), se rozpoznaný text zapsal na jiné místo a v jiné velikosti. Program teď původní obsah nejdřív uzavře (`src/core/page-isolation.ts`, společné pro 008, 012 a 020). Test: `tests/unit/text/unclosed-state.test.ts`.
 
 2026-12-22 (zjištění Z-010): rozpoznání textu je součástí náhodného klikání; hledání musí slovo najít tam, kde na skenu opravdu je.
+
+2026-12-23 (pátá dávka oprav):
+
+- **Zavření okna během rozpoznávání** (Z-043): program se zeptá, dřív se výsledek bez dotazu ztratil.
+- **Hledání skenů** (Z-046) po otevření a po každé úpravě pouští mezi stránkami ke slovu okno a při další úpravě skončí. U 100 hustých stránek se okno na okamžik zastaví nejvýš asi na 0,1 s, dřív asi na 1,6 s. Výsledky nezměněných stránek se nepamatují: bez zamrzání už to není potřeba.
+- Testy: „mezi stránkami pustí ke slovu okno…“ v `tests/unit/ocr/text-layer.test.ts`, „zavření okna během rozpoznávání…“ a „hledání skenů v dlouhém dokumentu…“ v `tests/e2e/ocr.spec.ts`.

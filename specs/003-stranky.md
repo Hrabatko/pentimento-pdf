@@ -142,3 +142,11 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - **Záložky** (Z-038, rozhodnutí vlastníka): se smazanou stránkou se odstraní záložka, která na ni vede, i s názvem. Záložka, pod kterou jsou jiné záložky vedoucí na zbylé stránky, zůstane, jen nikam nevede (`src/core/bookmarks.ts`). Zpět vrátí stránku i záložku.
 - **Stejná stránka uvedená dvakrát** (Z-027, vadné PDF): druhý výskyt se při otevření zkopíruje, takže smazání nebo přesun jednoho neovlivní druhý (`src/core/repeated-pages.ts`).
 - Testy: `tests/unit/core/history.test.ts`, `document-session.test.ts`, `bookmarks.test.ts`, `repeated-pages.test.ts`.
+
+2026-12-23 (pátá dávka oprav, kontrola po nezávislé revizi):
+
+- **Vypnuté vrstvy** (Z-041): vkládaná stránka si s sebou nese nastavení vrstev, které používá (vypnutá, zamčená, skupiny přepínačů, pořadí v seznamu). Vrstva vypnutá v původním dokumentu zůstane vypnutá i v cílovém, zapnutá zapnutá (`src/core/page-layers.ts`).
+- **Vlastní čísla stránek** (Z-045): stránka si nechá své číslo, i když se přesune. Vložené stránky si přinesou svoje; když žádná nemají, zůstanou v očíslovaném dokumentu bez čísla. Dokument bez vlastních čísel žádná nedostane (`src/core/page-labels.ts`). Program je nezobrazuje, ukazuje je např. Adobe Reader.
+- **Čísla ve struktuře** (Z-048): odkazy, poznámky a vnořené objekty kopírovaných stránek ztratí číslo, které ukazovalo do struktury původního dokumentu. Články, které leží jen na smazaných stránkách, se smažou s nimi.
+- **Zavření okna během úpravy** (Z-043): viz [017](017-neulozene-zmeny.md).
+- Testy: `tests/unit/core/page-layers.test.ts`, `page-labels.test.ts`, `page-content.test.ts`.

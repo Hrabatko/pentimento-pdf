@@ -66,3 +66,5 @@ Chování odpovídá placenému Acrobatu: Uložit je neaktivní, dokud se dokume
 2026-11-17: ruční test vlastníka (kroky 1–9 v `docs/testovani/017-neulozene-zmeny.md`) prošel; všechna kritéria splněna, stav `hotovo`.
 
 2026-12-23 (oprava bodů 2 a 15 nezávislé revize verze 1.2.4): Uložit a Ctrl+S nejdřív potvrdí rozepsaný text (006, 020). Tlačítko Uložit proto reaguje na klik i ve chvíli, kdy ještě vypadá neaktivně; když není co uložit, nestane se nic (kritérium 5 platí). Vzhled tlačítka a hvězdička v titulku se nemění, dokud text není potvrzený. Test: `tests/e2e/unsaved-text.spec.ts`.
+
+2026-12-23 (oprava Z-043): při zavření okna se program zeptá i tehdy, když nějaká akce ještě běží nebo čeká na řadu (rozpoznávání textu, rozdělení, úprava mnoha stránek, ukládání). Neptá se, když se jen otevírá dokument nebo když akce čeká na odpověď uživatele v okně, protože tehdy není o co přijít. Text otázky v programu je společný pro obojí: „V okně jsou neuložené změny nebo nedokončená práce. Zavřít ho bez uložení?“ Vzhled tlačítka Uložit se nemění. Testy: `tests/e2e/pages.spec.ts`, `split.spec.ts`, `ocr.spec.ts`, `tests/program/files.spec.ts`.

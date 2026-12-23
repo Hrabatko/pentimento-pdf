@@ -25,6 +25,9 @@ import { lines, replace, value } from "../text/helpers.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
 
+/** What pdf-lib makes a dictionary of (its own type isn't exported). */
+type DictLiteral = NonNullable<Parameters<PDFDocument["context"]["stream"]>[1]>;
+
 interface Layered {
 	readonly doc: PDFDocument;
 	readonly layers: Readonly<Record<string, PDFRef>>;
@@ -41,7 +44,7 @@ const inLayer = (layer: string, content: string): string =>
  */
 async function layered(
 	contents: readonly string[],
-	settings: (layers: Layered["layers"]) => Record<string, unknown>,
+	settings: (layers: Layered["layers"]) => DictLiteral,
 	marks: (made: Layered) => Record<string, PDFObject> = () => ({}),
 ): Promise<Layered> {
 	const doc = await PDFDocument.create({ updateMetadata: false });
@@ -67,8 +70,7 @@ async function layered(
 		name("OCProperties"),
 		context.obj({
 			OCGs: Object.values(layers),
-			// biome-ignore lint/suspicious/noExplicitAny: pdf-lib's own type of literals isn't exported
-			D: settings(layers) as any,
+			D: settings(layers),
 		}),
 	);
 	return made;
@@ -271,8 +273,7 @@ describe("text ve vypnuté vrstvě se nenabízí k úpravě (Z-041)", () => {
 						made.doc.context.obj({
 							Type: "OCMD",
 							...conditions[key]?.(made.layers),
-							// biome-ignore lint/suspicious/noExplicitAny: pdf-lib's own type of literals isn't exported
-						} as any),
+						}),
 					]),
 				),
 		);

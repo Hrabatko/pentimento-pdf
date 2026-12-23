@@ -34,6 +34,13 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Opraveno: Ctrl+Z a další zkratky fungovaly i pod otevřeným oknem (např. Rozdělit) a provedly se po jeho zavření.
 - Opraveno: po nečekané chybě při přidávání textu další kliknutí už pole neotevřelo.
 - Opraveno: soubor s velmi dlouhým názvem (asi od 214 znaků) nešel uložit.
+- Opraveno: vrstva, která je v PDF vypnutá (např. interní poznámka nebo jiná jazyková verze), se po vyjmutí, rozdělení nebo vložení stránky ukázala. Teď zůstane vypnutá a její text se nenabízí k úpravě. Soubory vytvořené ve starší verzi opraví jen nové vyjmutí, rozdělení nebo vložení z původního dokumentu.
+- Opraveno: přepsání řádku změnilo vzhled jeho zesvětlených, zúžených nebo zvýšených částí; ty se teď upravují zvlášť.
+- Opraveno: zavření okna během rozpoznávání textu, rozdělení nebo jiné práce se nezeptalo a výsledek se ztratil; teď se program zeptá.
+- Opraveno: po smazání, přesunu nebo vložení stránek patřila vlastní čísla stránek (např. i, ii, A-1, ukazuje je třeba Adobe Reader) k jiným stránkám.
+- Opraveno: v dlouhých dokumentech s hustým textem okno po otevření i po každé úpravě na chvíli zamrzlo.
+- Opraveno: vložený odkaz nebo poznámka mohly mít při předčítání popis z jiného místa dokumentu.
+- Když část přidaného nebo přepsaného textu skončí mimo stránku, program na to upozorní.
 - Zpět u velkých souborů nezabere tolik paměti: do 20 MB si dál pamatuje nejméně 50 kroků, u větších méně (u 100 MB asi 10).
 - Když okno programu spadne, program to řekne a nabídne nové načtení; dřív zůstalo prázdné. Uložený soubor je odolnější proti výpadku proudu.
 - Hláška u naskenovaného textu odkáže na „Rozpoznat text“ místo tvrzení, že to program neumí.

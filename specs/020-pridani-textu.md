@@ -133,3 +133,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-23 (důsledek opravy šířek písem v 006): „nejbližší text“ pro výchozí formát měří vzdálenost nahoru a dolů dvojnásobně. S přesnými šířkami jinak vedle krátkého řádku vyhrál o kousek bližší nadpis nad ním. Test: „vedle textu platí jeho formát…“ v `tests/unit/text/text-format.test.ts`.
 
 2026-12-23 (oprava Z-035): když otevření pole skončí nečekanou chybou, další kliknutí pole zase otevře; dřív až po otevření jiného dokumentu. Test: „po nečekané chybě při otevírání pole…“ v `tests/e2e/add-text.spec.ts`.
+
+2026-12-23 (oprava Z-040, rozhodnutí vlastníka): když část přidaného textu skončí mimo viditelnou část stránky (po vložení i po přetažení), program na to upozorní; sám text neposune. Test: „text přes okraj stránky…“ v `tests/e2e/add-text.spec.ts` a `tests/unit/text/add-text.test.ts`. Náhodné klikání takový text vrátí přes Zpět.

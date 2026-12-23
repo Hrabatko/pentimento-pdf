@@ -44,6 +44,8 @@ Specifikace: [`specs/003-stranky.md`](../../specs/003-stranky.md)
 | 30  | Kopie vlastního PDF s obrázky (např. leták nebo prezentace, víc stránek): smazat jednu stránku, uložit, otevřít v Readeru | Zbylé stránky vypadají stejně jako předtím, nechybí obrázek ani písmo                                                                               | Oprava Z-032                |
 | 31  | Kopie `zalozky-pdfa.pdf`: smazat stránku 2, uložit pod jiným názvem, otevřít v Adobe Readeru                              | V panelu záložek Readeru jsou jen „Úvod“ a „Závěr“ a obě vedou na svou stránku                                                                      | Oprava Z-038                |
 | 32  | Velké vlastní PDF (sken nad 20 MB, když nějaký máte): 12× otočit stránku, pak 10× Ctrl+Z                                  | Všech 10 kroků zpět proběhne, program se nezpomalí                                                                                                  | Změna 4 (Z-004)             |
+| 33  | `vrstvy-a-popisky.pdf`: přesunout stránku 1 na konec, uložit pod jiným názvem, otevřít v Adobe Readeru                    | Čísla u náhledů v Readeru jsou ii, A-1, A-2, i; na poslední stránce je jen „Cena pro zákazníka“, žádná interní poznámka                             | Opravy Z-041 a Z-045        |
+| 34  | `dlouhy-200-stran.pdf`: Ctrl+A v panelu, Otočit vpravo a hned zavřít okno křížkem                                         | Program se zeptá, zda zavřít bez uložení; po Zrušit úprava doběhne                                                                                  | Oprava Z-043                |
 
 ## Výsledky
 

@@ -35,6 +35,7 @@ Obsah `sken-text.pdf`: 1 – sken (obrázek) s řádky „Faktura č. 2026-001�
 | 13  | Upravit text → najet myší na rozpoznaný text skenu a dvojkliknout                                      | Červené orámování; hláška, že text je neviditelný (rozpoznaný text skenu) a upravit ho nejde; nic se nezmění      | Návaznost 3             |
 | 14  | Nastavit heslo, rozpoznat, uložit, otevřít v **Adobe Readeru**                                         | Reader chce heslo; hledání v Readeru najde „Contoso“, kopírování dá rozpoznaný text                               | Návaznost 2             |
 | 15  | Během rozpoznávání scrollovat dokumentem                                                               | Aplikace nezamrzne                                                                                                | Rychlost 1              |
+| 16  | Otevřít sken, Rozpoznat text a během rozpoznávání zavřít okno křížkem                                  | Program se zeptá; po Zrušit rozpoznávání pokračuje a doběhne                                                      | Oprava Z-043            |
 
 ## Výsledky
 

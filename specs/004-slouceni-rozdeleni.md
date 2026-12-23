@@ -87,3 +87,5 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 2026-12-23 (oprava Z-032): vyjmuté, rozdělené i vložené stránky si ze společného seznamu obrázků, písem a vnořených objektů vezmou jen to, co samy používají (viz poznámka v [003](003-stranky.md)). Testy: `tests/unit/core/page-leftovers.test.ts`.
 
 2026-12-23 (oprava Z-024): zkratky programu (Ctrl+Z, Ctrl+S…) pod otevřeným oknem (Rozdělit, Heslo…) nic neudělají; dřív se provedly po jeho zavření. Test: „zkratky pod otevřeným oknem…“ v `tests/e2e/split.spec.ts`.
+
+2026-12-23 (pátá dávka oprav): vypnuté vrstvy zůstanou ve vyjmutém i rozděleném PDF vypnuté (Z-041, podrobnosti v [003](003-stranky.md)). Vlastní čísla stránek se do vyjmutých a rozdělených souborů nepřenášejí, jako dosud (Z-045). Při zavření okna během rozdělování se program zeptá (Z-043); nad oknem Rozdělit, kde se zatím nic nedělá, ne. Testy: `tests/unit/core/page-layers.test.ts`, „zavření okna: ptá se během zapisování souborů…“ v `tests/e2e/split.spec.ts`.
