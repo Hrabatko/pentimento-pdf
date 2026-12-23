@@ -200,3 +200,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-23 (rozhodnutí vlastníka): první dávka oprav z nezávislé revize verze 1.2.4 je ručně ověřená a v `main`. O pořadí zjištění Z-015 až Z-036 vlastník teprve rozhodne.
 
 2026-12-23 (rozhodnutí vlastníka): verze 1.2.5 se zatím nepřipravuje; nejdřív se opraví druhá dávka z nezávislé revize verze 1.2.4 – úprava textu (Z-015 až Z-022, k tomu ověření Z-036), ve vlastní větvi `oprava-revize-4`.
+
+2026-12-23 (rozhodnutí vlastníka): druhá dávka oprav z nezávislé revize verze 1.2.4 (úprava textu) je ručně ověřená a v `main`. O pořadí zbylých zjištění Z-023 až Z-035 a Z-037 vlastník teprve rozhodne.
