@@ -269,6 +269,8 @@ test.describe("rozdělení do složky", () => {
 		]);
 		await exists.getByRole("button", { name: "Přeskočit" }).click();
 		await expect(exists).toContainText("cisla_2.pdf");
+		// Closing now would leave the splitting half done (Z-043).
+		expect(await asksWhenClosing(page)).toBe(true);
 		await exists.getByRole("button", { name: "Přepsat vše" }).click();
 		await expect(page.getByRole("alert")).toContainText(
 			"Uloženy 3 soubory do složky „vystup“. Přeskočeno: cisla_1.pdf.",

@@ -246,8 +246,8 @@ export class Editor {
 				this.isDirty ||
 				this.deps.typing.hasText() ||
 				// An edit counts as a change only when it is done; recognising a long
-				// scan takes minutes (finding Z-043). A dialog waiting for the user has
-				// nothing to lose.
+				// scan takes minutes (finding Z-043). An action only asking the user
+				// something has nothing to lose yet.
 				this.unfinished > this.asking
 			) {
 				// Chrome then shows its own warning about unsaved changes (003).
@@ -285,7 +285,10 @@ export class Editor {
 		return run.then((value) => value);
 	}
 
-	/** Waits for the user's answer to a question an action asks. */
+	/**
+	 * Waits for the user's answer to a question an action asks before it starts
+	 * its work: closing the window then loses nothing.
+	 */
 	private async answer<T>(question: Promise<T>): Promise<T> {
 		this.asking++;
 		try {
@@ -390,16 +393,14 @@ export class Editor {
 		if (session === null || !session.isDirty) {
 			return true;
 		}
-		const answer = await this.answer(
-			choose(
-				tr("unsaved.title"),
-				tr("unsaved.text", { file: session.fileName }),
-				[
-					{ value: "save", label: tr("common.save"), primary: true },
-					{ value: "discard", label: tr("common.dontSave") },
-					{ value: "cancel", label: tr("common.cancel") },
-				],
-			),
+		const answer = await choose(
+			tr("unsaved.title"),
+			tr("unsaved.text", { file: session.fileName }),
+			[
+				{ value: "save", label: tr("common.save"), primary: true },
+				{ value: "discard", label: tr("common.dontSave") },
+				{ value: "cancel", label: tr("common.cancel") },
+			],
 		);
 		if (answer === "save") {
 			return this.save();
@@ -1445,21 +1446,20 @@ export class Editor {
 				const name = splitFileName(session.fileName, range);
 				if (!overwriteAll && (await files.fileExists(directory, name))) {
 					showProgress(null);
-					const answer = await this.answer(
-						choose(
-							tr("split.exists.title"),
-							tr("split.exists.text", { folder: directory.name, file: name }),
-							[
-								{
-									value: "overwrite",
-									label: tr("split.exists.overwrite"),
-									primary: true,
-								},
-								{ value: "skip", label: tr("split.exists.skip") },
-								{ value: "all", label: tr("split.exists.overwriteAll") },
-								{ value: "cancel", label: tr("common.cancel") },
-							],
-						),
+					// Not through answer(): the rest of the files would be missing.
+					const answer = await choose(
+						tr("split.exists.title"),
+						tr("split.exists.text", { folder: directory.name, file: name }),
+						[
+							{
+								value: "overwrite",
+								label: tr("split.exists.overwrite"),
+								primary: true,
+							},
+							{ value: "skip", label: tr("split.exists.skip") },
+							{ value: "all", label: tr("split.exists.overwriteAll") },
+							{ value: "cancel", label: tr("common.cancel") },
+						],
 					);
 					if (answer === null || answer === "cancel") {
 						cancelled = true;
