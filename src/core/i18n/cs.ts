@@ -8,6 +8,11 @@ export const CS = {
 	"program.closeUnsaved":
 		"Dokument má neuložené změny. Zavřít okno bez uložení?",
 	"program.closeWithoutSaving": "Zavřít bez uložení",
+	"program.crashed": "Okno programu přestalo fungovat.",
+	"program.crashedDetail":
+		"Změny od posledního uložení se ztratily. Soubor na disku zůstal, jak byl naposledy uložený.",
+	"program.reload": "Načíst znovu",
+	"program.closeWindow": "Zavřít okno",
 	"error.unexpected": "Akce se nepovedla: {detail}",
 	"toolbar.label": "Nástroje",
 	"toolbar.open": "Otevřít",

@@ -8,6 +8,10 @@
 //     texts. The terms are NOT stored in the project: they come from a private
 //     file outside it (PENTIMENTO_PRIVATE_TERMS or %APPDATA%\pentimento-private-terms.txt,
 //     one term per line) and from this computer (Windows user name).
+// Without a folder it also checks everything a push would send besides the
+// current files (finding Z-034): every version of the files in the commits that
+// are not on GitHub yet — also of files deleted since — and their messages,
+// authors and version tags.
 // Usage: node scripts/public-check.ts [folder]   (default: files tracked by git)
 import { execFileSync } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
@@ -66,16 +70,27 @@ export function termPattern(term: string): RegExp {
 		: new RegExp(escaped, "iu");
 }
 
+function termPatterns(privateTerms: readonly string[]): RegExp[] {
+	return privateTerms
+		.map((term) => term.trim())
+		.filter((term) => term.length >= 3)
+		.map((term) => termPattern(term));
+}
+
+function hasPrivateTerm(
+	text: string,
+	privateTerms: readonly string[],
+): boolean {
+	return termPatterns(privateTerms).some((pattern) => pattern.test(text));
+}
+
 /** Checks the files of a public copy; an empty list = everything is fine. */
 export function checkPublicFiles(
 	files: readonly PublicFile[],
 	privateTerms: readonly string[],
 ): Violation[] {
 	const violations: Violation[] = [];
-	const patterns = privateTerms
-		.map((term) => term.trim())
-		.filter((term) => term.length >= 3)
-		.map((term) => termPattern(term));
+	const patterns = termPatterns(privateTerms);
 	const decoder = new TextDecoder("utf-8", { fatal: false });
 	for (const file of files) {
 		const { path } = file;
@@ -164,6 +179,141 @@ async function trackedFiles(root: string): Promise<PublicFile[]> {
 	);
 }
 
+/** The branch on GitHub as this computer knows it (after the last push or fetch). */
+const PUBLISHED = "origin/main";
+
+function git(root: string, args: readonly string[], input = ""): Buffer {
+	return execFileSync("git", args, {
+		cwd: root,
+		input,
+		maxBuffer: 1 << 30,
+		stdio: ["pipe", "pipe", "pipe"],
+	});
+}
+
+/** Contents of git objects, in the order of `ids` (output of cat-file --batch). */
+function readBlobs(root: string, ids: readonly string[]): Uint8Array[] {
+	const output = git(root, ["cat-file", "--batch"], `${ids.join("\n")}\n`);
+	const result: Uint8Array[] = [];
+	let at = 0;
+	for (const id of ids) {
+		const headerEnd = output.indexOf("\n", at);
+		const [found, type, size] = output
+			.toString("utf8", at, headerEnd)
+			.split(" ");
+		if (found !== id || type !== "blob") {
+			throw new Error(`Git nevydal obsah souboru ${id}.`);
+		}
+		const start = headerEnd + 1;
+		const end = start + Number(size);
+		result.push(new Uint8Array(output.subarray(start, end)));
+		at = end + 1;
+	}
+	return result;
+}
+
+/** Files added or changed in one commit (compared with all its parents). */
+function changedFiles(
+	root: string,
+	commit: string,
+): { path: string; id: string }[] {
+	const parts = git(root, [
+		"diff-tree",
+		"-r",
+		"-m",
+		"--root",
+		"--no-commit-id",
+		"--no-renames",
+		"--diff-filter=d",
+		"-z",
+		commit,
+	])
+		.toString("utf8")
+		.split("\0");
+	const result: { path: string; id: string }[] = [];
+	// Pairs: ":old-mode new-mode old-id new-id status", path.
+	for (let i = 0; i + 1 < parts.length; i += 2) {
+		const id = parts[i]?.split(" ")[3];
+		const path = parts[i + 1];
+		if (id !== undefined && path !== undefined) {
+			result.push({ path, id });
+		}
+	}
+	return result;
+}
+
+/** Commits and tags a push would send: their files, messages and authors. */
+export function checkUnpublishedCommits(
+	root: string,
+	privateTerms: readonly string[],
+): Violation[] {
+	const known = git(root, ["for-each-ref", `refs/remotes/${PUBLISHED}`]);
+	const published = known.length > 0;
+	const range = published ? [`${PUBLISHED}..HEAD`] : ["HEAD"];
+	const commits = git(root, ["rev-list", ...range])
+		.toString("utf8")
+		.split("\n")
+		.filter(Boolean);
+	const violations: Violation[] = [];
+	const checked = new Set<string>();
+	const describe = (path: string, reason: string, place: string): void => {
+		violations.push({ path: `${place}: ${path}`, reason });
+	};
+	for (const commit of commits) {
+		const place = `commit ${commit.slice(0, 7)}`;
+		const files = changedFiles(root, commit).filter(({ path, id }) => {
+			const key = `${id} ${path}`;
+			const isNew = !checked.has(key);
+			checked.add(key);
+			return isNew;
+		});
+		const contents = readBlobs(
+			root,
+			files.map(({ id }) => id),
+		);
+		const found = checkPublicFiles(
+			files.map(({ path }, i) => ({
+				path,
+				bytes: contents[i] ?? new Uint8Array(),
+			})),
+			privateTerms,
+		);
+		for (const { path, reason } of found) {
+			describe(path, reason, place);
+		}
+		const text = git(root, [
+			"show",
+			"--no-patch",
+			"--format=%an%n%ae%n%cn%n%ce%n%B",
+			commit,
+		]);
+		if (hasPrivateTerm(text.toString("utf8"), privateTerms)) {
+			describe("zpráva nebo autor", "soukromý výraz", place);
+		}
+	}
+	const tags = git(root, [
+		"for-each-ref",
+		"refs/tags",
+		"--merged=HEAD",
+		...(published ? [`--no-merged=${PUBLISHED}`] : []),
+		"--format=%(refname:short)",
+	])
+		.toString("utf8")
+		.split("\n")
+		.filter(Boolean);
+	for (const tag of tags) {
+		const text = git(root, [
+			"for-each-ref",
+			`refs/tags/${tag}`,
+			"--format=%(refname:short) %(taggername) %(taggeremail) %(contents)",
+		]);
+		if (hasPrivateTerm(text.toString("utf8"), privateTerms)) {
+			describe("název, zpráva nebo autor", "soukromý výraz", `značka ${tag}`);
+		}
+	}
+	return violations;
+}
+
 /** Runs the check on a folder (or the tracked files); returns the violations. */
 export async function runPublicCheck(
 	folder: string | null,
@@ -175,9 +325,13 @@ export async function runPublicCheck(
 			"Chybí soukromý seznam výrazů (PENTIMENTO_PRIVATE_TERMS nebo %APPDATA%\\pentimento-private-terms.txt); bez něj kontrola nemůže proběhnout.",
 		);
 	}
-	const files =
-		folder === null ? await trackedFiles(root) : await filesInFolder(folder);
-	return checkPublicFiles(files, terms);
+	if (folder !== null) {
+		return checkPublicFiles(await filesInFolder(folder), terms);
+	}
+	return [
+		...checkPublicFiles(await trackedFiles(root), terms),
+		...checkUnpublishedCommits(root, terms),
+	];
 }
 
 if (import.meta.main) {

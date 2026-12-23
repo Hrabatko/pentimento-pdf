@@ -9,6 +9,11 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"program.closeUnsaved":
 		"The document has unsaved changes. Close the window without saving?",
 	"program.closeWithoutSaving": "Close without saving",
+	"program.crashed": "The program window stopped working.",
+	"program.crashedDetail":
+		"Changes since the last save are lost. The file on the disk stays as it was last saved.",
+	"program.reload": "Reload",
+	"program.closeWindow": "Close the window",
 	"error.unexpected": "The action failed: {detail}",
 	"toolbar.label": "Tools",
 	"toolbar.open": "Open",

@@ -31,6 +31,17 @@ win:
   icon: public/icons/icon.ico
   signAndEditExecutable: true
 
+# Switches inside electron.exe (finding Z-034): nobody can use the installed
+# program to run other code. Only here: the MSI must keep electron.exe
+# unchanged because of Smart App Control. Verified by tests/package/store.spec.ts.
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+
 appx:
   # From Partner Center → the app → Product identity (owner's Store account,
   # name reserved 2026-11-17); the Store rejects a package whose identity

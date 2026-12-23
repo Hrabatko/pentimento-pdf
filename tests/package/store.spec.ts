@@ -82,6 +82,40 @@ test("Otevřít v programu pro PDF, jen oprávnění běžného programu (runFul
 	expect(manifest).not.toContain("windows.protocol");
 });
 
+/**
+ * The switches inside electron.exe ("fuses"): a fixed text, the version of the
+ * list, its length and one character for each switch (1 = on, 0 = off).
+ * https://www.electronjs.org/docs/latest/tutorial/fuses
+ */
+const FUSES_MARK = "dL7pKGdnNz796PbbjQWNKmHXBZaB9tsX";
+
+test("instalovaný program nejde použít ke spuštění cizího kódu (pojistky Electronu, Z-034)", async () => {
+	const program = await readFile(
+		join(ROOT, "release", "store", "win-unpacked", `${APP_NAME}.exe`),
+	);
+	const start = program.indexOf(FUSES_MARK) + FUSES_MARK.length;
+	expect(start).toBeGreaterThan(FUSES_MARK.length);
+	expect(program[start]).toBe(1);
+	const length = program[start + 1] ?? 0;
+	const values = program.toString("latin1", start + 2, start + 2 + length);
+	const on = (index: number) => values[index] === "1";
+	expect({
+		runAsNode: on(0),
+		nodeOptions: on(2),
+		inspect: on(3),
+		checkAppArchive: on(4),
+		onlyAppArchive: on(5),
+		filePrivileges: on(7),
+	}).toEqual({
+		runAsNode: false,
+		nodeOptions: false,
+		inspect: false,
+		checkAppArchive: true,
+		onlyAppArchive: true,
+		filePrivileges: false,
+	});
+});
+
 test("podporovaná verze Windows: od Windows 10 1809", () => {
 	expect(contents.manifest).toContain('MinVersion="10.0.17763.0"');
 });

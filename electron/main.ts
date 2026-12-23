@@ -139,6 +139,8 @@ function setUpSession(): Electron.Session {
 		callback(false),
 	);
 	appSession.setPermissionCheckHandler(() => false);
+	// The spell checker could download dictionaries (finding Z-034).
+	appSession.setSpellCheckerEnabled(false);
 	return appSession;
 }
 
@@ -202,6 +204,45 @@ app.on("web-contents-created", (_event, contents) => {
 			event.preventDefault();
 		}
 	});
+});
+
+/**
+ * The window's own process ended (a crash, out of memory). Without this the
+ * window stays empty and says nothing (finding Z-034). The changes since the
+ * last save were in that process, so they can't be rescued.
+ */
+async function offerReload(
+	window: BrowserWindow,
+	contents: Electron.WebContents,
+): Promise<void> {
+	const lang = languageOf(contents);
+	const { response } = await dialog.showMessageBox(window, {
+		type: "error",
+		title: APP_NAME,
+		message: t(lang, "program.crashed"),
+		detail: t(lang, "program.crashedDetail"),
+		buttons: [t(lang, "program.reload"), t(lang, "program.closeWindow")],
+		defaultId: 0,
+		cancelId: 1,
+		noLink: true,
+	});
+	if (window.isDestroyed()) {
+		return;
+	}
+	if (response === 0) {
+		contents.reload();
+	} else {
+		window.destroy();
+	}
+}
+
+app.on("render-process-gone", (_event, contents, details) => {
+	const window = BrowserWindow.fromWebContents(contents);
+	if (details.reason === "clean-exit" || window === null) {
+		return;
+	}
+	console.error(`Okno programu spadlo: ${details.reason}`);
+	void offerReload(window, contents);
 });
 
 app.on("window-all-closed", () => app.quit());

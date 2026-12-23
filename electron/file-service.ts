@@ -3,8 +3,8 @@
 // folder the user picked (dialog, drag and drop, File Explorer). Writing is
 // possible only through a token: nothing into any other file.
 import { randomUUID } from "node:crypto";
-import { readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { readFile, stat } from "node:fs/promises";
+import { basename, join } from "node:path";
 import {
 	type BrowserWindow,
 	dialog,
@@ -14,6 +14,7 @@ import {
 import { isAppUrl } from "./app-files.ts";
 import { isPlainFileName } from "./file-names.ts";
 import { isOpenablePath } from "./launch-args.ts";
+import { writeSafely } from "./safe-write.ts";
 
 /** A file for the page: a token (to write back), the name and the content. */
 export interface PickedFile {
@@ -27,8 +28,6 @@ export interface UnreadableFile {
 	readonly name: string;
 	readonly unreadable: true;
 }
-
-export type WriteResult = "ok" | "write-failed";
 
 const PDF_FILTERS = [{ name: "PDF", extensions: ["pdf"] }];
 const IMAGE_FILTERS = [
@@ -69,29 +68,6 @@ export async function pickedFile(
 	} catch (error) {
 		console.error("Soubor se nepodařilo přečíst:", error);
 		return { name, unreadable: true };
-	}
-}
-
-/**
- * Writing through a temporary file and a rename: when writing fails (full
- * disk, the file open in another program), the original file stays intact.
- */
-async function writeSafely(
-	path: string,
-	bytes: Uint8Array,
-): Promise<WriteResult> {
-	const temporary = join(
-		dirname(path),
-		`.${basename(path)}.${randomUUID()}.tmp`,
-	);
-	try {
-		await writeFile(temporary, bytes);
-		await rename(temporary, path);
-		return "ok";
-	} catch (error) {
-		console.error("Soubor se nepodařilo zapsat:", error);
-		await rm(temporary, { force: true }).catch(() => undefined);
-		return "write-failed";
 	}
 }
 
