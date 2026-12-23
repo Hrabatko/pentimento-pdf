@@ -66,7 +66,8 @@ $f = [IO.File]::Open("$PWD\tests\data\cesky.pdf", "Open", "Read", "None"); Read-
 
 ## Výsledky
 
-| Datum      | Verze                                      | Kroky | Výsledek               |
-| ---------- | ------------------------------------------ | ----- | ---------------------- |
-| 2026-11-16 | 0.11.0 (rozpracovaná, větev `014-program`) | 1–12  | Vše prošlo (Hrabatko). |
-| 2026-11-16 | 0.11.0 (rozpracovaná, větev `014-program`) | 13–24 | Vše prošlo (Hrabatko). |
+| Datum      | Verze                                        | Kroky   | Výsledek               |
+| ---------- | -------------------------------------------- | ------- | ---------------------- |
+| 2026-11-16 | 0.11.0 (rozpracovaná, větev `014-program`)   | 1–12    | Vše prošlo (Hrabatko). |
+| 2026-11-16 | 0.11.0 (rozpracovaná, větev `014-program`)   | 13–24   | Vše prošlo (Hrabatko). |
+| 2026-12-23 | 1.2.4 + třetí dávka oprav z nezávislé revize | 25 a 26 | Vše prošlo (Hrabatko). |

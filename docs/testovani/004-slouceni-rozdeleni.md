@@ -29,8 +29,9 @@ Jako u 003: aplikace běží (`npm.cmd run dev`), testovací soubory zkopírovan
 
 ## Výsledky
 
-| Datum      | Verze                             | Tester      | Výsledek               | Poznámka                                                      |
-| ---------- | --------------------------------- | ----------- | ---------------------- | ------------------------------------------------------------- |
-| 2026-11-06 | 0.2.0                             | Claude Code | prošlo (automaticky)   | testy v `tests/e2e/split.spec.ts`, dialogy Windows simulované |
-| 2026-11-06 | 0.2.0                             | Hrabatko    | prošlo (kroky 1–13)    | ruční test vlastníka                                          |
-| 2026-12-23 | 1.2.4 + opravy z nezávislé revize | Hrabatko    | prošlo (kroky 14 a 15) | ruční test vlastníka                                          |
+| Datum      | Verze                                        | Tester      | Výsledek               | Poznámka                                                      |
+| ---------- | -------------------------------------------- | ----------- | ---------------------- | ------------------------------------------------------------- |
+| 2026-11-06 | 0.2.0                                        | Claude Code | prošlo (automaticky)   | testy v `tests/e2e/split.spec.ts`, dialogy Windows simulované |
+| 2026-11-06 | 0.2.0                                        | Hrabatko    | prošlo (kroky 1–13)    | ruční test vlastníka                                          |
+| 2026-12-23 | 1.2.4 + opravy z nezávislé revize            | Hrabatko    | prošlo (kroky 14 a 15) | ruční test vlastníka                                          |
+| 2026-12-23 | 1.2.4 + třetí dávka oprav z nezávislé revize | Hrabatko    | prošlo (krok 16)       | ruční test vlastníka                                          |
