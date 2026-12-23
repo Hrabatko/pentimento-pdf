@@ -4,16 +4,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-	decodePDFRawStream,
 	PDFArray,
 	PDFDict,
 	PDFDocument,
-	PDFHexString,
 	PDFName,
 	type PDFObject,
 	PDFPageLeaf,
 	PDFPageTree,
-	PDFRawStream,
 	PDFRef,
 	PDFString,
 	StandardFonts,
@@ -35,6 +32,7 @@ import {
 import { withoutUnusedObjects } from "../../../src/core/unused-objects.ts";
 import { DATA_FILES } from "../../data/test-data.ts";
 import { pngImage } from "../../support/png.ts";
+import { foundIn, wholeFile } from "../../support/whole-file.ts";
 import { dataFile, pdfJsText, value } from "../text/helpers.ts";
 
 type Entry = string | number | PDFObject | Entries | Entry[];
@@ -122,42 +120,6 @@ function addLink(doc: PDFDocument, from: number, target: Entries): void {
 
 const linked = (target: Target, from = 0, to = 1): Promise<Uint8Array> =>
 	threePages((doc) => addLink(doc, from, target(doc, to)));
-
-/** Everything written in the file, also what no page shows. */
-async function wholeFile(
-	bytes: Uint8Array,
-): Promise<{ text: string; pages: number }> {
-	const doc = await PDFDocument.load(bytes, { updateMetadata: false });
-	let text = "";
-	let pages = 0;
-	for (const [, object] of doc.context.enumerateIndirectObjects()) {
-		const dict = object instanceof PDFRawStream ? object.dict : object;
-		if (dict instanceof PDFDict && dict.get(name("Type")) === name("Page")) {
-			pages++;
-		}
-		text += `${dict.toString()}\n`;
-		if (object instanceof PDFRawStream) {
-			text += Buffer.from(decodePDFRawStream(object).decode()).toString(
-				"latin1",
-			);
-		}
-	}
-	return { text: text.toLowerCase(), pages };
-}
-
-/** Which of the texts are in the file, written directly or as hex strings. */
-async function foundIn(
-	bytes: Uint8Array,
-	texts: readonly string[],
-): Promise<string[]> {
-	const file = await wholeFile(bytes);
-	const forms = (text: string): string[] => [
-		text.toLowerCase(),
-		Buffer.from(text, "latin1").toString("hex"),
-		PDFHexString.fromText(text).asString().toLowerCase(),
-	];
-	return texts.filter((text) => forms(text).some((f) => file.text.includes(f)));
-}
 
 /** The file as the app writes it to disk. */
 const saved = async (

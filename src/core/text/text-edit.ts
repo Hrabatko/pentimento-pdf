@@ -11,6 +11,7 @@ import { formatNumber, hexString } from "./content-stream.ts";
 import { type Box, type PageText, readPageText } from "./content-units.ts";
 import { type Edit, prepareWrite } from "./content-writer.ts";
 import type { FontInfo, FontStyle } from "./fonts.ts";
+import { removeOldDescriptions } from "./text-descriptions.ts";
 import {
 	apply,
 	type Matrix,
@@ -290,7 +291,10 @@ export async function replaceTextLine(
 		});
 	}
 
-	const edits = removalEdits(line.records);
+	const edits = [
+		...removalEdits(line.records),
+		...removeOldDescriptions(doc, page, unit, line),
+	];
 	let usedFallbackFont = false;
 	let mayBeClipped = false;
 	let newBox: Box | null = null;

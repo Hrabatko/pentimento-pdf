@@ -34,6 +34,21 @@ async function openProtected(page: Page): Promise<void> {
 	await expectOpened(page, DATA_FILES.password, 1);
 }
 
+test("zadané heslo nezůstane v zavřeném dialogu, ani po zrušení (revize 2026-12-23)", async ({
+	page,
+}) => {
+	await openProtected(page);
+	await expect(page.locator("#password-input")).toHaveValue("");
+	await openViaPicker(page, DATA_FILES.password);
+	await page.locator("#password-input").fill(TEST_PASSWORD);
+	await page
+		.locator("#password-dialog")
+		.getByRole("button", { name: "Zrušit" })
+		.click();
+	await expect(page.locator("#password-dialog")).toBeHidden();
+	await expect(page.locator("#password-input")).toHaveValue("");
+});
+
 const passwordButton = (page: Page) => page.locator("#password-button");
 /** Lock icon in the toolbar (010): the document will be saved with a password. */
 const lockIcon = (page: Page) =>

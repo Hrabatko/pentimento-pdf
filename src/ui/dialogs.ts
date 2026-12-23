@@ -98,7 +98,11 @@ export async function askPassword(
 	input.value = "";
 	const result = showAndWait(dialog);
 	input.focus();
-	return (await result) === "ok" ? input.value : null;
+	const answer = await result;
+	const password = input.value;
+	// The password must not stay in the closed dialog.
+	input.value = "";
+	return answer === "ok" ? password : null;
 }
 
 // --- Heslo k souboru (005) ----------------------------------------------------
