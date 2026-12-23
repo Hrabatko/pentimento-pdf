@@ -197,6 +197,46 @@ test.describe("úpravy stránek", () => {
 		await expect(page.locator("#page-count")).toHaveText("/ 2");
 	});
 
+	test("rychle po sobě: druhé Delete ani otočení nezasáhne stránky, které se posunuly (Z-025)", async ({
+		page,
+	}) => {
+		// Both keys and the button before the first deletion finishes.
+		const deleteTwice = () =>
+			page.evaluate(() => {
+				for (let i = 0; i < 2; i++) {
+					document.activeElement?.dispatchEvent(
+						new KeyboardEvent("keydown", { key: "Delete", bubbles: true }),
+					);
+				}
+				document.querySelector<HTMLElement>("#rotate-right")?.click();
+			});
+		await openNumbered(page, 9);
+		await thumb(page, 2).click();
+		await thumb(page, 4).click({ modifiers: ["Shift"] });
+		await deleteTwice();
+		await expect(page.locator("#page-count")).toHaveText("/ 6");
+		const saved = await saveAndRead(page);
+		expect(await pageIds(saved)).toEqual([0, 4, 5, 6, 7, 8]);
+		const facts = await pageFacts(saved);
+		expect(facts.map((f) => f.rotation)).toEqual([0, 0, 0, 0, 0, 0]);
+
+		// After Undo the pages are back; the second key press waits for it again.
+		await page.keyboard.press("Control+Z");
+		await expect(page.locator("#page-count")).toHaveText("/ 9");
+		await thumb(page, 9).click();
+		await deleteTwice();
+		await expect(page.locator("#page-count")).toHaveText("/ 8");
+		expect(await pageIds(await saveAndRead(page))).toEqual([
+			0, 1, 2, 3, 4, 5, 6, 7,
+		]);
+
+		// One after another, each deletes the page selected at that moment.
+		await page.keyboard.press("Delete");
+		await expect(page.locator("#page-count")).toHaveText("/ 7");
+		await page.keyboard.press("Delete");
+		await expect(page.locator("#page-count")).toHaveText("/ 6");
+	});
+
 	test("přeřadit přetažením jedné i více stránek; je vidět, kam se vloží", async ({
 		page,
 	}) => {

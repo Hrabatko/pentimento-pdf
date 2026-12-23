@@ -12,6 +12,7 @@ import {
 } from "../../../src/core/change-place.ts";
 import {
 	DocumentSession,
+	pagesMoved,
 	stepPlace,
 } from "../../../src/core/document-session.ts";
 import { deletePages, rotatePages } from "../../../src/core/pdf-editing.ts";
@@ -150,4 +151,25 @@ describe("Zpět/Znovu: kam se podívat", () => {
 		assert.ok(a2);
 		assert.equal(stepPlace("undo", b2, a2), null);
 	});
+});
+
+describe("mění úprava místa stránek (Z-025)", () => {
+	const state = (pageCount: number) => ({
+		bytes: new Uint8Array(),
+		pageCount,
+		password: null,
+		change: null,
+	});
+	for (const [title, from, to, change, expected] of [
+		["smazání", 5, 4, deleteChange(5, [2]), true],
+		["vložení", 5, 6, insertChange(5, 2, 1), true],
+		["přesun", 5, 5, moveChange([4], [0]), true],
+		["otočení", 5, 5, rotateChange([1, 2]), false],
+		["text", 5, 5, textChange(1, [0, 0, 9, 9], [0, 0, 8, 9]), false],
+		["heslo", 5, 5, passwordChange(null, "tajne"), false],
+	] as const) {
+		it(`${title}: ${expected ? "ano" : "ne"}`, () => {
+			assert.equal(pagesMoved(state(from), state(to), change), expected);
+		});
+	}
 });
