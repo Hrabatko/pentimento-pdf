@@ -19,6 +19,7 @@ import {
 	insertedPages,
 	isReadableScan,
 	type ModelPage,
+	type ModelPages,
 	type ModelSignature,
 	PHOTO_SIZES,
 	pdfOf,
@@ -216,6 +217,8 @@ export class Walk {
 	/** Number of every placed signature (the model tracks them, 012). */
 	#signatureCount = 0;
 	#editing = false;
+	/** The state with a text running off the page; the walk always leaves it. */
+	#cutOff: ModelPages | null = null;
 	#fitsWidth = true;
 	readonly #withScan: boolean;
 	readonly #steps: readonly Step[];
@@ -296,6 +299,7 @@ export class Walk {
 			await this.#redo();
 			await this.#check();
 		}
+		await this.#takeBackRedone();
 		const saved = await this.#saveAndCheck();
 		// The Windows reader doesn't know AES-256 (windows-reader.ts).
 		if (this.#model.password === null) {
@@ -1154,7 +1158,7 @@ export class Walk {
 				possible: () => this.#model.canRedo,
 				run: async () => {
 					await this.#redo();
-					return "";
+					return this.#takeBackRedone();
 				},
 			},
 			{
@@ -1353,6 +1357,18 @@ export class Walk {
 		if (whole) {
 			return "";
 		}
+		this.#cutOff = this.#model.pages;
+		return this.#takeBack();
+	}
+
+	/** Redo brings back a text cut off by the page edge: it's taken back again. */
+	async #takeBackRedone(): Promise<string> {
+		return this.#model.pages === this.#cutOff ? this.#takeBack() : "";
+	}
+
+	async #takeBack(): Promise<string> {
+		const changed = this.#page.locator(".thumb[data-before]");
+		await expect(changed).toHaveCount(0);
 		await this.#markShown();
 		await this.#undo();
 		await expect(changed).toHaveCount(0);
