@@ -82,3 +82,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-22 (Z-001 vyřešeno předem, rozhodnutí vlastníka opravit s druhou revizí kódu): popisné údaje souboru s heslem po otevření zůstanou. `prepareForEditing` vrátí odkaz na slovník /Info z nedešifrovaného čtení (knihovna ho při dešifrování ztrácí u souborů s tabulkou objektů zapsanou jako proud). Z dávky 1 tím tato část odpadá.
 
 2026-12-23 (bod 22 nezávislé revize vyřešen předem): vyjmuté a rozdělené soubory už neobsahují název knihovny ani datum vytvoření. Z dávky 1 tím odpadá „oprava zápisu údajů u nových dokumentů“.
+
+2026-12-24 (rozhodnutí vlastníka): s touto specifikací se vyřeší i Z-054 (název vrstvy smazané stránky zůstane v souboru) a Z-053 (text z vypnuté vrstvy jde najít a zkopírovat; chování potvrdí vlastník), viz [`zjisteni.md`](zjisteni.md).

@@ -4,6 +4,10 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+Zatím nic.
+
+### 1.2.5 – Soukromí, přesnější úprava textu a ochrana rozdělané práce
+
 - Opraveno: text rozepsaný v poli se neuložil a zavření programu se na něj nezeptalo. Uložit, Uložit jako i Ctrl+S teď rozepsaný text nejdřív potvrdí a pak uloží; při zavření nebo otevření jiného souboru se program zeptá.
 - Opraveno: vyjmuté a rozdělené PDF mohlo skrytě obsahovat i stránky, které jste nevybrali (když na ně vedl odkaz), a údaje z jejich formulářů. Soubory vytvořené ve starší verzi opraví jen nové vyjmutí nebo rozdělení z původního dokumentu.
 - Opraveno: po smazání stránky zůstaly v uloženém souboru údaje vyplněné do jejích formulářových polí.

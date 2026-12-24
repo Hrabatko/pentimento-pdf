@@ -82,6 +82,8 @@ Přepište text v PDF, doplňte formulář, vložte podpis nebo udělejte PDF z 
 
 **Klíčová slova** (nejvýš 7): PDF, upravit PDF, přepsat text, vyplnit PDF, obrázky do PDF, sloučit PDF, podpis
 
+**Novinky ve verzi 1.2.5:** Opravy hlavně v soukromí a přesnosti úprav. Uložené, vyjmuté a rozdělené PDF už skrytě neobsahuje jiné nebo smazané stránky, jejich formulářové údaje ani původní text přepsaného řádku a vypnuté vrstvy zůstanou vypnuté. Po uložení s heslem fungují odkazy a poznámky a s heslem jde uložit i PDF/A. Přepsání řádku zachová barvy, vzhled i místo okolního textu a buňky tabulky s čarami se upravují zvlášť. Program se zeptá, když ho zavíráte s rozepsaným textem nebo během práce, a upozorní na přidaný text mimo stránku. Odkazy, záložky a čísla stránek po úpravách stránek sedí a dlouhé dokumenty nezamrzají. K tomu další drobné opravy.
+
 **Novinky ve verzi 1.2.4:** Opravy: po uložení s heslem zůstanou odkazy a poznámky funkční a bez hesla je ze souboru nejde přečíst; soubor s heslem neztratí název a autora. V uloženém souboru už nezůstává skrytý původní text přepsaného řádku ani obsah smazané stránky. Přidaný text a podpis se vloží na správné místo i v neobvykle zapsaných dokumentech a skok na jinou stránku hned po úpravě se nevrátí zpět. Podpis jde posunout a smazat i po přepsání řádku na stejné stránce. Lepší zobrazení dokumentů s různě velkými stránkami a další drobné opravy.
 
 **Novinky ve verzi 1.2.3:** Opravy: v uloženém souboru už nezůstává skrytý původní text přepsaného řádku ani obsah smazané stránky. Podpis jde posunout a smazat i po přepsání řádku na stejné stránce, klávesy Home, End a Ctrl+Z při psaní přidaného textu pracují v poli, hledání v rozpoznaném textu ukáže správné místo i na otočené stránce a dotazy programu jsou v jazyce, který si zvolíte. Lepší zobrazení dokumentů s různě velkými stránkami.
@@ -136,6 +138,8 @@ Rewrite text in a PDF, fill in a form, place your signature or make a PDF from p
 - Fully offline, no accounts, no telemetry
 
 **Keywords:** PDF, edit PDF, rewrite text, fill PDF, images to PDF, merge PDF, signature
+
+**What's new in 1.2.5:** Fixes mainly in privacy and precise editing. Saved, extracted and split PDFs no longer contain other or deleted pages, their form data or the original text of a rewritten line hidden inside, and layers that are switched off stay switched off. After saving with a password, links and notes keep working, and PDF/A documents can be saved with a password too. Rewriting a line keeps the colours, look and place of the text around it, and cells of a table with lines are edited separately. The program asks when you close it with unconfirmed text or during work, and warns about added text that runs off the page. Links, bookmarks and page numbers stay correct after changing pages, and long documents no longer freeze. Plus other small fixes.
 
 **What's new in 1.2.4:** Fixes: after saving with a password, links and notes keep working and can't be read from the file without the password; a password-protected file keeps its title and author. A saved file no longer keeps the original text of a rewritten line or the content of a deleted page hidden inside. Added text and signatures land in the right place even in unusually written documents, and going to another page right after an edit no longer jumps back. A signature can be moved and deleted even after rewriting a line on the same page. Better display of documents with pages of different sizes and other small fixes.
 

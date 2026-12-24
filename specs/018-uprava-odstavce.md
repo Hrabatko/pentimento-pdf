@@ -109,3 +109,4 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - Jádro teď rozlišuje části řádku i podle barvy, ořezu a čar tabulky (viz poznámka z 2026-12-23 v [006](006-prepsani-textu.md)); odstavec se z těchto částí musí skládat.
 - Nový text se zapisuje na místo původního, ne do samostatného `q … BT … ET Q` za ním, jak předpokládala technická poznámka z 2026-11-18.
 - Sloupce tabulky bez čar (Z-037 v [`zjisteni.md`](zjisteni.md)) řešit spolu s rozpoznáním odstavce.
+- 2026-12-24 (rozhodnutí vlastníka): s touto specifikací se opraví i Z-050 a Z-051 (nezměněné části řádku si nechají původní tvary znaků a rozestupy; udělat jako první, odstavec na tom staví), Z-052, Z-055 a Z-049 (upozornění na řádek přes okraj stránky; chování potvrdí vlastník).
