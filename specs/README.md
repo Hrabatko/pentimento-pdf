@@ -218,3 +218,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-24 (rozhodnutí vlastníka): před úpravou odstavce (018) se vydá verze 1.2.5 se všemi pěti dávkami oprav z nezávislé revize. Druhá kontrola oprav z téhož dne našla tři další chyby v úpravě textu (Z-050 až Z-052) a tři návrhy (Z-053 až Z-055); byly už ve starších verzích, neztrácejí data, proto vydání nebrání. Samostatná dávka oprav se kvůli nim nedělá: opraví se spolu s novými funkcemi, ke kterým patří – Z-049 až Z-052 a Z-055 s úpravou odstavce (018), Z-053 a Z-054 s vlastnostmi dokumentu a skrytými údaji (021).
 
 2026-12-24: verze 1.2.5 je na GitHubu (větev `main` a značka `v1.2.5`) a vlastník ji odeslal do Microsoft Storu k certifikaci. První kontrola na GitHubu selhala ve dvou testech programu: na pomalém počítači přetáhly soubor do okna dřív, než bylo připravené. Chyba byla v testech, ne v programu; opraveno ve větvi `oprava-testu-startu`.
+
+2026-12-24: verze 1.2.5 je zveřejněná v Microsoft Storu. Vlastník ověřil aktualizaci z 1.2.2 i ruční test páté dávky oprav (Z-039 až Z-048) včetně zobrazení v Adobe Readeru; vše prošlo a výsledky jsou v `docs/testovani/`.

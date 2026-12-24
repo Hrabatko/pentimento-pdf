@@ -49,10 +49,11 @@ Specifikace: [`specs/003-stranky.md`](../../specs/003-stranky.md)
 
 ## Výsledky
 
-| Datum      | Verze                                         | Tester      | Výsledek               | Poznámka                                                      |
-| ---------- | --------------------------------------------- | ----------- | ---------------------- | ------------------------------------------------------------- |
-| 2026-11-06 | 0.2.0                                         | Claude Code | prošlo (automaticky)   | testy v `tests/e2e/pages.spec.ts`, dialogy Windows simulované |
-| 2026-11-06 | 0.2.0                                         | Hrabatko    | prošlo (kroky 1–25)    | ruční test vlastníka                                          |
-| 2026-12-23 | 1.2.4 + opravy z nezávislé revize             | Hrabatko    | prošlo (krok 27)       | ruční test vlastníka                                          |
-| 2026-12-23 | 1.2.4 + třetí dávka oprav z nezávislé revize  | Hrabatko    | prošlo (kroky 29 a 30) | ruční test vlastníka                                          |
-| 2026-12-23 | 1.2.4 + čtvrtá dávka oprav z nezávislé revize | Hrabatko    | prošlo (kroky 31 a 32) | ruční test vlastníka; krok 32 jen pokud měl PDF nad 20 MB     |
+| Datum      | Verze                                                         | Tester      | Výsledek                       | Poznámka                                                      |
+| ---------- | ------------------------------------------------------------- | ----------- | ------------------------------ | ------------------------------------------------------------- |
+| 2026-11-06 | 0.2.0                                                         | Claude Code | prošlo (automaticky)           | testy v `tests/e2e/pages.spec.ts`, dialogy Windows simulované |
+| 2026-11-06 | 0.2.0                                                         | Hrabatko    | prošlo (kroky 1–25)            | ruční test vlastníka                                          |
+| 2026-12-23 | 1.2.4 + opravy z nezávislé revize                             | Hrabatko    | prošlo (krok 27)               | ruční test vlastníka                                          |
+| 2026-12-23 | 1.2.4 + třetí dávka oprav z nezávislé revize                  | Hrabatko    | prošlo (kroky 29 a 30)         | ruční test vlastníka                                          |
+| 2026-12-23 | 1.2.4 + čtvrtá dávka oprav z nezávislé revize                 | Hrabatko    | prošlo (kroky 31 a 32)         | ruční test vlastníka; krok 32 jen pokud měl PDF nad 20 MB     |
+| 2026-12-24 | 1.2.5 z Microsoft Storu (pátá dávka oprav z nezávislé revize) | Hrabatko    | prošlo (kroky 26, 28, 33 a 34) | ruční test vlastníka včetně Adobe Readeru                     |

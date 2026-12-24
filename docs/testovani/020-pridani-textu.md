@@ -68,6 +68,7 @@ Specifikace: [`specs/020-pridani-textu.md`](../../specs/020-pridani-textu.md)
 
 ## Výsledky
 
-| Datum      | Verze                                                   | Kroky | Výsledek                                                                                                            |
-| ---------- | ------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-20 | 1.0.1 + větev `020-pridani-textu` (po opravách z testu) | 1–38  | Prošlo (vlastník); chyby nalezené během testu opraveny a znovu ověřeny. Víceřádkový text jako odstavec čeká na 018. |
+| Datum      | Verze                                                         | Kroky | Výsledek                                                                                                            |
+| ---------- | ------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | 1.0.1 + větev `020-pridani-textu` (po opravách z testu)       | 1–38  | Prošlo (vlastník); chyby nalezené během testu opraveny a znovu ověřeny. Víceřádkový text jako odstavec čeká na 018. |
+| 2026-12-24 | 1.2.5 z Microsoft Storu (pátá dávka oprav z nezávislé revize) | 39    | Prošlo (vlastník).                                                                                                  |

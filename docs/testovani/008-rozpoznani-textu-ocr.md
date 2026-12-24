@@ -39,8 +39,9 @@ Obsah `sken-text.pdf`: 1 – sken (obrázek) s řádky „Faktura č. 2026-001�
 
 ## Výsledky
 
-| Datum      | Verze                 | Tester      | Výsledek             | Poznámka                                                                                                        |
-| ---------- | --------------------- | ----------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
-| 2026-11-12 | 0.6.0 + 008 (dávka 1) | Claude Code | prošlo (automaticky) | `tests/unit/ocr/text-layer.test.ts`, `tests/e2e/ocr.spec.ts`; faktura vlastníka ověřena dočasným testem (7,7 s) |
-| 2026-11-12 | 0.6.0 + 008 (dávka 2) | Claude Code | prošlo (automaticky) | průběh a zrušení, režim úprav, Zpět (009), výběr a kopírování, heslo; čeká na ruční test vlastníka              |
-| 2026-11-12 | 0.6.0 + 008           | Hrabatko    | prošlo               | ruční test vlastníka včetně Adobe Readeru                                                                       |
+| Datum      | Verze                                                         | Tester      | Výsledek             | Poznámka                                                                                                        |
+| ---------- | ------------------------------------------------------------- | ----------- | -------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 2026-11-12 | 0.6.0 + 008 (dávka 1)                                         | Claude Code | prošlo (automaticky) | `tests/unit/ocr/text-layer.test.ts`, `tests/e2e/ocr.spec.ts`; faktura vlastníka ověřena dočasným testem (7,7 s) |
+| 2026-11-12 | 0.6.0 + 008 (dávka 2)                                         | Claude Code | prošlo (automaticky) | průběh a zrušení, režim úprav, Zpět (009), výběr a kopírování, heslo; čeká na ruční test vlastníka              |
+| 2026-11-12 | 0.6.0 + 008                                                   | Hrabatko    | prošlo               | ruční test vlastníka včetně Adobe Readeru                                                                       |
+| 2026-12-24 | 1.2.5 z Microsoft Storu (pátá dávka oprav z nezávislé revize) | Hrabatko    | prošlo (krok 16)     | ruční test vlastníka                                                                                            |
