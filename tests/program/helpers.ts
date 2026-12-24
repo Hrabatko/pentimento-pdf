@@ -10,7 +10,7 @@ import {
 	_electron as electron,
 	type Page,
 } from "@playwright/test";
-import { programErrorWatch } from "./test.ts";
+import { expect, programErrorWatch } from "./test.ts";
 
 export interface Program {
 	readonly app: ElectronApplication;
@@ -34,7 +34,10 @@ function programEnv(userData: string): Record<string, string> {
 	return env;
 }
 
-/** Starts the program (in Czech); `files` = as with "Open with". */
+/**
+ * Starts the program (in Czech) and waits until it can be used; `files` = as
+ * with "Open with".
+ */
 export async function launchProgram(
 	files: readonly string[] = [],
 ): Promise<Program> {
@@ -45,6 +48,12 @@ export async function launchProgram(
 	});
 	programErrorWatch().watchProgram(app);
 	const window = await app.firstWindow();
+	// The title is there before the app's code runs. The version is filled in at
+	// the end of it, when the window already reacts to clicks and dropped files
+	// (a slow computer lost a file dropped earlier, 2026-12-24).
+	await expect(window.locator("#app-version")).not.toBeEmpty({
+		timeout: 15_000,
+	});
 	return { app, window, userData };
 }
 
