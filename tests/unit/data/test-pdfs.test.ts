@@ -5,12 +5,15 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { movePages } from "../../../src/core/pdf-editing.ts";
 import { isPdfA } from "../../../src/core/pdfa.ts";
+import { listTextLines } from "../../../src/core/text/text-edit.ts";
 import {
 	BOOKMARKS,
 	CZECH_PAGES,
 	CZECH_WORD_COUNT,
 	DATA_FILES,
+	LAYERS,
 	LONG_DOCUMENT_PAGES,
 	TEST_PASSWORD,
 } from "../../data/test-data.ts";
@@ -58,6 +61,42 @@ describe("testovací PDF", () => {
 		} finally {
 			await task.destroy();
 		}
+	});
+
+	it("dokument s vypnutou vrstvou a vlastním číslováním: po přesunu stránky zůstane obojí (Z-041, Z-045)", async () => {
+		const bytes = new Uint8Array(await readFile(dataPath(DATA_FILES.layers)));
+		const labels = async (pdf: Uint8Array) => {
+			const task = getDocument({ data: new Uint8Array(pdf), verbosity: 0 });
+			try {
+				const opened = await task.promise;
+				const config = await opened.getOptionalContentConfig();
+				const [layer] = [...config].map(([, group]) => group.visible);
+				return { labels: await opened.getPageLabels(), layer };
+			} finally {
+				await task.destroy();
+			}
+		};
+		assert.deepEqual(await labels(bytes), {
+			labels: LAYERS.labels,
+			layer: false,
+		});
+		const moved = await movePages(bytes, [0], 4);
+		assert.ok(moved.ok);
+		assert.deepEqual(await labels(moved.value), {
+			labels: ["ii", "A-1", "A-2", "i"],
+			layer: false,
+		});
+		const lines = await listTextLines(bytes, 0);
+		assert.ok(lines.ok);
+		assert.deepEqual(
+			lines.value.lines.map(({ text }) => text),
+			[LAYERS.visible],
+		);
+		const parts = await Promise.all([1, 2].map((i) => listTextLines(bytes, i)));
+		assert.deepEqual(
+			parts.map((page) => (page.ok ? page.value.lines.map((l) => l.text) : [])),
+			[[...LAYERS.light], [...LAYERS.cells]],
+		);
 	});
 
 	it("český dokument má 3 stránky s různou velikostí a českým textem", async () => {

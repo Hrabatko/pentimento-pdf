@@ -14,6 +14,7 @@ import {
 	PDFRawStream,
 	PDFRef,
 } from "@cantoo/pdf-lib";
+import { Layers } from "../page-layers.ts";
 import {
 	ContentSyntaxError,
 	latin1,
@@ -35,8 +36,16 @@ import {
 	type Matrix,
 	multiply,
 	toMatrix,
+	visiblePart,
 } from "./geometry.ts";
-import { collectShowRecords, groupLines, type TextLine } from "./text-lines.ts";
+import { lineBetween } from "./page-shapes.ts";
+import {
+	collectShowRecords,
+	groupLines,
+	type ShowRecord,
+	type TextLine,
+} from "./text-lines.ts";
+import { readTransparency } from "./transparency.ts";
 
 /**
  * The most levels of nested objects the app reads. PowerPoint uses up to 3;
@@ -273,7 +282,17 @@ function searchForText(
 }
 
 interface Collector {
-	readonly lines: UnitLine[];
+	/** What each content unit draws, in drawing order. */
+	readonly units: Array<{
+		readonly unit: ContentUnit;
+		readonly records: readonly ShowRecord[];
+	}>;
+	/**
+	 * Vertical lines of the whole page: a table may be drawn by the page and its
+	 * texts by a nested object (finding Z-047).
+	 */
+	readonly verticals: Box[];
+	readonly layers: Layers;
 	readonly nestedAreas: Box[];
 	readonly imageAreas: Box[];
 	readonly limit: ReadingLimit;
@@ -305,16 +324,26 @@ function readUnit(
 		return fonts.get(name) ?? null;
 	};
 	const calls: FormCall[] = [];
-	const records = collectShowRecords(
+	const layers = dictIn(resources, "Properties");
+	const { records, verticals } = collectShowRecords(
 		operations,
 		latin1(content),
-		fontByName,
-		(name, ctm, operationIndex) => calls.push({ name, ctm, operationIndex }),
+		{
+			font: fontByName,
+			transparency: (name) => readTransparency(resources, name),
+			isHidden: (name) => out.layers.isHidden(layers?.get(PDFName.of(name))),
+			onXObject: (name, ctm, operationIndex) =>
+				calls.push({ name, ctm, operationIndex }),
+		},
 		initialCtm,
 	);
 	const unit: ContentUnit = { content, operations, fonts, resources, form };
-	for (const line of groupLines(records, fontByName)) {
-		out.lines.push({ line, unit });
+	out.units.push({ unit, records });
+	for (const line of verticals) {
+		const visible = visiblePart(line, form?.clip ?? null);
+		if (visible !== null) {
+			out.verticals.push(visible);
+		}
 	}
 	const xObjects = xObjectsOf(resources);
 	for (const { name, ctm, operationIndex } of calls) {
@@ -322,6 +351,9 @@ function readUnit(
 		const object = doc.context.lookup(raw);
 		const call = operations[operationIndex];
 		if (!(object instanceof PDFRawStream) || call === undefined) {
+			continue;
+		}
+		if (out.layers.isHidden(object.dict.get(PDFName.of("OC")))) {
 			continue;
 		}
 		const subtype = subtypeOf(doc, object);
@@ -406,14 +438,22 @@ export function readPageText(
 		return null;
 	}
 	const out: Collector = {
-		lines: [],
+		units: [],
+		verticals: [],
+		layers: new Layers(doc),
 		nestedAreas: [],
 		imageAreas: [],
 		limit,
 	};
 	readUnit(doc, content, operations, pageResources(page), IDENTITY, null, out);
+	const crossed = lineBetween(out.verticals);
+	const lines = out.units.flatMap(({ unit, records }) =>
+		groupLines(records, crossed, (name) => unit.fonts.get(name) ?? null).map(
+			(line): UnitLine => ({ line, unit }),
+		),
+	);
 	return {
-		lines: out.lines.map(({ line, unit }, index) => ({
+		lines: lines.map(({ line, unit }, index) => ({
 			line: { ...line, index },
 			unit,
 		})),

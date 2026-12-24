@@ -25,6 +25,7 @@ import {
 	CONTENTS,
 	CZECH_PAGES,
 	DATA_FILES,
+	LAYERS,
 	LINE_PARTS,
 	LONG_DOCUMENT_PAGES,
 	MISSING_GLYPH,
@@ -714,6 +715,65 @@ async function linePartsDocument(): Promise<Uint8Array> {
 	return doc.save();
 }
 
+// Described in tests/data/test-data.ts (LAYERS).
+async function layersDocument(): Promise<Uint8Array> {
+	const { doc } = await newDocument();
+	const { context, catalog } = doc;
+	const font = await doc.embedFont(await readFile(fontPath));
+	const show = (text: string): string => `${font.encodeText(text)} Tj`;
+	const off = context.register(
+		context.obj({
+			Type: "OCG",
+			Name: PDFHexString.fromText("Interní poznámky"),
+		}),
+	);
+	const { visible, hiddenNote, light, cells, last } = LAYERS;
+	const pages = [
+		`BT /F1 16 Tf 50 760 Td ${show(visible)} ET
+/OC /Note BDC BT /F1 16 Tf 50 730 Td ${show(hiddenNote)} ET EMC`,
+		`BT /F1 16 Tf 50 760 Td ${show(light[0])} /Light gs ${show(light[1])} /Full gs ${show(light[2])} ET`,
+		"0.5 G 50 745 80 28 re S 130 745 50 28 re S q /Cells Do Q",
+		`BT /F1 16 Tf 50 760 Td ${show(last)} ET`,
+	];
+	for (const content of pages) {
+		const page = doc.addPage(PageSizes.A4);
+		page.node.setFontDictionary(PDFName.of("F1"), font.ref);
+		const resources = page.node.Resources();
+		resources?.set(PDFName.of("Properties"), context.obj({ Note: off }));
+		resources?.set(
+			PDFName.of("ExtGState"),
+			context.obj({ Light: { ca: 0.35 }, Full: { ca: 1 } }),
+		);
+		const table = context.flateStream(
+			`BT /F1 16 Tf 62 754 Td ${show(cells[0])} 73 0 Td ${show(cells[1])} ET`,
+			{
+				Type: "XObject",
+				Subtype: "Form",
+				BBox: [0, 0, ...PageSizes.A4],
+				Resources: { Font: { F1: font.ref } },
+			},
+		);
+		resources?.set(
+			PDFName.of("XObject"),
+			context.obj({ Cells: context.register(table) }),
+		);
+		page.node.set(
+			PDFName.of("Contents"),
+			context.register(context.flateStream(content)),
+		);
+	}
+	catalog.set(
+		PDFName.of("OCProperties"),
+		context.obj({ OCGs: [off], D: { OFF: [off], Order: [off] } }),
+	);
+	const prefix = PDFHexString.fromText("A-");
+	catalog.set(
+		PDFName.of("PageLabels"),
+		context.obj({ Nums: [0, { S: "r" }, 2, { S: "D", P: prefix }] }),
+	);
+	return doc.save();
+}
+
 function corruptedDocument(): Uint8Array {
 	// A valid header, but the rest of the file is garbage.
 	return new TextEncoder().encode(
@@ -745,6 +805,7 @@ async function main(): Promise<void> {
 		[DATA_FILES.contents]: await contentsDocument(),
 		[DATA_FILES.lineParts]: await linePartsDocument(),
 		[DATA_FILES.bookmarks]: await bookmarksDocument(),
+		[DATA_FILES.layers]: await layersDocument(),
 	};
 	for (const [name, bytes] of Object.entries(files)) {
 		await writeFile(join(outDir, name), bytes);

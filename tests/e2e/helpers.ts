@@ -72,6 +72,15 @@ export async function expectOpened(
 	).toBeVisible();
 }
 
+/** Would closing the window ask about unsaved changes? */
+export function asksWhenClosing(page: Page): Promise<boolean> {
+	return page.evaluate(() => {
+		const event = new Event("beforeunload", { cancelable: true });
+		window.dispatchEvent(event);
+		return event.defaultPrevented;
+	});
+}
+
 /** Number from the zoom indicator ("125 %" → 125). */
 export async function zoomPercent(page: Page): Promise<number> {
 	const text = (await page.locator("#zoom-value").textContent()) ?? "";

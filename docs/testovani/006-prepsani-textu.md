@@ -46,6 +46,8 @@ Specifikace: [`specs/006-prepsani-textu.md`](../../specs/006-prepsani-textu.md)
 | 29  | Uložit a otevřít v **Adobe Readeru**                                                                                       | Vypadá stejně jako v programu, Reader nehlásí chybu                                        | Návaznost 2           |
 | 30  | **Vaše dokumenty** (hlavně faktura nebo jiná tabulka): přepsat 2–3 buňky a část řádku s tučným slovem                      | Mění se jen to, co jste přepsali; okolní text zůstane na místě                             | všechna               |
 | 31  | `sken.pdf`: Upravit text, dvojklik doprostřed stránky                                                                      | Hláška, že jde o obrázek a upravit nejde, a odkaz na „Rozpoznat text“                      | Oprava Z-031          |
+| 32  | `vrstvy-a-popisky.pdf`, stránka 2: „Dodání:“ přepsat na „Termín:“, pak světlé „do 14 dnů“ na „do 30 dnů“                   | V poli je vždy jen ta část; světlá část zůstane světlá a černá černá                       | Oprava Z-042          |
+| 33  | Stránka 3: v tabulce přepsat „1500 Kč“ na „1750 Kč“                                                                        | V poli je jen „1500 Kč“; „ks“ vedle se nezmění                                             | Oprava Z-047          |
 
 Ke krokům 18 a 30 prosím zapište do poznámky, co se dělo u každého dokumentu (jaký program ho vytvořil, co šlo a co ne) — zjištění se zapíší do specifikace a budou podkladem pro etapu 2.
 

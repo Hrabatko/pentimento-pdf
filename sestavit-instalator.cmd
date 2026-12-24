@@ -9,7 +9,7 @@ setlocal
 cd /d "%~dp0"
 
 echo Sestavuji instalator (muze trvat par minut)...
-call npm.cmd run installer
+call npm.cmd run installer -- -c.directories.output=release
 if errorlevel 1 goto failed
 
 echo.

@@ -1,7 +1,13 @@
 // Shapes drawn on a page (ISO 32000-1, 8.5), only as far as they matter for
 // lines of text: the area a reader clips the text to, and vertical lines
 // between pieces of text — the borders of table cells.
-import { apply, type Box, boxAround, type Matrix } from "./geometry.ts";
+import {
+	apply,
+	type Box,
+	boxAround,
+	type Matrix,
+	visiblePart,
+} from "./geometry.ts";
 
 type Point = [number, number];
 
@@ -24,9 +30,15 @@ export class PathReader {
 
 	/**
 	 * Reads one operation. Returns the area of a finished clipping path (its
-	 * bounding box); null = the clip doesn't change.
+	 * bounding box); null = the clip doesn't change. `clip` = the area outside
+	 * which nothing is drawn now; null = everything is.
 	 */
-	read(operator: string, n: readonly number[], ctm: Matrix): Box | null {
+	read(
+		operator: string,
+		n: readonly number[],
+		ctm: Matrix,
+		clip: Box | null = null,
+	): Box | null {
 		switch (operator) {
 			case "m":
 				this.#subpaths.push({ points: [], curved: false });
@@ -51,10 +63,10 @@ export class PathReader {
 				this.#clips = true;
 				return null;
 			case "n":
-				return this.#finish(operator);
+				return this.#finish(operator, clip);
 			default:
 				return STROKES.has(operator) || FILLS.has(operator)
-					? this.#finish(operator)
+					? this.#finish(operator, clip)
 					: null;
 		}
 	}
@@ -85,7 +97,7 @@ export class PathReader {
 		this.#close();
 	}
 
-	#finish(operator: string): Box | null {
+	#finish(operator: string, area: Box | null): Box | null {
 		if (CLOSES.has(operator)) {
 			this.#close();
 		}
@@ -100,11 +112,11 @@ export class PathReader {
 			}
 			if (STROKES.has(operator)) {
 				for (const [i, point] of points.slice(1).entries()) {
-					this.#addVertical([points[i] ?? point, point]);
+					this.#addVertical([points[i] ?? point, point], area);
 				}
 			}
 			if (FILLS.has(operator)) {
-				this.#addVertical(points);
+				this.#addVertical(points, area);
 			}
 		}
 		this.#subpaths = [];
@@ -112,9 +124,9 @@ export class PathReader {
 		return clip;
 	}
 
-	#addVertical(points: readonly Point[]): void {
-		const box = boxAround(points);
-		if (box[2] - box[0] < box[3] - box[1]) {
+	#addVertical(points: readonly Point[], area: Box | null): void {
+		const box = visiblePart(boxAround(points), area);
+		if (box !== null && box[2] - box[0] < box[3] - box[1]) {
 			this.verticals.push(box);
 		}
 	}

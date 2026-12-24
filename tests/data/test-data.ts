@@ -20,6 +20,7 @@ export const DATA_FILES = {
 	contents: "obsah-a-formular.pdf",
 	lineParts: "casti-radku.pdf",
 	bookmarks: "zalozky-pdfa.pdf",
+	layers: "vrstvy-a-popisky.pdf",
 } as const;
 
 // An imitation of a scan with text for text recognition (008): page 1 is only
@@ -79,6 +80,21 @@ export const BOOKMARKS = {
 export const CONTENTS = {
 	pages: ["Obsah", "Kapitola 2", "Kapitola 3"],
 	values: ["Klient A", "Klient B", "Klient C"],
+} as const;
+
+// A document with its own page numbers and a layer that is switched off (check
+// of the fixes 2026-12-23, findings Z-041, Z-042, Z-045 and Z-047). The fonts
+// are embedded whole.
+export const LAYERS = {
+	labels: ["i", "ii", "A-1", "A-2"],
+	/** Page 1: the note lies in the switched off layer, nobody sees it. */
+	visible: "Cena pro zákazníka: 1500 Kč",
+	hiddenNote: "Interní poznámka: marže 30 %",
+	/** Page 2: the second part is lighter only by transparency. */
+	light: ["Dodání: ", "do 14 dnů", " od objednávky"],
+	/** Page 3: cells in a nested object, the line between them on the page. */
+	cells: ["1500 Kč", "ks"],
+	last: "Podpisy",
 } as const;
 
 // Lines made of several parts and a table, written the way common programs

@@ -193,3 +193,5 @@ Navrhované pořadí:
 
 - **Balíček pro Store** má vypnuté přepínače Electronu, přes které by šlo nainstalovaný program použít ke spuštění cizího kódu, a program kontroluje, že jeho soubory nikdo nezměnil (`electronFuses` v `electron-builder.store.yml`). Ověřeno spuštěním sestaveného programu a testem v `tests/package/store.spec.ts`.
 - **Kontrola před zveřejněním** (`scripts/public-check.ts`) prochází i commity, které na GitHubu ještě nejsou: každou verzi jejich souborů (i později smazaných), zprávy, autory a značky verzí.
+
+2026-12-23 (oprava Z-039): zkušební sestavení (`installer`, `store`, `package`, součást `verify`) se ukládá do složky `release-trial`. Ve složce `release` jsou jen hotové věci: balíček pro Store z `store:release` a instalátor ze `sestavit-instalator.cmd`. Dřív zkušební balíček přepsal hotový se stejným názvem.

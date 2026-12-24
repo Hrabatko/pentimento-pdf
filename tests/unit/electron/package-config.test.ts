@@ -57,6 +57,21 @@ describe("sestavení programu", () => {
 		assert.ok(main.includes(`const APP_ID = "${appId}";`));
 	});
 
+	it("zkušební sestavení nepíše do složky s hotovými balíčky (Z-039)", async () => {
+		const read = (name: string) => readFile(join(ROOT, name), "utf8");
+		for (const [name, folder] of [
+			["electron-builder.yml", "release-trial"],
+			["electron-builder.store.yml", "release-trial/store"],
+		] as const) {
+			assert.equal(/^ {2}output: (.+)$/m.exec(await read(name))?.[1], folder);
+		}
+		// The finished ones go to release/.
+		assert.match(
+			await read("sestavit-instalator.cmd"),
+			/npm\.cmd run installer -- -c\.directories\.output=release\r?\n/,
+		);
+	});
+
 	it("do programu jde jen sestavená aplikace, ne zdrojové kódy a tests/data", async () => {
 		const config = await readFile(join(ROOT, "electron-builder.yml"), "utf8");
 		const files = config

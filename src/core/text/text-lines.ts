@@ -1,7 +1,8 @@
 // Walks through page content like a PDF reader (graphics and text state,
 // ISO 32000-1 sections 8.4 and 9.3–9.4) and finds lines of text: contiguous
 // pieces of text on one baseline that look the same and belong together — the
-// same font, size, colour and clip, with no line of a table between them.
+// same font, size, colour, transparency and clip, with no line of a table
+// between them. Text in a layer that is switched off isn't there for the user.
 import { type Message, message } from "../i18n/index.ts";
 import type { Operand, Operation } from "./content-stream.ts";
 import type { FontInfo, FontStyle } from "./fonts.ts";
@@ -18,7 +19,8 @@ import {
 	sameMatrix,
 	toMatrix,
 } from "./geometry.ts";
-import { type LineBetween, lineBetween, PathReader } from "./page-shapes.ts";
+import { type LineBetween, PathReader } from "./page-shapes.ts";
+import { OPAQUE, type Transparency } from "./transparency.ts";
 
 /**
  * A shift at least this wide (in font sizes) is a space between words. Some
@@ -35,6 +37,20 @@ const COLUMN_GAP = 2;
 
 /** Fewer characters don't show whether the letters are spaced out. */
 const SPACED_OUT_MIN = 5;
+
+/**
+ * Differences between two pieces of a line the eye doesn't see; bigger ones
+ * would be lost when the line is written as a whole (finding Z-042). Programs
+ * change the spacing and width a little also within a usual line, to make it as
+ * long as the others. Size and width are ratios, the rest is in font sizes.
+ */
+const SAME_SIZE = 0.02;
+const SAME_WIDTH = 0.15;
+const SAME_SPACING = 0.05;
+const SAME_RISE = 0.05;
+
+/** A clip nothing is drawn in. */
+const NOWHERE: Box = [Infinity, Infinity, -Infinity, -Infinity];
 
 export interface TextState {
 	readonly font: string | null;
@@ -64,6 +80,11 @@ export interface ShowRecord {
 	readonly fillColor: readonly string[];
 	/** The fill colour, the same for the same colour written differently. */
 	readonly colorKey: string;
+	/**
+	 * What else gives the text its look and would change with its place in the
+	 * content: transparency, the colour of outlines, the layer it is in.
+	 */
+	readonly look: string;
 	/** The area outside which a reader draws nothing, on the page; null = all. */
 	readonly clip: Box | null;
 	readonly ctm: Matrix;
@@ -99,8 +120,8 @@ export interface TextLine {
 	readonly style: FontStyle;
 	readonly records: readonly ShowRecord[];
 	/**
-	 * The same text drawn again over the first one (imitated bold, a shadow):
-	 * every copy with the same number of records. They change together.
+	 * The same text drawn again over the first one (imitated bold, a shadow).
+	 * They change together.
 	 */
 	readonly copies: readonly (readonly ShowRecord[])[];
 	/** Width of a space in the line when the font has none (in font sizes). */
@@ -115,6 +136,10 @@ interface GraphicsState {
 	colorKey: string;
 	fillSpace: string | null;
 	fillColor: string | null;
+	strokeSpace: string | null;
+	/** The colour of outlines, like `colorKey`. */
+	strokeKey: string;
+	transparency: Transparency;
 	text: TextState;
 }
 
@@ -137,6 +162,21 @@ function numbers(operands: readonly Operand[]): number[] {
 
 function opText(operation: Operation, source: string): string {
 	return source.slice(operation.start, operation.end);
+}
+
+/** What the names in the content mean, and who wants to know what it draws. */
+export interface ContentNames {
+	/** The font with this name in the resources of the content. */
+	font(name: string): FontInfo | null;
+	/** What the gs operator with this name changes. */
+	transparency?(name: string): Partial<Transparency>;
+	/** Is the content marked with this layer (/OC) switched off? */
+	isHidden?(name: string): boolean;
+	/**
+	 * Receives every drawing of a nested object (the Do operator) with the valid
+	 * transformation and the operation index.
+	 */
+	onXObject?(name: string, ctm: Matrix, operationIndex: number): void;
 }
 
 /** Text pieces of the content and the vertical lines drawn in it. */
@@ -199,21 +239,25 @@ function readText(
 	};
 }
 
+/** The same colour written as gray and as RGB is the same. */
+const deviceColor = (operator: string, n: readonly number[]): string =>
+	(operator.toLowerCase() === "g" ? [n[0], n[0], n[0]] : n).join(" ");
+
+/** Does the rendering mode draw outlines of the letters (9.3.6)? */
+const drawsOutlines = (render: number): boolean =>
+	render === 1 || render === 2 || render === 5 || render === 6;
+
 /**
  * Finds text drawing records. `source` is the page content as latin1 text
- * (for repeating colour operations), `fonts` returns the font description by
- * name in the page resources. `onXObject` receives every drawing of a nested
- * object (the Do operator) with the operation index and the valid
- * transformation. `initialCtm` is the transformation the content is drawn
- * with: identity for a page, for a nested object (007) its /Matrix × the
+ * (for repeating colour operations). What is in a layer switched off is left
+ * out. `initialCtm` is the transformation the content is drawn with: identity for a page, for a nested object (007) its /Matrix × the
  * transformation at the drawing place — line positions are then always in
  * page coordinates.
  */
 export function collectShowRecords(
 	operations: readonly Operation[],
 	source: string,
-	fonts: (name: string) => FontInfo | null,
-	onXObject?: (name: string, ctm: Matrix, operationIndex: number) => void,
+	names: ContentNames,
 	initialCtm: Matrix = IDENTITY,
 ): PageRecords {
 	const records: ShowRecord[] = [];
@@ -226,6 +270,9 @@ export function collectShowRecords(
 		fillColor: null,
 		// Black by default.
 		colorKey: "0 0 0",
+		strokeSpace: null,
+		strokeKey: "0 0 0",
+		transparency: OPAQUE,
 		text: INITIAL_TEXT,
 	};
 	let tlm: Matrix = IDENTITY;
@@ -233,6 +280,24 @@ export function collectShowRecords(
 	// matrix = the line matrix moved by this.
 	let advance = 0;
 	let beginIndex = -1;
+	/** Marked parts of the content that are open: their layer, or null. */
+	const marks: Array<{
+		readonly layer: string;
+		readonly hidden: boolean;
+	} | null> = [];
+	const isHidden = (): boolean => marks.some((mark) => mark?.hidden === true);
+	const look = (): string => {
+		const { transparency: t, strokeKey, text } = state;
+		return [
+			t.fill,
+			t.blend,
+			t.mask,
+			...(drawsOutlines(text.render) ? [t.stroke, strokeKey] : []),
+			...marks.map((mark) => mark?.layer ?? ""),
+		]
+			.filter((part) => part !== "")
+			.join("|");
+	};
 
 	const setText = (change: Partial<TextState>): void => {
 		state = { ...state, text: { ...state.text, ...change } };
@@ -252,7 +317,8 @@ export function collectShowRecords(
 	): void => {
 		const { ctm, text: textState } = state;
 		const { size, charSpacing, wordSpacing } = textState;
-		const font = textState.font === null ? null : fonts(textState.font);
+		const font = textState.font === null ? null : names.font(textState.font);
+		const hidden = isHidden();
 		const horizontal = textState.scale / 100;
 		// The part of the operation being read.
 		let from = 0;
@@ -262,7 +328,7 @@ export function collectShowRecords(
 		let chars: ReadChar[] = [];
 
 		const finish = (to: number, after: number): void => {
-			if (start === null) {
+			if (start === null || hidden) {
 				return;
 			}
 			records.push({
@@ -276,6 +342,7 @@ export function collectShowRecords(
 					(op): op is string => op !== null,
 				),
 				colorKey: state.colorKey,
+				look: look(),
 				clip: state.clip,
 				ctm,
 				lineTm: tlm,
@@ -360,16 +427,62 @@ export function collectShowRecords(
 				break;
 			case "g":
 			case "rg":
-			case "k": {
-				const [gray] = n;
+			case "k":
 				state = {
 					...state,
 					fillSpace: null,
 					fillColor: opText(operation, source),
-					colorKey: (operator === "g" ? [gray, gray, gray] : n).join(" "),
+					colorKey: deviceColor(operator, n),
 				};
 				break;
+			case "G":
+			case "RG":
+			case "K":
+				state = {
+					...state,
+					strokeSpace: null,
+					strokeKey: deviceColor(operator, n),
+				};
+				break;
+			case "CS": {
+				const space = opText(operation, source);
+				state = { ...state, strokeSpace: space, strokeKey: space };
+				break;
 			}
+			case "SC":
+			case "SCN":
+				state = {
+					...state,
+					strokeKey: `${state.strokeSpace} ${opText(operation, source)}`,
+				};
+				break;
+			case "gs": {
+				const name = operands[0];
+				if (name?.kind === "name") {
+					const change = names.transparency?.(name.value);
+					state = {
+						...state,
+						transparency: { ...state.transparency, ...change },
+					};
+				}
+				break;
+			}
+			case "BMC":
+			case "BDC": {
+				const [tag, layer] = operands;
+				marks.push(
+					tag?.kind === "name" && tag.value === "OC" && layer?.kind === "name"
+						? {
+								layer: layer.value,
+								hidden: names.isHidden?.(layer.value) ?? false,
+							}
+						: null,
+				);
+				break;
+			}
+			case "EMC":
+				marks.pop();
+				break;
 			case "cs": {
 				const space = opText(operation, source);
 				state = {
@@ -396,8 +509,8 @@ export function collectShowRecords(
 				break;
 			case "Do": {
 				const name = operands[0];
-				if (name?.kind === "name") {
-					onXObject?.(name.value, state.ctm, index);
+				if (name?.kind === "name" && !isHidden()) {
+					names.onXObject?.(name.value, state.ctm, index);
 				}
 				break;
 			}
@@ -463,7 +576,12 @@ export function collectShowRecords(
 				break;
 			}
 			default: {
-				const clip = paths.read(operator, n, state.ctm);
+				const clip = paths.read(
+					operator,
+					n,
+					state.ctm,
+					isHidden() ? NOWHERE : state.clip,
+				);
 				if (clip !== null) {
 					state = { ...state, clip: intersect(state.clip, clip) };
 				}
@@ -520,6 +638,14 @@ function bboxOf(records: readonly ShowRecord[]): Box {
  */
 const FONT_MISSING: Message = message("reason.fontMissing");
 
+/** Copies of a text are less than this apart (in font sizes). */
+const COPY_SHIFT = 0.2;
+
+/** The square itself and those around it. */
+const NEIGHBOURS = [-1, 0, 1].flatMap((dx) =>
+	[-1, 0, 1].map((dy): readonly [number, number] => [dx, dy]),
+);
+
 /** A piece of text with its copies drawn over it. */
 interface DrawnText {
 	readonly record: ShowRecord;
@@ -535,7 +661,7 @@ interface DrawnText {
  */
 function isCopy(original: DrawnText, copy: DrawnText): boolean {
 	const { record } = original;
-	const near = 0.2 * original.size;
+	const near = COPY_SHIFT * original.size;
 	const dx = Math.abs(copy.start[0] - original.start[0]);
 	const dy = Math.abs(copy.start[1] - original.start[1]);
 	return (
@@ -549,51 +675,156 @@ function isCopy(original: DrawnText, copy: DrawnText): boolean {
 	);
 }
 
-/** Puts texts drawn more than once together. */
-function joinCopies(records: readonly ShowRecord[]): DrawnText[] {
-	const drawn: DrawnText[] = [];
-	const byText = new Map<string, DrawnText[]>();
-	for (const record of records) {
-		const start = origin(record.startTm, record.ctm);
-		const [endX, endY] = origin(record.endTm, record.ctm);
-		const text: DrawnText = {
-			record,
-			copies: [],
-			start,
-			size: effectiveSize(record),
-			width: Math.hypot(endX - start[0], endY - start[1]),
-		};
-		const key = record.text.trimEnd();
-		const same = byText.get(key) ?? [];
-		const original = record.undecodable
-			? undefined
-			: same.find((other) => isCopy(other, text));
-		if (original !== undefined) {
-			original.copies.push(record);
-			continue;
-		}
-		drawn.push(text);
-		same.push(text);
-		byText.set(key, same);
-	}
-	return drawn;
+/** The text the records draw from the first to the last one. */
+function drawnText(first: ShowRecord, last: ShowRecord): DrawnText {
+	const start = origin(first.startTm, first.ctm);
+	const [endX, endY] = origin(last.endTm, last.ctm);
+	return {
+		record: first,
+		copies: [],
+		start,
+		size: effectiveSize(first),
+		width: Math.hypot(endX - start[0], endY - start[1]),
+	};
 }
 
-/** Groups drawing records into lines. */
+/**
+ * Texts by what they say and where they are, to find copies fast: a table may
+ * have thousands of cells with the same text (finding Z-046). The page is
+ * divided into squares at least as big as copies can be apart.
+ */
+class DrawnTexts<T extends { readonly drawn: DrawnText }> {
+	readonly #byText = new Map<string, Map<string, T[]>>();
+
+	/** The text already there that `drawn` is a copy of. */
+	original(text: string, drawn: DrawnText): T | undefined {
+		const squares = this.#byText.get(text);
+		if (squares === undefined) {
+			return undefined;
+		}
+		// The sizes of copies may differ a little and the squares with them.
+		const levels = new Set([0.98, 1.02].map((r) => this.#level(drawn, r)));
+		for (const level of levels) {
+			for (const [dx, dy] of NEIGHBOURS) {
+				const found = squares
+					.get(this.#key(drawn, level, dx, dy))
+					?.find((item) => isCopy(item.drawn, drawn));
+				if (found !== undefined) {
+					return found;
+				}
+			}
+		}
+		return undefined;
+	}
+
+	add(text: string, item: T): void {
+		const squares = this.#byText.get(text) ?? new Map<string, T[]>();
+		this.#byText.set(text, squares);
+		const key = this.#key(item.drawn, this.#level(item.drawn, 1), 0, 0);
+		const items = squares.get(key);
+		if (items === undefined) {
+			squares.set(key, [item]);
+		} else {
+			items.push(item);
+		}
+	}
+
+	/** The side of the squares is two to this power. */
+	#level({ size }: DrawnText, ratio: number): number {
+		return Math.ceil(Math.log2(COPY_SHIFT * size * ratio));
+	}
+
+	#key(
+		{ start: [x, y] }: DrawnText,
+		level: number,
+		dx: number,
+		dy: number,
+	): string {
+		const side = 2 ** level;
+		return `${level} ${Math.floor(x / side) + dx} ${Math.floor(y / side) + dy}`;
+	}
+}
+
+/** Puts texts drawn more than once together. */
+function joinCopies(records: readonly ShowRecord[]): DrawnText[] {
+	const texts = new DrawnTexts<{ readonly drawn: DrawnText }>();
+	const result: DrawnText[] = [];
+	for (const record of records) {
+		const drawn = drawnText(record, record);
+		const text = record.text.trimEnd();
+		const original = record.undecodable
+			? undefined
+			: texts.original(text, drawn);
+		if (original !== undefined) {
+			original.drawn.copies.push(record);
+			continue;
+		}
+		result.push(drawn);
+		texts.add(text, { drawn });
+	}
+	return result;
+}
+
+/**
+ * The same for whole lines: every copy may be divided into pieces differently
+ * (finding Z-044).
+ */
+function joinLineCopies(lines: readonly TextLine[]): TextLine[] {
+	interface Found {
+		readonly drawn: DrawnText;
+		readonly place: number;
+	}
+	const texts = new DrawnTexts<Found>();
+	const result: TextLine[] = [];
+	for (const line of lines) {
+		const [first] = line.records;
+		const last = line.records.at(-1);
+		if (first === undefined || last === undefined) {
+			continue;
+		}
+		const drawn = drawnText(first, last);
+		const text = line.text.replace(/\s+/g, "");
+		const found = line.records.some((record) => record.undecodable)
+			? undefined
+			: texts.original(text, drawn);
+		const original = found === undefined ? undefined : result[found.place];
+		if (found !== undefined && original !== undefined) {
+			result[found.place] = {
+				...original,
+				copies: [...original.copies, line.records, ...line.copies],
+			};
+			continue;
+		}
+		texts.add(text, { drawn, place: result.length });
+		result.push(line);
+	}
+	return result;
+}
+
+/** The last piece of the line that isn't only spaces: they have no look. */
+const lastWithLetters = (group: readonly DrawnText[]): DrawnText | undefined =>
+	group.findLast(({ record }) => !isBlank(record));
+
+/**
+ * Groups drawing records into lines. `crossed` finds vertical lines between
+ * them.
+ */
 export function groupLines(
-	{ records, verticals }: PageRecords,
+	records: readonly ShowRecord[],
+	crossed: LineBetween,
 	fonts: (name: string) => FontInfo | null,
 ): TextLine[] {
-	const crossed = lineBetween(verticals);
 	const groups: DrawnText[][] = [];
 	for (const drawn of joinCopies(records)) {
 		const current = groups.at(-1);
 		const last = current?.at(-1);
+		const written = lastWithLetters(current ?? []);
 		if (
 			current !== undefined &&
 			last !== undefined &&
 			last.copies.length === drawn.copies.length &&
-			continues(last.record, drawn.record, crossed)
+			continues(last.record, drawn.record, crossed) &&
+			(written === undefined || sameWriting(written.record, drawn.record))
 		) {
 			current.push(drawn);
 		} else {
@@ -603,15 +834,54 @@ export function groupLines(
 	// Lines with only spaces are dropped. Text that is drawn but can't be
 	// read (a Type3 font — letters as drawings — or unknown codes) stays as a
 	// line that can't be edited, so that the user learns why (2026-12-20).
-	return groups
-		.map((group, index) => toLine(group, index, fonts))
-		.filter(
-			(line) =>
-				line.text.trim() !== "" ||
-				(line.notEditable !== null &&
-					line.notEditable !== FONT_MISSING &&
-					line.records.some((record) => record.undecodable)),
-		);
+	return joinLineCopies(
+		groups
+			.map((group, index) => toLine(group, index, fonts))
+			.filter(
+				(line) =>
+					line.text.trim() !== "" ||
+					(line.notEditable !== null &&
+						line.notEditable !== FONT_MISSING &&
+						line.records.some((record) => record.undecodable)),
+			),
+	);
+}
+
+const isBlank = (record: ShowRecord): boolean =>
+	!record.undecodable && record.text.trim() === "";
+
+/** The first piece that isn't only spaces: the new text is written like it. */
+export function firstWithLetters(
+	records: readonly ShowRecord[],
+): ShowRecord | undefined {
+	return records.find((record) => !isBlank(record)) ?? records[0];
+}
+
+/** How much wider than usual the letters are drawn. */
+function stretchOf({ startTm: [a, b, c, d], textState }: ShowRecord): number {
+	return (textState.scale / 100) * (Math.hypot(a, b) / Math.hypot(c, d));
+}
+
+/**
+ * Are both pieces written in (almost) the same way? The new text of a line gets
+ * the size, width, spacing and height above the line of its first piece, so a
+ * piece written differently is a line of its own (finding Z-042).
+ */
+function sameWriting(previous: ShowRecord, next: ShowRecord): boolean {
+	// Recognised words of a scan are each stretched to its picture; spaces have
+	// no look.
+	if (isInvisible(next) || isBlank(next)) {
+		return true;
+	}
+	const [a, b] = [previous.textState, next.textState];
+	const unit = Math.abs(b.size) || 1;
+	const ratio = (x: number, y: number): number => Math.abs(x / y - 1);
+	return !(
+		ratio(effectiveSize(previous), effectiveSize(next)) > SAME_SIZE ||
+		ratio(stretchOf(previous), stretchOf(next)) > SAME_WIDTH ||
+		Math.abs(a.charSpacing - b.charSpacing) > SAME_SPACING * unit ||
+		Math.abs(a.rise - b.rise) > SAME_RISE * unit
+	);
 }
 
 /**
@@ -635,16 +905,17 @@ function continues(
 ): boolean {
 	// The new text is written with the matrix of the first piece at the place of
 	// the last one, possibly in another text object (PowerPoint writes every
-	// word separately), so the transformation must match. A different colour or
-	// way of drawing would be lost, so that part of the line is edited
-	// separately, the same as a part in another font.
+	// word separately), so the transformation must match. A different colour,
+	// transparency or way of drawing would be lost, so that part of the line is
+	// edited separately, the same as a part in another font.
 	if (
 		previous.operationIndex === next.operationIndex ||
 		!sameMatrix(previous.ctm, next.ctm) ||
 		previous.textState.font !== next.textState.font ||
 		previous.textState.size !== next.textState.size ||
 		previous.textState.render !== next.textState.render ||
-		previous.colorKey !== next.colorKey
+		previous.colorKey !== next.colorKey ||
+		previous.look !== next.look
 	) {
 		return false;
 	}

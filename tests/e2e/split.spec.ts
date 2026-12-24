@@ -11,6 +11,7 @@ import {
 	setNextSave,
 } from "./fs-mock.ts";
 import {
+	asksWhenClosing,
 	expectOpened,
 	fromMenu,
 	gotoApp,
@@ -152,6 +153,22 @@ test.describe("dialog rozdělení", () => {
 		);
 	});
 
+	test("zavření okna: ptá se během zapisování souborů, ne nad dialogem (Z-043)", async ({
+		page,
+	}) => {
+		await openNumbered(page, 60);
+		await (await fromMenu(page, "Rozdělit")).click();
+		const dialog = splitDialog(page);
+		await expect(dialog).toBeVisible();
+		// Nothing has changed and nothing is being done.
+		expect(await asksWhenClosing(page)).toBe(false);
+		await dialog.getByRole("button", { name: "Rozdělit" }).click();
+		await expect(page.locator("#progress-text")).toContainText("z 60");
+		expect(await asksWhenClosing(page)).toBe(true);
+		await expect(page.getByRole("alert")).toContainText("60 souborů");
+		expect(await asksWhenClosing(page)).toBe(false);
+	});
+
 	for (const [text, error] of [
 		["5-2", "začátek rozsahu je za jeho koncem"],
 		["1-20", "dokument má stránky 1 až 12"],
@@ -252,6 +269,8 @@ test.describe("rozdělení do složky", () => {
 		]);
 		await exists.getByRole("button", { name: "Přeskočit" }).click();
 		await expect(exists).toContainText("cisla_2.pdf");
+		// Closing now would leave the splitting half done (Z-043).
+		expect(await asksWhenClosing(page)).toBe(true);
 		await exists.getByRole("button", { name: "Přepsat vše" }).click();
 		await expect(page.getByRole("alert")).toContainText(
 			"Uloženy 3 soubory do složky „vystup“. Přeskočeno: cisla_1.pdf.",

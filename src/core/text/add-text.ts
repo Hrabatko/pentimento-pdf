@@ -4,8 +4,9 @@
 // /PentimentoText (ISO 32000-1, section 14.6), so that the program can find
 // it again (moving and deleting, later batches); other readers ignore the tag.
 import fontkit from "@cantoo/fontkit";
-import { PDFDocument } from "@cantoo/pdf-lib";
-import { message } from "../i18n/index.ts";
+import { PDFDocument, type PDFPage } from "@cantoo/pdf-lib";
+import { type Message, message } from "../i18n/index.ts";
+import { visibleArea } from "../page-attributes.ts";
 import { isolatePageContent } from "../page-isolation.ts";
 import { fail, ok, type Result } from "../result.ts";
 import {
@@ -15,7 +16,7 @@ import {
 import { formatNumber, hexString } from "./content-stream.ts";
 import { readPageText } from "./content-units.ts";
 import type { FontInfo } from "./fonts.ts";
-import type { Box } from "./geometry.ts";
+import { type Box, overflow, SEEN_OVERFLOW } from "./geometry.ts";
 import { encodeWithFont } from "./line-rewrite.ts";
 import type { FallbackFontLoader, TextEditError } from "./text-edit.ts";
 import type { TextFormat } from "./text-format.ts";
@@ -62,6 +63,17 @@ export interface AddedText {
 	readonly bytes: Uint8Array;
 	/** Rectangle of the text on the page (for Undo/Redo, 009). */
 	readonly box: Box;
+	/** A part of the text is outside the page, where nobody can see it (Z-040). */
+	readonly offPage: boolean;
+}
+
+/** Notice that a part of an added text can't be seen. */
+export const OFF_PAGE_NOTICE: Message = message("addText.offPage");
+
+/** Does a part of the text lie outside the visible part of the page? */
+export function isOffPage(page: PDFPage, box: Box): boolean {
+	const area = visibleArea(page);
+	return area !== null && overflow(box, area) > SEEN_OVERFLOW;
 }
 
 /** Lines of the text to add; trailing empty lines are dropped. */
@@ -334,9 +346,11 @@ export async function addText(
 		page.node.addContentStream(
 			doc.context.register(doc.context.flateStream(content)),
 		);
+		const seen = lines.map((line) => writer.width(line.trimEnd()));
 		return ok({
 			bytes: await doc.save(),
 			box: addedTextBox(added.at, size, rotation, widths),
+			offPage: isOffPage(page, addedTextBox(added.at, size, rotation, seen)),
 		});
 	} catch {
 		return fail({ kind: "load-failed" });

@@ -77,6 +77,15 @@ export function intersect(a: Box | null, b: Box | null): Box | null {
 	];
 }
 
+/** The part of the rectangle inside the clip (null = everything); null = nothing. */
+export function visiblePart(box: Box, clip: Box | null): Box | null {
+	const part = intersect(box, clip) ?? box;
+	return part[0] <= part[2] && part[1] <= part[3] ? part : null;
+}
+
+/** Sticking out by less than this can't be seen (in points). */
+export const SEEN_OVERFLOW = 0.5;
+
 /** How far the rectangle sticks out of the clip on its worst side. */
 export function overflow(box: Box, clip: Box): number {
 	return Math.max(

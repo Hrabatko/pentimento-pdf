@@ -34,6 +34,13 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - Fixed: Ctrl+Z and other shortcuts also worked under an open dialog (e.g. Split) and took effect after it closed.
 - Fixed: after an unexpected error while adding text, another click no longer opened a field.
 - Fixed: a file with a very long name (from about 214 characters) could not be saved.
+- Fixed: a layer switched off in a PDF (e.g. an internal note or another language version) became visible after extracting, splitting or inserting a page. Now it stays switched off and its text isn't offered for editing. Files created in an older version are fixed only by extracting, splitting or inserting from the original document again.
+- Fixed: rewriting a line changed the look of its lighter (transparent), narrowed or raised parts; they are now edited separately.
+- Fixed: closing the window during text recognition, splitting or other work didn't ask and the result was lost; now the program asks.
+- Fixed: after deleting, moving or inserting pages, the document's own page numbers (e.g. i, ii, A-1, shown by Adobe Reader and others) belonged to different pages.
+- Fixed: in long documents full of text, the window froze for a moment after opening and after every edit.
+- Fixed: an inserted link or comment could be read aloud with a description from another place in the document.
+- When a part of an added text ends up outside the page, the program says so.
 - Undo takes less memory with large files: up to 20 MB it still remembers at least 50 steps, with larger ones fewer (about 10 with 100 MB).
 - When the program window crashes, the program says so and offers to reload it; before, it stayed empty. A saved file is better protected against a power failure.
 - The message about scanned text points to “Recognize text” instead of claiming the program can't do it.

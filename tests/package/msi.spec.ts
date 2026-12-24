@@ -9,10 +9,10 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import { APP_NAME, APP_VERSION } from "../../src/core/app-info.ts";
+import { BUILD } from "./build-folder.ts";
 
-const ROOT = join(import.meta.dirname, "..", "..");
-const MSI = join(ROOT, "release", `${APP_NAME} ${APP_VERSION}.msi`);
-const UNPACKED = join(ROOT, "release", "win-unpacked");
+const MSI = join(BUILD, `${APP_NAME} ${APP_VERSION}.msi`);
+const UNPACKED = join(BUILD, "win-unpacked");
 /** Registry root in the Registry table: 1 = HKEY_CURRENT_USER. */
 const HKCU = "1";
 

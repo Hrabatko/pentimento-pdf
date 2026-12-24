@@ -5,13 +5,14 @@
 #     (signAndEditExecutable) and use app.asar again;
 #   - "Open with" for PDF and images (019) is declared in the package manifest
 #     (fileAssociations); a packaged app can't change the default PDF program.
-# Run via `npm.cmd run store` → release/store/Pentimento PDF <version>.appx (its own
-# folder, so that it doesn't overwrite release/win-unpacked of the MSI build).
+# Trial package (verify): `npm.cmd run store` → release-trial/store/. The
+# package for the Store: `npm.cmd run store:release` → release/store/. Both are
+# folders of their own, apart from win-unpacked of the MSI build.
 extends: ./electron-builder.yml
 
 # Store tiles (installer/appx/, rendered by scripts/generate-icons.ts).
 directories:
-  output: release/store
+  output: release-trial/store
   buildResources: installer
 
 asar: true

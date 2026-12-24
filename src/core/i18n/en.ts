@@ -7,7 +7,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"app.version": "version {version}",
 	"app.versionDev": "{version} (in progress)",
 	"program.closeUnsaved":
-		"The document has unsaved changes. Close the window without saving?",
+		"The window has unsaved changes or unfinished work. Close it without saving?",
 	"program.closeWithoutSaving": "Close without saving",
 	"program.crashed": "The program window stopped working.",
 	"program.crashedDetail":
@@ -308,6 +308,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"Can't be edited: a nested page object that the app can't read",
 	"textEdit.input": "Edit text line",
 	"addText.empty": "Empty text is not added.",
+	"addText.offPage":
+		"Part of the added text is outside the page and can't be seen. Drag it back onto the page, or use Undo.",
 	"addText.hintAdded":
 		"Drag to move, click to select (Delete removes it), double-click to edit",
 	"addText.bar": "Format of the new text",

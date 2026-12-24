@@ -380,6 +380,49 @@ describe("smazání stránky smaže i údaje jejího formuláře", () => {
  * Pages A1, A2 (300 × 400, Helvetica) and B1, B2 (600 × 200 with a smaller
  * visible part, rotated, Times). All of that only in the groups A and B.
  */
+describe("číslo ve struktuře původního dokumentu (Z-048)", () => {
+	it("vložený odkaz, stránka ani vnořený objekt si ho nenechají", async () => {
+		const doc = await PDFDocument.load(await threePages());
+		const { context } = doc;
+		const page = doc.getPage(0);
+		page.node.set(name("StructParents"), context.obj(3));
+		page.node.set(
+			name("Annots"),
+			context.obj([
+				context.register(
+					context.obj({
+						Type: "Annot",
+						Subtype: "Link",
+						Rect: [0, 0, 50, 50],
+						StructParent: 7,
+					}),
+				),
+			]),
+		);
+		page.node.setXObject(
+			name("X"),
+			context.register(
+				context.stream("", {
+					Type: "XObject",
+					Subtype: "Form",
+					BBox: [0, 0, 10, 10],
+					StructParents: 8,
+				}),
+			),
+		);
+		const content = page.node.Contents();
+		assert.ok(content);
+		page.node.addContentStream(context.register(context.stream("/X Do")));
+		const inserted = value(
+			await insertPages(await threePages(), [await doc.save()], 0),
+		);
+		const { text } = await wholeFile(inserted);
+		assert.match(text, /\/subtype \/link/);
+		assert.match(text, /\/subtype \/form/);
+		assert.doesNotMatch(text, /structparent/);
+	});
+});
+
 async function groupedPages(): Promise<Uint8Array> {
 	const doc = await PDFDocument.create();
 	const { context } = doc;

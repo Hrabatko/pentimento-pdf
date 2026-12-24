@@ -176,3 +176,10 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - **Skrytý popisek kolem vnořeného objektu** (Z-033): když je popisek starého textu zapsaný na stránce nebo v nadřazeném objektu kolem místa, kde se objekt kreslí, po přepsání se odstraní také. U objektu sdíleného víc stránkami se ostatní místa nezmění.
 - **Hláška u obrázku** (Z-031) odkazuje na „Rozpoznat text“ (008); dřív tvrdila, že to aplikace neumí.
 - Testy: `tests/unit/text/text-descriptions.test.ts`, `text-edit.test.ts`.
+
+2026-12-23 (pátá dávka oprav, kontrola po nezávislé revizi):
+
+- **Text ve vypnuté vrstvě** se nenabízí k úpravě (Z-041, rozhodnutí vlastníka). Program vrstvy nevypíná ani nezapíná, řídí se nastavením dokumentu stejně jako zobrazení.
+- **Části řádku s jiným vzhledem** (Z-042): zvlášť se upravují i části s jinou průhledností, barvou obrysu (jen u písma s obrysem) nebo vrstvou a části, které se liší velikostí o víc než 2 %, zúžením o víc než 15 %, rozestupem písmen o víc než 5 % velikosti nebo svislým posunem o víc než 5 % velikosti. Menší rozdíly dělá i Word v běžném řádku. U neviditelného textu a mezer se vzhled neporovnává.
+- **Dvojitý text** (Z-044) se pozná i tehdy, když je každá vrstva rozdělená na jiné kusy; hledá se podle textu a místa, takže stránka s 8 000 stejnými buňkami se přečte asi za 0,1 s místo 0,75 s (Z-046).
+- Testy: `tests/unit/text/line-rewrite.test.ts`, `line-reading.test.ts`, `tests/unit/core/page-layers.test.ts`.

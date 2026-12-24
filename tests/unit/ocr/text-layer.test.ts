@@ -119,6 +119,21 @@ describe("stránky k rozpoznání", () => {
 		assert.deepEqual(pages, []);
 	});
 
+	it("mezi stránkami pustí ke slovu okno a nepotřebné hledání skončí (Z-046)", async () => {
+		const bytes = await dataFile(DATA_FILES.scanText);
+		let count = 0;
+		const whole = await findScanPages(bytes, async () => {
+			count++;
+			return true;
+		});
+		assert.deepEqual(value(whole), [0]);
+		assert.equal(count, 3);
+		count = 0;
+		const stopped = await findScanPages(bytes, async () => ++count < 2);
+		assert.deepEqual(stopped, { ok: false, error: "stopped" });
+		assert.equal(count, 2);
+	});
+
 	it("poškozený soubor: chyba, ne výjimka", async () => {
 		assert.deepEqual(await findScanPages(new Uint8Array([1, 2, 3])), {
 			ok: false,

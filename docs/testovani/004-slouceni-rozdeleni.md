@@ -27,6 +27,8 @@ Jako u 003: aplikace běží (`npm.cmd run dev`), testovací soubory zkopírovan
 | 15  | Otevřít `cesky.pdf`, vložit `obsah-a-formular.pdf` na konec, uložit pod jiným názvem, otevřít v Readeru           | Odkazy na vložené stránce Obsah vedou na vložené kapitoly (5. a 6. stránka)                              | Revize 1.2.4        |
 | 16  | Stejné vlastní PDF s obrázky: vyjmout jednu stránku, nový soubor otevřít v Readeru                                | Stránka vypadá stejně jako v původním dokumentu                                                          | Oprava Z-032        |
 | 17  | Otočit stránku, otevřít „Rozdělit“ a v okně stisknout Ctrl+Z; pak okno zavřít přes Zrušit                         | Stránka zůstane otočená (Ctrl+Z pod oknem nic neudělá)                                                   | Oprava Z-024        |
+| 18  | `vrstvy-a-popisky.pdf`: vyjmout stránku 1, nový soubor otevřít v Adobe Readeru                                    | Je vidět jen „Cena pro zákazníka: 1500 Kč“; interní poznámka o marži zůstala skrytá                      | Oprava Z-041        |
+| 19  | Otevřít `cesky.pdf`, vložit `vrstvy-a-popisky.pdf` na konec, uložit pod jiným názvem, otevřít v Adobe Readeru     | Ani tady není interní poznámka vidět                                                                     | Oprava Z-041        |
 
 ## Výsledky
 

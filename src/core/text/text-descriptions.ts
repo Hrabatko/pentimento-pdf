@@ -16,6 +16,7 @@ import {
 	type PDFPage,
 	PDFString,
 } from "@cantoo/pdf-lib";
+import { numberTreeEntries } from "../number-tree.ts";
 import {
 	formatOperation,
 	hexString,
@@ -101,37 +102,6 @@ function marksAround(
 	return [...found].filter(({ operator }) => operator === "BDC");
 }
 
-/** The value of a number in a number tree (7.9.7). */
-function inNumberTree(tree: PDFDict, number: number): PDFObject | undefined {
-	const nodes: PDFObject[] = [tree];
-	const visited = new Set<PDFObject>();
-	for (let node = nodes.pop(); node !== undefined; node = nodes.pop()) {
-		if (!(node instanceof PDFDict) || visited.has(node)) {
-			continue;
-		}
-		visited.add(node);
-		const pairs = node.lookup(PDFName.of("Nums"));
-		if (pairs instanceof PDFArray) {
-			for (let i = 0; i + 1 < pairs.size(); i += 2) {
-				const key = pairs.lookup(i);
-				if (key instanceof PDFNumber && key.asNumber() === number) {
-					return pairs.lookup(i + 1);
-				}
-			}
-		}
-		const kids = node.lookup(PDFName.of("Kids"));
-		if (kids instanceof PDFArray) {
-			for (let i = 0; i < kids.size(); i++) {
-				const kid = kids.lookup(i);
-				if (kid !== undefined) {
-					nodes.push(kid);
-				}
-			}
-		}
-	}
-	return undefined;
-}
-
 /**
  * Cleans the parts of the document's structure (14.7) the marks belong to, and
  * the parts they lie in: those describe the text too. `owner` = the page or
@@ -149,7 +119,7 @@ function cleanStructure(
 	if (tree === undefined || !(key instanceof PDFNumber)) {
 		return;
 	}
-	const elements = inNumberTree(tree, key.asNumber());
+	const elements = new Map(numberTreeEntries(tree)).get(key.asNumber());
 	if (!(elements instanceof PDFArray)) {
 		return;
 	}

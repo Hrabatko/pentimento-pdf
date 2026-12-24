@@ -13,7 +13,12 @@ import {
 import type { Edit } from "./content-writer.ts";
 import type { FontInfo } from "./fonts.ts";
 import type { Matrix } from "./geometry.ts";
-import type { ShowRecord, TextLine, TextState } from "./text-lines.ts";
+import {
+	firstWithLetters,
+	type ShowRecord,
+	type TextLine,
+	type TextState,
+} from "./text-lines.ts";
 
 /** The new text: characters in the codes of one font, spaces as shifts. */
 export interface NewText {
@@ -23,11 +28,15 @@ export interface NewText {
 }
 
 /**
- * How the new text of a line is drawn: like its first piece. Spaced-out letters
- * are often written as shifts between them; the new text gets them as spacing.
+ * How the new text of a line is drawn: like its first piece with letters.
+ * Spaced-out letters are often written as shifts between them; the new text
+ * gets them as spacing. `records` = the line, or its copy drawn over it.
  */
-export function drawingState(first: ShowRecord, line: TextLine): TextState {
-	const ts = first.textState;
+export function drawingState(
+	records: readonly [ShowRecord, ...ShowRecord[]],
+	line: TextLine,
+): TextState {
+	const ts = (firstWithLetters(records) ?? records[0]).textState;
 	return {
 		...ts,
 		charSpacing: ts.charSpacing + line.letterSpacing * ts.size,
@@ -231,11 +240,15 @@ export function rewriteLine(
 	const layers = [line.records, ...line.copies];
 	const rewritten = new Set(layers.flat().map((r) => r.operationIndex));
 
-	const write = (first: ShowRecord, last: ShowRecord): string[] => {
+	const write = (
+		records: readonly [ShowRecord, ...ShowRecord[]],
+		last: ShowRecord,
+	): string[] => {
 		if (newText === null) {
 			return [];
 		}
-		const state = drawingState(first, line);
+		const [first] = records;
+		const state = drawingState(records, line);
 		const { font, size } = state;
 		const other = font !== null && newText.font !== font;
 		return [
@@ -251,12 +264,12 @@ export function rewriteLine(
 	return layers.flatMap((records) =>
 		records.map((record, i): Edit => {
 			const { operation, operationIndex, before, after } = record;
-			const [first] = records;
+			const [first, ...rest] = records;
 			// The new text goes to the place of the last piece: shapes drawn
 			// between the pieces (a highlight) would otherwise cover it.
 			const written =
 				i === records.length - 1 && first !== undefined
-					? write(first, record)
+					? write([first, ...rest], record)
 					: [];
 			const needed =
 				after.length > 0

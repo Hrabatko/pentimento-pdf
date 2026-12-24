@@ -33,7 +33,7 @@ Verified on 2026-11-17 with a fresh clone from GitHub: `npm ci`, the MSI install
 | `npm.cmd run dev`       | web version for development at http://127.0.0.1:5173 (hot reload)                                                          |
 | `npm.cmd run program`   | builds and starts the desktop program from the project folder (same as `spustit.cmd`)                                      |
 | `npm.cmd run walk`      | random walks through the app (combinations of actions checked against a model); a failed one can be repeated by its number |
-| `npm.cmd run installer` | builds the MSI installer into `release/` (same as `sestavit-instalator.cmd`)                                               |
+| `npm.cmd run installer` | builds a trial MSI installer into `release-trial/` (`sestavit-instalator.cmd` builds the finished one into `release/`)     |
 | `npm.cmd run verify`    | everything that must pass before any change is handed over: type check, lint, unit, UI, program and package tests          |
 
 After every push to `main`, GitHub runs the checks and the unit, UI and program tests on a clean Windows computer (`.github/workflows/checks.yml`); the installer, the Store package and the tests that measure time run only locally. When a UI or program test fails, Playwright's trace is kept for 7 days in the run's artifacts (`test-results`).

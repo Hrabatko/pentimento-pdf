@@ -1,9 +1,17 @@
 // Spec 008 – Text recognition in scans (OCR).
 
+import { PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
 import { DATA_FILES, SCAN_TEXT, TEST_PASSWORD } from "../data/test-data.ts";
 import { expectSameInWindows } from "../support/windows-reader.ts";
 import { readSimulatedFile } from "./fs-mock.ts";
-import { expectOpened, fromMenu, gotoApp, openViaPicker } from "./helpers.ts";
+import {
+	asksWhenClosing,
+	expectOpened,
+	fromMenu,
+	gotoApp,
+	openBytes,
+	openViaPicker,
+} from "./helpers.ts";
 import { opensWith, pageTexts } from "./pdf-inspect.ts";
 import { expect, type Page, test } from "./test.ts";
 
@@ -75,6 +83,25 @@ test("sken: tlačítko je aktivní, rozpoznání bez internetu, pak jde hledat; 
 	});
 });
 
+test("zavření okna během rozpoznávání se zeptá; po zrušení už ne (Z-043)", async ({
+	page,
+}) => {
+	await openScan(page);
+	await expect(ocrButton(page)).toHaveAttribute("aria-disabled", "false");
+	expect(await asksWhenClosing(page)).toBe(false);
+	await ocrButton(page).click();
+	await expect(page.locator("#progress")).toBeVisible();
+	expect(await asksWhenClosing(page)).toBe(true);
+	// The question comes also over an open window without anything to do with it.
+	await (await fromMenu(page, "O programu")).click();
+	expect(await asksWhenClosing(page)).toBe(true);
+	await page.keyboard.press("Escape");
+	await page.locator("#progress-cancel").click();
+	await expect(page.locator("#progress")).toBeHidden();
+	await expect(page).toHaveTitle(`${DATA_FILES.scanText} – Pentimento PDF`);
+	expect(await asksWhenClosing(page)).toBe(false);
+});
+
 test("uložený soubor má rozpoznaný text (najde ho i jiný program)", async ({
 	page,
 }) => {
@@ -97,6 +124,47 @@ test("uložený soubor má rozpoznaný text (najde ho i jiný program)", async (
 	expect((await pageTexts(saved ?? new Uint8Array()))[1]).toContain(
 		SCAN_TEXT.normalPage,
 	);
+});
+
+test("hledání skenů v dlouhém dokumentu nezastaví okno (Z-046) @vykon", async ({
+	page,
+}) => {
+	const doc = await PDFDocument.create();
+	const font = await doc.embedFont(StandardFonts.Helvetica);
+	for (let i = 0; i < 100; i++) {
+		const sheet = doc.addPage([400, 400]);
+		const name = sheet.node.newFontDictionary("F", font.ref).decodeText();
+		const cells = Array.from(
+			{ length: 1500 },
+			(_, cell) =>
+				`BT /${name} 6 Tf ${(cell % 10) * 38} ${390 - Math.floor(cell / 10) * 2.5} Td (abc ${cell})Tj ET`,
+		);
+		sheet.node.addContentStream(
+			doc.context.register(doc.context.flateStream(cells.join("\n"))),
+		);
+	}
+	await gotoApp(page);
+	// The longest time the window couldn't react to anything.
+	await page.evaluate(() => {
+		let last = performance.now();
+		const look = (): void => {
+			const now = performance.now();
+			const longest = Number(document.body.dataset["longest"] ?? 0);
+			document.body.dataset["longest"] = String(Math.max(longest, now - last));
+			last = now;
+			setTimeout(look, 0);
+		};
+		look();
+	});
+	await openBytes(page, "husty.pdf", await doc.save());
+	await expectOpened(page, "husty.pdf", 100);
+	await expect(ocrButton(page)).toHaveAttribute("title", /není co rozpoznat/, {
+		timeout: 20_000,
+	});
+	const longest = await page.evaluate(() =>
+		Number(document.body.dataset["longest"]),
+	);
+	expect(longest).toBeLessThan(600);
 });
 
 test("dokument bez skenů: tlačítko neaktivní, nápověda a klik vysvětlí proč", async ({

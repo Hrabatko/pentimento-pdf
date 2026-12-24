@@ -120,6 +120,41 @@ test("dialogy programu mluví jazykem zvoleným v aplikaci, ne jazykem Windows (
 	});
 });
 
+test("zavření okna během rozpoznávání textu se zeptá, po něm už ne (Z-043)", async () => {
+	const path = join(folder, DATA_FILES.scanText);
+	await copyFile(dataFile(DATA_FILES.scanText), path);
+	const { app, window } = await start([path]);
+	await expectOpened(window, DATA_FILES.scanText, 3);
+	// Counts the questions instead of showing them; closing is cancelled.
+	await app.evaluate(({ dialog }) => {
+		Reflect.set(globalThis, "questions", 0);
+		Reflect.set(dialog, "showMessageBoxSync", () => {
+			const count = Number(Reflect.get(globalThis, "questions"));
+			Reflect.set(globalThis, "questions", count + 1);
+			return 1;
+		});
+	});
+	const questions = (): Promise<number> =>
+		app.evaluate(() => Number(Reflect.get(globalThis, "questions")));
+	const ocr = window.locator("#ocr-button");
+	await expect(ocr).toHaveAttribute("aria-disabled", "false");
+	await ocr.click();
+	await expect(window.locator("#progress")).toBeVisible();
+	await app.evaluate(({ BrowserWindow }) => {
+		BrowserWindow.getAllWindows()[0]?.close();
+	});
+	await expect.poll(questions).toBe(1);
+	// The work goes on; without unfinished work the window closes at once.
+	await window.locator("#progress-cancel").click();
+	await expect(window.locator("#progress")).toBeHidden();
+	const closed = app.waitForEvent("close");
+	await app.evaluate(({ BrowserWindow }) => {
+		BrowserWindow.getAllWindows()[0]?.close();
+	});
+	await closed;
+	program = null;
+});
+
 test("Otevřít ukáže dialog Windows a otevře vybraný soubor", async () => {
 	const path = join(folder, DATA_FILES.czech);
 	await copyFile(dataFile(DATA_FILES.czech), path);

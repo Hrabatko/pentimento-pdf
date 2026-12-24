@@ -39,34 +39,42 @@ async function load(bytes: Uint8Array): Promise<PDFDocument | null> {
 }
 
 /**
+ * Called before each page, so that the window can react in between (finding
+ * Z-046: a long document froze it for a second or two after every edit).
+ * false = the result isn't needed any more.
+ */
+export type BetweenPages = () => Promise<boolean>;
+
+/**
  * Pages to recognise: without text and with an image (a scan). Empty pages
  * and pages with only graphics don't count (owner's decision 2026-11-12).
  * A page whose content the app can't read is better left unrecognised.
  */
 export async function findScanPages(
 	bytes: Uint8Array,
-): Promise<Result<number[], "load-failed">> {
+	betweenPages: BetweenPages = async () => true,
+): Promise<Result<number[], "load-failed" | "stopped">> {
 	const doc = await load(bytes);
 	if (doc === null) {
 		return fail("load-failed");
 	}
 	const pages: number[] = [];
 	const limit = new ReadingLimit();
-	doc.getPages().forEach((page, index) => {
-		const text = readPageText(doc, page, limit);
-		if (text === null) {
-			return;
+	for (const [index, page] of doc.getPages().entries()) {
+		if (!(await betweenPages())) {
+			return fail("stopped");
 		}
+		const text = readPageText(doc, page, limit);
+		// Text that can't be read (Type3) doesn't count: recognition can still
+		// make such a page searchable.
 		if (
-			// Text that can't be read (Type3) doesn't count: recognition can still
-			// make such a page searchable.
-			text.lines.every(({ line }) => line.text.trim() === "") &&
+			text?.lines.every(({ line }) => line.text.trim() === "") &&
 			text.nestedAreas.length === 0 &&
 			text.imageAreas.length > 0
 		) {
 			pages.push(index);
 		}
-	});
+	}
 	return ok(pages);
 }
 

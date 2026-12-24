@@ -573,6 +573,36 @@ test.describe("přesun a smazání přidaného textu (020, dávka 3)", () => {
 			.toBeLessThan(x + 5);
 	});
 
+	test("text přes okraj stránky: program upozorní, sám ho neposune (Z-040)", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await modeButton(page).click();
+		await addButton(page).click();
+		const box = await firstPage(page).boundingBox();
+		const right = (box?.x ?? 0) + (box?.width ?? 0);
+		const y = (box?.y ?? 0) + Math.max(150, (box?.height ?? 0) * 0.3);
+		await page.mouse.click(right - 30, y);
+		await expect(field(page)).toBeFocused();
+		await page.keyboard.type("Jan Novák");
+		await page.keyboard.press("Control+Enter");
+		const notice = page.locator("#message.info");
+		await expect(notice).toContainText("mimo stránku");
+		await page.locator("#message-close").click();
+
+		// Back on the page there is nothing to report.
+		const [x, textY] = await centerOf(page, "Jan");
+		await page.mouse.move(x, textY);
+		await expect(page.locator(".text-line-outline")).toBeVisible();
+		await page.mouse.down();
+		await page.mouse.move(x - 200, textY, { steps: 5 });
+		await page.mouse.up();
+		await expect
+			.poll(async () => (await centerOf(page, "Jan Novák"))[0])
+			.toBeLessThan(x - 100);
+		await expect(notice).toBeHidden();
+	});
+
 	test("Esc během tažení přesun zruší", async ({ page }) => {
 		await openDoc(page);
 		await addName(page);
