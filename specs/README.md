@@ -212,3 +212,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-23 (rozhodnutí vlastníka): čtvrtá dávka oprav z nezávislé revize verze 1.2.4 je ručně ověřená a v `main`. Zbývá Z-037 (s úpravou odstavce, 018), Z-006 (se záložkami, 015) a nové Z-039; další je příprava verze 1.2.5, až ji vlastník potvrdí.
 
 2026-12-23 (rozhodnutí vlastníka): verze 1.2.5 se zatím nepřipravuje. Nejdřív se jako pátá dávka opraví zjištění z kontroly oprav (Z-041 až Z-048) a k nim Z-039 a Z-040, ve vlastní větvi `oprava-revize-7`. Rozhodnuto přitom: text ve vypnuté vrstvě se nenabízí k úpravě, při zavření okna během běžící akce se program zeptá a na text přečnívající ze stránky po vložení upozorní (sám ho neposune).
+
+2026-12-24 (rozhodnutí vlastníka): pátá dávka oprav (Z-039 až Z-048) je sloučená do `main`. Výsledek ručního testu vlastník nesdělil, proto v tabulkách v `docs/testovani/` zatím není. Zbývá Z-049 (čeká na rozhodnutí), Z-037 (s úpravou odstavce, 018) a Z-006 (se záložkami, 015).
