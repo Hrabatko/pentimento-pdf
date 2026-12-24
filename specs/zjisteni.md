@@ -94,9 +94,9 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Dopad:** v dokumentu s vyplněným formulářem, zaškrtnutými políčky nebo komentáři (zvýraznění, textové poznámky) ukáže program velkou stránku bez nich. Náhled v panelu je přitom ukazuje. Uživatel si může myslet, že je formulář prázdný, nebo přidat text přes vyplněný údaj.
 - **Závažnost:** střední; jen zobrazení.
 - **Návrh:** pole a komentáře na stránce nakreslit stejně jako v náhledu, ale nedovolit je měnit ani otevírat odkazy (`annotationMode` v `src/ui/pdf-view.ts` je vypnutý celý, protože vyplňování a odkazy jsou mimo rozsah 002).
-- **Patří k:** [002](002-prohlizeni.md).
+- **Patří k:** [002](002-prohlizeni.md), [023](023-zobrazeni-poli-a-komentaru.md).
 - **Zjištěno:** 2026-12-24 při porovnání s jinými programy; ověřeno pokusem na umělém dokumentu.
-- **Stav:** čeká na rozhodnutí vlastníka (002 má anotace a formuláře mimo rozsah a neříká, zda se mají aspoň zobrazit).
+- **Stav:** čeká na schválení návrhu [023](023-zobrazeni-poli-a-komentaru.md) (002 má anotace a formuláře mimo rozsah a neříká, zda se mají aspoň zobrazit).
 
 ## Údržba kódu
 

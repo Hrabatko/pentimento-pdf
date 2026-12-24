@@ -23,30 +23,33 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 
 ## Specifikace
 
-| ID  | Název                                                                    | Stav                    | Priorita |
-| --- | ------------------------------------------------------------------------ | ----------------------- | -------- |
-| 001 | [Technologie](001-technologie.md)                                        | hotovo                  | P1       |
-| 002 | [Prohlížení](002-prohlizeni.md)                                          | hotovo                  | P1       |
-| 003 | [Práce se stránkami](003-stranky.md)                                     | hotovo                  | P1       |
-| 004 | [Sloučení a rozdělení souborů](004-slouceni-rozdeleni.md)                | hotovo                  | P1       |
-| 005 | [Heslo k souboru](005-heslo.md)                                          | hotovo                  | P2       |
-| 006 | [Přepsání existujícího textu](006-prepsani-textu.md)                     | hotovo (etapa 1)        | P1       |
-| 007 | [Text ve vnořených objektech](007-text-ve-vnorenych-objektech.md)        | hotovo                  | P1       |
-| 008 | [Rozpoznání textu ve skenech (OCR)](008-rozpoznani-textu-ocr.md)         | hotovo                  | P2       |
-| 009 | [Zpět/Znovu ukáže místo změny](009-zpet-znovu-ukaze-zmenu.md)            | hotovo                  | P2       |
-| 010 | [Vzhled (Windows 11, tmavý režim)](010-vzhled.md)                        | hotovo                  | P2       |
-| 011 | [Angličtina (vícejazyčné rozhraní)](011-anglictina.md)                   | hotovo                  | P2       |
-| 012 | [Vložení podpisu](012-podpis.md)                                         | hotovo                  | P2       |
-| 013 | [Instalace jako aplikace (PWA)](013-instalace.md)                        | hotovo (nahradí ji 014) | P2       |
-| 014 | [Klasický instalátor (samostatný program)](014-klasicky-instalator.md)   | hotovo                  | P2       |
-| 015 | [Více dokumentů v záložkách](015-zalozky.md)                             | pripraveno              | P2       |
-| 016 | [Zveřejnění (GitHub a Microsoft Store)](016-zverejneni.md)               | hotovo                  | P2       |
-| 017 | [Viditelné neuložené změny](017-neulozene-zmeny.md)                      | hotovo                  | P2       |
-| 018 | [Úprava odstavce](018-uprava-odstavce.md)                                | pripraveno              | P1       |
-| 019 | [Obrázky do PDF](019-obrazky-do-pdf.md)                                  | hotovo                  | P2       |
-| 020 | [Přidání nového textu](020-pridani-textu.md)                             | hotovo                  | P2       |
-| 021 | [Vlastnosti dokumentu a skryté údaje](021-vlastnosti-dokumentu.md)       | pripraveno              | P2       |
-| 022 | [Úprava přidaného textu s lištou formátu](022-uprava-pridaneho-textu.md) | napad                   | P2       |
+| ID  | Název                                                                      | Stav                    | Priorita |
+| --- | -------------------------------------------------------------------------- | ----------------------- | -------- |
+| 001 | [Technologie](001-technologie.md)                                          | hotovo                  | P1       |
+| 002 | [Prohlížení](002-prohlizeni.md)                                            | hotovo                  | P1       |
+| 003 | [Práce se stránkami](003-stranky.md)                                       | hotovo                  | P1       |
+| 004 | [Sloučení a rozdělení souborů](004-slouceni-rozdeleni.md)                  | hotovo                  | P1       |
+| 005 | [Heslo k souboru](005-heslo.md)                                            | hotovo                  | P2       |
+| 006 | [Přepsání existujícího textu](006-prepsani-textu.md)                       | hotovo (etapa 1)        | P1       |
+| 007 | [Text ve vnořených objektech](007-text-ve-vnorenych-objektech.md)          | hotovo                  | P1       |
+| 008 | [Rozpoznání textu ve skenech (OCR)](008-rozpoznani-textu-ocr.md)           | hotovo                  | P2       |
+| 009 | [Zpět/Znovu ukáže místo změny](009-zpet-znovu-ukaze-zmenu.md)              | hotovo                  | P2       |
+| 010 | [Vzhled (Windows 11, tmavý režim)](010-vzhled.md)                          | hotovo                  | P2       |
+| 011 | [Angličtina (vícejazyčné rozhraní)](011-anglictina.md)                     | hotovo                  | P2       |
+| 012 | [Vložení podpisu](012-podpis.md)                                           | hotovo                  | P2       |
+| 013 | [Instalace jako aplikace (PWA)](013-instalace.md)                          | hotovo (nahradí ji 014) | P2       |
+| 014 | [Klasický instalátor (samostatný program)](014-klasicky-instalator.md)     | hotovo                  | P2       |
+| 015 | [Více dokumentů v záložkách](015-zalozky.md)                               | pripraveno              | P2       |
+| 016 | [Zveřejnění (GitHub a Microsoft Store)](016-zverejneni.md)                 | hotovo                  | P2       |
+| 017 | [Viditelné neuložené změny](017-neulozene-zmeny.md)                        | hotovo                  | P2       |
+| 018 | [Úprava odstavce](018-uprava-odstavce.md)                                  | pripraveno              | P1       |
+| 019 | [Obrázky do PDF](019-obrazky-do-pdf.md)                                    | hotovo                  | P2       |
+| 020 | [Přidání nového textu](020-pridani-textu.md)                               | hotovo                  | P2       |
+| 021 | [Vlastnosti dokumentu a skryté údaje](021-vlastnosti-dokumentu.md)         | pripraveno              | P2       |
+| 022 | [Úprava přidaného textu s lištou formátu](022-uprava-pridaneho-textu.md)   | napad                   | P2       |
+| 023 | [Zobrazení vyplněných polí a komentářů](023-zobrazeni-poli-a-komentaru.md) | navrh                   | P1       |
+| 024 | [Osnova dokumentu a odkazy](024-osnova-a-odkazy.md)                        | navrh                   | P2       |
+| 025 | [Tisk](025-tisk.md)                                                        | navrh                   | P1       |
 
 ## Nevyřešená zjištění
 
@@ -79,7 +82,7 @@ Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) ote
 | **M18 – Přidání textu**              | Nový text na prázdné místo stránky s volbou písma a formátu; přesun a úprava přidaného textu.                                                             | 020         |
 | **M19 – Vlastnosti dokumentu**       | Vlastnosti dokumentu (Ctrl+D) s úpravou; odstranění skrytých údajů, příloh a skriptů.                                                                     | 021         |
 
-Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; dál se staví úprava odstavce (M5, 018), záložky (M16, 015) a vlastnosti dokumentu (M19, 021).
+Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: návrhy 023, 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Vlastnosti dokumentu (M19, 021) zůstávají v pořadí za nimi.
 
 Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější milníky může vlastník přeřadit.
 
@@ -220,3 +223,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-24: verze 1.2.5 je na GitHubu (větev `main` a značka `v1.2.5`) a vlastník ji odeslal do Microsoft Storu k certifikaci. První kontrola na GitHubu selhala ve dvou testech programu: na pomalém počítači přetáhly soubor do okna dřív, než bylo připravené. Chyba byla v testech, ne v programu; opraveno ve větvi `oprava-testu-startu`.
 
 2026-12-24: verze 1.2.5 je zveřejněná v Microsoft Storu. Vlastník ověřil aktualizaci z 1.2.2 i ruční test páté dávky oprav (Z-039 až Z-048) včetně zobrazení v Adobe Readeru; vše prošlo a výsledky jsou v `docs/testovani/`.
+
+2026-12-24 (rozhodnutí vlastníka): úprava odstavce (018) se zatím odkládá. Pentimento se má nejdřív vyrovnat lepším aplikacím (porovnáno s Adobe Acrobatem, PDF-XChange Editorem a PDFgear). Pro první skupinu, tedy základ, bez kterého program působí nedodělaně, vznikly návrhy 023 (zobrazení vyplněných polí a komentářů, řeší Z-056), 024 (osnova a odkazy) a 025 (tisk); patří do ní i už schválené záložky (015). O schválení návrhů, pořadí a číslech verzí vlastník teprve rozhodne.
