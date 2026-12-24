@@ -395,7 +395,13 @@ test.describe("úprava řádku", () => {
 			await page.mouse.dblclick(x, y);
 			await expect(editor(page)).toHaveValue(before);
 			await editor(page).fill(after);
+			// The old text may contain the new one („nezaplaceno“): wait until the
+			// page is drawn again, or the next click would aim at the old one.
+			await part(before).evaluate((span) => {
+				span.dataset["old"] = "";
+			});
 			await editor(page).press("Enter");
+			await expect(page.locator(".textLayer [data-old]")).toHaveCount(0);
 			await expect(part(after)).toBeVisible();
 			await expect(page.getByRole("alert")).toBeHidden();
 		}
