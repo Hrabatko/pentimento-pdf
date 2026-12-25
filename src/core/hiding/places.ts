@@ -2,7 +2,7 @@
 // also when they go on in the next row, and decides what belongs to which data.
 import { type Box, boxAround } from "../text/geometry.ts";
 import type { PageFlow, Segment } from "./page-flow.ts";
-import type { Match, Pattern } from "./patterns.ts";
+import { isAbbreviation, type Match, type Pattern } from "./patterns.ts";
 import {
 	beginningOf,
 	endOf,
@@ -133,10 +133,17 @@ function rangesOf(
 		while (end < to && MARK.test(flow.chars[end] ?? "")) {
 			end++;
 		}
-		if (i === parts.length - 1 && end < to && flow.chars[end] === ending) {
-			end++;
+		const range = { from: i > 0 ? from : first, to: end };
+		const next = flow.chars[end];
+		if (
+			i === parts.length - 1 &&
+			end < to &&
+			(next === ending ||
+				(next === "." && isAbbreviation(textOf(flow, [range]))))
+		) {
+			range.to++;
 		}
-		ranges.push({ from: i > 0 ? from : first, to: end });
+		ranges.push(range);
 	}
 	return ranges;
 }

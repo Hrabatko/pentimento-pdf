@@ -64,6 +64,12 @@ const LEGAL_FORM_FIRST = new RegExp(
 export const hasLegalForm = (text: string, after = ""): boolean =>
 	LEGAL_FORM.test(text) || LEGAL_FORM_FIRST.test(after);
 
+const ABBREVIATION = /(?:^|\P{L})(?:\p{L}|Ltd|Inc)$/iu;
+
+/** Does the dot after the text belong to it: "Contoso s.r.o", "Novák J"? */
+export const isAbbreviation = (text: string): boolean =>
+	ABBREVIATION.test(text);
+
 /** How the legal forms are compared. */
 const LEGAL_ENDINGS =
 	"spolsro spzoo sro as vos ks zs zú ops se ltd llc inc gmbh ag plc".split(" ");

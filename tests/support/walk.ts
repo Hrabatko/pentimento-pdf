@@ -41,6 +41,8 @@ const SIGNATURE = "Podpis zkouška";
 const PASSWORDS = ["Heslo-1234", "Řeřicha 2026"] as const;
 /** The folder the simulated dialog picks when splitting (fs-mock.ts). */
 const SPLIT_FOLDER = "vystup";
+/** The copy without personal data (027). */
+const HIDDEN_COPY = "bez-udaju.pdf";
 
 /** Window sizes from a small laptop window to a large monitor. */
 const WINDOWS = [
@@ -493,6 +495,7 @@ export class Walk {
 		const pagesWith = (what: (page: ModelPage) => boolean) =>
 			this.#model.pages.flatMap((item, index) => (what(item) ? [index] : []));
 		const hasEditable = (item: ModelPage) => item.texts.some((t) => !t.turned);
+		const hasText = (item: ModelPage) => item.texts.length > 0;
 		const hasAdded = (item: ModelPage) => item.texts.some((t) => t.added);
 		const pagesWithSignatures = () =>
 			this.#model.pages.flatMap((_, index) =>
@@ -948,6 +951,54 @@ export class Walk {
 					await expect(dialog).toBeHidden();
 					this.#model.setProperties({ title: null, producer: false });
 					return "odstranit skryté údaje";
+				},
+			},
+			{
+				name: "kopie bez údajů",
+				weight: 3,
+				possible: () => pagesWith(hasText).length > 0,
+				run: async () => {
+					const index = random.pick(pagesWith(hasText));
+					const text = random.pick(
+						this.#model.pages[index]?.texts.flatMap(({ lines }) => lines) ?? [],
+					);
+					await click("#more-button");
+					await click("#hide-data-button");
+					const panel = page.locator("#hiding-panel");
+					await panel.locator("#hiding-text").fill(text);
+					await panel.locator("#hiding-kind").selectOption("other");
+					await panel.locator("#hiding-add").click();
+					await expect(panel.locator(".hiding-item")).toHaveCount(1);
+					await setNextSave(page, HIDDEN_COPY);
+					await panel.locator("#hiding-save").click();
+					await page.locator("#hiding-confirm").click();
+					await expect(page.locator("#message-text")).toContainText(
+						HIDDEN_COPY,
+						{
+							timeout: 30_000,
+						},
+					);
+					await click("#message-close");
+					await click("#hiding-close");
+					await expect(panel).toBeHidden();
+					// Spaces and capital letters don't matter in the search.
+					const compared = (line: string): string =>
+						line.replace(/\s/g, "").toLowerCase();
+					await expectFile(
+						(await readSimulatedFile(page, HIDDEN_COPY)) ?? new Uint8Array(),
+						this.#model.pages.map((item) => ({
+							...item,
+							texts: item.texts.map((each) => ({
+								...each,
+								lines: each.lines.map((line) =>
+									compared(line) === compared(text) ? "[ÚDAJ 1]" : line,
+								),
+							})),
+						})),
+						null,
+						{ title: null, producer: false },
+					);
+					return `strana ${index + 1}: „${text}“`;
 				},
 			},
 			{

@@ -260,7 +260,7 @@ describe("souhrn, název souboru a texty (027)", () => {
 		add(list, "person", "Petr Svoboda");
 		list.setFormHidden(id, list.items[0]?.forms[1]?.key ?? "", false);
 		const { hidden, warnings, leftOut } = summaryOf(list, true);
-		assert.equal(cs(hidden), "Skryje se 2 údaje na 4 místech.");
+		assert.equal(cs(hidden), "Skryjí se 2 údaje na 4 místech.");
 		assert.deepEqual(warnings.map(cs), ["Viditelné zůstane 1 místo: Novákové"]);
 		assert.deepEqual(leftOut.map(cs), [
 			"heslo – kopii otevře každý",
@@ -282,7 +282,7 @@ describe("souhrn, název souboru a texty (027)", () => {
 	});
 
 	test("název kopie nemá skrývaný údaj ani znaky, které Windows nedovolí", async () => {
-		const list = await listOf(await pageWithRows(...CONTRACT));
+		const list = await listOf(await pageWithRows(...CONTRACT, "Contoso"));
 		const id = add(list, "person", "Jan Novák");
 		const name = (file: string) => copyFileName(file, list, "bez údajů");
 		assert.equal(
@@ -295,6 +295,8 @@ describe("souhrn, název souboru a texty (027)", () => {
 			"[JMÉNO 1] 2026 – bez údajů.pdf",
 		);
 		assert.equal(name("2026.pdf"), "2026 – bez údajů.pdf");
+		add(list, "company", "Contoso");
+		assert.equal(name("Contoso s.r.o..pdf"), "[FIRMA 1] – bez údajů.pdf");
 		list.rename(id, "[A/B: C]");
 		assert.equal(name("Novák.pdf"), "[A-B- C] – bez údajů.pdf");
 	});

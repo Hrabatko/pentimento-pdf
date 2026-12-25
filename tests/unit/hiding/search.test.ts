@@ -183,6 +183,31 @@ describe("podobné tvary (027)", () => {
 		]);
 	});
 
+	test("tečka zkratky patří k údaji, tečka za větou ne", async () => {
+		const bytes = await pageWithRows(
+			"Contoso Stavby, s.r.o., a Contoso Stavby.",
+			"Fabrikam a. s. nebo Fabrikam Ltd. a Fabrikam",
+			"Zástupce Novák J. je Jan Novák.",
+		);
+		assert.deepEqual(
+			await found(
+				bytes,
+				item("company", "Contoso Stavby"),
+				item("company", "Fabrikam"),
+				item("person", "Jan Novák"),
+			),
+			[
+				"Contoso Stavby, s.r.o. ~",
+				"Contoso Stavby",
+				"Fabrikam a. s. ~",
+				"Fabrikam Ltd. ~",
+				"Fabrikam",
+				"Novák J. ~",
+				"Jan Novák",
+			],
+		);
+	});
+
 	test("firma bez s.r.o. a v jiném pádu", async () => {
 		const bytes = await pageWithRows(
 			"Contoso Stavby, s.r.o. (dále Contoso Stavby)",

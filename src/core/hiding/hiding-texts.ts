@@ -82,8 +82,8 @@ export function summaryOf(list: HidingList, hasPassword: boolean): Summary {
 	}
 	leftOut.push(message("hide.summary.properties"));
 	return {
-		hidden: pluralMessage("hide.summary.hidden", hidden.length, {
-			items: pluralMessage("hide.summary.items", used.size),
+		hidden: pluralMessage("hide.summary.items", used.size, {
+			places: pluralMessage("hide.summary.places", hidden.length),
 		}),
 		warnings,
 		leftOut,

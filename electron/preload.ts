@@ -1,7 +1,8 @@
 // Bridge between the program and the page (spec 014). The page runs without
 // access to Node.js (sandbox, contextIsolation); it gets only these individual
-// file actions and writing a text into the clipboard — never the whole ipcRenderer (Electron recommendation). The
-// page doesn't know file paths, only tokens (file-service.ts).
+// file actions and writing a text into the clipboard — never the whole
+// ipcRenderer (Electron recommendation). The page doesn't know file paths, only
+// tokens (file-service.ts).
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 
 const invoke = (channel: string, ...args: unknown[]): Promise<unknown> =>
