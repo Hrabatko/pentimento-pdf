@@ -1,6 +1,6 @@
 # 021 – Vlastnosti dokumentu a skryté údaje
 
-- **Stav:** rozpracovano
+- **Stav:** hotovo
 - **Priorita:** P2
 - **Závisí na:** 003 (ukládání), 004 (rozdělení, vyjmutí stránek), 017 (neuložené změny)
 
@@ -35,7 +35,7 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 - [x] Tlačítko „Odstranit skryté údaje…“ ukáže seznam toho, co v dokumentu je: popisné údaje (autor, programy, data, klíčová slova, název, předmět), přílohy (názvy souborů, včetně příloh v komentářích) a skripty (JavaScript). Když nic z toho dokument nemá, řekne to a nic nenabízí. **(A)**
 - [x] Po potvrzení se odstraní všechny popisné údaje ze slovníku Info i metadata XMP celého dokumentu, všechny přílohy a všechny skripty (u dokumentu, při otevření, u akcí stránek a odkazů). Text, obrázky, stránky, odkazy na stránky a heslo zůstanou. **(A)**
-- [ ] Je to jedna neuložená změna, jde vrátit jedním Zpět; po uložení a znovuotevření (i v Adobe Readeru) údaje, přílohy ani skripty v souboru nejsou ani skryté.
+- [x] Je to jedna neuložená změna, jde vrátit jedním Zpět; po uložení a znovuotevření (i v Adobe Readeru) údaje, přílohy ani skripty v souboru nejsou ani skryté.
 - [x] Hláška po odstranění řekne, co se odstranilo (např. „Odstraněno: popisné údaje, 2 přílohy, skripty.“).
 
 ### Co program zapisuje o sobě
@@ -102,3 +102,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - **Dokument jen ke čtení** (knihovna ho neumí upravit) má položku v nabídce neaktivní, stejně jako Heslo a Rozdělit.
 
 2026-12-25 (zjištění): údaje z fotoaparátu uvnitř fotek JPG (EXIF, i místo pořízení) se neodstraní, kritéria je nejmenují. Zapsáno jako Z-058 v [`zjisteni.md`](zjisteni.md), čeká na rozhodnutí vlastníka.
+
+2026-12-25 (ruční test vlastníka): prošel včetně kontroly v Adobe Readeru podle checklistu; specifikace je hotová.

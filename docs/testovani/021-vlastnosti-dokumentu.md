@@ -26,3 +26,7 @@ Specifikace: [`specs/021-vlastnosti-dokumentu.md`](../../specs/021-vlastnosti-do
 | 13  | ⋯ → Jazyk → English a tmavý režim; Ctrl+D                           | Dialog anglicky a čitelný                                                                                                       | Návaznost 2           |
 
 ## Výsledky
+
+| Datum      | Verze                                    | Tester   | Výsledek | Poznámka |
+| ---------- | ---------------------------------------- | -------- | -------- | -------- |
+| 2026-12-25 | 1.2.5 + větev `021-vlastnosti-dokumentu` | Hrabatko | prošlo   |          |
