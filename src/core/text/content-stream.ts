@@ -64,6 +64,10 @@ const isKnownOperation = ({ operator, operands }: Operation): boolean =>
 		? operands.length > 0
 		: OPERAND_COUNTS.get(operator) === operands.length;
 
+/** Is it an operator a reader knows? Others are left out by readers. */
+export const isKnownOperator = (operator: string): boolean =>
+	COLOR_OPERATORS.has(operator) || OPERAND_COUNTS.has(operator);
+
 export interface ParseOptions {
 	/**
 	 * Skip PostScript procedures {…}. They are allowed in a font's character

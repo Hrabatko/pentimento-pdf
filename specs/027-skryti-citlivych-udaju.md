@@ -1,6 +1,6 @@
 # 027 – Skrytí citlivých údajů
 
-- **Stav:** pripraveno
+- **Stav:** rozpracovano
 - **Priorita:** P1
 - **Závisí na:** 006 a 007 (úprava textu), 008 (rozpoznání textu), 021 (odstranění skrytých údajů), 023 (zobrazení polí a komentářů)
 

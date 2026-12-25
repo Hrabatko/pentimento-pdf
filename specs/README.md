@@ -51,7 +51,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 024 | [Osnova dokumentu a odkazy](024-osnova-a-odkazy.md)                        | navrh                   | P2       |
 | 025 | [Tisk](025-tisk.md)                                                        | navrh                   | P1       |
 | 026 | [Vyplňování formulářů](026-vyplnovani-formularu.md)                        | napad                   | P2       |
-| 027 | [Skrytí citlivých údajů](027-skryti-citlivych-udaju.md)                    | pripraveno              | P1       |
+| 027 | [Skrytí citlivých údajů](027-skryti-citlivych-udaju.md)                    | rozpracovano            | P1       |
 
 ## Nevyřešená zjištění
 

@@ -281,12 +281,41 @@ function searchForText(
 	});
 }
 
+/** A content with what it draws. */
+export interface DrawnUnit {
+	readonly unit: ContentUnit;
+	readonly records: readonly ShowRecord[];
+	/** Text in layers that are switched off. */
+	readonly hiddenRecords: readonly ShowRecord[];
+	/** What the visible Do operations draw, by their index. */
+	readonly drawn: ReadonlyMap<number, "image" | ContentUnit>;
+}
+
+/** Everything a page draws: its content and all nested objects. */
+export interface PageUnits {
+	/** The page content first, then the objects in the order of drawing. */
+	readonly units: readonly DrawnUnit[];
+	readonly verticals: readonly Box[];
+	readonly nestedAreas: readonly Box[];
+	readonly imageAreas: readonly Box[];
+	/** Some nested object can't be read (with a text or without it). */
+	readonly incomplete: boolean;
+}
+
+/**
+ * Fonts already read, for reading many pages: a font of thousands of letters
+ * takes half a second and tens of megabytes.
+ */
+export type KnownFonts = Map<PDFDict, FontInfo>;
+
+function fontOf(doc: PDFDocument, dict: PDFDict, known: KnownFonts): FontInfo {
+	const font = known.get(dict) ?? readFont(doc, dict);
+	known.set(dict, font);
+	return font;
+}
+
 interface Collector {
-	/** What each content unit draws, in drawing order. */
-	readonly units: Array<{
-		readonly unit: ContentUnit;
-		readonly records: readonly ShowRecord[];
-	}>;
+	readonly units: DrawnUnit[];
 	/**
 	 * Vertical lines of the whole page: a table may be drawn by the page and its
 	 * texts by a nested object (finding Z-047).
@@ -296,6 +325,8 @@ interface Collector {
 	readonly nestedAreas: Box[];
 	readonly imageAreas: Box[];
 	readonly limit: ReadingLimit;
+	readonly knownFonts: KnownFonts;
+	incomplete: boolean;
 }
 
 interface FormCall {
@@ -313,17 +344,21 @@ function readUnit(
 	initialCtm: Matrix,
 	form: FormPlace | null,
 	out: Collector,
-): void {
+): ContentUnit {
 	const fontDicts = dictIn(resources, "Font");
 	const fonts = new Map<string, FontInfo | null>();
 	const fontByName = (name: string): FontInfo | null => {
 		if (!fonts.has(name)) {
 			const dict = dictIn(fontDicts, name);
-			fonts.set(name, dict === undefined ? null : readFont(doc, dict));
+			fonts.set(
+				name,
+				dict === undefined ? null : fontOf(doc, dict, out.knownFonts),
+			);
 		}
 		return fonts.get(name) ?? null;
 	};
 	const calls: FormCall[] = [];
+	const hiddenRecords: ShowRecord[] = [];
 	const layers = dictIn(resources, "Properties");
 	const { records, verticals } = collectShowRecords(
 		operations,
@@ -334,11 +369,13 @@ function readUnit(
 			isHidden: (name) => out.layers.isHidden(layers?.get(PDFName.of(name))),
 			onXObject: (name, ctm, operationIndex) =>
 				calls.push({ name, ctm, operationIndex }),
+			onHiddenText: (record) => hiddenRecords.push(record),
 		},
 		initialCtm,
 	);
 	const unit: ContentUnit = { content, operations, fonts, resources, form };
-	out.units.push({ unit, records });
+	const drawn = new Map<number, "image" | ContentUnit>();
+	out.units.push({ unit, records, hiddenRecords, drawn });
 	for (const line of verticals) {
 		const visible = visiblePart(line, form?.clip ?? null);
 		if (visible !== null) {
@@ -360,10 +397,15 @@ function readUnit(
 		if (subtype === "Image") {
 			// PDF draws an image into a unit square moved by the transformation.
 			out.imageAreas.push(boxOf(ctm, [0, 0, 1, 1]));
+			drawn.set(operationIndex, "image");
 		} else if (subtype === "Form") {
-			readForm(doc, object, raw, ctm, unit, call, out);
+			const inner = readForm(doc, object, raw, ctm, unit, call, out);
+			if (inner !== null) {
+				drawn.set(operationIndex, inner);
+			}
 		}
 	}
+	return unit;
 }
 
 function readForm(
@@ -374,17 +416,19 @@ function readForm(
 	parent: ContentUnit,
 	call: Operation,
 	out: Collector,
-): void {
+): ContentUnit | null {
 	const path = parent.form?.path ?? [];
 	const parentResources = parent.resources;
 	const resources = formResources(stream, parentResources);
-	const unreadable = (): void => {
+	const unreadable = (): null => {
+		out.incomplete = true;
 		if (formHasText(doc, stream, parentResources, out.limit.hasText)) {
 			const area = formArea(doc, stream, ctm);
 			if (area !== null) {
 				out.nestedAreas.push(area);
 			}
 		}
+		return null;
 	};
 	// Writing needs a reference to the object; cycles, depth and what would take
 	// too long are not read.
@@ -394,17 +438,15 @@ function readForm(
 		path.length >= MAX_FORM_DEPTH ||
 		path.some((ref) => ref === raw)
 	) {
-		unreadable();
-		return;
+		return unreadable();
 	}
 	const content = streamBytes(doc, stream);
 	const operations = content === undefined ? null : parse(content);
 	if (content === undefined || operations === null) {
-		unreadable();
-		return;
+		return unreadable();
 	}
 	out.limit.count(stream, operations);
-	readUnit(
+	return readUnit(
 		doc,
 		content,
 		operations,
@@ -423,15 +465,15 @@ function readForm(
 }
 
 /**
- * Reads the page's lines including nested objects. Lines are numbered across
- * the page (page content first, then objects in drawing order). For several
- * pages at once `limit` is common.
+ * Reads what the page draws, including nested objects; null = it can't be
+ * read. For several pages at once `limit` is common.
  */
-export function readPageText(
+export function readPageUnits(
 	doc: PDFDocument,
 	page: PDFPage,
 	limit: ReadingLimit = new ReadingLimit(),
-): PageText | null {
+	knownFonts: KnownFonts = new Map(),
+): PageUnits | null {
 	const content = pageContent(doc, page);
 	const operations = content === undefined ? null : parse(content);
 	if (content === undefined || operations === null) {
@@ -444,22 +486,39 @@ export function readPageText(
 		nestedAreas: [],
 		imageAreas: [],
 		limit,
+		knownFonts,
+		incomplete: false,
 	};
 	readUnit(doc, content, operations, pageResources(page), IDENTITY, null, out);
-	const crossed = lineBetween(out.verticals);
-	const lines = out.units.flatMap(({ unit, records }) =>
-		groupLines(records, crossed, (name) => unit.fonts.get(name) ?? null).map(
-			(line): UnitLine => ({ line, unit }),
-		),
-	);
-	return {
-		lines: lines.map(({ line, unit }, index) => ({
-			line: { ...line, index },
-			unit,
-		})),
-		nestedAreas: out.nestedAreas,
-		imageAreas: out.imageAreas,
-	};
+	return out;
+}
+
+/** Lines of the page and of nested objects, numbered across the page. */
+export function linesOfPage({ units, verticals }: PageUnits): UnitLine[] {
+	const crossed = lineBetween(verticals);
+	return units
+		.flatMap(({ unit, records }) =>
+			groupLines(records, crossed, (name) => unit.fonts.get(name) ?? null).map(
+				(line): UnitLine => ({ line, unit }),
+			),
+		)
+		.map(({ line, unit }, index) => ({ line: { ...line, index }, unit }));
+}
+
+/** Reads the page's lines including those in nested objects. */
+export function readPageText(
+	doc: PDFDocument,
+	page: PDFPage,
+	limit?: ReadingLimit,
+): PageText | null {
+	const units = readPageUnits(doc, page, limit);
+	return units === null
+		? null
+		: {
+				lines: linesOfPage(units),
+				nestedAreas: units.nestedAreas,
+				imageAreas: units.imageAreas,
+			};
 }
 
 /**
