@@ -1,6 +1,6 @@
 # 027 – Skrytí citlivých údajů
 
-- **Stav:** navrh
+- **Stav:** pripraveno
 - **Priorita:** P1
 - **Závisí na:** 006 a 007 (úprava textu), 008 (rozpoznání textu), 021 (odstranění skrytých údajů), 023 (zobrazení polí a komentářů)
 
@@ -97,13 +97,15 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 
 ## Otevřené otázky
 
-Žádné. Zbývá schválit kritéria označená (N).
+Žádné.
 
 ## Poznámky
 
 2026-12-25 (podnět vlastníka): odstranit citlivá data, ideálně začernit. Hlavní použití: smlouva se předá AI modelu bez citlivých údajů. Mění rozhodnutí z 2026-11-05, že se začernění nedělá.
 
 2026-12-25 (rozhodnutí vlastníka): kombinace automatických návrhů a ručního označení; štítky místo pouhé černé; klíč ke štítkům ne; zkopírování textu pro AI ano.
+
+2026-12-25 (rozhodnutí vlastníka): specifikace včetně kritérií (N) schválena jako milník M21; staví se po 021 (M19).
 
 2026-12-25 (odpovědi vlastníka): staví se v pořadí 021 → 027 → 026; výsledkem je vždy nová kopie, otevřený dokument se nemění; komentáře se do kopie nepřenesou; podobné tvary jsou předem zaškrtnuté a odlišené.
 
