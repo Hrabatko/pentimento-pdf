@@ -122,3 +122,20 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 - Text z vypnutých vrstev v kopii ani ve zkopírovaném textu nebude (rozhodnutí vlastníka 2026-12-25, u Z-053). Pozor i na miniatury stránek, data XFA a strukturu dokumentu (`Alt`, `ActualText`).
 - Skloňování: porovnání podle kmene slova a běžných koncovek; raději nabídnout víc než méně.
 - Odhad: 3 dávky – (1) ruční označení, všechny výskyty, štítky, kopie s ověřením a zkopírování textu, (2) automatické návrhy, (3) obrázky, skeny a převod stránky na obrázek. Dokud není dávka 3, kopii dokumentu s místem, které nejde spolehlivě vymazat, program odmítne vytvořit.
+
+2026-12-25 (stavba, dávka 1, Claude Code) – ruční označení, seznam, kopie s ověřením a zkopírování textu:
+
+- **Panel** se otevře vpravo a seznam platí pro otevřený dokument. Úprava dokumentu při otevřeném panelu seznam zachová a místa najde znovu. Zavřením panelu se seznam zapomene (předtím se program zeptá).
+- **Přidání:** text označený myší se rozšíří na celá slova a nabídne se do pole v panelu i s odhadem druhu; stejně tak hodnota vyplněného pole po kliknutí. Text jde i napsat, takže se dá pracovat jen klávesnicí.
+- **Co se hledá:** nerozhoduje velikost písmen, mezery, pomlčky ani konec řádku. U jména navíc jiné pády (i když je označené už skloněné), samotné příjmení, iniciála, obrácené pořadí, zápis bez háčků a e-mail s příjmením. U firmy název bez „s.r.o.“ a v jiném pádu, u adresy ulice s číslem bez města. Všechno kromě celého údaje je mezi „podobnými“.
+- **Štítky** se číslují podle druhu. Štítek, ve kterém je skrývaný údaj, program odmítne až při vytváření kopie.
+- **Ověření kopie:** kopii přečte znovu vlastní čtení programu, potom pdf.js (nezávisle) a nakonec se prohledají všechna data souboru. Stačí jeden nález a kopie nevznikne.
+- **Rychlost:** hustá smlouva s 200 stránkami se přečte za 0,8 s, prohledá za 0,8 s a kopie s ověřením trvá asi 8 s (jde zrušit, okno reaguje).
+- **Původní soubor** nejde kopií přepsat ani jinou cestou k němu (jiná velikost písmen, odkaz na disku).
+- **Chybějící části (dávky 2 a 3):** program zatím sám nic nenavrhuje a do obrázků nevidí. Dokument s údajem v rozpoznaném textu skenu odmítne, protože v obrázku by údaj zůstal.
+- **Známá omezení:**
+  - délka černého pole zhruba prozrazuje délku údaje (okolní text se podle kritéria neposouvá);
+  - jméno rozdělené koncem stránky se najde jen po částech (samotné příjmení ano, samotné křestní jméno ne);
+  - zkrácený název firmy („Contoso“ místo „Contoso Stavby“) a křestní jméno samotné se musí přidat zvlášť;
+  - ve starých dokumentech z LaTeXu, kde je háček samostatný znak vedle písmene, se jméno s háčky nemusí najít;
+  - když text používá písmo, které program neumí přečíst, souhrn na takové stránky upozorní.

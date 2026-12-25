@@ -4,6 +4,9 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+- Nové „⋯ → Skrýt citlivé údaje…“: označte jméno, firmu, adresu nebo jiný údaj a program najde všechna místa v dokumentu, i jméno v jiném pádu nebo samotné příjmení. Uloží kopii, ve které jsou místo údajů štítky (např. [JMÉNO 1]), třeba pro předání AI modelu. Otevřený dokument se nezmění.
+- Text dokumentu se štítky místo údajů jde také rovnou zkopírovat do schránky.
+- Kopie bez údajů se před uložením znovu přečte; když by v ní některý údaj zůstal, program ji neuloží a řekne proč.
 - Nové „⋯ → Vlastnosti dokumentu…“ (Ctrl+D): název, autor, předmět a klíčová slova jdou přepsat, vidět je i program, ve kterém dokument vznikl, data, počet stránek, velikost a verze PDF.
 - Nové „Odstranit skryté údaje…“ ve vlastnostech dokumentu: ukáže, jaké popisné údaje, přílohy a skripty v PDF jsou, a najednou je odstraní, třeba před odesláním někomu cizímu. Jde to vrátit přes Zpět.
 - Vyjmuté a rozdělené soubory si nechají název, autora a další popisné údaje původního dokumentu.

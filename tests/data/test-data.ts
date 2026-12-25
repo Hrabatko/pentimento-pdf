@@ -24,6 +24,8 @@ export const DATA_FILES = {
 	formAndComments: "formular-a-komentare.pdf",
 	/** What is in it: tests/support/hidden-data.ts. */
 	hiddenData: "skryte-udaje.pdf",
+	/** What is in it: tests/support/contract.ts. */
+	contract: "smlouva.pdf",
 } as const;
 
 // An imitation of a scan with text for text recognition (008): page 1 is only

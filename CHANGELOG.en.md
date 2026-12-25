@@ -4,6 +4,9 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+- New "⋯ → Hide personal data…": mark a name, company, address or other data and the program finds all its places in the document, also a Czech name in another grammatical case or the surname alone. It saves a copy with labels (e.g. [NAME 1]) instead of the data, for example to give it to an AI model. The open document doesn't change.
+- The text of the document with labels instead of the data can also be copied to the clipboard.
+- The copy without the data is read again before saving; if any of the data were still in it, the program doesn't save it and says why.
 - New "⋯ → Document properties…" (Ctrl+D): the title, author, subject and keywords can be changed; it also shows the program the document was made in, dates, the number of pages, the size and the PDF version.
 - New "Remove hidden data…" in the document properties: shows what descriptive data, attachments and scripts the PDF contains and removes them all at once, for example before sending it to a stranger. Undo brings them back.
 - Extracted and split files keep the title, author and other descriptive data of the original document.

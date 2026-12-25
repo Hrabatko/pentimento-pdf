@@ -1538,7 +1538,7 @@ dialog h2 {
 }
 
 .hiding-mark.is-similar {
-	border: 2px dashed #b45309;
+	border: 1px dashed #b45309;
 	background: rgb(245 158 11 / 28%);
 }
 
