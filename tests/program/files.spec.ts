@@ -7,6 +7,8 @@ import { t as translate } from "../../src/core/i18n/index.ts";
 import { DATA_FILES } from "../data/test-data.ts";
 import { dataFile, expectOpened, fromMenu } from "../e2e/helpers.ts";
 import { numberedPdf, pageIds } from "../e2e/pdf-inspect.ts";
+import { HIDDEN } from "../support/hidden-data.ts";
+import { foundIn } from "../support/whole-file.ts";
 import {
 	answerDialogs,
 	launchAgain,
@@ -322,4 +324,28 @@ test("přetažený soubor ze složky jde uložit zpět (most zná jeho cestu)", 
 			: null;
 	});
 	expect(dropped).toBe(NAME);
+});
+
+test("vlastnosti dokumentu: Ctrl+D, odstranění skrytých údajů a uložení zpět do souboru (021)", async () => {
+	const path = join(folder, DATA_FILES.hiddenData);
+	await copyFile(dataFile(DATA_FILES.hiddenData), path);
+	const texts = Object.values(HIDDEN).flat();
+	expect(await foundIn(await readFile(path), texts)).toEqual(texts);
+	const { window } = await start([path]);
+	await expectOpened(window, DATA_FILES.hiddenData, 2);
+	await window.keyboard.press("Control+D");
+	const dialog = window.locator("#properties-dialog");
+	await expect(dialog).toBeVisible();
+	await expect(dialog.getByLabel("Autor")).toHaveValue(HIDDEN.author);
+	await dialog.getByRole("button", { name: "Odstranit skryté údaje…" }).click();
+	await window
+		.locator("#hidden-dialog")
+		.getByRole("button", { name: "Odstranit", exact: true })
+		.click();
+	await expect(window.locator("#message-text")).toHaveText(
+		"Odstraněno: popisné údaje, 3 přílohy, skripty.",
+	);
+	await window.keyboard.press("Control+S");
+	await expect(window).toHaveTitle(`${DATA_FILES.hiddenData} – Pentimento PDF`);
+	expect(await foundIn(await readFile(path), texts)).toEqual([]);
 });

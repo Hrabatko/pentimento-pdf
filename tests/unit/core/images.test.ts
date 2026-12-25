@@ -436,6 +436,8 @@ describe("obrázky do PDF – stránky (019)", () => {
 		// The program doesn't write itself into the new document.
 		assert.equal(doc.getProducer(), undefined);
 		assert.equal(doc.getCreator(), undefined);
+		assert.equal(doc.getCreationDate(), undefined);
+		assert.equal(doc.getModificationDate(), undefined);
 	});
 
 	it("JPG se vloží beze změny (bez nového překódování)", async () => {

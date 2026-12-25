@@ -13,6 +13,7 @@ import deviceDesktop from "@tabler/icons/outline/device-desktop.svg?raw";
 import deviceFloppy from "@tabler/icons/outline/device-floppy.svg?raw";
 import dots from "@tabler/icons/outline/dots.svg?raw";
 import fileExport from "@tabler/icons/outline/file-export.svg?raw";
+import fileInfo from "@tabler/icons/outline/file-info.svg?raw";
 import filePlus from "@tabler/icons/outline/file-plus.svg?raw";
 import fileText from "@tabler/icons/outline/file-text.svg?raw";
 import folderOpen from "@tabler/icons/outline/folder-open.svg?raw";
@@ -51,6 +52,7 @@ const ICONS: Readonly<Record<string, string>> = {
 	"device-floppy": deviceFloppy,
 	dots,
 	"file-export": fileExport,
+	"file-info": fileInfo,
 	"file-plus": filePlus,
 	"file-text": fileText,
 	"folder-open": folderOpen,

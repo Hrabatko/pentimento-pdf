@@ -41,6 +41,7 @@ import {
 	TEXT_EDIT,
 	ZERO_WIDTH,
 } from "../tests/data/test-data.ts";
+import { withHiddenData } from "../tests/support/hidden-data.ts";
 import { markAsPdfA } from "../tests/support/pdfa.ts";
 import { rasterizeText } from "./raster-text.ts";
 
@@ -1043,6 +1044,7 @@ async function main(): Promise<void> {
 		[DATA_FILES.bookmarks]: await bookmarksDocument(),
 		[DATA_FILES.layers]: await layersDocument(),
 		[DATA_FILES.formAndComments]: await formAndCommentsDocument(),
+		[DATA_FILES.hiddenData]: await (await withHiddenData()).save(),
 	};
 	for (const [name, bytes] of Object.entries(files)) {
 		await writeFile(join(outDir, name), bytes);

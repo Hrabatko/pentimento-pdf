@@ -4,7 +4,7 @@
 import { expect } from "@playwright/test";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { unusedInFile } from "./unused-in-file.ts";
-import type { ModelPages } from "./walk-model.ts";
+import type { ModelPages, ModelProperties } from "./walk-model.ts";
 
 /** What a page of a file has (read by pdf.js, with the password if given). */
 interface FilePage {
@@ -52,22 +52,45 @@ export async function filePages(
 	}
 }
 
+/** What the file says about itself (021). */
+async function fileProperties(
+	bytes: Uint8Array,
+	password: string | null,
+): Promise<ModelProperties> {
+	const data = new Uint8Array(bytes);
+	const task = getDocument(password === null ? { data } : { data, password });
+	try {
+		const { info } = await (await task.promise).getMetadata();
+		const items = info as Readonly<Record<string, unknown>>;
+		return {
+			title: typeof items["Title"] === "string" ? items["Title"] : null,
+			producer: items["Producer"] !== undefined,
+		};
+	} finally {
+		await task.destroy();
+	}
+}
+
 const sortedLetters = (text: string): string =>
 	[...text.replace(/\s/g, "")].sort().join("");
 
 /**
  * The saved file has exactly the pages, texts and pictures of the model, and
- * opens only with its password.
+ * opens only with its password. It says about itself only what it should (021).
  */
 export async function expectFile(
 	bytes: Uint8Array,
 	pages: ModelPages,
-	password: string | null = null,
+	password: string | null,
+	properties: ModelProperties,
 ): Promise<void> {
 	if (password !== null) {
 		await expect(filePages(bytes), "soubor bez hesla").rejects.toThrow();
 	}
 	const found = await filePages(bytes, password);
+	expect(await fileProperties(bytes, password), "vlastnosti souboru").toEqual(
+		properties,
+	);
 	// Not in files with a password: pdf-lib loads them without the /Info and
 	// /Encrypt references in the trailer, so those would look unused. Unused
 	// objects are removed before encrypting, the same way as without a password.

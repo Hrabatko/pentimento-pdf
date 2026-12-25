@@ -13,10 +13,18 @@ import {
 	PDFStream,
 } from "@cantoo/pdf-lib";
 import { removeBookmarksOf } from "./bookmarks.ts";
+import {
+	copyProperties,
+	type DocumentProperties,
+	propertiesOf,
+	setProperties,
+} from "./document-properties.ts";
 import { removeAnnotationsOf, removeXfa } from "./form-fields.ts";
+import { cleanHiddenData, type HiddenData } from "./hidden-data.ts";
 import { keepInherited, stopInheriting } from "./page-attributes.ts";
 import { copyPages } from "./page-copy.ts";
 import { NO_LABEL, readPageLabels, writePageLabels } from "./page-labels.ts";
+import { layersOn, removeLayers } from "./page-layers.ts";
 import { normalizeIndices, orderAfterMove } from "./page-order.ts";
 import { separateRepeatedPages } from "./repeated-pages.ts";
 import { fail, ok, type Result } from "./result.ts";
@@ -25,6 +33,7 @@ import {
 	removeThreadsOfMissingPages,
 } from "./structure.ts";
 import { keepUsedResources } from "./unused-resources.ts";
+import type { XmpChanges } from "./xmp.ts";
 
 export type EditError =
 	| "load-failed"
@@ -265,6 +274,7 @@ export function deletePages(
 		}
 		const labels = readPageLabels(doc);
 		const deleted = pages.map((index) => doc.getPage(index));
+		const layers = layersOn(doc, deleted);
 		removeAnnotationsOf(doc, deleted);
 		removeBookmarksOf(doc, deleted);
 		// From the end, so that the indexes of the remaining pages don't shift.
@@ -281,6 +291,10 @@ export function deletePages(
 		removeStructureOfMissingPages(doc);
 		removeThreadsOfMissingPages(doc);
 		keepUsedResources(doc, doc.getPages());
+		for (const layer of layersOn(doc, doc.getPages())) {
+			layers.delete(layer);
+		}
+		removeLayers(doc, layers);
 		return null;
 	});
 }
@@ -386,10 +400,55 @@ export async function extractPages(
 		for (const page of copyPages(source, target, pages)) {
 			target.addPage(page);
 		}
+		copyProperties(source, target);
 		return save(target);
 	} catch {
 		return fail("save-failed");
 	}
+}
+
+/** What the document says about itself (spec 021). */
+export async function readProperties(
+	bytes: Uint8Array,
+): Promise<Result<DocumentProperties, EditError>> {
+	const loaded = await load(bytes);
+	return loaded.ok ? ok(propertiesOf(loaded.value)) : loaded;
+}
+
+/** Changes the title, author, subject or keywords; an empty one is removed. */
+export function changeProperties(
+	bytes: Uint8Array,
+	changes: XmpChanges,
+): Promise<Result<Uint8Array, EditError>> {
+	return edit(bytes, (doc) => {
+		setProperties(doc, changes);
+		return null;
+	});
+}
+
+/** What the document carries besides its pages; nothing changes. */
+export async function findHiddenData(
+	bytes: Uint8Array,
+): Promise<Result<HiddenData, EditError>> {
+	const loaded = await load(bytes);
+	if (!loaded.ok) {
+		return loaded;
+	}
+	try {
+		return ok(cleanHiddenData(loaded.value));
+	} catch {
+		return fail("load-failed");
+	}
+}
+
+/** Removes descriptive data, attached files and scripts (spec 021). */
+export function removeHiddenData(
+	bytes: Uint8Array,
+): Promise<Result<Uint8Array, EditError>> {
+	return edit(bytes, (doc) => {
+		cleanHiddenData(doc);
+		return null;
+	});
 }
 
 /** Page count (for validation and for the insert dialog). */

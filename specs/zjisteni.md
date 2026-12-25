@@ -61,25 +61,6 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Opraví se:** s [018](018-uprava-odstavce.md) (rozhodnutí vlastníka 2026-12-24).
 - **Zjištěno:** 2026-12-24, druhá kontrola oprav; ověřeno pokusem.
 
-### Z-053 – Text z vypnuté vrstvy jde najít a zkopírovat
-
-- **Dopad:** Ctrl+F najde i text ve vrstvě, která je vypnutá a na stránce není vidět; jde ho i označit.
-- **Závažnost:** nízká.
-- **Návrh:** vynechat ho z hledání i označování, nebo nechat být.
-- **Patří k:** [002](002-prohlizeni.md).
-- **Opraví se:** s [021](021-vlastnosti-dokumentu.md) (rozhodnutí vlastníka 2026-12-24).
-- **Zjištěno:** 2026-12-24, druhá kontrola oprav (vlastním pokusem zatím neověřeno).
-- **Stav:** čeká na rozhodnutí vlastníka.
-
-### Z-054 – Název vrstvy smazané stránky zůstane v souboru
-
-- **Dopad:** po smazání stránky zmizí její obsah, ale v seznamu vrstev zůstane název vrstvy, kterou používala jen ona.
-- **Závažnost:** nízká; název může něco prozradit, obsah vrstvy ne.
-- **Návrh:** při uložení vynechat vrstvy, které žádná stránka nepoužívá.
-- **Patří k:** [003](003-stranky.md).
-- **Opraví se:** s [021](021-vlastnosti-dokumentu.md) (rozhodnutí vlastníka 2026-12-24).
-- **Zjištěno:** 2026-12-24, druhá kontrola oprav (vlastním pokusem zatím neověřeno).
-
 ### Z-055 – Pomalé čtení textu v uměle krajních případech
 
 - **Dopad:** stránka s tisíci kusy textu nulové velikosti na jednom místě se čte asi 3 s, stejně tak řádek s 20 000 samostatnými mezerami. U běžných dokumentů se to neprojeví.
@@ -95,7 +76,24 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Závažnost:** nízká.
 - **Návrh:** velikost stránky zaokrouhluje pdf.js podle rozlišení, ve kterém ji kreslí; zjistit přesnou podmínku a po návratu na běžné přiblížení ji nechat spočítat znovu, nebo porovnání v testu srovnat na stejnou velikost.
 - **Patří k:** [002](002-prohlizeni.md).
-- **Zjištěno:** 2026-12-25, náhodná procházka `npm.cmd run walk -- opakovat 109573046`; stejně se chová i verze před 023.
+- **Zjištěno:** 2026-12-25, náhodná procházka `npm.cmd run walk -- opakovat 109573046` ve verzi z commitu `c820ef2` (od 021 má procházka krok navíc, stejné číslo tedy dá jiný postup); stejně se chová i verze před 023.
+
+### Z-058 – Fotky v PDF si nechají údaje z fotoaparátu
+
+- **Dopad:** „Odstranit skryté údaje“ nechá údaje, které má uvnitř sama fotka JPG (EXIF: datum a místo pořízení, fotoaparát). Platí to i pro fotky, které do PDF vloží Pentimento (019). Běžný čtenář je neukáže, zvláštní nástroj je z PDF vytáhne.
+- **Závažnost:** střední; může prozradit, kde byla fotka pořízená. Specifikace 021 je nejmenuje (popisné údaje = slovník Info a metadata XMP).
+- **Návrh:** při odstranění skrytých údajů vyříznout z fotek JPG části s EXIF; obrázek ani jeho otočení se nezmění. Hodí se spolu s obrázky ve [027](027-skryti-citlivych-udaju.md) (dávka 3).
+- **Patří k:** [021](021-vlastnosti-dokumentu.md), [019](019-obrazky-do-pdf.md), [027](027-skryti-citlivych-udaju.md).
+- **Zjištěno:** 2026-12-25 při stavbě 021.
+- **Stav:** čeká na rozhodnutí vlastníka.
+
+### Z-059 – Hledání po změně dokumentu nezvýrazní nalezená místa
+
+- **Dopad:** když je otevřené hledání a dokument se změní (např. otočení stránky nebo Zpět), zvýraznění nalezených míst zmizí a počet zůstane starý, dokud se nehledá dál. Když se hledá přesně ve chvíli změny, může výsledek zůstat prázdný nebo „Nenalezeno“. Zavření a nové otevření hledání to spraví.
+- **Závažnost:** nízká.
+- **Návrh:** po ukázání nového stavu dokumentu hledání zopakovat, když je jeho lišta otevřená.
+- **Patří k:** [002](002-prohlizeni.md).
+- **Zjištěno:** 2026-12-25 při stavbě 021 (náhodné procházky a pokus); chová se tak i dosavadní verze.
 
 ## Údržba kódu
 

@@ -1,5 +1,5 @@
-// Number trees (ISO 32000-1, 7.9.7): values found by a number, kept in one list
-// or divided into more of them.
+// Number trees and name trees (ISO 32000-1, 7.9.6 and 7.9.7): values found by a
+// number or by a name, kept in one list or divided into more of them.
 import {
 	PDFArray,
 	PDFDict,
@@ -8,10 +8,11 @@ import {
 	type PDFObject,
 } from "@cantoo/pdf-lib";
 
-/** The numbers in the tree with their values, in no particular order. */
-export function* numberTreeEntries(
+/** Keys in the tree with their values, in no particular order. */
+export function* treeEntries(
 	tree: PDFDict,
-): Generator<readonly [number, PDFObject | undefined]> {
+	kind: "Nums" | "Names",
+): Generator<readonly [PDFObject | undefined, PDFObject]> {
 	const nodes: PDFObject[] = [tree];
 	// A damaged tree may go round in a circle.
 	const visited = new Set<PDFObject>();
@@ -20,13 +21,10 @@ export function* numberTreeEntries(
 			continue;
 		}
 		visited.add(node);
-		const pairs = node.lookup(PDFName.of("Nums"));
+		const pairs = node.lookup(PDFName.of(kind));
 		if (pairs instanceof PDFArray) {
 			for (let i = 0; i + 1 < pairs.size(); i += 2) {
-				const key = pairs.lookup(i);
-				if (key instanceof PDFNumber) {
-					yield [key.asNumber(), pairs.lookup(i + 1)];
-				}
+				yield [pairs.lookup(i), pairs.get(i + 1)];
 			}
 		}
 		const kids = node.lookup(PDFName.of("Kids"));
@@ -37,6 +35,17 @@ export function* numberTreeEntries(
 					nodes.push(kid);
 				}
 			}
+		}
+	}
+}
+
+/** The numbers in the tree with their values, in no particular order. */
+export function* numberTreeEntries(
+	tree: PDFDict,
+): Generator<readonly [number, PDFObject | undefined]> {
+	for (const [key, value] of treeEntries(tree, "Nums")) {
+		if (key instanceof PDFNumber) {
+			yield [key.asNumber(), tree.context.lookup(value)];
 		}
 	}
 }

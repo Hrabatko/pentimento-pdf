@@ -9,10 +9,12 @@ import {
 	PDFHexString,
 	PDFName,
 	type PDFObject,
+	type PDFPage,
 	PDFRef,
+	PDFStream,
 	PDFString,
 } from "@cantoo/pdf-lib";
-import { dictIn } from "./text/fonts.ts";
+import { dictIn, pageResources } from "./text/fonts.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
 
@@ -147,6 +149,109 @@ export class Layers {
 			default:
 				return true;
 		}
+	}
+}
+
+/** Layers the content of the pages belongs to, also inside nested objects. */
+export function layersOn(
+	doc: PDFDocument,
+	pages: readonly PDFPage[],
+): Set<PDFRef> {
+	const layers = layerStates(doc);
+	const found = new Set<PDFRef>();
+	if (layers.size === 0) {
+		return found;
+	}
+	const reached = new Set<PDFObject>();
+	const pending: PDFObject[] = [];
+	const addDict = (dict: PDFDict): void => {
+		for (const [key, value] of dict.entries()) {
+			// Not up to the group of pages and through it to all of them.
+			if (key !== name("Parent") && key !== name("P")) {
+				pending.push(value);
+			}
+		}
+	};
+	for (const page of pages) {
+		reached.add(page.node);
+		addDict(page.node);
+		const resources = pageResources(page);
+		if (resources !== undefined) {
+			pending.push(resources);
+		}
+	}
+	for (let item = pending.pop(); item !== undefined; item = pending.pop()) {
+		if (item instanceof PDFRef && layers.has(item)) {
+			found.add(item);
+		}
+		const object = doc.context.lookup(item);
+		if (object === undefined || reached.has(object)) {
+			continue;
+		}
+		reached.add(object);
+		if (object instanceof PDFArray) {
+			for (const part of object.asArray()) {
+				pending.push(part);
+			}
+		} else if (object instanceof PDFStream) {
+			addDict(object.dict);
+		} else if (object instanceof PDFDict && !isPage(object)) {
+			addDict(object);
+		}
+	}
+	return found;
+}
+
+/** A link may lead to another page; its content isn't on this one. */
+const isPage = (dict: PDFDict): boolean => nameIn(dict, "Type") === "Page";
+
+/** Removes the layers from the document's list, with their settings. */
+export function removeLayers(
+	doc: PDFDocument,
+	layers: ReadonlySet<PDFRef>,
+): void {
+	const properties = dictIn(doc.catalog, "OCProperties");
+	if (properties === undefined || layers.size === 0) {
+		return;
+	}
+	const { context } = doc;
+	// A damaged list may go round in a circle.
+	const visited = new Set<PDFDict>();
+	const clean = (holder: PDFDict, depth: number): void => {
+		if (visited.has(holder) || depth > MAX_DEPTH) {
+			return;
+		}
+		visited.add(holder);
+		for (const [key, value] of holder.entries()) {
+			const inner = context.lookup(value);
+			if (inner instanceof PDFArray) {
+				holder.set(key, withoutLayers(inner, depth + 1));
+			} else if (inner instanceof PDFDict) {
+				clean(inner, depth + 1);
+			}
+		}
+	};
+	const withoutLayers = (list: PDFArray, depth: number): PDFArray => {
+		const kept: PDFObject[] = [];
+		for (const item of list.asArray()) {
+			if (item instanceof PDFRef && layers.has(item)) {
+				continue;
+			}
+			const inner = context.lookup(item);
+			if (inner instanceof PDFArray && depth < MAX_DEPTH) {
+				kept.push(withoutLayers(inner, depth + 1));
+			} else {
+				if (inner instanceof PDFDict) {
+					clean(inner, depth + 1);
+				}
+				kept.push(item);
+			}
+		}
+		return context.obj(kept);
+	};
+	clean(properties, 0);
+	for (const layer of layers) {
+		context.delete(layer);
 	}
 }
 

@@ -1242,6 +1242,42 @@ dialog h2 {
 	cursor: grabbing;
 }
 
+/* Document properties and hidden data (021). */
+.properties-dialog {
+	width: min(34rem, 90vw);
+	box-sizing: border-box;
+}
+
+.properties-list {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.25rem 1rem;
+	margin: 1rem 0 0;
+}
+
+.properties-list dt {
+	color: var(--text-secondary);
+}
+
+.properties-list dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+/* A document may have hundreds of attached files. */
+.hidden-list {
+	max-height: 40vh;
+	margin: 0.5rem 0;
+	padding-left: 1.25rem;
+	overflow: auto;
+	overflow-wrap: anywhere;
+}
+
+/* A button that does something else than confirm or cancel: on the left. */
+.dialog-other {
+	margin-right: auto;
+}
+
 /* About (016): the license text scrolls inside the dialog. */
 .about-dialog {
 	max-width: min(44rem, 90vw);

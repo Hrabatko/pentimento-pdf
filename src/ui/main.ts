@@ -103,6 +103,7 @@ const ui = {
 	saveAs: element("save-as-button", HTMLButtonElement),
 	split: element("split-button", HTMLButtonElement),
 	password: element("password-button", HTMLButtonElement),
+	properties: element("properties-button", HTMLButtonElement),
 	lock: element("lock-indicator", HTMLButtonElement),
 	moreButton: element("more-button", HTMLButtonElement),
 	moreMenu: element("more-menu", HTMLElement),
@@ -176,6 +177,7 @@ const editor = new Editor({
 		saveAs: ui.saveAs,
 		split: ui.split,
 		password: ui.password,
+		properties: ui.properties,
 		lock: ui.lock,
 		editText: ui.editText,
 		sign: ui.sign,
@@ -670,9 +672,9 @@ function inThumbnailPanel(target: EventTarget | null): boolean {
 
 /**
  * Shortcuts of the app that the browser would otherwise handle its own way
- * (open a file, save the page, find, zoom the whole page).
+ * (open a file, save the page, bookmark it, find, zoom the whole page).
  */
-const BROWSER_SHORTCUTS = ["o", "s", "f", "+", "=", "-", "0"];
+const BROWSER_SHORTCUTS = ["o", "s", "f", "d", "+", "=", "-", "0"];
 
 /**
  * An open dialog waits for its answer; keys belong to it, not to the document
@@ -696,6 +698,11 @@ function handleCtrlShortcut(event: KeyboardEvent): boolean {
 	} else if (key === "f") {
 		if (hasDocument) {
 			openFind();
+		}
+	} else if (key === "d") {
+		// Always prevent the browser from adding the page to its bookmarks.
+		if (hasDocument) {
+			void editor.showProperties();
 		}
 	} else if (key === "s") {
 		// Always prevent the browser from saving the page.
