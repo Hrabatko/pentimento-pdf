@@ -13,7 +13,7 @@ import {
 import { pageFacts } from "../e2e/pdf-inspect.ts";
 import type { ErrorWatch } from "./error-watch.ts";
 import type { Random } from "./random.ts";
-import { expectFile } from "./walk-files.ts";
+import { expectFile, filePages } from "./walk-files.ts";
 import {
 	DocumentModel,
 	insertedPages,
@@ -43,6 +43,8 @@ const PASSWORDS = ["Heslo-1234", "Řeřicha 2026"] as const;
 const SPLIT_FOLDER = "vystup";
 /** The copy without personal data (027). */
 const HIDDEN_COPY = "bez-udaju.pdf";
+/** What the hurried walk hides; it is only on the second page. */
+const HIDDEN_TITLE = "Nadpis strany 2";
 
 /** Window sizes from a small laptop window to a large monitor. */
 const WINDOWS = [
@@ -343,6 +345,16 @@ export class Walk {
 			["celá stránka", () => keyboard.press("Control+0")],
 			["panel", click("#panel-toggle")],
 			[
+				"skrýt údaj",
+				async () => {
+					await click("#more-button")();
+					await click("#hide-data-button")();
+					await page.locator("#hiding-text").fill(HIDDEN_TITLE);
+					await page.locator("#hiding-kind").selectOption("other");
+					await page.locator("#hiding-text").press("Enter");
+				},
+			],
+			[
 				"velikost okna",
 				async () => {
 					const [width, height] = this.#random.pick(WINDOWS);
@@ -376,6 +388,7 @@ export class Walk {
 				"okno ukazuje něco jiného, než je v souboru",
 			).toEqual([]);
 		}).toPass({ timeout: 5000 });
+		await this.#checkHurriedPanel();
 		this.log.push("závěr: Zpět až na začátek");
 		const undo = page.locator("#undo-button");
 		while (await undo.isEnabled()) {
@@ -384,6 +397,21 @@ export class Walk {
 			await expect(page.locator(".thumb[data-before]")).toHaveCount(0);
 		}
 		await this.#check({ pagesOnly: true });
+	}
+
+	/** The panel for hiding data (027) knows the document as it is at the end. */
+	async #checkHurriedPanel(): Promise<void> {
+		const item = this.#page.locator(".hiding-item");
+		if ((await item.count()) === 0) {
+			return;
+		}
+		const bytes = await readSimulatedFile(this.#page, "spech.pdf");
+		const places = (await filePages(bytes ?? new Uint8Array())).filter(
+			({ text }) => text.includes(HIDDEN_TITLE),
+		).length;
+		await expect(item).toHaveCount(1);
+		await expect(item.locator("details")).toHaveCount(places);
+		await expect(this.#page.locator("#hiding-status")).toBeEmpty();
 	}
 
 	/** Saves; returns height / width of the pages in the file. */
@@ -964,11 +992,20 @@ export class Walk {
 					);
 					await click("#more-button");
 					await click("#hide-data-button");
+					// The panel ends the editing of the text.
+					await expect(page.locator("#edit-text-button")).toHaveAttribute(
+						"aria-pressed",
+						"false",
+					);
+					this.#editing = false;
 					const panel = page.locator("#hiding-panel");
 					await panel.locator("#hiding-text").fill(text);
 					await panel.locator("#hiding-kind").selectOption("other");
 					await panel.locator("#hiding-add").click();
 					await expect(panel.locator(".hiding-item")).toHaveCount(1);
+					// In the language the walk has chosen.
+					const label = await panel.locator(".hiding-label").inputValue();
+					expect(label).toMatch(/^\[(?:ÚDAJ|DATA) 1\]$/);
 					await setNextSave(page, HIDDEN_COPY);
 					await panel.locator("#hiding-save").click();
 					await page.locator("#hiding-confirm").click();
@@ -991,7 +1028,7 @@ export class Walk {
 							texts: item.texts.map((each) => ({
 								...each,
 								lines: each.lines.map((line) =>
-									compared(line) === compared(text) ? "[ÚDAJ 1]" : line,
+									compared(line) === compared(text) ? label : line,
 								),
 							})),
 						})),
