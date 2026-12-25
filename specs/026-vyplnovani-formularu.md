@@ -36,3 +36,5 @@ Zatím neurčeno.
 ## Poznámky
 
 2026-12-25 (rozhodnutí vlastníka při rozboru 023): nejdřív se opraví zobrazení polí (023), vyplňování se sepíše hned potom jako samostatný požadavek.
+
+2026-12-25 (rozhodnutí vlastníka): rozebere se a postaví až po 021 a 027.

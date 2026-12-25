@@ -39,7 +39,7 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 
 - [ ] Text označený myší jde přidat do seznamu a vybrat, co to je: jméno, firma, adresa nebo jiný údaj. **(N)**
 - [ ] Program k němu najde všechny další výskyty v dokumentu bez ohledu na velikost písmen a zalomení řádku.
-- [ ] Podobné tvary (jiný pád, samotné příjmení) nabídne také a v seznamu je zřetelně odliší, aby je uživatel zkontroloval. **(N)**
+- [ ] Podobné tvary (jiný pád, samotné příjmení) nabídne také: jsou předem zaškrtnuté a v seznamu zřetelně odlišené, aby je uživatel zkontroloval.
 
 ### Seznam a štítky
 
@@ -57,11 +57,13 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 - [ ] Štítky jdou v kopii najít, označit a zkopírovat jako běžný text, i v Adobe Readeru.
 - [ ] Skrytý údaj v kopii není nikde: ve stránkách, ve skrytých popiscích, v osnově, v adresách odkazů, ve vlastnostech dokumentu ani v nepoužitých částech souboru.
 - [ ] Kopie nemá popisné údaje, přílohy ani skripty (stejně jako „Odstranit skryté údaje“ v 021).
-- [ ] Vyplněná pole formuláře jsou v kopii běžný text a platí pro ně totéž co pro ostatní text. Komentáře v kopii nejsou a program to v souhrnu řekne. **(N)**
+- [ ] Vyplněná pole formuláře jsou v kopii běžný text a platí pro ně totéž co pro ostatní text. **(N)**
+- [ ] Komentáře v kopii nejsou a program to v souhrnu řekne.
 - [ ] Elektronický podpis certifikátem v kopii není, protože obsahuje jméno podepsaného a po úpravě by neplatil. Program to v souhrnu řekne.
 - [ ] Kopie dokumentu chráněného heslem heslo nemá a program to v souhrnu řekne. **(N)**
 - [ ] Program před uložením kopii znovu přečte jako cizí soubor. Když v ní skrytý údaj najde, kopii neuloží, text nezkopíruje a řekne, na které stránce problém je.
-- [ ] Nabídnutý název souboru neobsahuje žádný skrytý údaj: „Smlouva Novák.pdf“ → „Smlouva [JMÉNO 1] – bez údajů.pdf“. Původní soubor touto cestou nejde přepsat. **(N)**
+- [ ] Výsledkem je vždy nový soubor; původní soubor touto cestou nejde přepsat.
+- [ ] Nabídnutý název souboru neobsahuje žádný skrytý údaj: „Smlouva Novák.pdf“ → „Smlouva [JMÉNO 1] – bez údajů.pdf“. **(N)**
 
 ### Zkopírování textu
 
@@ -95,24 +97,15 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 
 ## Otevřené otázky
 
-1. **Pořadí:** kdy se bude stavět?
-   - Doporučení: **021 → 027 → 026**. Skrytí údajů potřebuje odstranění skrytých údajů z 021 (schválené, menší). Vyplňování formulářů (026) umí i bezplatný Reader, skrytí údajů ne.
-   - Druhá možnost: nejdřív vyplňování formulářů (026), jak bylo v plánu.
-2. **Výsledek:** nová kopie, nebo změna otevřeného dokumentu?
-   - Doporučení: **vždy nová kopie**. Originál smlouvy se nedá omylem přepsat.
-   - Druhá možnost: jako v Acrobatu změnit otevřený dokument (jde vrátit přes Zpět do uložení).
-3. **Komentáře:** co s nimi v kopii?
-   - Doporučení: **vynechat všechny**. Bývají v nich jména a interní poznámky.
-   - Druhá možnost: nechat je a hledat údaje i v nich.
-4. **Podobné tvary** (Nováka, Novákovi, samotné „Novák“): mají být předem zaškrtnuté?
-   - Doporučení: **ano**, jen odlišené barvou. Skrýt něco navíc vadí méně než na něco zapomenout.
-   - Druhá možnost: ne, uživatel si je zaškrtne sám.
+Žádné. Zbývá schválit kritéria označená (N).
 
 ## Poznámky
 
 2026-12-25 (podnět vlastníka): odstranit citlivá data, ideálně začernit. Hlavní použití: smlouva se předá AI modelu bez citlivých údajů. Mění rozhodnutí z 2026-11-05, že se začernění nedělá.
 
 2026-12-25 (rozhodnutí vlastníka): kombinace automatických návrhů a ručního označení; štítky místo pouhé černé; klíč ke štítkům ne; zkopírování textu pro AI ano.
+
+2026-12-25 (odpovědi vlastníka): staví se v pořadí 021 → 027 → 026; výsledkem je vždy nová kopie, otevřený dokument se nemění; komentáře se do kopie nepřenesou; podobné tvary jsou předem zaškrtnuté a odlišené.
 
 2026-12-25 (zjištění Claude Code, ověřeno pokusem mimo projekt):
 

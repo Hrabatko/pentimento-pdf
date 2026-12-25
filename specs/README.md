@@ -85,7 +85,7 @@ Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) ote
 | **M19 – Vlastnosti dokumentu**       | Vlastnosti dokumentu (Ctrl+D) s úpravou; odstranění skrytých údajů, příloh a skriptů.                                                                     | 021         |
 | **M20 – Zobrazení polí a komentářů** | Vyplněná pole formulářů, komentáře a poznámky vidět na stránce jako v Readeru, jen ke čtení.                                                              | 023         |
 
-Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) je hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Skrytí citlivých údajů (027) je návrh, o jeho pořadí vlastník teprve rozhodne. Vlastnosti dokumentu (M19, 021) zůstávají v pořadí za nimi.
+Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) je hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Od 2026-12-25 je pořadí: vlastnosti dokumentu (M19, 021), skrytí citlivých údajů (027, čeká na schválení), vyplňování formulářů (026).
 
 Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější milníky může vlastník přeřadit.
 
@@ -235,4 +235,4 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 
 2026-12-25 (rozhodnutí vlastníka): zobrazení polí a komentářů 023 (milník M20) je ručně ověřené a v `main`. Další se rozebere vyplňování formulářů (026).
 
-2026-12-25 (rozhodnutí vlastníka): nový požadavek 027, skrytí citlivých údajů (např. smlouva pro AI model). Mění rozhodnutí z 2026-11-05, že se začernění nedělá. Údaje se nahradí štítky; část navrhne program, zbytek označí uživatel; text se štítky půjde zkopírovat pro AI; klíč ke štítkům se nedělá. Pořadí vůči 021 a 026 je otevřená otázka.
+2026-12-25 (rozhodnutí vlastníka): nový požadavek 027, skrytí citlivých údajů (např. smlouva pro AI model). Mění rozhodnutí z 2026-11-05, že se začernění nedělá. Údaje se nahradí štítky; část navrhne program, zbytek označí uživatel; text se štítky půjde zkopírovat pro AI; klíč ke štítkům se nedělá. Pořadí stavby: 021, 027, potom 026 (mění pořadí z téhož dne, kdy měla být další 026).
