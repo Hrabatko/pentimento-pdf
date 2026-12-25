@@ -30,7 +30,7 @@ Specifikace: [`specs/027-skryti-citlivych-udaju.md`](../../specs/027-skryti-citl
 | 14  | Přidat ještě jeden údaj a zavřít panel křížkem                                     | Program se zeptá, jestli označené údaje zahodit                                                                                                            | Seznam 6                  |
 | 15  | Na první stránce kliknout na pole s podpisem „Jan Novák“                           | Hodnota pole se nabídne do panelu                                                                                                                          | Kopie 6                   |
 | 16  | ⋯ → Jazyk → English, tmavý režim, panel znovu                                      | Panel anglicky (štítky [NAME 1]) a čitelný                                                                                                                 | Návaznost 3               |
-| 17  | Vlastní smlouva: skrýt jména a firmu, kopii projít                                 | Nic ze skrytých údajů v kopii není; kdyby program kopii odmítl, řekne proč                                                                                 | Kopie 4, 10               |
+| 17  | Vlastní smlouva nebo faktura: skrýt jména a firmu, kopii projít i v Adobe Readeru  | Reader kopii otevře bez hlášky o chybě; nic ze skrytých údajů v textu není (loga a razítka v obrázcích až dávka 3); kdyby program kopii odmítl, řekne proč | Kopie 4, 10               |
 
 ### Co v této dávce ještě není
 
@@ -39,5 +39,6 @@ Specifikace: [`specs/027-skryti-citlivych-udaju.md`](../../specs/027-skryti-citl
 
 ## Výsledky
 
-| Datum | Verze | Tester | Výsledek | Poznámka |
-| ----- | ----- | ------ | -------- | -------- |
+| Datum      | Verze                | Tester   | Výsledek | Poznámka                                                                              |
+| ---------- | -------------------- | -------- | -------- | ------------------------------------------------------------------------------------- |
+| 2026-12-25 | 1.2.5 (rozpracovaná) | Hrabatko | neprošlo | Kopie vlastní faktury: Adobe Reader hlásil chybu na stránce; opraveno, k novému testu |

@@ -11,6 +11,7 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Nové „Odstranit skryté údaje…“ ve vlastnostech dokumentu: ukáže, jaké popisné údaje, přílohy a skripty v PDF jsou, a najednou je odstraní, třeba před odesláním někomu cizímu. Jde to vrátit přes Zpět.
 - Vyjmuté a rozdělené soubory si nechají název, autora a další popisné údaje původního dokumentu.
 - Opraveno: po smazání stránky zůstal v souboru skrytě název vrstvy, kterou používala jen ona.
+- Opraveno: v PDF z některých programů (např. některé faktury) skončil přepsaný řádek na špatném místě, překryl jiný text nebo Adobe Reader při otevření hlásil „Na této stránce existuje chyba“.
 - Vyplněná pole formulářů, zaškrtnutá políčka a komentáře (zvýraznění, text na stránce, kresby, razítka, poznámky) jsou teď na stránce vidět stejně jako v Adobe Readeru; dřív je ukazoval jen náhled stránky. Jsou jen ke čtení.
 - Po najetí myší na ikonu poznámky nebo na okomentovaný text se ukáže autor a text komentáře.
 - Dvojklik na pole formuláře nebo na text komentáře v režimu Upravit text řekne, že ho jde změnit v Adobe Readeru.

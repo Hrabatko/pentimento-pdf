@@ -29,6 +29,7 @@ import type { HidingError } from "../../src/core/hiding/read-pages.ts";
 import type { Result } from "../../src/core/result.ts";
 import { readByPdfJs as readPieces } from "../../src/ui/hiding/other-reader.ts";
 import { loadFallback, value } from "../unit/text/helpers.ts";
+import { assertSoundContent } from "./sound-content.ts";
 
 export const item = (
 	kind: HiddenKind,
@@ -177,10 +178,18 @@ export async function copyOf(
 }
 
 /** Makes the copy the way the list says. */
-export const copyFrom = (
+export async function copyFrom(
 	bytes: Uint8Array,
 	items: readonly HiddenItem[],
 	plans: ReadonlyMap<number, PagePlan>,
 	readElsewhere = readByPdfJs,
-): Promise<Result<HidingCopy, HidingError>> =>
-	createCopy(bytes, items, plans, { loadFont: loadFallback, readElsewhere });
+): Promise<Result<HidingCopy, HidingError>> {
+	const copy = await createCopy(bytes, items, plans, {
+		loadFont: loadFallback,
+		readElsewhere,
+	});
+	if (copy.ok) {
+		await assertSoundContent(bytes, copy.value.bytes);
+	}
+	return copy;
+}

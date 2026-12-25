@@ -3,6 +3,7 @@
 // files with a password; nothing unused (e.g. an old text) stays hidden in them.
 import { expect } from "@playwright/test";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { contentProblems } from "./sound-content.ts";
 import { unusedInFile } from "./unused-in-file.ts";
 import type { ModelPages, ModelProperties } from "./walk-model.ts";
 
@@ -88,6 +89,10 @@ export async function expectFile(
 		await expect(filePages(bytes), "soubor bez hesla").rejects.toThrow();
 	}
 	const found = await filePages(bytes, password);
+	expect(
+		await contentProblems(bytes, password),
+		"příkazy, které by přísná čtečka odmítla",
+	).toEqual([]);
 	expect(await fileProperties(bytes, password), "vlastnosti souboru").toEqual(
 		properties,
 	);

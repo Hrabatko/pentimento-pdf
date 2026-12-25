@@ -14,7 +14,7 @@ import {
 	PDFRef,
 	PDFStream,
 } from "@cantoo/pdf-lib";
-import { latin1, type Operation } from "./content-stream.ts";
+import { isRegular, latin1, type Operation } from "./content-stream.ts";
 import {
 	type ContentUnit,
 	type FormPlace,
@@ -30,13 +30,27 @@ export interface Edit {
 	readonly text: string;
 }
 
+/**
+ * Joins two pieces of content. Some programs write "T*[(text)]TJ" without
+ * spaces: an "ET" in place of the text would make "T*ET", a command no reader
+ * knows. The app skips such a command, Adobe Reader reports an error.
+ */
+const join = (before: string, after: string): string =>
+	isRegular(before.charCodeAt(before.length - 1)) &&
+	isRegular(after.charCodeAt(0))
+		? `${before}\n${after}`
+		: before + after;
+
+/** Every edit replaces whole commands, never a part of a word. */
 export function applyEdits(
 	content: Uint8Array,
 	edits: readonly Edit[],
 ): Uint8Array {
 	let result = latin1(content);
-	for (const edit of [...edits].sort((a, b) => b.start - a.start)) {
-		result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
+	for (const { start, end, text } of [...edits].sort(
+		(a, b) => b.start - a.start,
+	)) {
+		result = join(join(result.slice(0, start), text), result.slice(end));
 	}
 	return Uint8Array.from(result, (char) => char.charCodeAt(0));
 }

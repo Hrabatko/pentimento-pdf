@@ -13,6 +13,7 @@ import {
 import { pageFacts } from "../e2e/pdf-inspect.ts";
 import type { ErrorWatch } from "./error-watch.ts";
 import type { Random } from "./random.ts";
+import { writtenTightly } from "./sound-content.ts";
 import { expectFile, filePages } from "./walk-files.ts";
 import {
 	DocumentModel,
@@ -257,7 +258,15 @@ export class Walk {
 			const page = { ...photoPage(SCAN_SIZE, "image"), scan };
 			this.#model = new DocumentModel([...this.#model.pages, page]);
 		}
-		await seedFile(this.#page, FILE, await pdfOf(this.#model.pages, picture));
+		const bytes = await pdfOf(this.#model.pages, picture);
+		// Every program writes the commands of a page its own way.
+		const tightly = this.#random.pick([true, false]);
+		this.log.push(`dokument ${tightly ? "zapsaný těsně" : "s mezerami"}`);
+		await seedFile(
+			this.#page,
+			FILE,
+			tightly ? await writtenTightly(bytes) : bytes,
+		);
 		await this.#openFile();
 		await this.#check();
 	}

@@ -139,3 +139,10 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
   - zkrácený název firmy („Contoso“ místo „Contoso Stavby“) a křestní jméno samotné se musí přidat zvlášť;
   - ve starých dokumentech z LaTeXu, kde je háček samostatný znak vedle písmene, se jméno s háčky nemusí najít;
   - když text používá písmo, které program neumí přečíst, souhrn na takové stránky upozorní.
+
+2026-12-25 (ruční test vlastníka, dávka 1) – kopie skutečné faktury hlásila v Adobe Readeru „Na této stránce existuje chyba“:
+
+- **Příčina:** některé programy píšou příkazy stránky těsně za sebou (`T*[(text)]TJ`). Zápis štítku se spojil s předchozím příkazem do neznámého `T*ET`. Pentimento i pdf.js takový příkaz přeskočí, proto to ověření kopie nepoznalo.
+- **Stejná chyba byla i v přepsání řádku (006), ve vydaných verzích do 1.2.5:** přepsaný řádek skončil na špatném místě (u této faktury 28 ze 110 řádků).
+- **Oprava** je na jednom společném místě (`applyEdits`). Ověřeno v Adobe Readeru: tatáž kopie jen s tímto místem opraveným se otevře bez hlášky, stejně tak nové kopie z opraveného programu.
+- **Nová kontrola v testech:** každá kopie, každý přepsaný řádek a každý soubor uložený při náhodném klikání se prohlédne přísně, jako v Readeru (`tests/support/sound-content.ts`).
