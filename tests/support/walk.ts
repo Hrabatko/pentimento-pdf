@@ -359,14 +359,19 @@ export class Walk {
 			await run();
 		}
 		this.log.push("závěr: uložit a porovnat soubor s oknem");
-		const { shown, file } = await this.#saveHurried();
-		expect(shown).toHaveLength(file.length);
-		expect(
-			file.flatMap((ratio, i) =>
-				sameRatio(shown[i] ?? 0, ratio) ? [] : [`strana ${i + 1}`],
-			),
-			"okno ukazuje něco jiného, než je v souboru",
-		).toEqual([]);
+		const file = await this.#saveHurried();
+		// pdf.js gives all the pages the size of the first one and corrects them
+		// once that one is drawn, which takes a while on a busy computer.
+		await expect(async () => {
+			const { pages: shown } = await page.evaluate(readShown, false);
+			expect(shown).toHaveLength(file.length);
+			expect(
+				file.flatMap((ratio, i) =>
+					sameRatio(shown[i] ?? 0, ratio) ? [] : [`strana ${i + 1}`],
+				),
+				"okno ukazuje něco jiného, než je v souboru",
+			).toEqual([]);
+		}).toPass({ timeout: 5000 });
 		this.log.push("závěr: Zpět až na začátek");
 		const undo = page.locator("#undo-button");
 		while (await undo.isEnabled()) {
@@ -377,8 +382,8 @@ export class Walk {
 		await this.#check({ pagesOnly: true });
 	}
 
-	/** Saves; returns height / width of pages in the window and in the file. */
-	async #saveHurried(): Promise<{ shown: number[]; file: number[] }> {
+	/** Saves; returns height / width of the pages in the file. */
+	async #saveHurried(): Promise<number[]> {
 		// Save as goes to the queue too and always writes, so it ends the queue.
 		await setNextSave(this.#page, "spech.pdf");
 		await this.#page.keyboard.press("Control+Shift+S");
@@ -392,13 +397,10 @@ export class Walk {
 		} else {
 			expect(shown.errorMessage, "chybová hláška").toBeNull();
 		}
-		return {
-			shown: shown.pages,
-			file: facts.map(({ width, height, rotation }) => {
-				const turned = rotation % 180 !== 0;
-				return turned ? width / height : height / width;
-			}),
-		};
+		return facts.map(({ width, height, rotation }) => {
+			const turned = rotation % 180 !== 0;
+			return turned ? width / height : height / width;
+		});
 	}
 
 	// --- Checks ----------------------------------------------------------------

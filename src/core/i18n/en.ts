@@ -297,6 +297,10 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"This text is in a nested page object that the app can't read (it is damaged, circular or nested too deeply). That's why it can't be edited.",
 	"textEdit.image":
 		"This is an image (e.g. a scan or a logo). Text in an image isn't stored as text, so it can't be edited. On a scanned page, “Recognize text” makes it possible to search and copy it.",
+	"textEdit.field":
+		"This is a form field. It can be filled in or changed in Adobe Reader.",
+	"textEdit.comment":
+		"This is a comment on the document. It can be edited in Adobe Reader.",
 	"textEdit.failed": "The edit couldn't be made; the document is unchanged.",
 	"textEdit.fallbackFont":
 		"The edited line uses a substitute font (Noto) because the document's font is missing a character. It may look slightly different.",
@@ -306,10 +310,14 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"textEdit.hintNotEditable": "Can't be edited: {reason}",
 	"textEdit.hintNested":
 		"Can't be edited: a nested page object that the app can't read",
+	"textEdit.hintField": "Can't be edited: form field",
+	"textEdit.hintComment": "Can't be edited: comment",
 	"textEdit.input": "Edit text line",
 	"addText.empty": "Empty text is not added.",
 	"addText.offPage":
 		"Part of the added text is outside the page and can't be seen. Drag it back onto the page, or use Undo.",
+	"addText.underField":
+		"There is a form field here that may cover the added text. Move the text elsewhere, or use Undo.",
 	"addText.hintAdded":
 		"Drag to move, click to select (Delete removes it), double-click to edit",
 	"addText.bar": "Format of the new text",
@@ -404,6 +412,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"signature.empty":
 		"No signature was found in the image: nothing was left after removing the light background. Choose a photo of a dark signature on light paper.",
 	"signature.saved": "The signature “{name}” is saved on this computer.",
+	"signature.underField":
+		"There is a form field here that may cover the signature. Move the signature elsewhere, or use Undo.",
 	"signature.deleteTitle": "Delete signature",
 	"signature.deleteText":
 		"Delete the signature “{name}”? It will be removed from this computer and can't be restored.",

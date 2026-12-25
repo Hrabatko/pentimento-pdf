@@ -1,7 +1,7 @@
 // Spec 012 – Placing a signature: preparing and managing signatures (batch 1).
 
 import { PDFDocument, PDFName, PDFStream } from "@cantoo/pdf-lib";
-import { DATA_FILES, TEST_PASSWORD } from "../data/test-data.ts";
+import { DATA_FILES, FORM, TEST_PASSWORD } from "../data/test-data.ts";
 import { expectSameInWindows } from "../support/windows-reader.ts";
 import {
 	readSimulatedFile,
@@ -452,6 +452,45 @@ test("vložení kliknutím: podpis asi 5 cm široký na místě kliknutí, hvěz
 	expect(Math.abs(placed.y + placed.height / 2 - (box.y + 300))).toBeLessThan(
 		3,
 	);
+});
+
+test("podpis přes pole formuláře: vloží se a program upozorní, vedle už ne (023)", async ({
+	page,
+}) => {
+	const name = DATA_FILES.formAndComments;
+	await gotoApp(page);
+	await storeSignatures(page, ["Jan Novák"]);
+	await openViaPicker(page, name);
+	await expectOpened(page, name, 3);
+	await page.locator("#more-button").click();
+	await page.getByRole("menuitem", { name: "100 %" }).click();
+	await expect(page.locator("#zoom-value")).toHaveText("100 %");
+
+	const message = page.locator("#message");
+	const [x0, y0, x1, y1] = FORM.name.box;
+	const px = 96 / 72;
+	await chooseSignature(page, "Jan Novák");
+	await placeAt(page, ((x0 + x1) / 2) * px, (841.89 - (y0 + y1) / 2) * px);
+	await expect(page).toHaveTitle(/^\*/);
+	await expect(message).toContainText("pole formuláře");
+	await expect(message).toContainText("podpis zakrýt");
+	await page.locator("#message-close").click();
+
+	// Right of the fields there is nothing to report.
+	const placed = await frameBox(page);
+	const middle = {
+		x: placed.x + placed.width / 2,
+		y: placed.y + placed.height / 2,
+	};
+	await dragBy(page, middle, 250, 0);
+	await expect
+		.poll(async () => (await frameBox(page)).x)
+		.toBeGreaterThan(placed.x + 240);
+	await expect(page.locator("#undo-button")).toBeEnabled();
+	await expect(message).toBeHidden();
+	// Moved back over the field, the app reports it again.
+	await dragBy(page, { x: middle.x + 250, y: middle.y }, -250, 0);
+	await expect(message).toContainText("podpis zakrýt");
 });
 
 test("klik na stránku, která se právě maže: podpis nepřejde na následující a jde vložit znovu (Z-026)", async ({

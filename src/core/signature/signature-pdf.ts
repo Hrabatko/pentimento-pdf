@@ -21,6 +21,8 @@ import {
 	PDFString,
 } from "@cantoo/pdf-lib";
 import type { PageBox } from "../change-place.ts";
+import { type Message, message } from "../i18n/index.ts";
+import { isUnderField } from "../page-annotations.ts";
 import {
 	contentRefs,
 	isolatePageContent,
@@ -225,12 +227,31 @@ function markerDict(
 	};
 }
 
+/** The document with a signature placed or moved. */
+export interface SignedPage {
+	readonly bytes: Uint8Array;
+	/** A form field lies above the signature and may cover it (023). */
+	readonly underField: boolean;
+}
+
+/** Notice for a signature under a form field. */
+export const UNDER_FIELD_NOTICE: Message = message("signature.underField");
+
+async function saveSigned(
+	doc: PDFDocument,
+	{ pageIndex, box }: PlacedSignature,
+): Promise<Result<SignedPage, EditError>> {
+	const underField = isUnderField(doc.getPage(pageIndex), box);
+	const saved = await save(doc);
+	return saved.ok ? ok({ bytes: saved.value, underField }) : saved;
+}
+
 /** Places a signature (a PNG image) on a page. */
 export async function placeSignature(
 	bytes: Uint8Array,
 	signature: PlacedSignature,
 	png: Uint8Array,
-): Promise<Result<Uint8Array, EditError>> {
+): Promise<Result<SignedPage, EditError>> {
 	const doc = await load(bytes);
 	if (doc === null) {
 		return fail("load-failed");
@@ -254,7 +275,7 @@ export async function placeSignature(
 	} catch {
 		return fail("load-failed");
 	}
-	return save(doc);
+	return saveSigned(doc, signature);
 }
 
 function findOne(
@@ -283,7 +304,7 @@ export async function moveSignature(
 	id: string,
 	pageIndex: number,
 	box: PageBox,
-): Promise<Result<Uint8Array, EditError>> {
+): Promise<Result<SignedPage, EditError>> {
 	const doc = await load(bytes);
 	const found = doc === null ? null : findOne(doc, id, pageIndex);
 	const name = found === null ? null : xObjectNameOf(found.dict);
@@ -299,7 +320,7 @@ export async function moveSignature(
 			markerDict(moved, name),
 		),
 	);
-	return save(doc);
+	return saveSigned(doc, moved);
 }
 
 /** Deletes a signature and its image (so that no unused one stays in the file). */

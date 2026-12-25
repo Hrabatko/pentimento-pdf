@@ -2,15 +2,52 @@
 // visible in the panel, so that a document with many pages opens just as fast.
 // The panel only shows state and reports user actions; selection logic is in
 // the core.
-import type { PDFDocumentProxy } from "pdfjs-dist";
+import {
+	AnnotationMode,
+	AnnotationType,
+	type PageViewport,
+	type PDFDocumentProxy,
+	type PDFPageProxy,
+} from "pdfjs-dist";
 import type { Selection } from "../core/page-selection.ts";
+import { annotationsOf, prepareValues } from "./annotation-data.ts";
 import { onLanguageChange, tr } from "./i18n.ts";
+import { NOTE_ICON_SIZE, NOTE_ICON_URL } from "./note-icon.ts";
 
 const THUMB_WIDTH = 120;
 const DRAG_TYPE = "application/x-pdf-editor-pages";
 
 const pageLabel = (index: number): string =>
 	tr("thumbnails.page", { number: index + 1 });
+
+/**
+ * Icons of notes without a picture in the file; on the page pdf.js draws them
+ * outside the canvas (023). They keep upright on a turned page.
+ */
+async function drawNoteIcons(
+	page: PDFPageProxy,
+	canvas: HTMLCanvasElement,
+	viewport: PageViewport,
+	ratio: number,
+): Promise<void> {
+	const notes = (await annotationsOf(page)).filter(
+		({ type, hasAppearance, hidden }) =>
+			type === AnnotationType.TEXT && !hasAppearance && !hidden,
+	);
+	const context = canvas.getContext("2d");
+	if (notes.length === 0 || context === null) {
+		return;
+	}
+	const icon = new Image();
+	icon.src = NOTE_ICON_URL;
+	await icon.decode();
+	const size = NOTE_ICON_SIZE * viewport.scale * ratio;
+	for (const { rect } of notes) {
+		const [x = 0, y = 0] = viewport.convertToViewportPoint(rect[0], rect[3]);
+		context.setTransform(1, 0, 0, 1, 0, 0);
+		context.drawImage(icon, x * ratio, y * ratio, size, size);
+	}
+}
 
 export interface ThumbnailCallbacks {
 	/** A click on a thumbnail (with modifiers for selection). */
@@ -158,6 +195,7 @@ export class ThumbnailPanel {
 		item.dataset["rendered"] = "true";
 		try {
 			const page = await pdf.getPage(index + 1);
+			await prepareValues(pdf, index);
 			if (pdf !== this.document) {
 				return;
 			}
@@ -171,7 +209,10 @@ export class ThumbnailPanel {
 				canvas,
 				viewport,
 				transform: [ratio, 0, 0, ratio, 0, 0],
+				// The same as on the page (pdf-view.ts).
+				annotationMode: AnnotationMode.ENABLE_STORAGE,
 			}).promise;
+			await drawNoteIcons(page, canvas, viewport, ratio);
 		} catch {
 			// The thumbnail failed (e.g. the document changed meanwhile); try again next time.
 			delete item.dataset["rendered"];

@@ -23,6 +23,8 @@ import {
 import { pageAtScroll } from "../core/current-page.ts";
 import { classifyLoadError, type LoadErrorKind } from "../core/load-error.ts";
 import { clampZoom } from "../core/zoom.ts";
+import { prepareValues } from "./annotation-data.ts";
+import { NOTE_ICON_URL } from "./note-icon.ts";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -108,6 +110,23 @@ function viewPlace(location: unknown): ViewPlace | null {
 		: null;
 }
 
+/**
+ * Gives pdf.js the values of fields without a picture in the file (023);
+ * `ready` = page numbers done so far. Returns whether the page has any.
+ */
+async function prepareFieldValues(
+	document: PDFDocumentProxy,
+	pageNumber: number,
+	ready: Set<number>,
+): Promise<boolean> {
+	if (pageNumber < 1 || pageNumber > document.numPages) {
+		return false;
+	}
+	const found = await prepareValues(document, pageNumber - 1);
+	ready.add(pageNumber);
+	return found;
+}
+
 export class PdfView {
 	private readonly eventBus = new EventBus();
 	private readonly linkService: PDFLinkService;
@@ -167,6 +186,8 @@ export class PdfView {
 	private shownPage: number | null = null;
 	/** The last known scroll position and zoom. */
 	private settled = { scrollTop: 0, scale: 0 };
+	/** Page numbers whose field values pdf.js already knows. */
+	private valuesReady = new Set<number>();
 	private readonly viewerElement: HTMLDivElement;
 	private readonly callbacks: PdfViewCallbacks;
 
@@ -178,6 +199,8 @@ export class PdfView {
 		this.callbacks = callbacks;
 		this.viewerElement = viewerElement;
 		this.linkService = new PDFLinkService({ eventBus: this.eventBus });
+		// Links don't open anything yet (024); see also keepLayerInert.
+		this.linkService.externalLinkEnabled = false;
 		this.findController = new PDFFindController({
 			eventBus: this.eventBus,
 			linkService: this.linkService,
@@ -188,8 +211,12 @@ export class PdfView {
 			eventBus: this.eventBus,
 			linkService: this.linkService,
 			findController: this.findController,
-			// Forms and links are out of scope (002) and must not open anything.
-			annotationMode: AnnotationMode.DISABLE,
+			// Fields and comments are drawn as pictures, never as controls (023).
+			// STORAGE: also values without a picture in the file.
+			annotationMode: AnnotationMode.ENABLE_STORAGE,
+			// pdf.js adds a file name for each kind of note; as a fragment (#) it
+			// changes nothing, so every note gets the app's own icon.
+			imageResourcesPath: `${NOTE_ICON_URL}#`,
 			// The app doesn't use pdf.js annotation editing (text, drawing, stamps)
 			// (annotations are out of scope). Turn it off completely: otherwise
 			// pdf.js listens to drags over the window right at load and fails
@@ -510,6 +537,10 @@ export class PdfView {
 			};
 		}
 
+		// So that the page seen first is drawn only once.
+		const valuesReady = new Set<number>();
+		await prepareFieldValues(document, keepView?.page ?? 1, valuesReady);
+
 		const previous = this.loadingTask;
 		// Edits quickly one after another: the previous state may not have been
 		// shown yet (and pdf.js has no zoom and place); continue from its view.
@@ -543,6 +574,7 @@ export class PdfView {
 		});
 		this.loadingTask = task;
 		this.document = document;
+		this.valuesReady = valuesReady;
 		this.lastQuery = "";
 		// pdf.js starts every loaded document on page 1 without reporting it; the
 		// page is reported once the view is restored (pagesinit).
@@ -685,7 +717,51 @@ export class PdfView {
 		this.movedByUser = false;
 	}
 
+	/**
+	 * The layer pdf.js makes for fields, comments and links only shows them:
+	 * nothing in it can be clicked or reached by the keyboard (023).
+	 */
+	private keepLayerInert(pageNumber: number): void {
+		const layer = this.pageElement(pageNumber - 1)?.querySelector<HTMLElement>(
+			".annotationLayer",
+		);
+		if (layer != null) {
+			layer.inert = true;
+		}
+	}
+
+	/**
+	 * A page is just being drawn: the pages around it are prepared, so that they
+	 * are drawn right at once. A page the user jumped to may not be prepared yet;
+	 * then it is drawn again, which only matters in the few forms without
+	 * pictures of the values.
+	 */
+	private async onPageRender(pageNumber: number): Promise<void> {
+		const { document, valuesReady } = this;
+		if (document === null) {
+			return;
+		}
+		const late = !valuesReady.has(pageNumber);
+		for (const near of [pageNumber + 1, pageNumber + 2, pageNumber - 1]) {
+			void prepareFieldValues(document, near, valuesReady);
+		}
+		if (
+			(await prepareFieldValues(document, pageNumber, valuesReady)) &&
+			late &&
+			document === this.document
+		) {
+			this.viewer.refresh();
+		}
+	}
+
 	private listen(): void {
+		this.eventBus.on("pagerender", (event: { pageNumber: number }) => {
+			void this.onPageRender(event.pageNumber);
+		});
+		this.eventBus.on(
+			"annotationlayerrendered",
+			(event: { pageNumber: number }) => this.keepLayerInert(event.pageNumber),
+		);
 		this.eventBus.on("pagesinit", () => {
 			const jump = this.jumpWhenReady;
 			this.restoreViewNow();

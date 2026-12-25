@@ -295,6 +295,10 @@ export const CS = {
 		"Tento text je ve vnořeném objektu stránky, který aplikace neumí přečíst (je poškozený, zacyklený nebo vnořený příliš hluboko). Upravit ho proto nejde.",
 	"textEdit.image":
 		"Tady je obrázek (např. sken nebo logo). Text v obrázku není uložený jako text, takže ho upravit nejde. Na naskenované stránce v něm půjde hledat a kopírovat po stisknutí „Rozpoznat text“.",
+	"textEdit.field":
+		"Tohle je pole formuláře. Vyplnit nebo změnit ho jde v Adobe Readeru.",
+	"textEdit.comment":
+		"Tohle je komentář k dokumentu. Upravit ho jde v Adobe Readeru.",
 	"textEdit.failed":
 		"Úpravu se nepodařilo provést; dokument zůstal beze změny.",
 	"textEdit.fallbackFont":
@@ -305,10 +309,14 @@ export const CS = {
 	"textEdit.hintNotEditable": "Nejde upravit: {reason}",
 	"textEdit.hintNested":
 		"Nejde upravit: vnořený objekt stránky, který aplikace neumí přečíst",
+	"textEdit.hintField": "Nejde upravit: pole formuláře",
+	"textEdit.hintComment": "Nejde upravit: komentář",
 	"textEdit.input": "Upravit řádek textu",
 	"addText.empty": "Prázdný text se nevkládá.",
 	"addText.offPage":
 		"Část přidaného textu je mimo stránku a není vidět. Přetáhněte ho zpět na stránku, nebo ho vraťte přes Zpět.",
+	"addText.underField":
+		"Na tomto místě je pole formuláře, které může přidaný text zakrýt. Přesuňte text jinam, nebo ho vraťte přes Zpět.",
 	"addText.hintAdded":
 		"Přetažením přesunout, kliknutím vybrat (Delete smaže), dvojklikem upravit",
 	"addText.bar": "Formát nového textu",
@@ -403,6 +411,8 @@ export const CS = {
 	"signature.empty":
 		"Na obrázku se nenašel žádný podpis: po odstranění světlého pozadí nic nezbylo. Vyberte fotku tmavého podpisu na světlém papíře.",
 	"signature.saved": "Podpis „{name}“ je uložený v tomto počítači.",
+	"signature.underField":
+		"Na tomto místě je pole formuláře, které může podpis zakrýt. Přesuňte podpis jinam, nebo ho vraťte přes Zpět.",
 	"signature.deleteTitle": "Smazat podpis",
 	"signature.deleteText":
 		"Smazat podpis „{name}“? Z tohoto počítače se odstraní a nepůjde vrátit.",

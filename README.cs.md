@@ -22,7 +22,7 @@ Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader ne
 
 - Text ve skenu nejde přepsat (sken je obrázek; rozpoznaný text slouží jen k hledání a kopírování).
 - Otočený nebo šikmý text a úprava celých odstavců s přelitím textu.
-- Anotace, vyplňovací pole formulářů a elektronické podpisy certifikátem — na ty je bezplatný Adobe Reader.
+- Psaní komentářů, vyplňování formulářových polí a elektronické podpisy certifikátem — na ty je bezplatný Adobe Reader. Pole a komentáře, které v dokumentu už jsou, program ukáže.
 
 ## Instalace
 

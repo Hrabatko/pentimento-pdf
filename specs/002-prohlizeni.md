@@ -77,7 +77,7 @@ Kritéria označená **(R)** nejsou z odpovědí vlastníka, ale z chování Ado
 
 - Zobrazení, plynulé posouvání, vykreslování jen viditelných stránek, textová vrstva a hledání stojí na komponentě `PDFViewer` a `PDFFindController` z `pdfjs-dist/web/pdf_viewer.mjs` (součást schváleného pdf.js); vlastní kód je v `src/ui/pdf-view.ts`, logika bez prohlížeče v `src/core/`.
 - Písmo Noto Sans je místo `@fontsource/noto-sans` z balíčku `@expo-google-fonts/noto-sans` (stejné písmo a licence; @fontsource má češtinu rozdělenou do dvou souborů).
-- Formuláře a odkazy v dokumentu jsou vypnuté (`AnnotationMode.DISABLE`, bez automatických odkazů), aby nic nemohlo otevřít adresu na internetu.
+- Formuláře a odkazy v dokumentu jsou vypnuté (`AnnotationMode.DISABLE`, bez automatických odkazů), aby nic nemohlo otevřít adresu na internetu. Po [023](023-zobrazeni-poli-a-komentaru.md) se pole a komentáře zobrazují (jen ke čtení), odkazy zůstávají nečinné.
 - Pomocná data pdf.js (písma, CMapy, WebAssembly) se kopírují do `public/pdfjs/` (`scripts/copy-pdfjs-assets.ts`) a načítají z vlastní adresy.
 - Hledání začíná od aktuální stránky (jako Reader): když je uživatel na stránce 3, první nalezený výskyt je ten na stránce 3.
 - ~~„Na šířku“ se počítá podle aktuální stránky; u dokumentu, kde je jiná stránka na šířku, je ta stránka širší než okno a objeví se vodorovný posuvník. Stejně se chová Firefox (stejný pdf.js).~~ Změněno 2026-12-20, viz níže.

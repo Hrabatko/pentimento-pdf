@@ -13,6 +13,7 @@ import {
 	PDFStream,
 } from "@cantoo/pdf-lib";
 import type { PageBox } from "../../../src/core/change-place.ts";
+import type { Result } from "../../../src/core/result.ts";
 import {
 	clampBox,
 	freezeSignatures,
@@ -23,11 +24,16 @@ import {
 	placeSignature,
 	removeSignature,
 	SIGNATURE_WIDTH,
+	type SignedPage,
 	signatureBox,
 	signatureMatrix,
 } from "../../../src/core/signature/signature-pdf.ts";
 import { DATA_FILES, TEXT_EDIT } from "../../data/test-data.ts";
 import { dataFile, pdfJsText, replace } from "../text/helpers.ts";
+
+/** The document after placing or moving a signature. */
+const bytesOf = (result: Result<SignedPage, unknown>): Uint8Array =>
+	value(result).bytes;
 
 /** A small RGBA PNG (transparent with a dark stripe) without a browser. */
 function testPng(width = 40, height = 20): Uint8Array {
@@ -189,7 +195,7 @@ describe("podpis v PDF", () => {
 		// with the fallback font ("č" isn't in the line's font): adding a font
 		// makes pdf-lib wrap the page content in q … Q.
 		const pdf = await dataFile(DATA_FILES.textEdit);
-		const signed = value(
+		const signed = bytesOf(
 			await placeSignature(pdf, placed("a", [300, 100, 440, 150]), testPng()),
 		);
 		for (const [text, fallback] of [
@@ -202,7 +208,7 @@ describe("podpis v PDF", () => {
 			assert.deepEqual(value(await listSignatures(edited.bytes)), [
 				placed("a", [300, 100, 440, 150]),
 			]);
-			const moved = value(
+			const moved = bytesOf(
 				await moveSignature(edited.bytes, "a", 0, [10, 10, 150, 60]),
 			);
 			assert.deepEqual(value(await listSignatures(moved)), [
@@ -216,7 +222,7 @@ describe("podpis v PDF", () => {
 
 	it("vložení: podpis je na stránce, aplikace ho najde; původní obsah zůstal", async () => {
 		const pdf = await blankPdf();
-		const bytes = value(
+		const bytes = bytesOf(
 			await placeSignature(
 				pdf,
 				placed("a", [100, 100, 241, 171], 1),
@@ -240,10 +246,10 @@ describe("podpis v PDF", () => {
 
 	it("víc podpisů na stránce: obsah stránky se uzavře do q … Q jen jednou", async () => {
 		let bytes = await blankPdf(1);
-		bytes = value(
+		bytes = bytesOf(
 			await placeSignature(bytes, placed("a", [10, 10, 60, 30]), testPng()),
 		);
-		bytes = value(
+		bytes = bytesOf(
 			await placeSignature(bytes, placed("b", [100, 10, 150, 30]), testPng()),
 		);
 		const list = value(await listSignatures(bytes));
@@ -268,10 +274,10 @@ describe("podpis v PDF", () => {
 
 	it("posun a změna velikosti: nový obdélník, žádný nový obrázek", async () => {
 		let bytes = await blankPdf(1);
-		bytes = value(
+		bytes = bytesOf(
 			await placeSignature(bytes, placed("a", [10, 10, 60, 30]), testPng()),
 		);
-		bytes = value(await moveSignature(bytes, "a", 0, [200, 300, 300, 340]));
+		bytes = bytesOf(await moveSignature(bytes, "a", 0, [200, 300, 300, 340]));
 		assert.deepEqual(value(await listSignatures(bytes)), [
 			placed("a", [200, 300, 300, 340]),
 		]);
@@ -283,10 +289,10 @@ describe("podpis v PDF", () => {
 
 	it("smazání: podpis i jeho obrázek zmizí; ostatní podpisy zůstanou", async () => {
 		let bytes = await blankPdf(1);
-		bytes = value(
+		bytes = bytesOf(
 			await placeSignature(bytes, placed("a", [10, 10, 60, 30]), testPng()),
 		);
-		bytes = value(
+		bytes = bytesOf(
 			await placeSignature(bytes, placed("b", [100, 10, 150, 30]), testPng()),
 		);
 		bytes = value(await removeSignature(bytes, "a", 0));
@@ -322,7 +328,7 @@ describe("podpis v PDF", () => {
 	it("zamrazení při uložení: značky zmizí, podpis zůstane natvrdo", async () => {
 		const pdf = await blankPdf(1);
 		assert.equal(value(await freezeSignatures(pdf)), pdf);
-		const signed = value(
+		const signed = bytesOf(
 			await placeSignature(pdf, placed("a", [10, 10, 60, 30]), testPng()),
 		);
 		const frozen = value(await freezeSignatures(signed));
@@ -340,7 +346,7 @@ describe("podpis v PDF", () => {
 
 	it("otočená stránka: podpis se nakreslí otočený zpět, aby stál rovně", async () => {
 		const pdf = await blankPdf(1, 90);
-		const bytes = value(
+		const bytes = bytesOf(
 			await placeSignature(
 				pdf,
 				placed("a", [100, 100, 120, 160], 0, 90),

@@ -5,7 +5,8 @@
 // it again (moving and deleting, later batches); other readers ignore the tag.
 import fontkit from "@cantoo/fontkit";
 import { PDFDocument, type PDFPage } from "@cantoo/pdf-lib";
-import { type Message, message } from "../i18n/index.ts";
+import { joinMessages, type Message, message } from "../i18n/index.ts";
+import { isUnderField } from "../page-annotations.ts";
 import { visibleArea } from "../page-attributes.ts";
 import { isolatePageContent } from "../page-isolation.ts";
 import { fail, ok, type Result } from "../result.ts";
@@ -63,12 +64,32 @@ export interface AddedText {
 	readonly bytes: Uint8Array;
 	/** Rectangle of the text on the page (for Undo/Redo, 009). */
 	readonly box: Box;
-	/** A part of the text is outside the page, where nobody can see it (Z-040). */
-	readonly offPage: boolean;
+	readonly placement: Placement;
 }
 
-/** Notice that a part of an added text can't be seen. */
-export const OFF_PAGE_NOTICE: Message = message("addText.offPage");
+/** What may make an added text hard to see. */
+export interface Placement {
+	/** A part of the text is outside the page, where nobody can see it (Z-040). */
+	readonly offPage: boolean;
+	/** A form field lies above the text and may cover it (023). */
+	readonly underField: boolean;
+}
+
+export function placementOf(page: PDFPage, box: Box): Placement {
+	return {
+		offPage: isOffPage(page, box),
+		underField: isUnderField(page, box),
+	};
+}
+
+/** Notice that an added text may not be seen; null = nothing to report. */
+export function placementNotice(placement: Placement): Message | null {
+	const notices = [
+		...(placement.offPage ? [message("addText.offPage")] : []),
+		...(placement.underField ? [message("addText.underField")] : []),
+	];
+	return notices.length === 0 ? null : joinMessages(notices);
+}
 
 /** Does a part of the text lie outside the visible part of the page? */
 export function isOffPage(page: PDFPage, box: Box): boolean {
@@ -350,7 +371,10 @@ export async function addText(
 		return ok({
 			bytes: await doc.save(),
 			box: addedTextBox(added.at, size, rotation, widths),
-			offPage: isOffPage(page, addedTextBox(added.at, size, rotation, seen)),
+			placement: placementOf(
+				page,
+				addedTextBox(added.at, size, rotation, seen),
+			),
 		});
 	} catch {
 		return fail({ kind: "load-failed" });

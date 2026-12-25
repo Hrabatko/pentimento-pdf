@@ -6,6 +6,11 @@
 import fontkit from "@cantoo/fontkit";
 import { PDFDocument, type PDFPage } from "@cantoo/pdf-lib";
 import { joinMessages, type Message, message } from "../i18n/index.ts";
+import {
+	type AnnotationArea,
+	annotationAreas,
+	annotationAt,
+} from "../page-annotations.ts";
 import { fail, ok, type Result } from "../result.ts";
 import { type PageText, readPageText } from "./content-units.ts";
 import { prepareWrite } from "./content-writer.ts";
@@ -34,6 +39,9 @@ export type TextEditError =
 	| { kind: "not-editable"; reason: Message }
 	| { kind: "nested-object" }
 	| { kind: "image" }
+	/** A form field or a comment: only shown, not edited (023). */
+	| { kind: "field" }
+	| { kind: "comment" }
 	| { kind: "page-not-readable" }
 	/** Adding text (020): there is nothing to add. */
 	| { kind: "empty-text" };
@@ -94,7 +102,16 @@ export interface PageLines {
 	readonly nestedAreas: readonly Box[];
 	/** Image areas; double-clicking them explains why text can't be edited. */
 	readonly imageAreas: readonly Box[];
+	/** Form fields and comments above the page content (023). */
+	readonly annotations: readonly AnnotationArea[];
 }
+
+export const NO_LINES: PageLines = {
+	lines: [],
+	nestedAreas: [],
+	imageAreas: [],
+	annotations: [],
+};
 
 const LOAD_OPTIONS = { updateMetadata: false } as const;
 
@@ -124,7 +141,8 @@ export async function listTextLines(
 	if (doc === null || pageIndex < 0 || pageIndex >= doc.getPageCount()) {
 		return fail({ kind: "load-failed" });
 	}
-	const text = readPage(doc, doc.getPage(pageIndex));
+	const page = doc.getPage(pageIndex);
+	const text = readPage(doc, page);
 	if (text === null) {
 		return fail({ kind: "page-not-readable" });
 	}
@@ -139,6 +157,7 @@ export async function listTextLines(
 		})),
 		nestedAreas: text.nestedAreas,
 		imageAreas: text.imageAreas,
+		annotations: annotationAreas(page),
 	});
 }
 
@@ -146,6 +165,22 @@ export async function listTextLines(
 export function areaAt(areas: readonly Box[], x: number, y: number): boolean {
 	return areas.some(
 		([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1,
+	);
+}
+
+/**
+ * The form field or the text of a comment at the point. It lies above the page
+ * content, so it takes precedence over a line under it (023).
+ */
+export function textAbovePage(
+	page: PageLines,
+	x: number,
+	y: number,
+): AnnotationArea | null {
+	return annotationAt(
+		page.annotations.filter(({ hasText }) => hasText),
+		x,
+		y,
 	);
 }
 
@@ -159,6 +194,10 @@ export function noLineReason(
 	x: number,
 	y: number,
 ): TextEditError {
+	const above = annotationAt(page.annotations, x, y);
+	if (above !== null) {
+		return { kind: above.kind };
+	}
 	if (areaAt(page.nestedAreas, x, y)) {
 		return { kind: "nested-object" };
 	}
@@ -324,6 +363,10 @@ export function textEditErrorMessage(error: TextEditError): Message {
 			return message("textEdit.nestedObject");
 		case "image":
 			return message("textEdit.image");
+		case "field":
+			return message("textEdit.field");
+		case "comment":
+			return message("textEdit.comment");
 		case "empty-text":
 			return message("addText.empty");
 		case "load-failed":

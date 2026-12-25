@@ -4,6 +4,7 @@ import { PDFDocument, PDFName } from "@cantoo/pdf-lib";
 import {
 	lineAt,
 	listTextLines,
+	NO_LINES,
 	noLineReason,
 	replaceTextLine,
 	textEditErrorMessage,
@@ -368,7 +369,7 @@ describe("přepsání řádku", () => {
 
 	it("obrázek pod textem: řádek má přednost, vnořený objekt před obrázkem", () => {
 		const page = {
-			lines: [],
+			...NO_LINES,
 			nestedAreas: [[0, 0, 100, 100]] as const,
 			imageAreas: [[0, 0, 200, 200]] as const,
 		};

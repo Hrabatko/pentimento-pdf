@@ -90,7 +90,7 @@ for (const [name, content] of Object.entries(LEFT_OPEN)) {
 					PNG,
 				),
 			);
-			const page = value(await listTextLines(result, 0));
+			const page = value(await listTextLines(result.bytes, 0));
 			assert.deepEqual(rounded(page.imageAreas[0]), [100, 200, 180, 240]);
 		});
 	});

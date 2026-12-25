@@ -4,7 +4,10 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
-Zatím nic.
+- Vyplněná pole formulářů, zaškrtnutá políčka a komentáře (zvýraznění, text na stránce, kresby, razítka, poznámky) jsou teď na stránce vidět stejně jako v Adobe Readeru; dřív je ukazoval jen náhled stránky. Jsou jen ke čtení.
+- Po najetí myší na ikonu poznámky nebo na okomentovaný text se ukáže autor a text komentáře.
+- Dvojklik na pole formuláře nebo na text komentáře v režimu Upravit text řekne, že ho jde změnit v Adobe Readeru.
+- Když přidáte text nebo podpis na místo, kde je pole formuláře, program upozorní, že ho pole může zakrýt.
 
 ### 1.2.5 – Soukromí, přesnější úprava textu a ochrana rozdělané práce
 

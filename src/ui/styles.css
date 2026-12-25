@@ -399,6 +399,57 @@ label.checkbox {
 	width: 12rem;
 }
 
+/* --- Fields and comments (023) --- */
+
+/* pdf.js draws them on the page; its layer above the text only holds pictures
+   that stay upright. Nothing in it reacts to the mouse. */
+.annotationLayer,
+.annotationLayer :is(section, a, img, div, canvas) {
+	pointer-events: none;
+}
+
+/* The app shows its own bubble. */
+.annotationLayer .popupAnnotation {
+	display: none;
+}
+
+/* The value of a field and its frame are in the picture already. */
+.annotationLayer .textWidgetAnnotation > div {
+	visibility: hidden;
+}
+
+.annotationLayer .textWidgetAnnotation,
+.annotationLayer section:has(> canvas) {
+	/* biome-ignore lint/complexity/noImportantStyles: pdf.js sets the frame right on the element */
+	border-width: 0 !important;
+}
+
+/* The document has its own picture of the note. */
+.annotationLayer .textAnnotation img[src$="annotation-noicon.svg"] {
+	display: none;
+}
+
+.note-bubble {
+	position: fixed;
+	z-index: 20;
+	box-sizing: border-box;
+	max-width: min(22rem, 100vw);
+	max-height: min(16rem, 50vh);
+	overflow: auto;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius);
+	background: var(--bg-raised);
+	color: var(--text);
+	box-shadow: var(--shadow-flyout);
+	overflow-wrap: anywhere;
+}
+
+.note-bubble p {
+	margin: 0;
+	white-space: pre-wrap;
+}
+
 /* --- Rewriting text (006) --- */
 
 #edit-text-button[aria-pressed="true"],

@@ -191,12 +191,12 @@ async function addAndClean(opened: Uint8Array, page: number): Promise<void> {
 		PNG,
 	);
 	if (signed.ok) {
-		const signatures = await listSignatures(signed.value);
+		const signatures = await listSignatures(signed.value.bytes);
 		await check(
 			signatures.ok && signatures.value.length === 1,
 			"vložený podpis se nenašel",
 		);
-		const frozen = await freezeSignatures(signed.value);
+		const frozen = await freezeSignatures(signed.value.bytes);
 		assert.ok(frozen.ok, "podpis nejde uložit");
 		const saved = await withoutUnusedObjects(frozen.value);
 		assert.ok(saved.ok, "dokument s podpisem nejde uložit");

@@ -87,8 +87,10 @@ import {
 	placeSignature,
 	type Rotation,
 	removeSignature,
+	type SignedPage,
+	UNDER_FIELD_NOTICE,
 } from "../core/signature/signature-pdf.ts";
-import { addText, OFF_PAGE_NOTICE } from "../core/text/add-text.ts";
+import { addText, placementNotice } from "../core/text/add-text.ts";
 import {
 	type ChangedText,
 	fitUnderlines,
@@ -1056,7 +1058,12 @@ export class Editor {
 	): Promise<boolean> {
 		return this.signatureEdit(
 			pageIndex,
-			(bytes) => removeSignature(bytes, id, pageIndex),
+			async (bytes) => {
+				const removed = await removeSignature(bytes, id, pageIndex);
+				return removed.ok
+					? ok({ bytes: removed.value, underField: false })
+					: removed;
+			},
 			textChange(pageIndex, box, box),
 		);
 	}
@@ -1064,7 +1071,7 @@ export class Editor {
 	/** A signature edit in the edit queue (can be undone, 009 shows the place). */
 	private signatureEdit(
 		pageIndex: number,
-		edit: (bytes: Uint8Array) => Promise<Result<Uint8Array, EditError>>,
+		edit: (bytes: Uint8Array) => Promise<Result<SignedPage, EditError>>,
 		change: Change,
 	): Promise<boolean> {
 		return this.enqueue(async () => {
@@ -1072,14 +1079,27 @@ export class Editor {
 			if (session === null) {
 				return false;
 			}
-			const result = await session.apply(edit, () => change, {
-				samePageCount: true,
-			});
+			let underField = false;
+			const result = await session.apply(
+				async (bytes) => {
+					const signed = await edit(bytes);
+					if (!signed.ok) {
+						return signed;
+					}
+					underField = signed.value.underField;
+					return ok(signed.value.bytes);
+				},
+				() => change,
+				{ samePageCount: true },
+			);
 			if (!result.ok) {
 				this.deps.showMessage(editErrorMessage(result.error), "error");
 				return false;
 			}
 			await this.showState(pageIndex, true);
+			if (underField) {
+				this.deps.showMessage(UNDER_FIELD_NOTICE, "info");
+			}
 			return true;
 		}, false);
 	}
@@ -1192,7 +1212,7 @@ export class Editor {
 				return;
 			}
 			let place: Change | null = null;
-			let offPage = false;
+			let notice: Message | null = null;
 			let textError: TextEditError | null = null;
 			const result = await session.apply(
 				async (bytes) => {
@@ -1206,7 +1226,8 @@ export class Editor {
 						changed.value.oldBox,
 						changed.value.newBox,
 					);
-					offPage = changed.value.offPage;
+					const { placement } = changed.value;
+					notice = placement === null ? null : placementNotice(placement);
 					return ok(changed.value.bytes);
 				},
 				() => place,
@@ -1222,8 +1243,8 @@ export class Editor {
 				return;
 			}
 			await this.showState(pageIndex, true);
-			if (offPage) {
-				this.deps.showMessage(OFF_PAGE_NOTICE, "info");
+			if (notice !== null) {
+				this.deps.showMessage(notice, "info");
 			}
 		}, undefined);
 	}
@@ -1241,7 +1262,7 @@ export class Editor {
 				return;
 			}
 			let change: Change | null = null;
-			let offPage = false;
+			let notice: Message | null = null;
 			let textError: TextEditError | null = null;
 			const result = await session.apply(
 				async (bytes) => {
@@ -1261,7 +1282,7 @@ export class Editor {
 						return fail("load-failed");
 					}
 					change = textChange(pageIndex, added.value.box, added.value.box);
-					offPage = added.value.offPage;
+					notice = placementNotice(added.value.placement);
 					return ok(added.value.bytes);
 				},
 				() => change,
@@ -1277,8 +1298,8 @@ export class Editor {
 				return;
 			}
 			await this.showState(pageIndex, true);
-			if (offPage) {
-				this.deps.showMessage(OFF_PAGE_NOTICE, "info");
+			if (notice !== null) {
+				this.deps.showMessage(notice, "info");
 			}
 		}, undefined);
 	}
