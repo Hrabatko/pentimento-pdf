@@ -12,6 +12,7 @@ import chevronUp from "@tabler/icons/outline/chevron-up.svg?raw";
 import deviceDesktop from "@tabler/icons/outline/device-desktop.svg?raw";
 import deviceFloppy from "@tabler/icons/outline/device-floppy.svg?raw";
 import dots from "@tabler/icons/outline/dots.svg?raw";
+import eyeOff from "@tabler/icons/outline/eye-off.svg?raw";
 import fileExport from "@tabler/icons/outline/file-export.svg?raw";
 import fileInfo from "@tabler/icons/outline/file-info.svg?raw";
 import filePlus from "@tabler/icons/outline/file-plus.svg?raw";
@@ -51,6 +52,7 @@ const ICONS: Readonly<Record<string, string>> = {
 	"device-desktop": deviceDesktop,
 	"device-floppy": deviceFloppy,
 	dots,
+	"eye-off": eyeOff,
 	"file-export": fileExport,
 	"file-info": fileInfo,
 	"file-plus": filePlus,
@@ -90,7 +92,7 @@ export function insertIcons(root: ParentNode = document): void {
 		const name = element.dataset["icon"] ?? "";
 		const svg = ICONS[name];
 		if (svg === undefined) {
-			throw new Error(`Neznámá ikona „${name}“ v index.html.`);
+			throw new Error(`Neznámá ikona „${name}“.`);
 		}
 		const template = document.createElement("template");
 		template.innerHTML = svg.trim();

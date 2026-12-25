@@ -41,12 +41,36 @@ describe("tvary jmen (027)", () => {
 		});
 	}
 
+	// Adjectives made of names and the wife's surname aren't cases of the name.
+	const NOT_A_CASE = /(ův|ova|in|iny|ová|ovou|ovy|cí|ci|ků|ří|í|ých|ý|á)$/;
+
+	for (const [name, forms] of Object.entries(FORMS)) {
+		const cases = forms.split(" ").filter((form) => !NOT_A_CASE.test(form));
+		test(`označené ve kterémkoli pádu: ${cases.join(" ")} → ${name}`, () => {
+			for (const marked of cases) {
+				const words = new WordForms(marked.toLowerCase());
+				const missing = [name, ...cases].filter(
+					(form) => !words.has(form.toLowerCase()),
+				);
+				assert.deepEqual(missing, [], marked);
+			}
+		});
+	}
+
+	test("označené Janů nebo Martinů není pád od Jan a Martin", () => {
+		assert.equal(new WordForms("janů").has("jan"), false);
+		assert.equal(new WordForms("martinů").has("martinem"), false);
+	});
+
 	test("jiná jména to nejsou", () => {
 		for (const [name, others] of Object.entries({
 			Novák: "Novotný Nový Nováček Nohavica",
 			Jan: "Jakub Jindřich",
 			Pavel: "Petr Havel",
 			Marek: "Martin Markéta",
+			Novákem: "Novotný Nový Nováček",
+			Pavlem: "Petr Havel",
+			Svobodou: "Svobodný Svoz",
 		})) {
 			const words = new WordForms(name.toLowerCase());
 			for (const other of others.split(" ")) {

@@ -481,4 +481,102 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"signature.invalidStored":
 		"A saved signature is damaged and can't be used; the other signatures work.",
 	"common.delete": "Delete",
+
+	// Skrytí citlivých údajů (027)
+	"menu.hide": "Hide personal data…",
+	"hide.title": "Hide personal data",
+	"hide.close": "Close the panel",
+	"hide.text": "Text to hide",
+	"hide.hint":
+		"Select text on the page with the mouse, or type it here. The program finds its other occurrences too.",
+	"hide.kind": "What it is",
+	"hide.kind.person": "Name",
+	"hide.kind.company": "Company",
+	"hide.kind.address": "Address",
+	"hide.kind.data": "Other data",
+	"hide.label.person": "NAME",
+	"hide.label.company": "COMPANY",
+	"hide.label.address": "ADDRESS",
+	"hide.label.data": "DATA",
+	"hide.add": "Add",
+	"hide.list": "Data to hide",
+	"hide.empty": "Nothing here yet. Add the first item, for example a name.",
+	"hide.reading": "Searching the document…",
+	"hide.tooShort": "The text is too short.",
+	"hide.notFound":
+		"There is no such text in the document. Only whole words are searched for.",
+	"hide.item.hidden": "Hide {text}",
+	"hide.item.label": "Label for {text}",
+	"hide.item.next": "Go to the next place",
+	"hide.item.remove": "Remove from the list: {text}",
+	"hide.item.remove.title": "Remove from the list",
+	"hide.item.repeated": "Another item has the same label.",
+	"hide.item.similar": "Similar – please check",
+	"hide.item.places.one": "{count} place",
+	"hide.item.places.few": "{count} places",
+	"hide.item.places.other": "{count} places",
+	"hide.form": "{text} ({count}×)",
+	"hide.place.page": "Page {page}",
+	"hide.place.hidden": "Hide on page {page}: {text}",
+	"hide.place.more": "Show more",
+	"hide.save": "Save a copy…",
+	"hide.copy": "Copy text",
+	"hide.progress": "Creating and checking the copy: {percent}",
+	"hide.saved": "The copy “{file}” is saved. The open document hasn't changed.",
+	"hide.copied":
+		"The text of the document with the labels is in the clipboard.",
+	"hide.copied.withoutText": "Pages without text: {pages}.",
+	"hide.page": "Page {page}",
+	"hide.fileName": "without personal data",
+	"hide.summary.title": "Copy without personal data",
+	"hide.summary.hidden.one": "{items} will be hidden in {count} place.",
+	"hide.summary.hidden.few": "{items} will be hidden in {count} places.",
+	"hide.summary.hidden.other": "{items} will be hidden in {count} places.",
+	"hide.summary.items.one": "{count} item",
+	"hide.summary.items.few": "{count} items",
+	"hide.summary.items.other": "{count} items",
+	"hide.summary.warnings": "Please check",
+	"hide.summary.visible.one": "{count} place stays visible: {texts}",
+	"hide.summary.visible.few": "{count} places stay visible: {texts}",
+	"hide.summary.visible.other": "{count} places stay visible: {texts}",
+	"hide.summary.withoutText":
+		"Pages without text (scans) couldn't be searched: {pages}",
+	"hide.summary.unknownText":
+		"Some text can't be read, and so not searched either, on pages: {pages}",
+	"hide.summary.pictures":
+		"The program doesn't see into pictures; they stay as they are on pages: {pages}",
+	"hide.summary.leftOut": "The copy won't contain",
+	"hide.summary.comments.one": "{count} comment",
+	"hide.summary.comments.few": "{count} comments",
+	"hide.summary.comments.other": "{count} comments",
+	"hide.summary.signatures":
+		"the digital signature (it contains a name and wouldn't be valid after the change)",
+	"hide.summary.password": "the password – anyone can open the copy",
+	"hide.summary.properties": "descriptive data, attachments and scripts",
+	"hide.summary.note":
+		"The program may not have found everything. Go through the copy before you pass it on.",
+	"hide.close.title": "Discard the marked data?",
+	"hide.close.text":
+		"No copy has been made from the marked data yet. The program forgets them when you close this; the document stays unchanged.",
+	"hide.close.discard": "Discard",
+	"hide.original.title": "The original file can't be overwritten",
+	"hide.original.text":
+		"“{file}” is the open document with the real data. Save the copy under another name.",
+	"hide.original.again": "Choose another name",
+	"hide.error.load":
+		"The document couldn't be read for hiding data. No copy was made.",
+	"hide.error.save":
+		"The copy couldn't be created. The document stays unchanged.",
+	"hide.error.label":
+		"The label “{label}” contains some of the hidden data. Rename it.",
+	"hide.error.unreadable":
+		"The content of some pages can't be read, so the data can't be reliably removed from them. No copy was made. Pages: {pages}",
+	"hide.error.inPicture":
+		"Some of the data are in a scanned picture and the program can't remove them from it yet. No copy was made. Pages: {pages}",
+	"hide.error.stillThere":
+		"Some of the data would stay in the copy on page {page}, so no copy was made.",
+	"hide.error.stillInFile":
+		"The program couldn't verify that none of the data stayed in the copy, so no copy was made.",
+	"hide.error.clipboard":
+		"The text couldn't be put into the clipboard. Try again.",
 };

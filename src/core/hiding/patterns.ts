@@ -55,6 +55,15 @@ const LEGAL_FORMS = [
 	"SE|Ltd\\.?|LLC|Inc\\.?|GmbH|AG|KG|plc",
 ];
 const LEGAL_FORM = new RegExp(`[\\s,]+(?:${LEGAL_FORMS.join("|")})\\s*$`, "iu");
+const LEGAL_FORM_FIRST = new RegExp(
+	`^[\\s,]+(?:${LEGAL_FORMS.join("|")})(?!\\p{L})`,
+	"iu",
+);
+
+/** Is it a name of a company? `after` = what is written after it. */
+export const hasLegalForm = (text: string, after = ""): boolean =>
+	LEGAL_FORM.test(text) || LEGAL_FORM_FIRST.test(after);
+
 /** How the legal forms are compared. */
 const LEGAL_ENDINGS =
 	"spolsro spzoo sro as vos ks zs zú ops se ltd llc inc gmbh ag plc".split(" ");
@@ -209,18 +218,29 @@ export function wordsOf({ text, plain, capital, breaks }: SearchText): Word[] {
 /** Another case of the word, or the word without accents (Novak). */
 class NameWord {
 	readonly #forms: WordForms;
-	readonly #plain: string;
+	/** Also of the basic form: Novák of Novákem. */
+	readonly #plain: ReadonlySet<string>;
 
 	constructor(word: string) {
 		this.#forms = new WordForms(word);
-		this.#plain = [...word].map(withoutAccent).join("");
+		this.#plain = new Set(
+			this.#forms.bases.map((base) => [...base].map(withoutAccent).join("")),
+		);
+	}
+
+	/** The shortest possible basic forms; the others have them inside. */
+	get bases(): string[] {
+		const { bases } = this.#forms;
+		return bases.filter(
+			(base) => !bases.some((other) => other !== base && base.includes(other)),
+		);
 	}
 
 	matches(word: Word): boolean {
 		return (
 			word.capital &&
 			(this.#forms.has(word.text) ||
-				(word.text === word.plain && word.plain === this.#plain))
+				(word.text === word.plain && this.#plain.has(word.plain)))
 		);
 	}
 
@@ -302,11 +322,13 @@ function personFinders(name: string): Array<(text: SearchText) => Match[]> {
 	return [
 		(searched) => wholes(searched, wholeName, "whole"),
 		byWords,
-		...surnames.map(
-			(word) =>
-				(searched: SearchText): Match[] =>
-					inAddresses(searched, word),
-		),
+		...surnameWords
+			.flatMap(({ bases }) => bases)
+			.map(
+				(word) =>
+					(searched: SearchText): Match[] =>
+						inAddresses(searched, word),
+			),
 	];
 }
 

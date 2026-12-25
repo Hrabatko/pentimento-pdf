@@ -12,6 +12,7 @@
 	font-size: 14px;
 	--toolbar-height: 48px;
 	--panel-width: 170px;
+	--hiding-width: 340px;
 	--radius: 4px;
 	--radius-large: 8px;
 	accent-color: var(--accent);
@@ -35,6 +36,8 @@
 	--danger: light-dark(#c42b1c, #ff99a4);
 	--danger-soft: light-dark(#fde7e9, #442726);
 	--danger-text: light-dark(#9a1f13, #ffc9cf);
+	--similar: light-dark(#b45309, #fbbf24);
+	--similar-text: light-dark(#8a3f06, #fcd34d);
 	--info-soft: light-dark(#e6f1fb, #1d3346);
 	--info-text: light-dark(#003e73, #a8dcff);
 	--shadow-flyout: 0 8px 16px light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 40%));
@@ -236,6 +239,15 @@ input[type="password"]:focus {
 
 .document-area.with-panel {
 	left: var(--panel-width);
+}
+
+.document-area.with-hiding-panel {
+	right: var(--hiding-width);
+}
+
+/* What lies over the document moves together with it. */
+body:has(#hiding-panel:not([hidden])) :is(.message, .find-bar) {
+	right: calc(var(--hiding-width) + 1rem);
 }
 
 /* --- Thumbnail panel (003) --- */
@@ -1276,6 +1288,274 @@ dialog h2 {
 /* A button that does something else than confirm or cancel: on the left. */
 .dialog-other {
 	margin-right: auto;
+}
+
+/* --- Hiding personal data (027) --- */
+
+.hiding-panel {
+	position: absolute;
+	inset: var(--toolbar-height) 0 0 auto;
+	width: var(--hiding-width);
+	display: flex;
+	flex-direction: column;
+	border-left: 1px solid var(--border);
+	box-sizing: border-box;
+	background: var(--bg-surface);
+}
+
+.hiding-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.5rem 0.5rem 0.25rem 1rem;
+}
+
+.hiding-panel h2 {
+	margin: 0;
+	font-size: 1.05rem;
+	font-weight: 600;
+}
+
+.hiding-panel h3 {
+	margin: 0 0 0.25rem;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.hiding-panel p {
+	margin: 0;
+}
+
+.hiding-panel .icon-button {
+	display: inline-flex;
+	align-items: center;
+	border-color: transparent;
+	background: transparent;
+}
+
+.hiding-panel .icon-button:hover {
+	background: var(--control-hover);
+}
+
+.hiding-form {
+	padding: 0 1rem 0.75rem;
+	border-bottom: 1px solid var(--border);
+}
+
+.hiding-panel .field {
+	margin-bottom: 0.5rem;
+}
+
+.hiding-add {
+	display: flex;
+	align-items: flex-end;
+	gap: 0.5rem;
+}
+
+.hiding-add .field {
+	flex: 1;
+}
+
+#hiding-add {
+	margin-bottom: 0.5rem;
+}
+
+.hiding-panel select {
+	font: inherit;
+	min-height: 32px;
+	padding: 0.2rem 0.5rem;
+	border: 1px solid var(--border-strong);
+	border-bottom-color: var(--text-secondary);
+	border-radius: var(--radius);
+	background: var(--bg-raised);
+	color: var(--text);
+}
+
+.hiding-panel :is(select, summary, .hiding-list):focus-visible {
+	outline: 2px solid var(--text);
+	outline-offset: 1px;
+}
+
+.hiding-hint {
+	color: var(--text-secondary);
+	font-size: 0.85rem;
+}
+
+.hiding-error {
+	color: var(--danger);
+	font-weight: 600;
+}
+
+.hiding-error:not(:empty) {
+	margin-bottom: 0.5rem;
+}
+
+.hiding-items {
+	flex: 1;
+	overflow-y: auto;
+	padding: 0.75rem 1rem;
+}
+
+.hiding-list,
+.hiding-list ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.hiding-item {
+	margin-top: 0.5rem;
+	padding: 0.5rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-large);
+	background: var(--bg-raised);
+}
+
+.hiding-item-head {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.hiding-label {
+	flex: 1;
+	min-width: 0;
+}
+
+.hiding-item-head .hiding-label[aria-invalid="true"] {
+	border-color: var(--danger);
+}
+
+.hiding-repeated {
+	color: var(--danger);
+	font-size: 0.85rem;
+}
+
+/* Buttons that look like a text: they go to the place in the document. */
+.hiding-list .hiding-go {
+	flex: 1;
+	width: 100%;
+	min-width: 0;
+	min-height: 28px;
+	padding: 0.15rem 0.25rem;
+	border-color: transparent;
+	background: transparent;
+	text-align: left;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	flex-shrink: 1;
+}
+
+.hiding-list .hiding-go:hover {
+	background: var(--control-hover);
+}
+
+.hiding-item-text {
+	font-weight: 600;
+}
+
+.hiding-item.is-visible .hiding-item-text {
+	color: var(--text-secondary);
+	text-decoration: line-through;
+}
+
+/* Similar texts must stand out: the user has to check them. */
+.hiding-forms {
+	margin: 0.25rem 0;
+	padding: 0.25rem 0.5rem 0.4rem;
+	border: 1px dashed var(--similar);
+	border-radius: var(--radius);
+}
+
+.hiding-forms legend {
+	padding: 0 0.25rem;
+	color: var(--similar-text);
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+.hiding-forms label {
+	display: flex;
+	align-items: baseline;
+	gap: 0.4rem;
+	overflow-wrap: anywhere;
+}
+
+.hiding-list summary {
+	padding: 0.15rem 0.25rem;
+	border-radius: var(--radius);
+	color: var(--text-secondary);
+	cursor: pointer;
+}
+
+.hiding-place {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.4rem;
+}
+
+.hiding-place > input {
+	margin-top: 0.5rem;
+}
+
+.hiding-place mark {
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--text) 16%, transparent);
+	color: inherit;
+	font-weight: 600;
+}
+
+.hiding-place mark.is-similar {
+	background: color-mix(in srgb, var(--similar) 35%, transparent);
+}
+
+.hiding-place small {
+	display: block;
+	color: var(--text-secondary);
+}
+
+.hiding-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	padding: 0.75rem 1rem;
+	border-top: 1px solid var(--border);
+}
+
+/* What will be hidden, shown over the page (white in both modes). */
+.hiding-marks {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	z-index: 5;
+}
+
+.hiding-mark {
+	position: absolute;
+	box-sizing: border-box;
+	border: 1px solid #1b1b1b;
+	background: rgb(27 27 27 / 24%);
+}
+
+.hiding-mark.is-similar {
+	border: 2px dashed #b45309;
+	background: rgb(245 158 11 / 28%);
+}
+
+.hiding-mark.is-visible {
+	border: 1px dashed #5d5d5d;
+	background: none;
+}
+
+.hiding-mark.is-current {
+	outline: 3px solid #005fb8;
+	outline-offset: 1px;
+}
+
+.hiding-dialog h3 {
+	margin: 0.75rem 0 0;
+	font-size: 1rem;
+	font-weight: 600;
 }
 
 /* About (016): the license text scrolls inside the dialog. */

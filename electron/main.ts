@@ -25,6 +25,7 @@ import {
 	resolveAppFile,
 	START_URL,
 } from "./app-files.ts";
+import { registerClipboardService } from "./clipboard-service.ts";
 import { type DialogLanguage, registerFileService } from "./file-service.ts";
 import { filePathsFromArgs, parseLaunchData } from "./launch-args.ts";
 
@@ -297,6 +298,7 @@ if (!app.requestSingleInstanceLock({ files: launchedPaths })) {
 				},
 			},
 		);
+		registerClipboardService();
 		createWindow(launchedPaths);
 	});
 }

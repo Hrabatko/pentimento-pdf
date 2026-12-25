@@ -1,0 +1,102 @@
+// Marks over the pages: what will be hidden, what is only similar and what the
+// user leaves visible (spec 027). In parts of the page, so that they fit at any
+// zoom; pdf.js removes them whenever it draws the page again.
+import type { ListedPlace } from "../../core/hiding/hiding-list.ts";
+import { screenBox } from "../change-highlight.ts";
+import type { PdfView } from "../pdf-view.ts";
+
+const percent = (part: number, whole: number): string =>
+	`${(100 * part) / whole}%`;
+
+export class PlaceMarks {
+	readonly #view: PdfView;
+	#places = new Map<number, ListedPlace[]>();
+	/** Key of the place the user went to. */
+	#current: string | null = null;
+
+	constructor(view: PdfView) {
+		this.#view = view;
+	}
+
+	/** Shows these places instead of the ones before. */
+	show(places: Iterable<ListedPlace>): void {
+		this.#places = Map.groupBy(places, ({ page }) => page);
+		for (const layer of this.#layers()) {
+			layer.remove();
+		}
+		for (const page of this.#places.keys()) {
+			if (this.#isDrawn(page)) {
+				this.drawPage(page);
+			}
+		}
+	}
+
+	clear(): void {
+		this.#current = null;
+		this.show([]);
+	}
+
+	/** pdf.js has just drawn the page. */
+	drawPage(page: number): void {
+		const places = this.#places.get(page);
+		const element = this.#view.pageElement(page);
+		const viewport = this.#view.pageViewport(page);
+		element?.querySelector(":scope > .hiding-marks")?.remove();
+		if (places === undefined || element === null || viewport === null) {
+			return;
+		}
+		const layer = document.createElement("div");
+		layer.className = "hiding-marks";
+		for (const { key, item, boxes, isSimilar, hidden } of places) {
+			for (const box of boxes) {
+				const { left, top, width, height } = screenBox(viewport, box);
+				const mark = document.createElement("div");
+				mark.className = "hiding-mark";
+				mark.classList.toggle("is-similar", isSimilar && hidden);
+				mark.classList.toggle("is-visible", !hidden);
+				mark.classList.toggle("is-current", key + item === this.#current);
+				Object.assign(mark.style, {
+					left: percent(left, viewport.width),
+					top: percent(top, viewport.height),
+					width: percent(width, viewport.width),
+					height: percent(height, viewport.height),
+				});
+				layer.append(mark);
+			}
+		}
+		element.append(layer);
+	}
+
+	/** Goes to the place; the view moves only when the place isn't seen. */
+	goTo({ page, key, item }: ListedPlace): void {
+		this.#current = key + item;
+		for (const mark of document.querySelectorAll(".hiding-mark.is-current")) {
+			mark.classList.remove("is-current");
+		}
+		this.drawPage(page);
+		const mark = this.#view
+			.pageElement(page)
+			?.querySelector(".hiding-mark.is-current");
+		if (mark == null) {
+			return;
+		}
+		const box = mark.getBoundingClientRect();
+		const seen = this.#view.scrollContainer.getBoundingClientRect();
+		if (
+			box.top < seen.top ||
+			box.bottom > seen.bottom ||
+			box.left < seen.left ||
+			box.right > seen.right
+		) {
+			mark.scrollIntoView({ block: "center", inline: "nearest" });
+		}
+	}
+
+	#layers(): NodeListOf<Element> {
+		return this.#view.scrollContainer.querySelectorAll(".hiding-marks");
+	}
+
+	#isDrawn(page: number): boolean {
+		return this.#view.pageElement(page)?.querySelector("canvas") != null;
+	}
+}

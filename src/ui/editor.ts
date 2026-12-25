@@ -137,6 +137,8 @@ import { ThumbnailPanel } from "./thumbnails.ts";
 export interface EditorDeps {
 	readonly view: PdfView;
 	readonly showMessage: (text: Message, kind: "error" | "info") => void;
+	/** The document is shown again after a change. */
+	readonly onChangeShown: () => void;
 	/** Signatures became baked in (saving, opening): they can no longer be edited (012). */
 	readonly onSignaturesFrozen: () => void;
 	/** Text being typed into an open field (006, 020), not in the document yet. */
@@ -160,6 +162,8 @@ export interface EditorDeps {
 		readonly password: HTMLButtonElement;
 		/** "⋯ → Document properties…" (021). */
 		readonly properties: HTMLButtonElement;
+		/** "⋯ → Hide personal data…" (027). */
+		readonly hideData: HTMLButtonElement;
 		/** Lock icon in the toolbar: the document will be saved with a password (005, 010). */
 		readonly lock: HTMLButtonElement;
 		readonly editText: HTMLButtonElement;
@@ -183,6 +187,15 @@ export interface ShownDocument {
 	readonly handle: FileRef | null;
 	/** A new document (from images, 019): it has unsaved changes right away. */
 	readonly unsaved?: boolean;
+}
+
+/** The document as it is now, for an action that doesn't change it. */
+export interface CurrentDocument {
+	readonly bytes: Uint8Array;
+	readonly fileName: string;
+	/** The file it is saved in; null = a new document. */
+	readonly handle: FileRef | null;
+	readonly hasPassword: boolean;
 }
 
 export type PageAction =
@@ -825,6 +838,7 @@ export class Editor {
 			formatPageIndicatorTotal(pageCount);
 		await this.refreshThumbnails();
 		this.updateState();
+		this.deps.onChangeShown();
 		void this.refreshScanPages();
 	}
 
@@ -1452,6 +1466,31 @@ export class Editor {
 		return answer === "continue";
 	}
 
+	/**
+	 * Runs an action that only reads the document, after the edits started before
+	 * it. Closing the window during it loses no change.
+	 */
+	withDocument(
+		task: (document: CurrentDocument) => Promise<void>,
+	): Promise<void> {
+		this.deps.typing.finish();
+		return this.enqueue(
+			async () => {
+				const { session } = this;
+				if (session !== null) {
+					await task({
+						bytes: session.current.bytes,
+						fileName: session.fileName,
+						handle: this.handle,
+						hasPassword: session.current.password !== null,
+					});
+				}
+			},
+			undefined,
+			{ harmless: true },
+		);
+	}
+
 	// --- Document properties and hidden data (021) -----------------------------
 
 	/** Ctrl+D. Text being typed gets into the document first. */
@@ -1644,6 +1683,7 @@ export class Editor {
 		split.disabled = !editable;
 		password.disabled = !editable;
 		this.deps.elements.properties.disabled = !editable;
+		this.deps.elements.hideData.disabled = !editable;
 		this.deps.elements.editText.disabled = !editable;
 		this.deps.elements.sign.disabled = !editable;
 		this.updateOcrButton(editable);

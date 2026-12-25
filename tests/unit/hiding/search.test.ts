@@ -133,6 +133,22 @@ describe("podobné tvary (027)", () => {
 		]);
 	});
 
+	test("označené skloněné jméno najde i základní tvar, e-mail a jméno bez háčků", async () => {
+		const bytes = await pageWithRows(
+			"zastoupená panem Janem Novákem",
+			"Novák prohlašuje, že Jan Novák",
+			"jan.novak@example.com a Jan Novak",
+			"Nový Janov, Novotný",
+		);
+		assert.deepEqual(await found(bytes, item("person", "Janem Novákem")), [
+			"Janem Novákem",
+			"Novák ~",
+			"Jan Novák ~",
+			"jan.novak@example.com ~",
+			"Jan Novak ~",
+		]);
+	});
+
 	test("tituly k jménu nepatří, dvojité příjmení se hledá i po částech", async () => {
 		const bytes = await pageWithRows(
 			"Mgr. Jana Nováková-Svobodová, Ph.D.",

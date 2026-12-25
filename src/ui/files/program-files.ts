@@ -18,6 +18,7 @@ interface Bridge {
 	pickImage(): Promise<unknown>;
 	pickImages(): Promise<unknown>;
 	pickSave(suggestedName: string): Promise<unknown>;
+	same(token: string, other: string): Promise<unknown>;
 	write(token: string, bytes: Uint8Array): Promise<unknown>;
 	pickFolder(): Promise<unknown>;
 	exists(token: string, name: string): Promise<unknown>;
@@ -33,6 +34,7 @@ const BRIDGE_METHODS = [
 	"pickImage",
 	"pickImages",
 	"pickSave",
+	"same",
 	"write",
 	"pickFolder",
 	"exists",
@@ -241,6 +243,16 @@ export function createProgramFiles(bridge: Bridge): Files {
 				throw unexpected("Uložit jako");
 			}
 			return fileRef(value.token, value.name);
+		},
+		async isSame(a, b) {
+			const value = await bridge.same(
+				tokenOf(fileTokens, a, a.name),
+				tokenOf(fileTokens, b, b.name),
+			);
+			if (typeof value !== "boolean") {
+				throw unexpected("porovnání souborů");
+			}
+			return value;
 		},
 		async write(target, bytes) {
 			return written(

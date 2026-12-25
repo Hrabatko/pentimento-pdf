@@ -24,6 +24,7 @@ import { setupAboutDialog } from "./about-dialog.ts";
 import { askPassword, showProgress } from "./dialogs.ts";
 import { Editor, isPageAction } from "./editor.ts";
 import { files, type OpenedFile } from "./files/index.ts";
+import { HidingMode } from "./hiding/hiding-mode.ts";
 import {
 	currentLanguage,
 	currentLanguagePreference,
@@ -104,6 +105,7 @@ const ui = {
 	split: element("split-button", HTMLButtonElement),
 	password: element("password-button", HTMLButtonElement),
 	properties: element("properties-button", HTMLButtonElement),
+	hideData: element("hide-data-button", HTMLButtonElement),
 	lock: element("lock-indicator", HTMLButtonElement),
 	moreButton: element("more-button", HTMLButtonElement),
 	moreMenu: element("more-menu", HTMLElement),
@@ -140,6 +142,7 @@ const view = new PdfView(ui.viewerContainer, ui.viewer, {
 		});
 	},
 	onFindResult: showFindResult,
+	onPageDrawn: (pageIndex) => hidingMode.pageDrawn(pageIndex),
 });
 
 setupAboutDialog(
@@ -161,6 +164,7 @@ const editor = new Editor({
 	showMessage,
 	// After saving, the signature is also deselected (012).
 	onSignaturesFrozen: () => signatureMode.cancel(),
+	onChangeShown: () => hidingMode.documentShown(),
 	typing: {
 		hasText: () => textMode.hasTypedText,
 		finish: () => textMode.finishTyping(),
@@ -178,6 +182,7 @@ const editor = new Editor({
 		split: ui.split,
 		password: ui.password,
 		properties: ui.properties,
+		hideData: ui.hideData,
 		lock: ui.lock,
 		editText: ui.editText,
 		sign: ui.sign,
@@ -236,6 +241,21 @@ new SignatureMenu({
 	menu: ui.signatureMenu,
 	showMessage,
 	onChoose: (signature) => signatureMode.startPlacing(signature),
+});
+
+const hidingMode = new HidingMode({
+	view,
+	container: ui.viewerContainer,
+	button: ui.hideData,
+	currentBytes: () => editor.currentBytes(),
+	withDocument: (task) => editor.withDocument(task),
+	stopEditing: () => {
+		textMode.finishTyping();
+		textMode.setActive(false);
+		signatureMode.cancel();
+	},
+	isEditing: () => textMode.isActive || signatureMode.isPlacing,
+	showMessage,
 });
 
 let hasDocument = false;
@@ -331,7 +351,10 @@ async function openFiles(picked: readonly OpenedFile[]): Promise<void> {
 			return;
 		}
 		const images = await looksLikeImage(choice.file.file);
-		if (!(await editor.confirmDiscard())) {
+		if (
+			!(await hidingMode.confirmLeaving()) ||
+			!(await editor.confirmDiscard())
+		) {
 			return;
 		}
 		if (images) {
@@ -402,6 +425,7 @@ function showOpenedPdf(
 		hideMessage();
 		textMode.reset();
 		signatureMode.reset();
+		hidingMode.reset();
 		showDocument(result.pageCount);
 		return {
 			fileName: name,
@@ -662,7 +686,9 @@ ui.findInput.addEventListener("keydown", (event) => {
  */
 function isTyping(target: EventTarget | null): boolean {
 	return (
-		target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
+		target instanceof HTMLInputElement ||
+		target instanceof HTMLTextAreaElement ||
+		target instanceof HTMLSelectElement
 	);
 }
 

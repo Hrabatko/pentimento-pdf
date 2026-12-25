@@ -5,16 +5,12 @@
 import { randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
-import {
-	type BrowserWindow,
-	dialog,
-	type IpcMainInvokeEvent,
-	ipcMain,
-} from "electron";
-import { isAppUrl } from "./app-files.ts";
+import { type BrowserWindow, dialog, type IpcMainInvokeEvent } from "electron";
 import { isPlainFileName } from "./file-names.ts";
 import { isOpenablePath } from "./launch-args.ts";
+import { handleRequest as handle } from "./page-requests.ts";
 import { writeSafely } from "./safe-write.ts";
+import { isSameFile } from "./same-file.ts";
 
 /** A file for the page: a token (to write back), the name and the content. */
 export interface PickedFile {
@@ -71,11 +67,6 @@ export async function pickedFile(
 	}
 }
 
-/** Only the app's page may send a request (Electron recommendation). */
-function fromApp(event: IpcMainInvokeEvent): boolean {
-	return isAppUrl(event.senderFrame?.url ?? "");
-}
-
 function isBytes(value: unknown): value is Uint8Array {
 	return value instanceof Uint8Array;
 }
@@ -94,17 +85,6 @@ export function registerFileService(
 	launchedFor: (event: IpcMainInvokeEvent) => readonly string[],
 	languages: DialogLanguages,
 ): void {
-	const handle = (
-		channel: string,
-		run: (event: IpcMainInvokeEvent, ...args: unknown[]) => Promise<unknown>,
-	): void => {
-		ipcMain.handle(channel, (event, ...args) => {
-			if (!fromApp(event)) {
-				throw new Error(`Požadavek „${channel}“ nepřišel ze stránky aplikace.`);
-			}
-			return run(event, ...args);
-		});
-	};
 	const open = async (
 		event: IpcMainInvokeEvent,
 		options: Electron.OpenDialogOptions,
@@ -181,6 +161,16 @@ export function registerFileService(
 			token: fileToken(result.filePath),
 			name: basename(result.filePath),
 		};
+	});
+
+	handle("files:same", async (_event, token, other) => {
+		const [a, b] = [token, other].map((each) =>
+			typeof each === "string" ? files.get(each) : undefined,
+		);
+		if (a === undefined || b === undefined) {
+			throw new Error("Porovnání souborů, které uživatel nevybral.");
+		}
+		return isSameFile(a, b);
 	});
 
 	handle("files:write", async (_event, token, bytes) => {

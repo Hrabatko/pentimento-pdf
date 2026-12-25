@@ -56,6 +56,8 @@ export interface PdfViewCallbacks {
 	onPageChange(pageNumber: number, pageCount: number, byUser: boolean): void;
 	onZoomChange(zoom: number): void;
 	onFindResult(result: FindResult): void;
+	/** A page (0-based index) has just been drawn, or drawn again. */
+	onPageDrawn(pageIndex: number): void;
 }
 
 interface FindMatchesCount {
@@ -125,6 +127,20 @@ async function prepareFieldValues(
 	const found = await prepareValues(document, pageNumber - 1);
 	ready.add(pageNumber);
 	return found;
+}
+
+/** Loads a document the same way for showing it and for checking a copy (027). */
+export function loadPdf(data: Uint8Array): PDFDocumentLoadingTask {
+	return getDocument({
+		// pdf.js transfers the data to the worker and thereby empties the array;
+		// the app keeps the bytes (edits, Undo), hence a copy.
+		data: data.slice(),
+		cMapUrl: `${ASSETS}cmaps/`,
+		standardFontDataUrl: `${ASSETS}standard_fonts/`,
+		iccUrl: `${ASSETS}iccs/`,
+		wasmUrl: `${ASSETS}wasm/`,
+		enableXfa: false,
+	});
 }
 
 export class PdfView {
@@ -497,16 +513,7 @@ export class PdfView {
 		askPassword: PasswordPrompt,
 		keepView?: { page: number; samePlace?: boolean },
 	): Promise<OpenResult> {
-		const task = getDocument({
-			// pdf.js transfers the data to the worker and thereby empties the array;
-			// the app keeps the bytes (edits, Undo), hence a copy.
-			data: data.slice(),
-			cMapUrl: `${ASSETS}cmaps/`,
-			standardFontDataUrl: `${ASSETS}standard_fonts/`,
-			iccUrl: `${ASSETS}iccs/`,
-			wasmUrl: `${ASSETS}wasm/`,
-			enableXfa: false,
-		});
+		const task = loadPdf(data);
 		let cancelled = false;
 		let usedPassword: string | undefined;
 		task.onPassword = (update: (password: string) => void, reason: number) => {
@@ -758,6 +765,9 @@ export class PdfView {
 		this.eventBus.on("pagerender", (event: { pageNumber: number }) => {
 			void this.onPageRender(event.pageNumber);
 		});
+		this.eventBus.on("pagerendered", (event: { pageNumber: number }) =>
+			this.callbacks.onPageDrawn(event.pageNumber - 1),
+		);
 		this.eventBus.on(
 			"annotationlayerrendered",
 			(event: { pageNumber: number }) => this.keepLayerInert(event.pageNumber),

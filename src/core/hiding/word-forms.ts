@@ -84,20 +84,71 @@ function stemsOf(word: string): Stem[] {
 	]);
 }
 
-/** Tells whether a word may be another case of the given one (lower case). */
+/** All forms of a word in its basic form. */
+const formsOf = (word: string): Set<string> =>
+	new Set([
+		word,
+		...stemsOf(word)
+			.filter(({ text }) => text.length >= 2)
+			.flatMap(({ text, endings }) => endings.map((ending) => text + ending)),
+	]);
+
+/**
+ * Endings a marked name may have in another case (Novákem, Svobodou, Černého).
+ * Without "ů": Janů or Martinů is a surname of its own, not a form of Jan.
+ */
+const CASES = [
+	..."a e ě i o u y í ovi ové em ěm ou ům".split(" "),
+	..."é ého ému ém ým ých ými ho mu m ch".split(" "),
+];
+/** What a basic form may end with: Novák, Svoboda, Nováková, Marie, Jiří, Ivo, Černý. */
+const BASIC = ["", "a", "á", "e", "í", "o", "ý"];
+
+/** The stem as it was before the changes of its last consonants. */
+function unchanged(stem: string): string[] {
+	const last = stem.at(-1) ?? "";
+	const start = stem.slice(0, -1);
+	const hard = Object.entries(SOFTENED)
+		.filter(([, soft]) => soft.includes(last))
+		.map(([letter]) => start + letter);
+	const before = start.at(-1) ?? "";
+	const plain = Object.keys(BEFORE_K).find((key) => BEFORE_K[key] === before);
+	return [
+		stem,
+		...hard,
+		// Pavl-a of Pavel, Zdeňk-a of Zdeněk.
+		`${start}e${last}`,
+		...(plain === undefined ? [] : [`${start.slice(0, -1)}${plain}ě${last}`]),
+	];
+}
+
+/** Possible basic forms of a name that may be in any case: Novákem → Novák. */
+function basesOf(word: string): string[] {
+	const stems = CASES.filter((ending) => word.endsWith(ending))
+		.map((ending) => word.slice(0, word.length - ending.length))
+		.filter((stem) => stem.length >= 2)
+		.flatMap(unchanged);
+	const bases = new Set(
+		stems.flatMap((stem) => BASIC.map((ending) => stem + ending)),
+	);
+	bases.delete(word);
+	return [word, ...[...bases].filter((base) => formsOf(base).has(word))];
+}
+
+/**
+ * Tells whether a word may be another case of the given one (lower case),
+ * which itself may be in any case.
+ */
 export class WordForms {
 	readonly word: string;
+	/** What the basic form of the word may be, the word itself first. */
+	readonly bases: readonly string[];
 	readonly #forms: ReadonlySet<string>;
 
 	constructor(word: string) {
 		this.word = word;
-		const stems = stemsOf(word).filter(({ text }) => text.length >= 2);
-		this.#forms = new Set([
-			word,
-			...stems.flatMap(({ text, endings }) =>
-				endings.map((ending) => text + ending),
-			),
-		]);
+		this.bases = basesOf(word);
+		this.#forms = new Set(this.bases.flatMap((base) => [...formsOf(base)]));
 	}
 
 	has(word: string): boolean {

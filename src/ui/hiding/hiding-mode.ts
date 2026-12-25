@@ -1,0 +1,480 @@
+// Hiding personal data in a copy of the document (spec 027): connects the panel,
+// the marks on the pages and the list in the core. The open document never
+// changes and nothing about the data is stored anywhere.
+
+import { writeErrorMessage } from "../../core/edit-messages.ts";
+import { createCopy } from "../../core/hiding/create-copy.ts";
+import {
+	readForHiding,
+	type SearchedDocument,
+} from "../../core/hiding/hide-data.ts";
+import { HidingList } from "../../core/hiding/hiding-list.ts";
+import {
+	copiedText,
+	copyFileName,
+	hidingErrorMessage,
+	LABEL_WORDS,
+	pagesWithoutText,
+	summaryOf,
+} from "../../core/hiding/hiding-texts.ts";
+import type { HiddenKind } from "../../core/hiding/patterns.ts";
+import { addedTextAt } from "../../core/hiding/places.ts";
+import type { HidingError } from "../../core/hiding/read-pages.ts";
+import {
+	formatPercent,
+	joinMessages,
+	type Message,
+	message,
+} from "../../core/i18n/index.ts";
+import { describePages } from "../../core/page-order.ts";
+import { copyToClipboard } from "../clipboard.ts";
+import { choose, showProgress } from "../dialogs.ts";
+import type { CurrentDocument } from "../editor.ts";
+import { loadFallbackFont } from "../fallback-fonts.ts";
+import { type FileRef, files } from "../files/index.ts";
+import { currentLanguage, onLanguageChange, tr } from "../i18n.ts";
+import { loadPdf, type PdfView } from "../pdf-view.ts";
+import { HidingPanel } from "./hiding-panel.ts";
+import { readByPdfJs } from "./other-reader.ts";
+import { PlaceMarks } from "./place-marks.ts";
+import { selectedText } from "./selected-text.ts";
+import { confirmCopy } from "./summary-dialog.ts";
+
+export interface HidingDeps {
+	readonly view: PdfView;
+	readonly container: HTMLElement;
+	/** "⋯ → Hide personal data…" */
+	readonly button: HTMLButtonElement;
+	currentBytes(): Uint8Array | null;
+	/** Runs the task after the edits started so far. */
+	withDocument(
+		task: (document: CurrentDocument) => Promise<void>,
+	): Promise<void>;
+	/** Text can't be marked while it is being edited. */
+	stopEditing(): void;
+	isEditing(): boolean;
+	showMessage(text: Message, kind: "error" | "info"): void;
+}
+
+/** The window may react after working for so long (ms). */
+const WORK_AT_ONCE = 12;
+
+/** Lets the window react now and then. */
+function breather(): () => Promise<void> {
+	let last = performance.now();
+	return async () => {
+		if (performance.now() - last > WORK_AT_ONCE) {
+			await new Promise((resolve) => {
+				setTimeout(resolve);
+			});
+			last = performance.now();
+		}
+	};
+}
+
+export class HidingMode {
+	readonly #deps: HidingDeps;
+	readonly #panel: HidingPanel;
+	readonly #marks: PlaceMarks;
+	#list: HidingList | null = null;
+	/** The state of the document the list belongs to. */
+	#bytes: Uint8Array | null = null;
+	#reading: Promise<HidingList | null> | null = null;
+	/** Counts the changes of the list; the last one a copy was made of. */
+	#changes = 0;
+	#copied = 0;
+
+	constructor(deps: HidingDeps) {
+		this.#deps = deps;
+		this.#marks = new PlaceMarks(deps.view);
+		const change =
+			<Args extends unknown[]>(
+				run: (list: HidingList, ...args: Args) => void,
+			) =>
+			(...args: Args): void => {
+				if (this.#list !== null) {
+					run(this.#list, ...args);
+					this.#showChange();
+				}
+			};
+		this.#panel = new HidingPanel({
+			add: (kind, text) => void this.#add(kind, text),
+			remove: change((list, id: string) => list.remove(id)),
+			rename: (id, label) => this.#rename(id, label),
+			setItemHidden: change((list, id: string, hidden: boolean) =>
+				list.setItemHidden(id, hidden),
+			),
+			setFormHidden: change((list, id: string, form: string, hidden: boolean) =>
+				list.setFormHidden(id, form, hidden),
+			),
+			setPlaceHidden: change(
+				(list, id: string, place: string, hidden: boolean) =>
+					list.setPlaceHidden(id, place, hidden),
+			),
+			goTo: (place) => this.#marks.goTo(place),
+			save: () => void this.#makeCopy("hide.save"),
+			copyText: () => void this.#makeCopy("hide.copy"),
+			close: () => void this.#close(),
+		});
+		deps.button.addEventListener("click", () => void this.open());
+		document.addEventListener("pointerup", (event) => this.#onPointer(event));
+		window.addEventListener("beforeunload", (event) => {
+			if (this.isUnfinished) {
+				event.preventDefault();
+			}
+		});
+		onLanguageChange(() => this.#panel.updateTexts());
+	}
+
+	/** Closing would lose data marked by hand no copy was made of yet. */
+	get isUnfinished(): boolean {
+		return this.#list?.isEmpty === false && this.#changes !== this.#copied;
+	}
+
+	async open(): Promise<void> {
+		this.#deps.stopEditing();
+		this.#panel.setOpen(true);
+		this.#panel.focus();
+		await this.#upToDate();
+	}
+
+	/** Another document has been opened. */
+	reset(): void {
+		this.#list = null;
+		this.#bytes = null;
+		this.#reading = null;
+		this.#changes = 0;
+		this.#copied = 0;
+		this.#marks.clear();
+		this.#panel.setOpen(false);
+	}
+
+	/** Asks before the marked data are lost; true = nothing to lose or agreed. */
+	async confirmLeaving(): Promise<boolean> {
+		if (!this.isUnfinished) {
+			return true;
+		}
+		const answer = await choose(tr("hide.close.title"), tr("hide.close.text"), [
+			{ value: "discard", label: tr("hide.close.discard"), primary: true },
+			{ value: "cancel", label: tr("common.cancel") },
+		]);
+		return answer === "discard";
+	}
+
+	/** The document has changed (an edit, Undo…) and is shown again. */
+	documentShown(): void {
+		if (this.#panel.isOpen) {
+			void this.#upToDate();
+		}
+	}
+
+	pageDrawn(page: number): void {
+		if (this.#panel.isOpen) {
+			this.#marks.drawPage(page);
+		}
+	}
+
+	async #close(): Promise<void> {
+		if (await this.confirmLeaving()) {
+			this.reset();
+			this.#deps.container.focus();
+		}
+	}
+
+	// --- The list ----------------------------------------------------------------
+
+	/** The list for the document as it is now; null = there is none. */
+	#upToDate(): Promise<HidingList | null> {
+		const bytes = this.#deps.currentBytes();
+		if (bytes === null || !this.#panel.isOpen) {
+			return Promise.resolve(null);
+		}
+		if (this.#reading === null || bytes !== this.#bytes) {
+			this.#bytes = bytes;
+			this.#reading = this.#read(bytes);
+		}
+		return this.#reading;
+	}
+
+	async #read(bytes: Uint8Array): Promise<HidingList | null> {
+		this.#panel.setReading(true);
+		// The places may be elsewhere now.
+		this.#marks.clear();
+		const breathe = breather();
+		const read = await readForHiding(bytes, {
+			loadFont: loadFallbackFont,
+			onPage: async () => {
+				await breathe();
+				return bytes === this.#bytes;
+			},
+		});
+		if (bytes !== this.#bytes) {
+			return this.#upToDate();
+		}
+		this.#panel.setReading(false);
+		if (!read.ok) {
+			this.#showError(read.error);
+			this.reset();
+			return null;
+		}
+		this.#useDocument(read.value);
+		return this.#list;
+	}
+
+	#useDocument(document: SearchedDocument): void {
+		if (this.#list === null) {
+			this.#list = new HidingList(document);
+		} else {
+			this.#list.setDocument(document);
+			// The copy is of the document before the change.
+			this.#changes++;
+		}
+		this.#showList();
+	}
+
+	#showChange(): void {
+		this.#changes++;
+		this.#showList();
+	}
+
+	#showList(): void {
+		const items = this.#list?.items ?? [];
+		this.#panel.showItems(items);
+		this.#marks.show(items.flatMap(({ places }) => places));
+	}
+
+	async #add(kind: HiddenKind, text: string): Promise<void> {
+		const list = await this.#upToDate();
+		if (list === null) {
+			return;
+		}
+		const added = list.add(kind, text, tr(LABEL_WORDS[kind]));
+		if (!added.ok) {
+			this.#panel.showError(
+				tr(added.error === "too-short" ? "hide.tooShort" : "hide.notFound"),
+			);
+			return;
+		}
+		window.getSelection()?.empty();
+		this.#panel.offer("", kind);
+		this.#showChange();
+		this.#panel.focus();
+	}
+
+	#rename(id: string, label: string): string {
+		const list = this.#list;
+		if (list === null) {
+			return label;
+		}
+		const renamed = list.rename(id, label);
+		this.#changes++;
+		// The marks don't show labels; the panel keeps its fields (the user may be
+		// just clicking on something else in it).
+		this.#panel.showRepeatedLabels(list.items);
+		return renamed;
+	}
+
+	/** Offers what the user marked on the page, or the field they clicked on. */
+	#onPointer(event: PointerEvent): void {
+		const { container, view } = this.#deps;
+		const { target } = event;
+		if (
+			!this.#panel.isOpen ||
+			this.#deps.isEditing() ||
+			event.button !== 0 ||
+			!(target instanceof Node)
+		) {
+			return;
+		}
+		const marked = selectedText(container);
+		if (marked !== "") {
+			this.#offer(marked);
+			return;
+		}
+		const page =
+			target instanceof Element && container.contains(target)
+				? target.closest<HTMLElement>(".page")
+				: null;
+		const pageIndex = Number(page?.dataset["pageNumber"]) - 1;
+		const viewport = page === null ? null : view.pageViewport(pageIndex);
+		const flow = this.#list?.document.pages[pageIndex]?.flow;
+		if (page === null || viewport === null || flow == null) {
+			return;
+		}
+		const box = page.getBoundingClientRect();
+		const [x, y] = viewport.convertToPdfPoint(
+			event.clientX - box.left - page.clientLeft,
+			event.clientY - box.top - page.clientTop,
+		);
+		const text = addedTextAt(flow, Number(x), Number(y));
+		if (text !== "") {
+			this.#offer(text);
+		}
+	}
+
+	#offer(text: string): void {
+		this.#panel.offer(text, this.#list?.guess(text) ?? "person");
+	}
+
+	// --- The copy ----------------------------------------------------------------
+
+	#makeCopy(wanted: "hide.save" | "hide.copy"): Promise<void> {
+		return this.#deps.withDocument(async (document) => {
+			const list = await this.#upToDate();
+			if (list === null) {
+				return;
+			}
+			const label = list.labelWithData;
+			if (label !== null) {
+				this.#showError({ kind: "label", label });
+				return;
+			}
+			if (!(await confirmCopy(summaryOf(list, document.hasPassword), wanted))) {
+				return;
+			}
+			const changes = this.#changes;
+			const name = copyFileName(document.fileName, list, tr("hide.fileName"));
+			const withoutText = pagesWithoutText(list);
+			const copy = await this.#create(document.bytes, list);
+			if (copy === null) {
+				return;
+			}
+			const done =
+				wanted === "hide.save"
+					? await this.#save(copy.bytes, name, document)
+					: await this.#copyText(copy.texts, withoutText);
+			if (done) {
+				this.#copied = changes;
+			}
+		});
+	}
+
+	async #create(bytes: Uint8Array, list: HidingList) {
+		const { length } = list.document.pages;
+		const breathe = breather();
+		let cancelled = false;
+		let step = 0;
+		/** Every page is changed, read again and read by pdf.js. */
+		const onPage = async (): Promise<boolean> => {
+			const done = Math.min(step++ / (3 * length), 1);
+			showProgress(
+				tr("hide.progress", {
+					percent: formatPercent(currentLanguage(), Math.round(100 * done)),
+				}),
+				() => {
+					cancelled = true;
+				},
+			);
+			await breathe();
+			return !cancelled;
+		};
+		try {
+			const copy = await createCopy(bytes, list.hiddenItems, list.plans, {
+				loadFont: loadFallbackFont,
+				onPage,
+				readElsewhere: async (written) => {
+					const task = loadPdf(written);
+					try {
+						return await readByPdfJs(await task.promise, onPage);
+					} finally {
+						await task.destroy();
+					}
+				},
+			});
+			if (!copy.ok) {
+				this.#showError(copy.error);
+				return null;
+			}
+			return copy.value;
+		} finally {
+			showProgress(null);
+		}
+	}
+
+	async #save(
+		bytes: Uint8Array,
+		suggested: string,
+		{ handle }: CurrentDocument,
+	): Promise<boolean> {
+		const target = await this.#pickTarget(suggested, handle);
+		if (target === null) {
+			return false;
+		}
+		const written = await files.write(target, bytes);
+		if (!written.ok) {
+			this.#deps.showMessage(
+				writeErrorMessage(written.error, target.name),
+				"error",
+			);
+			return false;
+		}
+		this.#deps.showMessage(
+			message("hide.saved", { file: target.name }),
+			"info",
+		);
+		return true;
+	}
+
+	/** Never the file of the open document: the real data would be lost. */
+	async #pickTarget(
+		suggested: string,
+		original: FileRef | null,
+	): Promise<FileRef | null> {
+		for (;;) {
+			const target = await files.pickSaveTarget(suggested);
+			if (
+				target === null ||
+				original === null ||
+				!(await files.isSame(target, original))
+			) {
+				return target;
+			}
+			const answer = await choose(
+				tr("hide.original.title"),
+				tr("hide.original.text", { file: original.name }),
+				[
+					{ value: "again", label: tr("hide.original.again"), primary: true },
+					{ value: "cancel", label: tr("common.cancel") },
+				],
+			);
+			if (answer !== "again") {
+				return null;
+			}
+		}
+	}
+
+	async #copyText(
+		texts: readonly string[],
+		withoutText: readonly number[],
+	): Promise<boolean> {
+		const text = copiedText(
+			texts,
+			(page) => `--- ${tr("hide.page", { page })} ---`,
+		);
+		if (!(await copyToClipboard(text))) {
+			this.#deps.showMessage(message("hide.error.clipboard"), "error");
+			return false;
+		}
+		this.#deps.showMessage(
+			joinMessages([
+				message("hide.copied"),
+				...(withoutText.length === 0
+					? []
+					: [
+							message("hide.copied.withoutText", {
+								pages: describePages(withoutText),
+							}),
+						]),
+			]),
+			"info",
+		);
+		return true;
+	}
+
+	#showError(error: HidingError): void {
+		const text = hidingErrorMessage(error);
+		if (text !== null) {
+			this.#deps.showMessage(text, "error");
+		}
+	}
+}

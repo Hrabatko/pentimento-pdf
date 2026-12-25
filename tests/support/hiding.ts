@@ -173,8 +173,14 @@ export async function copyOf(
 			},
 		]),
 	);
-	return createCopy(bytes, items, plans, {
-		loadFont: loadFallback,
-		readElsewhere,
-	});
+	return copyFrom(bytes, items, plans, readElsewhere);
 }
+
+/** Makes the copy the way the list says. */
+export const copyFrom = (
+	bytes: Uint8Array,
+	items: readonly HiddenItem[],
+	plans: ReadonlyMap<number, PagePlan>,
+	readElsewhere = readByPdfJs,
+): Promise<Result<HidingCopy, HidingError>> =>
+	createCopy(bytes, items, plans, { loadFont: loadFallback, readElsewhere });

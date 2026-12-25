@@ -40,6 +40,39 @@ const MAX_ROWS = 6;
 
 const MARK = /^\p{M}+$/u;
 
+/** The rest of the row before and after the text, at most `length` characters. */
+export function textAround(
+	flow: PageFlow,
+	ranges: readonly Range[],
+	length: number,
+): { before: string; after: string } {
+	const first = ranges[0]?.from ?? 0;
+	const last = (ranges.at(-1)?.to ?? 1) - 1;
+	const row = (source: number): Segment | undefined =>
+		flow.segments.find((segment) => isIn(segment, source));
+	const text = (from: number, to: number): string => {
+		let written = "";
+		for (let i = from; i < to; i++) {
+			written += `${flow.spaces[i] === 1 ? " " : ""}${flow.chars[i] ?? ""}`;
+		}
+		return written;
+	};
+	const space = flow.spaces[first] === 1 ? " " : "";
+	const before = text(row(first)?.from ?? first, first) + space;
+	const after = text(last + 1, row(last)?.to ?? last + 1);
+	// Whole words only, so that a piece of a word isn't taken for another one.
+	return {
+		before:
+			before.length > length
+				? before.slice(-length).replace(/^\S*/, "…")
+				: before,
+		after:
+			after.length > length
+				? after.slice(0, length).replace(/\S*$/, "…")
+				: after,
+	};
+}
+
 /** Prepared texts of the pieces of rows, the same for all data. */
 const prepared = new WeakMap<PageFlow, SearchText[]>();
 
@@ -157,6 +190,18 @@ export function findPlaces(flow: PageFlow, pattern: Pattern): Found[] {
 		}
 	}
 	return [...found.values()];
+}
+
+/** The value of a filled-in field (or an added text) at the point of the page. */
+export function addedTextAt(flow: PageFlow, x: number, y: number): string {
+	const segment = flow.segments.find((each) => {
+		if (!each.added) {
+			return false;
+		}
+		const [x0, y0, x1, y1] = boxOfRange(flow, each);
+		return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+	});
+	return segment === undefined ? "" : textOf(flow, [segment]);
 }
 
 const isIn = (segment: Segment | undefined, source: number): boolean =>
