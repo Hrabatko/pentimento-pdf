@@ -116,26 +116,66 @@ export async function checkCopy(
 		return fail({ kind: "still-there", page: null });
 	}
 	const hidden = hiddenTexts(items, plans);
-	/** Looks for the data, except those that are a part of a text left visible. */
-	const lookFor = (left: readonly Found[]) => {
-		const shown = left.map(({ text }) => comparable(text));
-		const wanted = hidden.filter(
-			(text) => !shown.some((other) => other.includes(text)),
-		);
-		return (text: SearchText): boolean =>
-			wanted.some((data) => wholes(text, data).length > 0);
-	};
-	const page = elsewhere.findIndex((pieces, index) => {
-		const isIn = lookFor(plans.get(index)?.leave ?? []);
-		return pieces.some((text) => isIn(plainSearchText(text)));
-	});
+	const page = elsewhere.findIndex((pieces, index) =>
+		isIn(
+			pieces.map((text) => plainSearchText(text)),
+			hidden,
+			countTexts(plans.get(index)?.leave ?? []),
+		),
+	);
 	if (page >= 0) {
 		return fail({ kind: "still-there", page });
 	}
-	const isIn = lookFor([...plans.values()].flatMap(({ leave }) => leave));
-	return isInFile(doc, objects, isIn)
+	const left = countTexts([...plans.values()].flatMap(({ leave }) => leave));
+	for (const form of items.flatMap(({ visibleForms }) => [...visibleForms])) {
+		left.set(form, left.get(form) ?? 0);
+	}
+	return isInFile(doc, objects, hidden, left)
 		? fail({ kind: "still-there", page: null })
 		: ok({ bytes, texts });
+}
+
+/** How many times each text is left visible. */
+function countTexts(left: readonly Found[]): Map<string, number> {
+	const counts = new Map<string, number>();
+	for (const { text } of left) {
+		const key = comparable(text);
+		counts.set(key, (counts.get(key) ?? 0) + 1);
+	}
+	return counts;
+}
+
+/**
+ * Is any of the hidden data in the texts, except inside those left visible?
+ * One left visible may be divided between the texts and then can't be told
+ * from the hidden data that are a part of it.
+ */
+function isIn(
+	texts: readonly SearchText[],
+	hidden: readonly string[],
+	left: ReadonlyMap<string, number>,
+): boolean {
+	const divided = [...left]
+		.filter(
+			([shown, count]) =>
+				texts.reduce((sum, text) => sum + wholes(text, shown).length, 0) <
+				count,
+		)
+		.map(([shown]) => shown);
+	const wanted = hidden.filter(
+		(data) => !divided.some((shown) => shown.includes(data)),
+	);
+	return texts.some((text) => {
+		const places = wanted.flatMap((data) => wholes(text, data));
+		if (places.length === 0) {
+			return false;
+		}
+		const visible = [...left.keys()].flatMap((shown) => wholes(text, shown));
+		return places.some(
+			({ from, to }) =>
+				!visible.some((place) => place.from <= from && place.to >= to),
+		);
+	});
 }
 
 /** Is it a place the user left visible? */
@@ -168,16 +208,20 @@ function hiddenTexts(
 function isInFile(
 	doc: PDFDocument,
 	read: ReadonlySet<PDFObject>,
-	isIn: (text: SearchText) => boolean,
+	hidden: readonly string[],
+	left: ReadonlyMap<string, number>,
 ): boolean {
+	/** A string is never divided: only the texts left visible may be in it. */
+	const whole = new Map([...left.keys()].map((text) => [text, 0]));
 	for (const [, object] of doc.context.enumerateIndirectObjects()) {
-		if (stringsIn(object).some((text) => isIn(plainSearchText(text)))) {
+		const strings = stringsIn(object).map((text) => plainSearchText(text));
+		if (isIn(strings, hidden, whole)) {
 			return true;
 		}
 		if (object instanceof PDFRawStream && !isBinary(object)) {
 			const texts = textsOfContent(doc, object, !read.has(object));
 			// A drawing that can't be read may have anything in it.
-			if (texts === null || texts.some(isIn)) {
+			if (texts === null || isIn(texts, hidden, left)) {
 				return true;
 			}
 		}

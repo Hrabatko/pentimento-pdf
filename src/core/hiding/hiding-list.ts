@@ -4,7 +4,12 @@
 import type { Box } from "../text/geometry.ts";
 import type { PagePlan } from "./create-copy.ts";
 import { guessKind } from "./guess-kind.ts";
-import type { HiddenItem, SearchedDocument } from "./hide-data.ts";
+import {
+	type HiddenItem,
+	placesOfForms,
+	type SearchedDocument,
+	withoutVisible,
+} from "./hide-data.ts";
 import { cleanLabel, nextLabel, repeatedLabels } from "./labels.ts";
 import type { PageFlow } from "./page-flow.ts";
 import { type HiddenKind, type Pattern, patternOf } from "./patterns.ts";
@@ -252,13 +257,15 @@ export class HidingList {
 			this.#assigned.map((places, page): [number, PagePlan] => {
 				const isLeft = (place: Place<string>): boolean =>
 					visible.get(place.item)?.has(this.#keyOf(page, place)) === true;
-				return [
-					page,
-					{
-						hide: places.filter((place) => !isLeft(place)),
-						leave: places.filter(isLeft),
-					},
-				];
+				const hide = places.filter((place) => !isLeft(place));
+				const forms = this.#items
+					.filter(({ hidden }) => hidden)
+					.flatMap(({ found, visibleForms }) =>
+						placesOfForms(found[page] ?? [], visibleForms),
+					)
+					// Another item hides them.
+					.filter((place) => !hide.some((other) => overlap(place, other)));
+				return [page, { hide, leave: [...places.filter(isLeft), ...forms] }];
 			}),
 		);
 	}
@@ -303,10 +310,7 @@ export class HidingList {
 						new Map(
 							items.map(({ id, found, visibleForms }) => [
 								id,
-								(found[page] ?? []).filter(
-									({ rank, text }) =>
-										rank === "whole" || !visibleForms.has(comparable(text)),
-								),
+								withoutVisible(found[page] ?? [], visibleForms),
 							]),
 						),
 					),
@@ -359,11 +363,10 @@ export class HidingList {
 		const assigned = (this.#assigned[page] ?? []).filter(
 			(place) => place.item === item.id,
 		);
-		const visible = (item.found[page] ?? []).filter(
-			({ rank, text }) =>
-				!item.hidden ||
-				(rank !== "whole" && item.visibleForms.has(comparable(text))),
-		);
+		const found = item.found[page] ?? [];
+		const visible = item.hidden
+			? placesOfForms(found, item.visibleForms)
+			: found;
 		const shown = [
 			...assigned.map((place) => ({ place, isTaken: true })),
 			// Without the doubles: "Novák" inside "Jan Novák".
@@ -377,6 +380,11 @@ export class HidingList {
 		);
 	}
 }
+
+const overlap = (a: Found, b: Found): boolean =>
+	a.ranges.some(({ from, to }) =>
+		b.ranges.some((other) => from < other.to && to > other.from),
+	);
 
 /** Similar texts by how often they are there. */
 function formsOf(

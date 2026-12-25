@@ -17,6 +17,7 @@ import {
 	copyFrom,
 	newDocument,
 	pageWithRows,
+	readByPdfJs,
 	searched,
 } from "../../support/hiding.ts";
 import { value } from "../text/helpers.ts";
@@ -172,6 +173,77 @@ describe("co zůstane viditelné (027)", () => {
 		assert.equal(list.items[0]?.places.at(-1)?.canChange, false);
 		list.setFormHidden(id, wife?.key ?? "", true);
 		assert.equal(placesOf(list, id).at(-1), "Novákové");
+	});
+
+	test("tvar rozdělený koncem řádku zůstane viditelný celý", async () => {
+		const bytes = await pageWithRows(
+			"Dílo převezme Jan Novák, jindy Jana",
+			"Nováková. Protokol podepíše Novák",
+			"nebo Nováková.",
+		);
+		const list = await listOf(bytes);
+		const id = add(list, "person", "Jan Novák");
+		assert.deepEqual(placesOf(list, id), [
+			"Jan Novák",
+			"Jana Nováková",
+			"Novák",
+			"Nováková",
+		]);
+		const form = list.items[0]?.forms.find(
+			({ text }) => text === "Jana Nováková",
+		);
+		list.setFormHidden(id, form?.key ?? "", false);
+		assert.deepEqual(placesOf(list, id), [
+			"Jan Novák",
+			"(Jana Nováková)",
+			"Novák",
+			"Nováková",
+		]);
+		const copy = value(await copyFrom(bytes, list.hiddenItems, list.plans));
+		assert.deepEqual(copy.texts, [
+			[
+				"Dílo převezme [JMÉNO 1], jindy Jana",
+				"Nováková. Protokol podepíše [JMÉNO 1]",
+				"nebo [JMÉNO 1].",
+			].join("\n"),
+		]);
+	});
+
+	test("viditelný tvar nebrání skrýt stejné slovo jinde a nic neprojde kontrolou navíc", async () => {
+		const bytes = await pageWithRows(
+			"Jan Novák, Jana Nováková, e-mail novak@example.com",
+			"Nováková i Novak podepsali.",
+		);
+		const list = await listOf(bytes);
+		const id = add(list, "person", "Jan Novák");
+		for (const text of ["Jana Nováková", "novak@example.com"]) {
+			const form = list.items[0]?.forms.find((each) => each.text === text);
+			assert.ok(form, text);
+			list.setFormHidden(id, form.key, false);
+		}
+		const plans = list.plans;
+		assert.deepEqual(
+			plans.get(0)?.leave.map(({ text }) => text),
+			["Jana Nováková", "novak@example.com"],
+		);
+		const copy = value(await copyFrom(bytes, list.hiddenItems, plans));
+		assert.deepEqual(copy.texts, [
+			"[JMÉNO 1], Jana Nováková, e-mail novak@example.com\n[JMÉNO 1] i [JMÉNO 1] podepsali.",
+		]);
+		// The other program still finds the surname next to the visible name.
+		const missed = await copyFrom(
+			bytes,
+			list.hiddenItems,
+			plans,
+			async (written) => {
+				const pages = await readByPdfJs(written);
+				return pages.map((pieces) => [...pieces, "a Nováková"]);
+			},
+		);
+		assert.deepEqual(missed, {
+			ok: false,
+			error: { kind: "still-there", page: 0 },
+		});
 	});
 
 	test("jedno místo a celý údaj", async () => {

@@ -126,13 +126,41 @@ function searchedPage({ units, flow }: OpenedPage): SearchedPage {
 	};
 }
 
+const isInside = (inner: Found, outer: Found): boolean =>
+	inner.ranges.every(({ from, to }) =>
+		outer.ranges.some((range) => range.from <= from && range.to >= to),
+	);
+
+const hasForm = ({ rank, text }: Found, forms: ReadonlySet<string>): boolean =>
+	rank !== "whole" && forms.has(comparable(text));
+
+/** The places of the forms left visible. */
+export const placesOfForms = (
+	places: readonly Found[],
+	visibleForms: ReadonlySet<string>,
+): readonly Found[] => places.filter((place) => hasForm(place, visibleForms));
+
+/**
+ * The places of an item without the forms left visible – also without what is
+ * inside them: the surname of a name divided by the end of a row.
+ */
+export function withoutVisible(
+	places: readonly Found[],
+	visibleForms: ReadonlySet<string>,
+): readonly Found[] {
+	const visible = placesOfForms(places, visibleForms);
+	return visible.length === 0
+		? places
+		: places.filter(
+				(place) =>
+					place.rank === "whole" ||
+					!visible.some((other) => isInside(place, other)),
+			);
+}
+
 /** All places of the item on the page, without the forms left visible. */
-export function findItem(
+export const findItem = (
 	flow: PageFlow,
 	pattern: Pattern,
 	{ visibleForms }: Pick<HiddenItem, "visibleForms">,
-): Found[] {
-	return findPlaces(flow, pattern).filter(
-		({ rank, text }) => rank === "whole" || !visibleForms.has(comparable(text)),
-	);
-}
+): readonly Found[] => withoutVisible(findPlaces(flow, pattern), visibleForms);
