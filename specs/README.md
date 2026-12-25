@@ -51,6 +51,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 024 | [Osnova dokumentu a odkazy](024-osnova-a-odkazy.md)                        | navrh                   | P2       |
 | 025 | [Tisk](025-tisk.md)                                                        | navrh                   | P1       |
 | 026 | [Vyplňování formulářů](026-vyplnovani-formularu.md)                        | napad                   | P2       |
+| 027 | [Skrytí citlivých údajů](027-skryti-citlivych-udaju.md)                    | navrh                   | P1       |
 
 ## Nevyřešená zjištění
 
@@ -84,7 +85,7 @@ Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) ote
 | **M19 – Vlastnosti dokumentu**       | Vlastnosti dokumentu (Ctrl+D) s úpravou; odstranění skrytých údajů, příloh a skriptů.                                                                     | 021         |
 | **M20 – Zobrazení polí a komentářů** | Vyplněná pole formulářů, komentáře a poznámky vidět na stránce jako v Readeru, jen ke čtení.                                                              | 023         |
 
-Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) je hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Vlastnosti dokumentu (M19, 021) zůstávají v pořadí za nimi.
+Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) je hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Skrytí citlivých údajů (027) je návrh, o jeho pořadí vlastník teprve rozhodne. Vlastnosti dokumentu (M19, 021) zůstávají v pořadí za nimi.
 
 Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější milníky může vlastník přeřadit.
 
@@ -233,3 +234,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-25 (rozhodnutí vlastníka): specifikace 023 schválena včetně kritérií (A) jako milník M20 a staví se hned; po ní se rozebere vyplňování formulářů (026).
 
 2026-12-25 (rozhodnutí vlastníka): zobrazení polí a komentářů 023 (milník M20) je ručně ověřené a v `main`. Další se rozebere vyplňování formulářů (026).
+
+2026-12-25 (rozhodnutí vlastníka): nový požadavek 027, skrytí citlivých údajů (např. smlouva pro AI model). Mění rozhodnutí z 2026-11-05, že se začernění nedělá. Údaje se nahradí štítky; část navrhne program, zbytek označí uživatel; text se štítky půjde zkopírovat pro AI; klíč ke štítkům se nedělá. Pořadí vůči 021 a 026 je otevřená otázka.

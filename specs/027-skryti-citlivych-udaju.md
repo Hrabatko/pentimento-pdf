@@ -1,0 +1,129 @@
+# 027 – Skrytí citlivých údajů
+
+- **Stav:** navrh
+- **Priorita:** P1
+- **Závisí na:** 006 a 007 (úprava textu), 008 (rozpoznání textu), 021 (odstranění skrytých údajů), 023 (zobrazení polí a komentářů)
+
+## Cíl
+
+Předat dokument, třeba smlouvu, AI modelu nebo cizímu člověku bez citlivých údajů. Text má zůstat čitelný a srozumitelný, jen místo jmen, rodných čísel a dalších údajů jsou v něm štítky. Skutečné údaje v kopii nesmí zůstat ani skryté. Bezplatný Adobe Reader to neumí.
+
+## Popis
+
+**„⋯ → Skrýt citlivé údaje…“** otevře vpravo panel se seznamem údajů ke skrytí. Seznam vzniká dvěma způsoby:
+
+- **program navrhne** údaje s jasným tvarem: rodná čísla, IČO, DIČ, čísla účtů, telefony a e-maily;
+- **uživatel označí** ostatní, hlavně jména, firmy a adresy. Program k nim najde všechny další výskyty v dokumentu, i v jiném pádu (Novák, Nováka, Novákovi).
+
+Každý údaj dostane **štítek**, stejný v celém dokumentu: Jan Novák → [JMÉNO 1]. Štítek jde přejmenovat, třeba na [PRODÁVAJÍCÍ]. Na stránce je štítek bílým písmem v černém poli.
+
+Program nic neskryje bez potvrzení. Po kontrole seznamu jsou dvě možnosti:
+
+- **Uložit kopii…** vytvoří nové PDF bez citlivých údajů;
+- **Zkopírovat text** dá text celého dokumentu se štítky do schránky, takže jde rovnou vložit do chatu s AI.
+
+Otevřený dokument se nezmění. Všechno běží v počítači, program se nikam nepřipojuje.
+
+## Akceptační kritéria
+
+Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; vlastník je schvaluje spolu se specifikací.
+
+### Návrhy programu
+
+- [ ] Po otevření panelu program projde celý dokument a navrhne rodná čísla, IČO, DIČ, čísla účtů (i IBAN), telefony a e-maily. Údaje s kontrolní číslicí navrhne, jen když vychází. **(N)**
+- [ ] Stejný údaj pozná i v jiném zápisu: rodné číslo bez lomítka, účet nebo telefon s mezerami, údaj rozdělený na dva řádky.
+- [ ] Částky, data a lhůty program sám nenavrhuje; ručně je označit jde.
+- [ ] Dokument s 200 stránkami textu se projde do 3 sekund; okno přitom nezamrzne a hledání jde zrušit. **(N)**
+
+### Ruční označení
+
+- [ ] Text označený myší jde přidat do seznamu a vybrat, co to je: jméno, firma, adresa nebo jiný údaj. **(N)**
+- [ ] Program k němu najde všechny další výskyty v dokumentu bez ohledu na velikost písmen a zalomení řádku.
+- [ ] Podobné tvary (jiný pád, samotné příjmení) nabídne také a v seznamu je zřetelně odliší, aby je uživatel zkontroloval. **(N)**
+
+### Seznam a štítky
+
+- [ ] Seznam ukazuje u každého údaje štítek, skutečný text a počet míst. Klik přejde na výskyt a na stránce je vidět, co se skryje. **(N)**
+- [ ] Vynechat jde celý údaj i jednotlivé místo.
+- [ ] Stejný údaj má v celém dokumentu stejný štítek, různé údaje mají různé štítky.
+- [ ] Štítek jde přejmenovat. Když by dva různé údaje měly stejný, program na to upozorní.
+- [ ] Program neukládá ani nenabízí tabulku, který štítek patří ke kterému údaji (rozhodnutí vlastníka 2026-12-25).
+- [ ] Zavření panelu nebo dokumentu s rozpracovaným ručním označením se nejdřív zeptá. **(N)**
+
+### Kopie bez údajů
+
+- [ ] Před vytvořením kopie program ukáže souhrn: kolik údajů a míst se skryje, co zůstane viditelné a které stránky nešly prohledat (skeny bez rozpoznaného textu). Připomene, že nemusel najít všechno. **(N)**
+- [ ] V kopii je místo údaje štítek v černém poli. Okolní text se neposune; delší štítek se zmenší, aby se vešel. **(N)**
+- [ ] Štítky jdou v kopii najít, označit a zkopírovat jako běžný text, i v Adobe Readeru.
+- [ ] Skrytý údaj v kopii není nikde: ve stránkách, ve skrytých popiscích, v osnově, v adresách odkazů, ve vlastnostech dokumentu ani v nepoužitých částech souboru.
+- [ ] Kopie nemá popisné údaje, přílohy ani skripty (stejně jako „Odstranit skryté údaje“ v 021).
+- [ ] Vyplněná pole formuláře jsou v kopii běžný text a platí pro ně totéž co pro ostatní text. Komentáře v kopii nejsou a program to v souhrnu řekne. **(N)**
+- [ ] Elektronický podpis certifikátem v kopii není, protože obsahuje jméno podepsaného a po úpravě by neplatil. Program to v souhrnu řekne.
+- [ ] Kopie dokumentu chráněného heslem heslo nemá a program to v souhrnu řekne. **(N)**
+- [ ] Program před uložením kopii znovu přečte jako cizí soubor. Když v ní skrytý údaj najde, kopii neuloží, text nezkopíruje a řekne, na které stránce problém je.
+- [ ] Nabídnutý název souboru neobsahuje žádný skrytý údaj: „Smlouva Novák.pdf“ → „Smlouva [JMÉNO 1] – bez údajů.pdf“. Původní soubor touto cestou nejde přepsat. **(N)**
+
+### Zkopírování textu
+
+- [ ] „Zkopírovat text“ dá do schránky text celého dokumentu ve správném pořadí se štítky místo údajů. Stránky jsou oddělené řádkem s číslem strany. **(N)**
+- [ ] Text vzniká z ověřené kopie, takže pro něj platí stejná kontrola.
+- [ ] Stránky bez textu program po zkopírování vyjmenuje.
+
+### Obrázky a skeny
+
+- [ ] Myší jde označit i obdélník: podpis, razítko, logo nebo část skenu. V kopii je toto místo černé přímo v obrázku a původní obsah v souboru není.
+- [ ] U skenu bez rozpoznaného textu program nabídne nejdřív text rozpoznat (008). Potom v něm hledá a skrývá stejně jako v běžném textu a začerní i místo v obrázku. **(N)**
+- [ ] Stránku, na které údaj nejde spolehlivě vymazat, program převede na obrázek s černými místy a rozpoznaným textem a řekne to. **(N)**
+
+### Návaznost
+
+- [ ] Otevřený dokument zůstane beze změny, nevznikne neuložená změna (017).
+- [ ] Program při tom nenaváže žádné síťové spojení (ověřeno testem jako v 002).
+- [ ] Funguje česky i anglicky (011), ve světlém i tmavém režimu (010) a celé jde ovládat klávesnicí. Anglické rozhraní má anglické štítky. **(N)**
+
+## Mimo rozsah
+
+- Tabulka štítků a skutečných údajů (klíč) a vrácení údajů zpět do textu.
+- Automatické rozpoznání jmen, firem a adres jazykovým modelem (zvětšilo by program o desítky až stovky MB).
+- Odeslání dokumentu do AI přímo z programu.
+- Víc souborů najednou; dokumenty jde předem sloučit (004).
+- Záruka, že dokument nejde poznat podle obsahu, a právní posouzení anonymizace.
+
+## Nastavení
+
+Žádné.
+
+## Otevřené otázky
+
+1. **Pořadí:** kdy se bude stavět?
+   - Doporučení: **021 → 027 → 026**. Skrytí údajů potřebuje odstranění skrytých údajů z 021 (schválené, menší). Vyplňování formulářů (026) umí i bezplatný Reader, skrytí údajů ne.
+   - Druhá možnost: nejdřív vyplňování formulářů (026), jak bylo v plánu.
+2. **Výsledek:** nová kopie, nebo změna otevřeného dokumentu?
+   - Doporučení: **vždy nová kopie**. Originál smlouvy se nedá omylem přepsat.
+   - Druhá možnost: jako v Acrobatu změnit otevřený dokument (jde vrátit přes Zpět do uložení).
+3. **Komentáře:** co s nimi v kopii?
+   - Doporučení: **vynechat všechny**. Bývají v nich jména a interní poznámky.
+   - Druhá možnost: nechat je a hledat údaje i v nich.
+4. **Podobné tvary** (Nováka, Novákovi, samotné „Novák“): mají být předem zaškrtnuté?
+   - Doporučení: **ano**, jen odlišené barvou. Skrýt něco navíc vadí méně než na něco zapomenout.
+   - Druhá možnost: ne, uživatel si je zaškrtne sám.
+
+## Poznámky
+
+2026-12-25 (podnět vlastníka): odstranit citlivá data, ideálně začernit. Hlavní použití: smlouva se předá AI modelu bez citlivých údajů. Mění rozhodnutí z 2026-11-05, že se začernění nedělá.
+
+2026-12-25 (rozhodnutí vlastníka): kombinace automatických návrhů a ručního označení; štítky místo pouhé černé; klíč ke štítkům ne; zkopírování textu pro AI ano.
+
+2026-12-25 (zjištění Claude Code, ověřeno pokusem mimo projekt):
+
+- Text 200 stran po 45 řádcích přečte jádro (`readPageText`) asi za 0,7 s.
+- Přepsat část řádku na štítek jde už dnešní funkcí (`replaceTextLine`): po přepsání je při čtení na místě jména a rodného čísla jen štítek.
+- Převod vyplněných polí na text (`flatten` v `@cantoo/pdf-lib`) skončí chybou, když některé pole nemá hotový vzhled. Bude potřeba vlastní převod.
+- Bez nové knihovny. Návrhy údajů jsou jen pravidla a kontrolní součty, velikost programu se prakticky nezmění.
+
+2026-12-25 (technické poznámky Claude Code, zatím neověřeno pokusem):
+
+- Ověření kopie hledá skryté údaje i v rozbalených proudech a řetězcích souboru, bez ohledu na mezery a velikost písmen. Místa, která uživatel nechal viditelná, se nepočítají.
+- Pozor i na skryté vrstvy (Z-053, Z-054, řeší se s 021), miniatury stránek, data XFA a strukturu dokumentu (`Alt`, `ActualText`).
+- Skloňování: porovnání podle kmene slova a běžných koncovek; raději nabídnout víc než méně.
+- Odhad: 3 dávky – (1) ruční označení, všechny výskyty, štítky, kopie s ověřením a zkopírování textu, (2) automatické návrhy, (3) obrázky, skeny a převod stránky na obrázek. Dokud není dávka 3, kopii dokumentu s místem, které nejde spolehlivě vymazat, program odmítne vytvořit.
