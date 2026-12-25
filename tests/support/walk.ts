@@ -56,6 +56,8 @@ interface Step {
 	readonly weight: number;
 	/** false = the step makes no sense now (e.g. nothing to undo). */
 	possible?(): boolean;
+	/** The step changes the document, but the app has no reason to show it again. */
+	readonly showsNothing?: boolean;
 	/** Returns what exactly it did, for the log. */
 	run(): Promise<string>;
 }
@@ -272,10 +274,10 @@ export class Walk {
 				this.#steps.filter((s) => s.possible?.() ?? true),
 			);
 			this.log.push(step.name);
-			const before = this.#model.pages;
+			const before = this.#model.state;
 			await this.#markShown();
 			const detail = await step.run();
-			if (this.#model.pages !== before) {
+			if (this.#model.state !== before && step.showsNothing !== true) {
 				// The result of the edit is shown (the state before may look the same).
 				await expect(this.#page.locator(".thumb[data-before]")).toHaveCount(0);
 			}
@@ -466,6 +468,7 @@ export class Walk {
 			bytes ?? new Uint8Array(),
 			this.#model.pages,
 			this.#model.password,
+			this.#model.properties,
 		);
 		return bytes ?? new Uint8Array();
 	}
@@ -887,6 +890,7 @@ export class Walk {
 			{
 				name: "heslo",
 				weight: 2,
+				showsNothing: true,
 				run: async () => {
 					const current = this.#model.password;
 					const remove = current !== null && random.next() < 0.5;
@@ -909,6 +913,41 @@ export class Walk {
 						: current === null
 							? "nastavit"
 							: "změnit";
+				},
+			},
+			{
+				name: "vlastnosti dokumentu",
+				weight: 2,
+				run: async () => {
+					const { title, producer } = this.#model.properties;
+					await page.keyboard.press("Control+D");
+					const dialog = page.locator("#properties-dialog");
+					await expect(dialog).toBeVisible();
+					const field = dialog.locator("#properties-title");
+					await expect(field).toHaveValue(title ?? "");
+					if (random.next() < 0.5) {
+						const newTitle = `Název ${++this.#counter}`;
+						await field.fill(newTitle);
+						await field.press("Enter");
+						await expect(dialog).toBeHidden();
+						this.#model.setProperties({ title: newTitle, producer });
+						return newTitle;
+					}
+					await dialog.locator("#properties-clean").click();
+					const question = page.locator("#hidden-dialog");
+					await expect(question).toBeVisible();
+					if (title === null && !producer) {
+						await expect(question.locator("#hidden-ok")).toBeHidden();
+						await page.keyboard.press("Escape");
+						await expect(question).toBeHidden();
+						await page.keyboard.press("Escape");
+						await expect(dialog).toBeHidden();
+						return "není co odstranit";
+					}
+					await question.locator("#hidden-ok").click();
+					await expect(dialog).toBeHidden();
+					this.#model.setProperties({ title: null, producer: false });
+					return "odstranit skryté údaje";
 				},
 			},
 			{
@@ -966,6 +1005,7 @@ export class Walk {
 							bytes ?? new Uint8Array(),
 							this.#model.pages.slice(from - 1, to),
 							this.#model.password,
+							this.#model.properties,
 						);
 					}
 					return `${way}: ${ranges.map(([from, to]) => rangeText(from, to)).join(", ")}`;
@@ -987,6 +1027,7 @@ export class Walk {
 							.map((i) => this.#model.pages[i])
 							.filter((p) => p !== undefined),
 						this.#model.password,
+						this.#model.properties,
 					);
 					return String(selected.map((i) => i + 1));
 				},
@@ -1181,6 +1222,7 @@ export class Walk {
 					this.#model = new DocumentModel(
 						this.#model.pages.map((item) => ({ ...item, signatures: [] })),
 						this.#model.password,
+						this.#model.properties,
 					);
 					return "";
 				},

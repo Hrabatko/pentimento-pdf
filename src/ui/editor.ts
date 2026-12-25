@@ -8,6 +8,7 @@ import {
 	moveChange,
 	type PageBox,
 	pagesChange,
+	propertiesChange,
 	rotateChange,
 	textChange,
 } from "../core/change-place.ts";
@@ -65,17 +66,22 @@ import {
 } from "../core/page-selection.ts";
 import { bytesForSaving } from "../core/password.ts";
 import {
+	changeProperties,
 	deletePages,
 	type EditableDocument,
 	type EditError,
 	extractPages,
+	findHiddenData,
 	insertPages,
 	movePages,
 	prepareForEditing,
+	readProperties,
+	removeHiddenData,
 	rotatePages,
 } from "../core/pdf-editing.ts";
 import { hasPdfSignature } from "../core/pdf-signature.ts";
 import { isPdfA } from "../core/pdfa.ts";
+import { removedMessage } from "../core/property-texts.ts";
 import { fail, ok, type Result } from "../core/result.ts";
 import { saveButtonState } from "../core/save-state.ts";
 import type { SavedSignature } from "../core/signature/signature-list.ts";
@@ -125,6 +131,7 @@ import { currentLanguage, onLanguageChange, tr, trm } from "./i18n.ts";
 import { askImageOptions, prepareImages, sortByName } from "./image-import.ts";
 import { recognizePage } from "./ocr.ts";
 import type { PdfView } from "./pdf-view.ts";
+import { askProperties } from "./properties-dialog.ts";
 import { ThumbnailPanel } from "./thumbnails.ts";
 
 export interface EditorDeps {
@@ -151,6 +158,8 @@ export interface EditorDeps {
 		readonly saveAs: HTMLButtonElement;
 		readonly split: HTMLButtonElement;
 		readonly password: HTMLButtonElement;
+		/** "⋯ → Document properties…" (021). */
+		readonly properties: HTMLButtonElement;
 		/** Lock icon in the toolbar: the document will be saved with a password (005, 010). */
 		readonly lock: HTMLButtonElement;
 		readonly editText: HTMLButtonElement;
@@ -198,6 +207,8 @@ export class Editor {
 	private session: DocumentSession | null = null;
 	private fileName: string | null = null;
 	private handle: FileRef | null = null;
+	/** Size of the opened or last saved file; null = a new document (021). */
+	private fileSize: number | null = null;
 	private selection: Selection = singleSelection(0);
 	/**
 	 * Signatures already saved on disk (or that were in the file when it was
@@ -367,6 +378,7 @@ export class Editor {
 		const { fileName, bytes, password } = shown;
 		this.fileName = fileName;
 		this.handle = shown.handle;
+		this.fileSize = shown.unsaved === true ? null : bytes.length;
 		this.selection = singleSelection(0);
 		const prepared = await prepareForEditing(bytes, password);
 		this.session = prepared.ok
@@ -897,6 +909,7 @@ export class Editor {
 		const written = await files.write(this.handle, bytes);
 		if (written.ok) {
 			session.markSaved();
+			this.fileSize = bytes.length;
 			await this.freezeShownSignatures();
 			this.updateState();
 			return true;
@@ -942,6 +955,7 @@ export class Editor {
 		}
 		this.handle = target;
 		this.fileName = target.name;
+		this.fileSize = bytes.length;
 		session.markSaved(target.name);
 		await this.freezeShownSignatures();
 		this.updateState();
@@ -1438,6 +1452,65 @@ export class Editor {
 		return answer === "continue";
 	}
 
+	// --- Document properties and hidden data (021) -----------------------------
+
+	/** Ctrl+D. Text being typed gets into the document first. */
+	showProperties(): Promise<void> {
+		this.deps.typing.finish();
+		return this.enqueue(() => this.showPropertiesNow(), undefined);
+	}
+
+	private async showPropertiesNow(): Promise<void> {
+		const session = this.session;
+		if (session === null) {
+			return;
+		}
+		const { bytes, pageCount, password } = session.current;
+		const properties = await readProperties(bytes);
+		if (!properties.ok) {
+			this.deps.showMessage(editErrorMessage(properties.error), "error");
+			return;
+		}
+		const answer = await this.answer(
+			askProperties(
+				{
+					properties: properties.value,
+					fileName: session.fileName,
+					pageCount,
+					fileSize: this.fileSize,
+					hasPassword: password !== null,
+				},
+				async () => {
+					const found = await findHiddenData(bytes);
+					if (!found.ok) {
+						this.deps.showMessage(editErrorMessage(found.error), "error");
+						return null;
+					}
+					return { found: found.value, isPdfA: await isPdfA(bytes) };
+				},
+			),
+		);
+		if (answer === null) {
+			return;
+		}
+		const result = await session.apply(
+			(current) =>
+				answer.action === "clean"
+					? removeHiddenData(current)
+					: changeProperties(current, answer.changes),
+			() => propertiesChange(answer.action),
+			{ samePageCount: true },
+		);
+		if (!result.ok) {
+			this.deps.showMessage(editErrorMessage(result.error), "error");
+			return;
+		}
+		await this.showState(this.currentIndex(), true);
+		if (answer.action === "clean") {
+			this.deps.showMessage(removedMessage(answer.found), "info");
+		}
+	}
+
 	// --- Splitting (004) -------------------------------------------------------
 
 	split(): Promise<void> {
@@ -1570,6 +1643,7 @@ export class Editor {
 		saveAs.disabled = !editable;
 		split.disabled = !editable;
 		password.disabled = !editable;
+		this.deps.elements.properties.disabled = !editable;
 		this.deps.elements.editText.disabled = !editable;
 		this.deps.elements.sign.disabled = !editable;
 		this.updateOcrButton(editable);
@@ -1613,6 +1687,10 @@ export class Editor {
 			contextMenu,
 		} = this.deps.elements;
 		password.addEventListener("click", () => void this.editPassword());
+		this.deps.elements.properties.addEventListener(
+			"click",
+			() => void this.showProperties(),
+		);
 		this.deps.elements.lock.addEventListener(
 			"click",
 			() => void this.editPassword(),

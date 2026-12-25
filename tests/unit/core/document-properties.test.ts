@@ -17,10 +17,13 @@ import {
 } from "../../../src/core/document-properties.ts";
 import {
 	changeProperties,
+	deletePages,
 	extractPages,
 	insertPages,
+	movePages,
 	prepareForEditing,
 	readProperties,
+	rotatePages,
 } from "../../../src/core/pdf-editing.ts";
 import { isPdfA } from "../../../src/core/pdfa.ts";
 import {
@@ -363,6 +366,20 @@ describe("vlastnosti při práci se stránkami (021)", () => {
 		// The new file isn't PDF/A: the profile of colours isn't copied.
 		const archived = await pdfA({ part: 2, level: "B" });
 		assert.equal(await isPdfA(value(await extractPages(archived, [0]))), false);
+	});
+
+	it("otočení, přesun ani smazání stránky žádný údaj nezmění (ani datum změny)", async () => {
+		const before = await (await withHiddenData()).save();
+		const expected = await read(before);
+		for (const edited of [
+			await rotatePages(before, [0], 90),
+			await movePages(before, [0], 2),
+			await deletePages(before, [1]),
+		]) {
+			const bytes = value(edited);
+			assert.deepEqual(await read(bytes), expected);
+			assert.deepEqual(await foundIn(bytes, ["pdf-lib", "Pentimento"]), []);
+		}
 	});
 
 	it("vložení stránek nechá údaje prvního dokumentu", async () => {

@@ -87,15 +87,24 @@ export function insertChange(
 	};
 }
 
+const notice = (key: MessageKey): ChangePlace => ({
+	kind: "message",
+	message: message(key),
+});
+
+/** Document properties (021) have no place in the document either. */
+export function propertiesChange(kind: "change" | "clean"): Change {
+	return {
+		undo: notice(`propertiesUndo.${kind}`),
+		redo: notice(`propertiesRedo.${kind}`),
+	};
+}
+
 /** Password: has no place in the document; Undo/Redo announce what happened. */
 export function passwordChange(
 	before: string | null,
 	after: string | null,
 ): Change {
-	const notice = (key: MessageKey): ChangePlace => ({
-		kind: "message",
-		message: message(key),
-	});
 	if (before === null) {
 		return {
 			undo: notice("passwordUndo.set"),

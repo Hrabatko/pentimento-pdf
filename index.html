@@ -148,6 +148,9 @@
 			</button>
 			<button id="split-button" type="button" role="menuitem" data-icon="arrows-split" data-needs-document hidden><span data-i18n="menu.split">Rozdělit</span></button>
 			<button id="password-button" type="button" role="menuitem" data-icon="key" data-needs-document hidden><span data-i18n="menu.password">Heslo…</span></button>
+			<button id="properties-button" type="button" role="menuitem" data-icon="file-info" data-needs-document hidden>
+				<span data-i18n="menu.properties">Vlastnosti dokumentu…</span><span class="shortcut" aria-hidden="true">Ctrl+D</span>
+			</button>
 			<hr class="menu-separator" data-needs-document hidden />
 			<button id="zoom-page-fit" type="button" role="menuitem" data-icon="maximize" data-needs-document hidden>
 				<span data-i18n="menu.pageFit">Celá stránka</span><span class="shortcut" aria-hidden="true">Ctrl+0</span>
@@ -347,6 +350,56 @@
 					<button id="security-ok" type="submit" value="ok" class="primary">Nastavit heslo</button>
 					<button type="submit" value="cancel" formnovalidate data-i18n="common.cancel">Zrušit</button>
 					<button id="security-remove" type="submit" value="remove" formnovalidate data-i18n="securityDialog.remove">Odstranit heslo</button>
+				</div>
+			</form>
+		</dialog>
+
+		<dialog id="properties-dialog" class="properties-dialog" aria-labelledby="properties-heading">
+			<form method="dialog">
+				<h2 id="properties-heading" data-i18n="properties.title">Vlastnosti dokumentu</h2>
+				<label class="field"><span data-i18n="properties.documentTitle">Název</span> <input id="properties-title" type="text" autocomplete="off" /></label>
+				<label class="field"><span data-i18n="properties.author">Autor</span> <input id="properties-author" type="text" autocomplete="off" /></label>
+				<label class="field"><span data-i18n="properties.subject">Předmět</span> <input id="properties-subject" type="text" autocomplete="off" /></label>
+				<label class="field"><span data-i18n="properties.keywords">Klíčová slova</span> <input id="properties-keywords" type="text" autocomplete="off" /></label>
+				<dl class="properties-list">
+					<dt data-i18n="properties.file">Soubor</dt>
+					<dd id="properties-file"></dd>
+					<dt data-i18n="properties.creator">Aplikace</dt>
+					<dd id="properties-creator"></dd>
+					<dt data-i18n="properties.producer">Převod do PDF</dt>
+					<dd id="properties-producer"></dd>
+					<dt data-i18n="properties.created">Vytvořeno</dt>
+					<dd id="properties-created"></dd>
+					<dt data-i18n="properties.modified">Změněno</dt>
+					<dd id="properties-modified"></dd>
+					<dt data-i18n="properties.pages">Počet stránek</dt>
+					<dd id="properties-pages"></dd>
+					<dt data-i18n="properties.size">Velikost souboru</dt>
+					<dd id="properties-size"></dd>
+					<dt data-i18n="properties.version">Verze PDF</dt>
+					<dd id="properties-version"></dd>
+					<dt data-i18n="properties.password">Chráněno heslem</dt>
+					<dd id="properties-password"></dd>
+				</dl>
+				<div class="dialog-buttons">
+					<button type="submit" value="ok" class="primary" data-i18n="common.ok">OK</button>
+					<button type="submit" value="cancel" formnovalidate data-i18n="common.cancel">Zrušit</button>
+					<button id="properties-clean" type="button" class="dialog-other" data-i18n="properties.clean">Odstranit skryté údaje…</button>
+				</div>
+			</form>
+		</dialog>
+
+		<!-- Opens above the dialog with the properties (021). -->
+		<dialog id="hidden-dialog" class="properties-dialog" aria-labelledby="hidden-heading">
+			<form method="dialog">
+				<h2 id="hidden-heading" data-i18n="hidden.title">Odstranit skryté údaje</h2>
+				<p id="hidden-text"></p>
+				<ul id="hidden-list" class="hidden-list"></ul>
+				<p id="hidden-note" data-i18n="hidden.note">Text, obrázky, stránky, komentáře, vyplněná pole, odkazy na stránky a heslo zůstanou.</p>
+				<p id="hidden-pdfa" data-i18n="hidden.pdfa">Dokument přestane být PDF/A (formát pro dlouhodobou archivaci); stránky se nezmění.</p>
+				<div class="dialog-buttons">
+					<button id="hidden-ok" type="submit" value="ok" class="primary" data-i18n="hidden.confirm">Odstranit</button>
+					<button id="hidden-cancel" type="submit" value="cancel" data-i18n="common.cancel">Zrušit</button>
 				</div>
 			</form>
 		</dialog>

@@ -22,6 +22,8 @@ export const DATA_FILES = {
 	bookmarks: "zalozky-pdfa.pdf",
 	layers: "vrstvy-a-popisky.pdf",
 	formAndComments: "formular-a-komentare.pdf",
+	/** What is in it: tests/support/hidden-data.ts. */
+	hiddenData: "skryte-udaje.pdf",
 } as const;
 
 // An imitation of a scan with text for text recognition (008): page 1 is only

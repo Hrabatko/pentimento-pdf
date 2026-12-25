@@ -14,6 +14,7 @@ Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader ne
 - **Stránky:** otočit, smazat, přeřadit přetažením, vložit stránky z jiného PDF, vyjmout stránky do nového souboru.
 - **Sloučit a rozdělit** soubory (po každé stránce, po N stránkách nebo podle rozsahů).
 - **Heslo:** zamknout dokument heslem (AES-256), heslo změnit nebo odstranit.
+- **Vlastnosti dokumentu:** změnit název, autora a klíčová slova; jedním tlačítkem odstranit popisné údaje, přílohy a skripty.
 - **Obrázek podpisu:** z fotky podpisu připravit podpis bez pozadí papíru a vložit ho na stránku.
 - **Skeny:** rozpoznat text (čeština a angličtina, bez internetu), aby šlo ve skenech hledat a kopírovat.
 - Zpět a Znovu ukážou, kde se co změnilo; světlý a tmavý režim podle Windows; rozhraní česky i anglicky.

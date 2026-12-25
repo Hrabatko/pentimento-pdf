@@ -4,6 +4,10 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+- New "⋯ → Document properties…" (Ctrl+D): the title, author, subject and keywords can be changed; it also shows the program the document was made in, dates, the number of pages, the size and the PDF version.
+- New "Remove hidden data…" in the document properties: shows what descriptive data, attachments and scripts the PDF contains and removes them all at once, for example before sending it to a stranger. Undo brings them back.
+- Extracted and split files keep the title, author and other descriptive data of the original document.
+- Fixed: after deleting a page, the name of a layer used only by that page stayed hidden in the file.
 - Filled-in form fields, ticked boxes and comments (highlights, text on the page, drawings, stamps, notes) are now shown on the page just like in Adobe Reader; before, only the page thumbnail showed them. They are read-only.
 - Moving the mouse over a note icon or commented text shows the author and the text of the comment.
 - Double-clicking a form field or the text of a comment in the Edit text mode says that it can be changed in Adobe Reader.

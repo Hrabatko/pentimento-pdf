@@ -55,6 +55,7 @@ test("nabídka „⋯“: položky, zavření Esc a klikem vedle, ovládání š
 		/Uložit jako/,
 		"Rozdělit",
 		"Heslo…",
+		/Vlastnosti dokumentu…/,
 		/Celá stránka/,
 		"Na šířku",
 		"100 %",

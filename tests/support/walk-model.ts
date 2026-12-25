@@ -94,9 +94,20 @@ export function recognizedPages(pages: ModelPages): ModelPages {
 
 export type ModelPages = readonly ModelPage[];
 
+/** What the document says about itself (021). */
+export interface ModelProperties {
+	readonly title: string | null;
+	/** The program it was made in is written in it. */
+	readonly producer: boolean;
+}
+
+/** The documents of the walk are made by pdf-lib, which writes itself in them. */
+const START_PROPERTIES: ModelProperties = { title: null, producer: true };
+
 /** One state of the document in the Undo/Redo history. */
 export interface ModelState {
 	readonly pages: ModelPages;
+	readonly properties: ModelProperties;
 	/** The opening password the document is saved with (005); null = none. */
 	readonly password: string | null;
 }
@@ -112,14 +123,22 @@ export class DocumentModel {
 	/** Signatures saved once are baked in: they can't be moved or deleted any more (012). */
 	readonly #frozen = new Set<number>();
 
-	constructor(pages: ModelPages, password: string | null = null) {
-		const state = { pages, password };
+	constructor(
+		pages: ModelPages,
+		password: string | null = null,
+		properties = START_PROPERTIES,
+	) {
+		const state = { pages, password, properties };
 		this.#states = [state];
 		this.#saved = state;
 	}
 
 	get state(): ModelState {
-		return this.#states[this.#position] ?? { pages: [], password: null };
+		const state = this.#states[this.#position];
+		if (state === undefined) {
+			throw new Error("Historie modelu je prázdná.");
+		}
+		return state;
 	}
 
 	get pages(): ModelPages {
@@ -128,6 +147,10 @@ export class DocumentModel {
 
 	get password(): string | null {
 		return this.state.password;
+	}
+
+	get properties(): ModelProperties {
+		return this.state.properties;
 	}
 
 	get canUndo(): boolean {
@@ -143,11 +166,15 @@ export class DocumentModel {
 	}
 
 	edit(pages: ModelPages): void {
-		this.#push({ pages, password: this.password });
+		this.#push({ ...this.state, pages });
 	}
 
 	setPassword(password: string | null): void {
-		this.#push({ pages: this.pages, password });
+		this.#push({ ...this.state, password });
+	}
+
+	setProperties(properties: ModelProperties): void {
+		this.#push({ ...this.state, properties });
 	}
 
 	#push(state: ModelState): void {

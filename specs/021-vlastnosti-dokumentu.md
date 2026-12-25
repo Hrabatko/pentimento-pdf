@@ -25,29 +25,29 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 ### Dialog Vlastnosti
 
-- [ ] „⋯ → Vlastnosti dokumentu…“ a Ctrl+D otevřou dialog (jen s otevřeným dokumentem); Esc ho zavře. **(A)**
-- [ ] Dialog ukazuje: název souboru, název dokumentu, autora, předmět, klíčová slova, aplikaci (v PDF „Creator“), převod do PDF („Producer“), datum vytvoření a změny (v místním formátu podle jazyka), počet stránek, velikost souboru, verzi PDF a zda je soubor chráněný heslem. Chybějící údaj = „—“. **(A)**
-- [ ] Údaje se čtou z obou míst, kam je PDF ukládá (slovník Info i metadata XMP); když se liší, má přednost XMP jako v Acrobatu. **(A)**
-- [ ] Název, autor, předmět a klíčová slova jdou v dialogu přepsat; OK změnu uloží do dokumentu (do obou míst), Zrušit nic nezmění. Prázdné pole údaj odstraní. **(A)**
-- [ ] Změna je neuložená změna (hvězdička, zvýrazněné Uložit, 017) a jde vrátit jedním Zpět; 009 ohlásí, že se vrátily vlastnosti dokumentu.
+- [x] „⋯ → Vlastnosti dokumentu…“ a Ctrl+D otevřou dialog (jen s otevřeným dokumentem); Esc ho zavře. **(A)**
+- [x] Dialog ukazuje: název souboru, název dokumentu, autora, předmět, klíčová slova, aplikaci (v PDF „Creator“), převod do PDF („Producer“), datum vytvoření a změny (v místním formátu podle jazyka), počet stránek, velikost souboru, verzi PDF a zda je soubor chráněný heslem. Chybějící údaj = „—“. **(A)**
+- [x] Údaje se čtou z obou míst, kam je PDF ukládá (slovník Info i metadata XMP); když se liší, má přednost XMP jako v Acrobatu. **(A)**
+- [x] Název, autor, předmět a klíčová slova jdou v dialogu přepsat; OK změnu uloží do dokumentu (do obou míst), Zrušit nic nezmění. Prázdné pole údaj odstraní. **(A)**
+- [x] Změna je neuložená změna (hvězdička, zvýrazněné Uložit, 017) a jde vrátit jedním Zpět; 009 ohlásí, že se vrátily vlastnosti dokumentu.
 
 ### Odstranit skryté údaje
 
-- [ ] Tlačítko „Odstranit skryté údaje…“ ukáže seznam toho, co v dokumentu je: popisné údaje (autor, programy, data, klíčová slova, název, předmět), přílohy (názvy souborů, včetně příloh v komentářích) a skripty (JavaScript). Když nic z toho dokument nemá, řekne to a nic nenabízí. **(A)**
-- [ ] Po potvrzení se odstraní všechny popisné údaje ze slovníku Info i metadata XMP celého dokumentu, všechny přílohy a všechny skripty (u dokumentu, při otevření, u akcí stránek a odkazů). Text, obrázky, stránky, odkazy na stránky a heslo zůstanou. **(A)**
+- [x] Tlačítko „Odstranit skryté údaje…“ ukáže seznam toho, co v dokumentu je: popisné údaje (autor, programy, data, klíčová slova, název, předmět), přílohy (názvy souborů, včetně příloh v komentářích) a skripty (JavaScript). Když nic z toho dokument nemá, řekne to a nic nenabízí. **(A)**
+- [x] Po potvrzení se odstraní všechny popisné údaje ze slovníku Info i metadata XMP celého dokumentu, všechny přílohy a všechny skripty (u dokumentu, při otevření, u akcí stránek a odkazů). Text, obrázky, stránky, odkazy na stránky a heslo zůstanou. **(A)**
 - [ ] Je to jedna neuložená změna, jde vrátit jedním Zpět; po uložení a znovuotevření (i v Adobe Readeru) údaje, přílohy ani skripty v souboru nejsou ani skryté.
-- [ ] Hláška po odstranění řekne, co se odstranilo (např. „Odstraněno: popisné údaje, 2 přílohy, skripty.“).
+- [x] Hláška po odstranění řekne, co se odstranilo (např. „Odstraněno: popisné údaje, 2 přílohy, skripty.“).
 
 ### Co program zapisuje o sobě
 
-- [ ] Uložení dokumentu (Uložit, Uložit jako) nepřidá ani nezmění žádný popisný údaj: žádný název programu, žádné datum změny. Program mění jen to, co uživatel změnil.
-- [ ] Nové dokumenty, které program vytváří (rozdělení, vyjmutí stránek, 004; po 019 i PDF z obrázků), neobsahují nic o programu (dnes knihovna `pdf-lib` zapisuje do „Producer“ a „Creator“ svůj název a data vytvoření — opravit). Dokumenty z rozdělení a vyjmutí převezmou popisné údaje zdrojového dokumentu. **(A)**
-- [ ] Sloučení (004) zachová popisné údaje prvního (cílového) dokumentu. **(A)**
+- [x] Uložení dokumentu (Uložit, Uložit jako) nepřidá ani nezmění žádný popisný údaj: žádný název programu, žádné datum změny. Program mění jen to, co uživatel změnil.
+- [x] Nové dokumenty, které program vytváří (rozdělení, vyjmutí stránek, 004; po 019 i PDF z obrázků), neobsahují nic o programu (dnes knihovna `pdf-lib` zapisuje do „Producer“ a „Creator“ svůj název a data vytvoření — opravit). Dokumenty z rozdělení a vyjmutí převezmou popisné údaje zdrojového dokumentu. **(A)**
+- [x] Sloučení (004) zachová popisné údaje prvního (cílového) dokumentu. **(A)**
 
 ### Návaznost
 
-- [ ] Funguje i u dokumentu chráněného heslem (005); heslo zůstane.
-- [ ] Funguje česky i anglicky (011), ve světlém i tmavém režimu (010), v programu i ve webové verzi pro vývoj.
+- [x] Funguje i u dokumentu chráněného heslem (005); heslo zůstane.
+- [x] Funguje česky i anglicky (011), ve světlém i tmavém režimu (010), v programu i ve webové verzi pro vývoj.
 
 ## Mimo rozsah
 
@@ -88,3 +88,17 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-25: začernění už není mimo rozsah projektu, řeší ho návrh [027](027-skryti-citlivych-udaju.md). Ten potřebuje odstranění skrytých údajů z této specifikace (dávka 2).
 
 2026-12-25 (rozhodnutí vlastníka): text z vypnuté vrstvy (Z-053) se dál najde přes Ctrl+F a jde zkopírovat; hledání zůstane, jak je. Ověřeno pokusem, že se opravdu najde. V kopii bez citlivých údajů (027) takový text nebude.
+
+2026-12-25 (stavba, větev `021-vlastnosti-dokumentu`): hotové jsou obě dávky i Z-054. Splnění kritérií ověřují automatické testy; nezaškrtnuté zůstává jen to, které potřebuje Adobe Reader (ruční test).
+
+2026-12-25 (volby Claude Code podle pravidla 4 v `CLAUDE.md`):
+
+- **Zápis:** mění se jen údaje, které uživatel přepsal; datum změny se nemění. Dokument bez metadat XMP je dostane jen s přepsanými údaji. Poškozené XMP, které nejde přečíst, se při úpravě nahradí novým, aby v něm nezůstal starý údaj.
+- **Vyjmutí a rozdělení:** převezmou se jen údaje, které dialog ukazuje, a zapíšou se do slovníku Info. Celé XMP ne: může v něm být obrázek první stránky, historie souboru nebo označení PDF/A, které pro nový soubor neplatí.
+- **Odstranění jde do hloubky:** smaže i popisné údaje jednotlivých obrázků (XMP) a soukromé poznámky programu, ve kterém dokument vznikl; v seznamu jsou jako „další údaje“. U formulářů se starším popisem (XFA) vyřízne jen skripty a popisné údaje, formulář zůstane. Komentář, který je jen přílohou, zmizí celý i s odpověďmi.
+- **Odkaz, který nejdřív spustí skript a potom někam vede,** dál vede na stejné místo, jen bez skriptu.
+- **PDF/A:** odstraněním údajů dokument přestane být PDF/A (označení je v XMP); program to v seznamu řekne předem. Pouhá změna názvu nebo autora označení nechá.
+- **Velikost souboru** je velikost otevřeného, nebo naposledy uloženého souboru; nový dokument z obrázků má „—“.
+- **Dokument jen ke čtení** (knihovna ho neumí upravit) má položku v nabídce neaktivní, stejně jako Heslo a Rozdělit.
+
+2026-12-25 (zjištění): údaje z fotoaparátu uvnitř fotek JPG (EXIF, i místo pořízení) se neodstraní, kritéria je nejmenují. Zapsáno jako Z-058 v [`zjisteni.md`](zjisteni.md), čeká na rozhodnutí vlastníka.
