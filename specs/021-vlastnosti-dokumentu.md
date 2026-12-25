@@ -1,6 +1,6 @@
 # 021 – Vlastnosti dokumentu a skryté údaje
 
-- **Stav:** pripraveno
+- **Stav:** rozpracovano
 - **Priorita:** P2
 - **Závisí na:** 003 (ukládání), 004 (rozdělení, vyjmutí stránek), 017 (neuložené změny)
 
@@ -86,3 +86,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-24 (rozhodnutí vlastníka): s touto specifikací se vyřeší i Z-054 (název vrstvy smazané stránky zůstane v souboru) a Z-053 (text z vypnuté vrstvy jde najít a zkopírovat; chování potvrdí vlastník), viz [`zjisteni.md`](zjisteni.md).
 
 2026-12-25: začernění už není mimo rozsah projektu, řeší ho návrh [027](027-skryti-citlivych-udaju.md). Ten potřebuje odstranění skrytých údajů z této specifikace (dávka 2).
+
+2026-12-25 (rozhodnutí vlastníka): text z vypnuté vrstvy (Z-053) se dál najde přes Ctrl+F a jde zkopírovat; hledání zůstane, jak je. Ověřeno pokusem, že se opravdu najde. V kopii bez citlivých údajů (027) takový text nebude.

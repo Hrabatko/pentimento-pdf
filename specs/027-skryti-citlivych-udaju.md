@@ -119,6 +119,6 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 2026-12-25 (technické poznámky Claude Code, zatím neověřeno pokusem):
 
 - Ověření kopie hledá skryté údaje i v rozbalených proudech a řetězcích souboru, bez ohledu na mezery a velikost písmen. Místa, která uživatel nechal viditelná, se nepočítají.
-- Pozor i na skryté vrstvy (Z-053, Z-054, řeší se s 021), miniatury stránek, data XFA a strukturu dokumentu (`Alt`, `ActualText`).
+- Text z vypnutých vrstev v kopii ani ve zkopírovaném textu nebude (rozhodnutí vlastníka 2026-12-25, u Z-053). Pozor i na miniatury stránek, data XFA a strukturu dokumentu (`Alt`, `ActualText`).
 - Skloňování: porovnání podle kmene slova a běžných koncovek; raději nabídnout víc než méně.
 - Odhad: 3 dávky – (1) ruční označení, všechny výskyty, štítky, kopie s ověřením a zkopírování textu, (2) automatické návrhy, (3) obrázky, skeny a převod stránky na obrázek. Dokud není dávka 3, kopii dokumentu s místem, které nejde spolehlivě vymazat, program odmítne vytvořit.

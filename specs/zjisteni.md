@@ -61,16 +61,6 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Opraví se:** s [018](018-uprava-odstavce.md) (rozhodnutí vlastníka 2026-12-24).
 - **Zjištěno:** 2026-12-24, druhá kontrola oprav; ověřeno pokusem.
 
-### Z-053 – Text z vypnuté vrstvy jde najít a zkopírovat
-
-- **Dopad:** Ctrl+F najde i text ve vrstvě, která je vypnutá a na stránce není vidět; jde ho i označit.
-- **Závažnost:** nízká.
-- **Návrh:** vynechat ho z hledání i označování, nebo nechat být.
-- **Patří k:** [002](002-prohlizeni.md).
-- **Opraví se:** s [021](021-vlastnosti-dokumentu.md) (rozhodnutí vlastníka 2026-12-24).
-- **Zjištěno:** 2026-12-24, druhá kontrola oprav (vlastním pokusem zatím neověřeno).
-- **Stav:** čeká na rozhodnutí vlastníka.
-
 ### Z-054 – Název vrstvy smazané stránky zůstane v souboru
 
 - **Dopad:** po smazání stránky zmizí její obsah, ale v seznamu vrstev zůstane název vrstvy, kterou používala jen ona.

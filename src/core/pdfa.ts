@@ -2,15 +2,9 @@
 // documents). It forbids encryption, so pdf-lib refuses to encrypt a document
 // that says it is PDF/A (finding Z-014). A document with a password therefore
 // loses the mark; everything else in it stays.
-import {
-	decodePDFRawStream,
-	PDFDocument,
-	PDFName,
-	PDFRawStream,
-	PDFRef,
-} from "@cantoo/pdf-lib";
-
-const METADATA = PDFName.of("Metadata");
+import { PDFDocument } from "@cantoo/pdf-lib";
+import { latin1 } from "./text/content-stream.ts";
+import { readMetadata, writeMetadata } from "./xmp.ts";
 
 /**
  * The mark is kept in the document's metadata (XMP): the part of the standard
@@ -22,29 +16,19 @@ const ELEMENTS = /<pdfaid:(\w+)(?:\s[^<>]*)?>[^<]*<\/pdfaid:\1\s*>/g;
 const ATTRIBUTES = /\spdfaid:\w+\s*=\s*(?:"[^"<]*"|'[^'<]*')/g;
 
 /** The metadata, one character per byte: only the mark may change in it. */
-function readMetadata(doc: PDFDocument): string | null {
-	const metadata = doc.catalog.lookup(METADATA);
-	if (!(metadata instanceof PDFRawStream)) {
+function metadataText(doc: PDFDocument): string | null {
+	const bytes = readMetadata(doc);
+	if (bytes === null) {
 		return null;
 	}
-	try {
-		const bytes = decodePDFRawStream(metadata).decode();
-		let text = "";
-		for (const byte of bytes) {
-			text += String.fromCharCode(byte);
-		}
-		return text;
-	} catch {
-		// Unreadable metadata mark nothing.
-		return null;
-	}
+	return latin1(bytes);
 }
 
 /** Does the document say it is PDF/A? */
 export async function isPdfA(bytes: Uint8Array): Promise<boolean> {
 	try {
 		const doc = await PDFDocument.load(bytes, { updateMetadata: false });
-		return MARK.test(readMetadata(doc) ?? "");
+		return MARK.test(metadataText(doc) ?? "");
 	} catch {
 		// Saving reports a document that can't be read.
 		return false;
@@ -53,22 +37,15 @@ export async function isPdfA(bytes: Uint8Array): Promise<boolean> {
 
 /** The document no longer says it is PDF/A. */
 export function removePdfAMark(doc: PDFDocument): void {
-	const text = readMetadata(doc);
+	const text = metadataText(doc);
 	if (text === null || !MARK.test(text)) {
 		return;
 	}
-	const { context, catalog } = doc;
-	const metadata = context.stream(
+	writeMetadata(
+		doc,
 		Uint8Array.from(
 			text.replace(ELEMENTS, "").replace(ATTRIBUTES, ""),
 			(character) => character.charCodeAt(0),
 		),
-		{ Type: "Metadata", Subtype: "XML" },
 	);
-	const ref = catalog.get(METADATA);
-	if (ref instanceof PDFRef) {
-		context.assign(ref, metadata);
-	} else {
-		catalog.set(METADATA, context.register(metadata));
-	}
 }

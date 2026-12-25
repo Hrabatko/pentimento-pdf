@@ -321,3 +321,67 @@ describe("text ve vypnuté vrstvě se nenabízí k úpravě (Z-041)", () => {
 		assert.deepEqual(value(await findScanPages(bytes)), []);
 	});
 });
+
+describe("název vrstvy smazané stránky v souboru nezůstane (Z-054)", () => {
+	const NAMES = ["Vrstva A", "Vrstva B", "Vrstva C"];
+	/** Page 1 uses the layers A and B, page 2 B and C. */
+	const twoPages = (
+		settings: Parameters<typeof layered>[1],
+	): Promise<Uint8Array> =>
+		layered(
+			[
+				`${at(80, "Prvni")} ${inLayer("A", at(60, "JEDNA"))} ${inLayer("B", at(40, "OBE"))}`,
+				`${at(80, "Druha")} ${inLayer("B", at(60, "OBE"))} ${inLayer("C", at(40, "DVE"))}`,
+			],
+			settings,
+		).then(({ doc }) => doc.save());
+
+	it("zmizí i z nastavení, ostatní vrstvy a jejich nastavení zůstanou", async () => {
+		const bytes = await twoPages(({ A, B, C }) => ({
+			OFF: [A, C],
+			Order: [PDFString.of("Nadpis"), A, [B, [C, A]]],
+			RBGroups: [[A, C]],
+			Locked: [A, B],
+			AS: [{ Event: "View", OCGs: [A, B, C], Category: ["View"] }],
+		}));
+		assert.deepEqual(await foundIn(bytes, NAMES), NAMES);
+		assert.equal(await shown(bytes, 2), "Druha OBE");
+
+		const withoutFirst = value(await deletePages(bytes, [0]));
+		assert.deepEqual(await foundIn(withoutFirst, NAMES), NAMES.slice(1));
+		assert.equal(await shown(withoutFirst, 1), "Druha OBE");
+
+		const withoutSecond = value(await deletePages(bytes, [1]));
+		assert.deepEqual(await foundIn(withoutSecond, NAMES), NAMES.slice(0, 2));
+		assert.equal(await shown(withoutSecond, 1), "Prvni OBE");
+	});
+
+	it("vrstva, kterou smazaná stránka nepoužívala, zůstane", async () => {
+		const bytes = await layered(
+			[at(80, "Prvni"), inLayer("A", at(60, "JEDNA"))],
+			() => ({}),
+		).then(({ doc }) => doc.save());
+		// The other page is deleted; no page uses the layers B and C at all.
+		const result = value(await deletePages(bytes, [0]));
+		assert.ok((await foundIn(result, NAMES)).includes("Vrstva A"));
+	});
+
+	it("vrstva na stránce, kam vede jen odkaz, se nepočítá", async () => {
+		const { doc } = await layered(
+			[inLayer("A", at(60, "JEDNA")), at(80, "Druha"), at(80, "Treti")],
+			() => ({}),
+		);
+		const [first, second] = doc.getPages();
+		assert.ok(first !== undefined && second !== undefined);
+		const link = doc.context.obj({
+			Type: "Annot",
+			Subtype: "Link",
+			Rect: [0, 0, 9, 9],
+			Dest: [first.ref, "Fit"],
+		});
+		second.node.set(name("Annots"), doc.context.obj([link]));
+		const result = value(await deletePages(await doc.save(), [1]));
+		assert.ok((await foundIn(result, NAMES)).includes("Vrstva A"));
+		assert.equal(await shown(result, 1), "JEDNA");
+	});
+});

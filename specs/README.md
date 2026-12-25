@@ -45,7 +45,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 018 | [Úprava odstavce](018-uprava-odstavce.md)                                  | pripraveno              | P1       |
 | 019 | [Obrázky do PDF](019-obrazky-do-pdf.md)                                    | hotovo                  | P2       |
 | 020 | [Přidání nového textu](020-pridani-textu.md)                               | hotovo                  | P2       |
-| 021 | [Vlastnosti dokumentu a skryté údaje](021-vlastnosti-dokumentu.md)         | pripraveno              | P2       |
+| 021 | [Vlastnosti dokumentu a skryté údaje](021-vlastnosti-dokumentu.md)         | rozpracovano            | P2       |
 | 022 | [Úprava přidaného textu s lištou formátu](022-uprava-pridaneho-textu.md)   | napad                   | P2       |
 | 023 | [Zobrazení vyplněných polí a komentářů](023-zobrazeni-poli-a-komentaru.md) | hotovo                  | P1       |
 | 024 | [Osnova dokumentu a odkazy](024-osnova-a-odkazy.md)                        | navrh                   | P2       |
