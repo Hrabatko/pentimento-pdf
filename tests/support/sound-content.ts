@@ -9,6 +9,7 @@ import {
 	PDFDocument,
 	PDFName,
 	PDFRawStream,
+	PDFRef,
 	PDFStream,
 } from "@cantoo/pdf-lib";
 import {
@@ -234,6 +235,13 @@ export async function writtenTightly(bytes: Uint8Array): Promise<Uint8Array> {
 	const { context } = doc;
 	const pages = contentsOf(doc).slice(0, doc.getPageCount());
 	for (const [i, page] of doc.getPages().entries()) {
+		const old = page.node.get(PDFName.of("Contents"));
+		for (const ref of old instanceof PDFArray ? old.asArray() : [old]) {
+			// Otherwise it would stay in the file unused.
+			if (ref instanceof PDFRef) {
+				context.delete(ref);
+			}
+		}
 		page.node.set(
 			PDFName.of("Contents"),
 			context.register(
