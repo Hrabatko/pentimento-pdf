@@ -12,8 +12,10 @@ import {
 	PDFDict,
 	PDFDocument,
 	type PDFFont,
+	type PDFForm,
 	PDFHexString,
 	PDFName,
+	type PDFPage,
 	PDFRawStream,
 	PDFRef,
 	PDFString,
@@ -25,6 +27,7 @@ import {
 	CONTENTS,
 	CZECH_PAGES,
 	DATA_FILES,
+	FORM,
 	LAYERS,
 	LINE_PARTS,
 	LONG_DOCUMENT_PAGES,
@@ -774,6 +777,239 @@ async function layersDocument(): Promise<Uint8Array> {
 	return doc.save();
 }
 
+type Area = readonly [number, number, number, number];
+
+/** What pdf-lib makes a dictionary of (its own type isn't exported). */
+type DictLiteral = NonNullable<Parameters<PDFDocument["context"]["stream"]>[1]>;
+
+/** Where pdf-lib puts a field. */
+function placeOf([x0, y0, x1, y1]: Area) {
+	return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
+
+function addFields(
+	form: PDFForm,
+	page: PDFPage,
+	font: PDFFont,
+): { withoutLook: PDFDict[] } {
+	const text = (id: string, value: string, box: Area) => {
+		const field = form.createTextField(id);
+		field.setText(value);
+		field.addToPage(page, {
+			...placeOf(box),
+			font,
+			borderWidth: 1,
+			borderColor: rgb(0.5, 0.5, 0.5),
+			backgroundColor: rgb(1, 1, 0.8),
+		});
+		field.setFontSize(12);
+		return field;
+	};
+	text("jmeno", FORM.name.value, FORM.name.box);
+	text("smlouva", FORM.readOnly.value, FORM.readOnly.box).enableReadOnly();
+	const noLook = text("bezVzhledu", FORM.noLook.value, FORM.noLook.box);
+	const hidden = text("skryte", FORM.hidden.value, FORM.hidden.box);
+	for (const widget of hidden.acroField.getWidgets()) {
+		// Hidden (ISO 32000-1, 12.5.3).
+		widget.setFlag(2);
+	}
+	const choice = (id: string, value: string, box: Area) => {
+		const field = form.createDropdown(id);
+		field.addOptions(["Praha", "Brno", "Ostrava"]);
+		field.select(value);
+		field.addToPage(page, { ...placeOf(box), font });
+		return field;
+	};
+	choice("mesto", FORM.choice.value, FORM.choice.box);
+	const choiceNoLook = choice(
+		"mestoBezVzhledu",
+		FORM.choiceNoLook.value,
+		FORM.choiceNoLook.box,
+	);
+	const list = form.createOptionList("platba");
+	list.addOptions(["Ročně", "Měsíčně", "Týdně"]);
+	list.select(FORM.list.value);
+	list.addToPage(page, { ...placeOf(FORM.list.box), font });
+	const checked = form.createCheckBox("souhlas");
+	checked.addToPage(page, placeOf(FORM.checked.box));
+	checked.check();
+	form.createCheckBox("nesouhlas").addToPage(page, placeOf(FORM.unchecked.box));
+	const radio = form.createRadioGroup("doprava");
+	radio.addOptionToPage("posta", page, placeOf(FORM.radio.chosen));
+	radio.addOptionToPage("osobne", page, placeOf(FORM.radio.other));
+	radio.select("posta");
+	const button = form.createButton("odeslat");
+	button.addToPage(FORM.button.value, page, {
+		...placeOf(FORM.button.box),
+		font,
+	});
+	for (const widget of button.acroField.getWidgets()) {
+		widget.dict.set(
+			PDFName.of("A"),
+			widget.dict.context.obj({
+				S: "JavaScript",
+				JS: PDFString.of('app.alert("Skript formuláře")'),
+			}),
+		);
+	}
+	return {
+		withoutLook: [noLook, choiceNoLook].flatMap((field) =>
+			field.acroField.getWidgets().map(({ dict }) => dict),
+		),
+	};
+}
+
+function addComments(page: PDFPage, font: PDFFont, target: PDFPage): void {
+	const { context } = page.doc;
+	const { comments, note, links } = FORM;
+	const appearance = (box: Area, content: string) => {
+		const { width, height } = placeOf(box);
+		return {
+			N: context.register(
+				context.flateStream(content, {
+					Type: "XObject",
+					Subtype: "Form",
+					BBox: [0, 0, width, height],
+					Resources: { Font: { F1: font.ref } },
+				}),
+			),
+		};
+	};
+	const show = (value: string): string => `${font.encodeText(value)} Tj`;
+	const add = (Subtype: string, Rect: Area, rest: DictLiteral = {}): PDFRef =>
+		context.register(
+			context.obj({
+				Type: "Annot",
+				Subtype,
+				Rect: [...Rect],
+				F: 4,
+				...rest,
+			}),
+		);
+	/** The corners the way common programs write them. */
+	const marked = ([x0, y0, x1, y1]: Area, color: readonly number[]) => ({
+		QuadPoints: [x0, y1, x1, y1, x0, y0, x1, y0],
+		C: [...color],
+	});
+	const { value, box } = comments.stamp;
+	const annotations = [
+		add(
+			"Highlight",
+			comments.highlight,
+			marked(comments.highlight, [1, 0.9, 0]),
+		),
+		add("Underline", comments.underline, marked(comments.underline, [0, 0, 1])),
+		add("StrikeOut", comments.strikeOut, marked(comments.strikeOut, [1, 0, 0])),
+		add("FreeText", comments.freeText.box, {
+			Contents: PDFHexString.fromText(comments.freeText.value),
+			DA: PDFString.of("0 0 0 rg /Helv 12 Tf"),
+			AP: appearance(
+				comments.freeText.box,
+				`1 g 0 0 180 30 re f 0 g BT /F1 14 Tf 6 9 Td ${show(comments.freeText.value)} ET`,
+			),
+		}),
+		add("Stamp", box, {
+			AP: appearance(
+				box,
+				`0 0 1 RG 0 0 1 rg 2 w 2 2 176 36 re S BT /F1 20 Tf 20 13 Td ${show(value)} ET`,
+			),
+		}),
+		add("Square", comments.square, { C: [1, 0, 0], BS: { W: 2 } }),
+		add("Ink", comments.ink, {
+			C: [0, 0, 1],
+			BS: { W: 2 },
+			InkList: [[310, 490, 350, 530, 400, 490, 470, 530]],
+		}),
+		add("Square", comments.hidden, { C: [0, 0, 0], IC: [0, 0, 0], F: 2 }),
+		add("Text", note.box, {
+			Name: "Note",
+			T: PDFHexString.fromText(note.author),
+			Contents: PDFHexString.fromText(note.text),
+			F: 28,
+		}),
+		add("Link", links.page, {
+			Border: [0, 0, 0],
+			A: { S: "GoTo", D: [target.ref, "Fit"] },
+		}),
+		add("Link", links.web.box, {
+			Border: [0, 0, 0],
+			A: { S: "URI", URI: PDFString.of(links.web.url) },
+		}),
+	];
+	page.node.set(PDFName.of("Annots"), context.obj(annotations));
+}
+
+// Described in tests/data/test-data.ts (FORM).
+async function formAndCommentsDocument(): Promise<Uint8Array> {
+	const { doc } = await newDocument();
+	// Embedded whole: the fields may show any letter.
+	const font = await doc.embedFont(await readFile(fontPath));
+	const [fields, comments, turned] = [0, 0, 90].map((angle) => {
+		const page = doc.addPage(PageSizes.A4);
+		page.setRotation(degrees(angle));
+		return page;
+	});
+	if (fields === undefined || comments === undefined || turned === undefined) {
+		throw new Error("no pages");
+	}
+	const size = 14;
+	fields.drawText(FORM.line, { x: 50, y: 760, size, font });
+	const labels = [
+		["Jméno:", FORM.name.box],
+		["Smlouva:", FORM.readOnly.box],
+		["Poznámka:", FORM.noLook.box],
+		["Pobočka:", FORM.choiceNoLook.box],
+		["Město:", FORM.choice.box],
+		["Platba:", FORM.list.box],
+		["Souhlas:", FORM.checked.box],
+		["Doprava:", FORM.radio.chosen],
+	] as const;
+	for (const [label, [, y]] of labels) {
+		fields.drawText(label, { x: 50, y: y + 6, size, font });
+	}
+	const form = doc.getForm();
+	const { withoutLook } = addFields(form, fields, font);
+	for (const [, y] of [
+		FORM.comments.highlight,
+		FORM.comments.underline,
+		FORM.comments.strikeOut,
+	]) {
+		comments.drawText(FORM.markedLine, { x: 50, y: y + 5, size, font });
+	}
+	comments.drawText("Odkaz na stránku 1", {
+		x: 50,
+		y: FORM.links.page[1] + 5,
+		size,
+		font,
+	});
+	comments.drawText("Odkaz na web", {
+		x: 50,
+		y: FORM.links.web.box[1] + 5,
+		size,
+		font,
+	});
+	addComments(comments, font, fields);
+	turned.drawText("Otočená stránka", { x: 200, y: 440, size, font });
+	const field = form.createTextField("otocene");
+	field.setText(FORM.turned.value);
+	field.addToPage(turned, { ...placeOf(FORM.turned.box), font });
+	form.updateFieldAppearances(font);
+	// Common programs name the font of such values here (it lacks Czech letters).
+	const helvetica = await doc.embedFont(StandardFonts.Helvetica);
+	form.acroForm.dict.set(
+		PDFName.of("DR"),
+		doc.context.obj({ Font: { Helv: helvetica.ref } }),
+	);
+	for (const widget of withoutLook) {
+		widget.delete(PDFName.of("AP"));
+		const field = widget.lookupMaybe(PDFName.of("Parent"), PDFDict) ?? widget;
+		for (const dict of [field, widget]) {
+			dict.set(PDFName.of("DA"), PDFString.of("/Helv 12 Tf 0 g"));
+		}
+	}
+	return doc.save({ updateFieldAppearances: false });
+}
+
 function corruptedDocument(): Uint8Array {
 	// A valid header, but the rest of the file is garbage.
 	return new TextEncoder().encode(
@@ -806,6 +1042,7 @@ async function main(): Promise<void> {
 		[DATA_FILES.lineParts]: await linePartsDocument(),
 		[DATA_FILES.bookmarks]: await bookmarksDocument(),
 		[DATA_FILES.layers]: await layersDocument(),
+		[DATA_FILES.formAndComments]: await formAndCommentsDocument(),
 	};
 	for (const [name, bytes] of Object.entries(files)) {
 		await writeFile(join(outDir, name), bytes);

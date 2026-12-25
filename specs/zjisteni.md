@@ -89,14 +89,13 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Opraví se:** s [018](018-uprava-odstavce.md) (rozhodnutí vlastníka 2026-12-24).
 - **Zjištěno:** 2026-12-24, druhá kontrola oprav (vlastním měřením zatím neověřeno).
 
-### Z-056 – Vyplněná pole formuláře a komentáře nejsou na stránce vidět
+### Z-057 – Malá stránka se někdy ukáže o pár bodů nižší
 
-- **Dopad:** v dokumentu s vyplněným formulářem, zaškrtnutými políčky nebo komentáři (zvýraznění, textové poznámky) ukáže program velkou stránku bez nich. Náhled v panelu je přitom ukazuje. Uživatel si může myslet, že je formulář prázdný, nebo přidat text přes vyplněný údaj.
-- **Závažnost:** střední; jen zobrazení.
-- **Návrh:** pole a komentáře na stránce nakreslit stejně jako v náhledu, ale nedovolit je měnit ani otevírat odkazy (`annotationMode` v `src/ui/pdf-view.ts` je vypnutý celý, protože vyplňování a odkazy jsou mimo rozsah 002).
-- **Patří k:** [002](002-prohlizeni.md), [023](023-zobrazeni-poli-a-komentaru.md).
-- **Zjištěno:** 2026-12-24 při porovnání s jinými programy; ověřeno pokusem na umělém dokumentu.
-- **Stav:** čeká na schválení návrhu [023](023-zobrazeni-poli-a-komentaru.md) (002 má anotace a formuláře mimo rozsah a neříká, zda se mají aspoň zobrazit).
+- **Dopad:** jen vzhled. Malá stránka (např. z obrázku 400 × 300) se po změnách přiblížení a velikosti okna může v okně ukázat asi o 1 % nižší (296 místo 300 bodů). Uložený soubor je v pořádku. Občas kvůli tomu selže náhodná procházka při porovnání se čtečkou Windows.
+- **Závažnost:** nízká.
+- **Návrh:** velikost stránky zaokrouhluje pdf.js podle rozlišení, ve kterém ji kreslí; zjistit přesnou podmínku a po návratu na běžné přiblížení ji nechat spočítat znovu, nebo porovnání v testu srovnat na stejnou velikost.
+- **Patří k:** [002](002-prohlizeni.md).
+- **Zjištěno:** 2026-12-25, náhodná procházka `npm.cmd run walk -- opakovat 109573046`; stejně se chová i verze před 023.
 
 ## Údržba kódu
 

@@ -157,7 +157,7 @@ describe("přidání textu (020)", () => {
 					newText({ pageIndex, at, text, format }),
 					loadFallback,
 				),
-			).offPage;
+			).placement.offPage;
 		assert.equal(page.getWidth(), 400);
 		assert.equal(await offPage(0, [100, 200]), false);
 		assert.equal(await offPage(0, [340, 200]), true);

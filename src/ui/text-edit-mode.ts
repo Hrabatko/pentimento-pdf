@@ -15,8 +15,10 @@ import {
 	type LineInfo,
 	lineAt,
 	listTextLines,
+	NO_LINES,
 	noLineReason,
 	type PageLines,
+	textAbovePage,
 	textEditErrorMessage,
 } from "../core/text/text-edit.ts";
 import type { FormatOptions, TextFormat } from "../core/text/text-format.ts";
@@ -337,10 +339,9 @@ export class TextEditMode {
 	}
 
 	private linesOf(pageIndex: number): Promise<PageLines> {
-		const empty: PageLines = { lines: [], nestedAreas: [], imageAreas: [] };
 		const bytes = this.deps.currentBytes();
 		if (bytes === null) {
-			return Promise.resolve(empty);
+			return Promise.resolve(NO_LINES);
 		}
 		this.forget(bytes);
 		const cached = this.lines.get(pageIndex);
@@ -350,7 +351,7 @@ export class TextEditMode {
 		const pending = listTextLines(bytes, pageIndex).then((result) => {
 			if (!result.ok) {
 				this.deps.showMessage(textEditErrorMessage(result.error), "error");
-				return empty;
+				return NO_LINES;
 			}
 			return result.value;
 		});
@@ -503,6 +504,20 @@ export class TextEditMode {
 			this.showOutline(target, added.box, tr("addText.hintAdded"), false);
 			return;
 		}
+		const above = textAbovePage(page, target.pdfX, target.pdfY);
+		if (above !== null) {
+			this.showOutline(
+				target,
+				above.box,
+				tr(
+					above.kind === "field"
+						? "textEdit.hintField"
+						: "textEdit.hintComment",
+				),
+				true,
+			);
+			return;
+		}
 		if (line !== null) {
 			this.showOutline(
 				target,
@@ -551,12 +566,22 @@ export class TextEditMode {
 		if (target === null) {
 			return;
 		}
-		const page = await this.linesOf(target.pageIndex);
+		const [page] = await Promise.all([
+			this.linesOf(target.pageIndex),
+			this.addedOf(target.pageIndex),
+		]);
 		if (!this.active || this.adding || this.input !== null) {
 			// Meanwhile the user did something else (Esc, another double click).
 			return;
 		}
-		const line = lineAt(page.lines, target.pdfX, target.pdfY);
+		// A form field or a comment lies above the line; an added text (020) can be
+		// edited even there, otherwise it could only be moved away.
+		const above =
+			this.addedAt(target) === null
+				? textAbovePage(page, target.pdfX, target.pdfY)
+				: null;
+		const line =
+			above === null ? lineAt(page.lines, target.pdfX, target.pdfY) : null;
 		if (line === null) {
 			this.deps.showMessage(
 				textEditErrorMessage(noLineReason(page, target.pdfX, target.pdfY)),

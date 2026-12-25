@@ -42,6 +42,7 @@ import {
 } from "./image-import.ts";
 import { keyName } from "./keys.ts";
 import { MoreMenu } from "./more-menu.ts";
+import { PageNotes } from "./page-notes.ts";
 import { type FindResult, PdfView } from "./pdf-view.ts";
 import { SignatureMenu } from "./signature-menu.ts";
 import { SignatureMode } from "./signature-mode.ts";
@@ -191,6 +192,8 @@ const editor = new Editor({
 		insertMenu: ui.insertMenu,
 	},
 });
+
+new PageNotes({ view, container: ui.viewerContainer });
 
 const textMode = new TextEditMode({
 	view,

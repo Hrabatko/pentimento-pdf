@@ -47,7 +47,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 020 | [Přidání nového textu](020-pridani-textu.md)                               | hotovo                  | P2       |
 | 021 | [Vlastnosti dokumentu a skryté údaje](021-vlastnosti-dokumentu.md)         | pripraveno              | P2       |
 | 022 | [Úprava přidaného textu s lištou formátu](022-uprava-pridaneho-textu.md)   | napad                   | P2       |
-| 023 | [Zobrazení vyplněných polí a komentářů](023-zobrazeni-poli-a-komentaru.md) | navrh                   | P1       |
+| 023 | [Zobrazení vyplněných polí a komentářů](023-zobrazeni-poli-a-komentaru.md) | rozpracovano            | P1       |
 | 024 | [Osnova dokumentu a odkazy](024-osnova-a-odkazy.md)                        | navrh                   | P2       |
 | 025 | [Tisk](025-tisk.md)                                                        | navrh                   | P1       |
 | 026 | [Vyplňování formulářů](026-vyplnovani-formularu.md)                        | napad                   | P2       |
@@ -82,8 +82,9 @@ Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) ote
 | **M17 – Obrázky do PDF**             | Fotky a skeny (JPG, PNG) jako nové stránky nebo nové PDF; A4 nebo podle obrázku, zmenšení, natočení podle EXIF.                                           | 019         |
 | **M18 – Přidání textu**              | Nový text na prázdné místo stránky s volbou písma a formátu; přesun a úprava přidaného textu.                                                             | 020         |
 | **M19 – Vlastnosti dokumentu**       | Vlastnosti dokumentu (Ctrl+D) s úpravou; odstranění skrytých údajů, příloh a skriptů.                                                                     | 021         |
+| **M20 – Zobrazení polí a komentářů** | Vyplněná pole formulářů, komentáře a poznámky vidět na stránce jako v Readeru, jen ke čtení.                                                              | 023         |
 
-Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: návrhy 023, 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Vlastnosti dokumentu (M19, 021) zůstávají v pořadí za nimi.
+Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) se staví, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Vlastnosti dokumentu (M19, 021) zůstávají v pořadí za nimi.
 
 Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější milníky může vlastník přeřadit.
 
@@ -228,3 +229,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-24 (rozhodnutí vlastníka): úprava odstavce (018) se zatím odkládá. Pentimento se má nejdřív vyrovnat lepším aplikacím (porovnáno s Adobe Acrobatem, PDF-XChange Editorem a PDFgear). Pro první skupinu, tedy základ, bez kterého program působí nedodělaně, vznikly návrhy 023 (zobrazení vyplněných polí a komentářů, řeší Z-056), 024 (osnova a odkazy) a 025 (tisk); patří do ní i už schválené záložky (015). O schválení návrhů, pořadí a číslech verzí vlastník teprve rozhodne.
 
 2026-12-25 (rozhodnutí vlastníka): požadavky se před stavbou rozebírají s vlastníkem jeden po druhém; první je 023. Vyplněná pole a komentáře se teď jen zobrazí. Vyplňování polí formuláře se vrací do rozsahu (mění rozhodnutí z 2026-11-05) jako nový požadavek 026, který se rozebere hned po 023. Psaní komentářů zůstává na Readeru.
+
+2026-12-25 (rozhodnutí vlastníka): specifikace 023 schválena včetně kritérií (A) jako milník M20 a staví se hned; po ní se rozebere vyplňování formulářů (026).

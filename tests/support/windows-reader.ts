@@ -51,11 +51,37 @@ async function pageDifference({
 	number: number;
 	png: string;
 }): Promise<number> {
-	const canvas = document.querySelector<HTMLCanvasElement>(
-		`#viewer .page[data-page-number="${number}"] .canvasWrapper canvas`,
+	const sheet = document.querySelector(
+		`#viewer .page[data-page-number="${number}"]`,
 	);
-	if (canvas === null || canvas.width === 0 || canvas.height === 0) {
+	const drawn = sheet?.querySelector<HTMLCanvasElement>(
+		".canvasWrapper canvas",
+	);
+	if (drawn == null || drawn.width === 0 || drawn.height === 0) {
 		return Number.POSITIVE_INFINITY;
+	}
+	// Some form fields have a picture of their own above the page (023).
+	const canvas = new OffscreenCanvas(drawn.width, drawn.height);
+	const whole = canvas.getContext("2d");
+	if (whole === null) {
+		throw new Error("No 2D canvas.");
+	}
+	whole.drawImage(drawn, 0, 0);
+	const place = drawn.getBoundingClientRect();
+	const scale = drawn.width / place.width;
+	for (const field of sheet?.querySelectorAll<HTMLCanvasElement>(
+		".annotationLayer canvas",
+	) ?? []) {
+		const { left, top, width, height } = field.getBoundingClientRect();
+		if (field.width > 0 && field.height > 0) {
+			whole.drawImage(
+				field,
+				(left - place.left) * scale,
+				(top - place.top) * scale,
+				width * scale,
+				height * scale,
+			);
+		}
 	}
 	const picture = new Image();
 	picture.src = `data:image/png;base64,${png}`;

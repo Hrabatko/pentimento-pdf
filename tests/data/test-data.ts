@@ -21,6 +21,7 @@ export const DATA_FILES = {
 	lineParts: "casti-radku.pdf",
 	bookmarks: "zalozky-pdfa.pdf",
 	layers: "vrstvy-a-popisky.pdf",
+	formAndComments: "formular-a-komentare.pdf",
 } as const;
 
 // An imitation of a scan with text for text recognition (008): page 1 is only
@@ -95,6 +96,48 @@ export const LAYERS = {
 	/** Page 3: cells in a nested object, the line between them on the page. */
 	cells: ["1500 Kč", "ks"],
 	last: "Podpisy",
+} as const;
+
+// Filled-in form fields and comments (023). Boxes are [x0, y0, x1, y1] in page
+// coordinates. Page 1 = fields, page 2 = comments, page 3 = turned by 90°.
+export const FORM = {
+	line: "Vedle pole je obyčejný text",
+	/** A line under the comments that only mark text. */
+	markedLine: "Zvýrazněný řádek textu",
+	name: { value: "Klient A", box: [200, 700, 400, 724] },
+	readOnly: { value: "Smlouva 2026-001", box: [200, 660, 400, 684] },
+	/** Filled in without a ready-made look (only the value is in the file). */
+	noLook: { value: "Žluťoučký kůň", box: [200, 620, 400, 638] },
+	choiceNoLook: { value: "Brno", box: [200, 580, 400, 604] },
+	choice: { value: "Praha", box: [200, 540, 400, 564] },
+	list: { value: "Měsíčně", box: [200, 470, 400, 524] },
+	checked: { box: [200, 430, 220, 450] },
+	unchecked: { box: [240, 430, 260, 450] },
+	radio: { chosen: [200, 390, 220, 410], other: [240, 390, 260, 410] },
+	/** Its script would change the title of the window. */
+	button: { value: "Odeslat", box: [200, 340, 300, 366] },
+	hidden: { value: "Skryté pole", box: [200, 300, 400, 324] },
+	comments: {
+		highlight: [50, 756, 220, 776],
+		underline: [50, 716, 220, 736],
+		strikeOut: [50, 676, 220, 696],
+		freeText: { value: "Text na stránce", box: [300, 700, 480, 730] },
+		stamp: { value: "SCHVÁLENO", box: [300, 640, 480, 680] },
+		square: [300, 560, 480, 620],
+		ink: [300, 480, 480, 540],
+		hidden: [50, 480, 220, 540],
+	},
+	note: {
+		author: "Klient B",
+		text: "Prosím doplnit datum.\nDěkuji.",
+		box: [50, 620, 70, 640],
+	},
+	links: {
+		page: [50, 400, 220, 420],
+		web: { url: "https://example.com/", box: [50, 360, 220, 380] },
+	},
+	/** On the turned page. */
+	turned: { value: "Klient C", box: [200, 400, 400, 424] },
 } as const;
 
 // Lines made of several parts and a table, written the way common programs

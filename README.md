@@ -22,7 +22,7 @@ A free Windows program for the PDF edits that the free Adobe Reader can't do: re
 
 - Text in a scan can't be rewritten (a scan is a picture; recognised text is only for searching and copying).
 - Rotated or slanted text, and editing whole paragraphs with text reflow.
-- Annotations, fillable form fields and certificate-based digital signatures — use the free Adobe Reader for those.
+- Writing comments, filling in form fields and certificate-based digital signatures — use the free Adobe Reader for those. Fields and comments that are already in the document are shown.
 
 ## Install
 
