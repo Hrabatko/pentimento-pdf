@@ -1,6 +1,6 @@
 # 023 – Zobrazení vyplněných polí a komentářů
 
-- **Stav:** rozpracovano
+- **Stav:** hotovo
 - **Priorita:** P1
 - **Závisí na:** 002 (prohlížení), 006 (úprava textu), 020 (přidání textu)
 

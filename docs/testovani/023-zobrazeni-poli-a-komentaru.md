@@ -28,5 +28,6 @@ Specifikace: [`specs/023-zobrazeni-poli-a-komentaru.md`](../../specs/023-zobraze
 
 ## Výsledky
 
-| Datum | Verze | Tester | Výsledek | Poznámka |
-| ----- | ----- | ------ | -------- | -------- |
+| Datum      | Verze                                          | Tester   | Výsledek | Poznámka |
+| ---------- | ---------------------------------------------- | -------- | -------- | -------- |
+| 2026-12-25 | 1.2.5 + větev `023-zobrazeni-poli-a-komentaru` | Hrabatko | prošlo   |          |
