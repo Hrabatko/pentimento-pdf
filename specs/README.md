@@ -50,6 +50,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 023 | [Zobrazení vyplněných polí a komentářů](023-zobrazeni-poli-a-komentaru.md) | navrh                   | P1       |
 | 024 | [Osnova dokumentu a odkazy](024-osnova-a-odkazy.md)                        | navrh                   | P2       |
 | 025 | [Tisk](025-tisk.md)                                                        | navrh                   | P1       |
+| 026 | [Vyplňování formulářů](026-vyplnovani-formularu.md)                        | napad                   | P2       |
 
 ## Nevyřešená zjištění
 
@@ -225,3 +226,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-24: verze 1.2.5 je zveřejněná v Microsoft Storu. Vlastník ověřil aktualizaci z 1.2.2 i ruční test páté dávky oprav (Z-039 až Z-048) včetně zobrazení v Adobe Readeru; vše prošlo a výsledky jsou v `docs/testovani/`.
 
 2026-12-24 (rozhodnutí vlastníka): úprava odstavce (018) se zatím odkládá. Pentimento se má nejdřív vyrovnat lepším aplikacím (porovnáno s Adobe Acrobatem, PDF-XChange Editorem a PDFgear). Pro první skupinu, tedy základ, bez kterého program působí nedodělaně, vznikly návrhy 023 (zobrazení vyplněných polí a komentářů, řeší Z-056), 024 (osnova a odkazy) a 025 (tisk); patří do ní i už schválené záložky (015). O schválení návrhů, pořadí a číslech verzí vlastník teprve rozhodne.
+
+2026-12-25 (rozhodnutí vlastníka): požadavky se před stavbou rozebírají s vlastníkem jeden po druhém; první je 023. Vyplněná pole a komentáře se teď jen zobrazí. Vyplňování polí formuláře se vrací do rozsahu (mění rozhodnutí z 2026-11-05) jako nový požadavek 026, který se rozebere hned po 023. Psaní komentářů zůstává na Readeru.

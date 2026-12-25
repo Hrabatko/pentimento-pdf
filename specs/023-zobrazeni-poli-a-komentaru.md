@@ -10,7 +10,7 @@ Ukázat na stránce všechno, co na ní v Adobe Readeru opravdu je. Dnes program
 
 ## Popis
 
-Vyplňovací pole a komentáře se na stránce zobrazí stejně jako v Readeru, ale **jen ke čtení**. Vyplňovat pole a psát komentáře dál jde jen v Readeru. Poznámka schovaná pod ikonou lístečku ukáže svůj text po najetí myší.
+Vyplňovací pole a komentáře se na stránce zobrazí stejně jako v Readeru, ale **jen ke čtení**. Vyplňování polí přijde hned potom jako samostatná funkce ([026](026-vyplnovani-formularu.md)), psaní komentářů zůstává na Readeru. Poznámka schovaná pod ikonou lístečku ukáže svůj text po najetí myší.
 
 ## Akceptační kritéria
 
@@ -27,7 +27,7 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 
 ### Poznámky pod ikonou
 
-- [ ] Po najetí myší na ikonu poznámky se ukáže její text a jméno autora, jen ke čtení; po odjetí zmizí. **(A)**
+- [ ] Po najetí myší na ikonu poznámky se ukáže její text a jméno autora, jen ke čtení; po odjetí zmizí.
 
 ### Nic se nemění
 
@@ -48,7 +48,8 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 
 ## Mimo rozsah
 
-- Vyplňování formulářových polí, psaní, úprava a mazání komentářů (umí je bezplatný Reader). Vyplňování polí může být později samostatná specifikace.
+- Vyplňování formulářových polí – samostatný požadavek [026](026-vyplnovani-formularu.md).
+- Psaní, úprava a mazání komentářů (umí je bezplatný Reader).
 - Ověření platnosti elektronického podpisu.
 - Seznam všech komentářů v postranním panelu.
 - Hledání (Ctrl+F) v textu polí a komentářů.
@@ -60,13 +61,13 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 
 ## Otevřené otázky
 
-1. **Text poznámky pod ikonou:** má se ukázat po najetí myší?
-   - Doporučení: **ano**, jen ke čtení. Jinak by uživatel viděl ikonu, ale nedozvěděl se, co v poznámce je.
-   - Druhá možnost: ukázat jen ikonu a text číst v Readeru.
+Žádné.
 
 ## Poznámky
 
 2026-12-24 (vlastník): po porovnání s jinými programy se má nejdřív dohnat základ, který lepší aplikace mají; tohle je první z návrhů.
+
+2026-12-25 (odpovědi vlastníka při rozboru požadavku): pole teď jen zobrazit a vyplňování sepsat hned potom (026); komentáře jen zobrazit; text poznámky ukázat po najetí myší; u textu nebo podpisu přes vyplňovací pole upozornit a vložit.
 
 2026-12-24 (zjištění Claude Code, ověřeno pokusem na umělém dokumentu a zkušebním sestavení mimo projekt):
 
