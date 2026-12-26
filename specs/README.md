@@ -243,3 +243,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-25 (rozhodnutí vlastníka): vlastnosti dokumentu a skryté údaje 021 (milník M19) jsou ručně ověřené a v `main`. Další se staví skrytí citlivých údajů (027, M21).
 
 2026-12-26 (rozhodnutí vlastníka): skrytí citlivých údajů 027 (milník M21) je ručně ověřené ve všech třech dávkách a v `main`. Další se rozebere vyplňování formulářů (026).
+
+2026-12-26 (rozhodnutí vlastníka): připravuje se verze 1.3.0 se zobrazením polí a komentářů (023, M20), vlastnostmi dokumentu (021, M19) a skrytím citlivých údajů (027, M21). Opravuje i chybu z verzí do 1.2.5, kdy v PDF z některých programů skončil přepsaný řádek na špatném místě; samostatná verze 1.2.6 proto není potřeba. Úprava odstavce (M5) a záložky (M16) dostanou číslo verze, až budou hotové. Vyplňování formulářů (026) se rozebere po vydání.

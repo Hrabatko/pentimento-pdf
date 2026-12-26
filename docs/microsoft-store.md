@@ -34,14 +34,15 @@ Jak dostat Pentimento PDF do Microsoft Storu (specifikace [016](../specs/016-zve
 
 Snímky vytvoří `npm.cmd run store:screenshots` (`scripts/store-screenshots.ts`): sestaví program, vytvoří smyšlený ukázkový dokument (nabídka firmy Contoso pro „Klienta A“, česky i anglicky — žádné osobní údaje) a vyfotí skutečný program v rozlišení 1366 × 768 do `release\store\screenshots\`:
 
-| Soubor                                      | Co ukazuje                                       |
-| ------------------------------------------- | ------------------------------------------------ |
-| `cs-1-edit-text.png` / `en-1-edit-text.png` | režim „Upravit text“ — přepis celkové ceny       |
-| `cs-2-add-text.png` / `en-2-add-text.png`   | „Přidat text“ — jméno vepsané do řádku formuláře |
-| `cs-3-images.png` / `en-3-images.png`       | PDF z obrázků — tři vyfocené účtenky (smyšlené)  |
-| `cs-4-viewing.png` / `en-4-viewing.png`     | otevřený dokument s náhledy stránek              |
-| `cs-5-split.png` / `en-5-split.png`         | dialog „Rozdělit dokument“                       |
-| `cs-6-dark.png` / `en-6-dark.png`           | tmavý režim                                      |
+| Soubor                                      | Co ukazuje                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| `cs-1-edit-text.png` / `en-1-edit-text.png` | režim „Upravit text“ — přepis celkové ceny                              |
+| `cs-2-add-text.png` / `en-2-add-text.png`   | „Přidat text“ — jméno vepsané do řádku formuláře                        |
+| `cs-3-images.png` / `en-3-images.png`       | PDF z obrázků — tři vyfocené účtenky (smyšlené)                         |
+| `cs-4-viewing.png` / `en-4-viewing.png`     | otevřený dokument s náhledy stránek                                     |
+| `cs-5-split.png` / `en-5-split.png`         | dialog „Rozdělit dokument“                                              |
+| `cs-6-dark.png` / `en-6-dark.png`           | tmavý režim                                                             |
+| `cs-7-hide-data.png` / `en-7-hide-data.png` | „Skrýt citlivé údaje“ — smyšlená smlouva s vyznačenými údaji (od 1.3.0) |
 
 Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí). U příští verze stačí příkaz spustit znovu.
 
@@ -50,7 +51,7 @@ Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí).
 **Název:** Pentimento PDF
 
 **Krátký popis** (do 200 znaků):
-Přepište text v PDF, doplňte formulář, vložte podpis nebo udělejte PDF z fotek. Zdarma, bez účtu a bez internetu: soubory neopustí váš počítač.
+Přepište text v PDF, doplňte formulář, skryjte citlivé údaje, vložte podpis nebo udělejte PDF z fotek. Zdarma, bez účtu a bez internetu: soubory neopustí váš počítač.
 
 **Popis:**
 
@@ -62,11 +63,13 @@ Přepište text v PDF, doplňte formulář, vložte podpis nebo udělejte PDF z 
 > • Stránky: otočit, smazat, přeřadit přetažením, vložit z jiného PDF, vyjmout do nového souboru.
 > • Sloučení a rozdělení souborů (po stránkách, po N stránkách nebo podle rozsahů).
 > • Heslo k souboru (AES-256): nastavit, změnit, odstranit.
+> • Skrytí citlivých údajů: uloží kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky, třeba pro předání AI modelu. Rodná čísla, IČO, účty, telefony a e-maily navrhne program, ostatní označíte vy; podpis, logo nebo část skenu začerníte obdélníkem. Program nemusí najít všechno, kopii si před předáním projděte.
+> • Vlastnosti dokumentu: název, autor a klíčová slova; odstranění skrytých údajů, příloh a skriptů.
 > • Obrázek podpisu: z fotky podpisu připraví podpis bez pozadí papíru a vloží ho na stránku.
 > • Rozpoznání textu ve skenech (čeština, angličtina, bez internetu) pro hledání a kopírování.
 > • Zpět a Znovu ukážou, kde se co změnilo; světlý i tmavý režim; česky i anglicky.
 >
-> Pentimento PDF je svobodný software pod licencí GNU GPL verze 3 nebo novější; zdrojový kód je na GitHubu. Anotace, vyplňovací pole formulářů a elektronické podpisy certifikátem zůstávají na Adobe Readeru.
+> Pentimento PDF je svobodný software pod licencí GNU GPL verze 3 nebo novější; zdrojový kód je na GitHubu. Psaní komentářů, vyplňování formulářových polí a elektronické podpisy certifikátem zůstávají na Adobe Readeru.
 
 **Funkce** (seznam, každá do 200 znaků):
 
@@ -76,11 +79,15 @@ Přepište text v PDF, doplňte formulář, vložte podpis nebo udělejte PDF z 
 - Otočení, smazání, přeřazení, vložení a vyjmutí stránek
 - Sloučení a rozdělení PDF
 - Heslo k souboru (AES-256)
+- Skrytí citlivých údajů: kopie se štítky místo jmen, čísel účtů a dalších údajů
+- Vlastnosti dokumentu a odstranění skrytých údajů
 - Vložení obrázku podpisu
 - Rozpoznání textu ve skenech (OCR) bez internetu
 - Úplně offline, bez účtů a telemetrie
 
 **Klíčová slova** (nejvýš 7): PDF, upravit PDF, přepsat text, vyplnit PDF, obrázky do PDF, sloučit PDF, podpis
+
+**Novinky ve verzi 1.3.0:** Nové „Skrýt citlivé údaje“ uloží kopii PDF, ve které jsou místo jmen, rodných čísel, účtů, telefonů a dalších údajů štítky, třeba pro předání AI modelu. Část údajů navrhne program sám, ostatní označíte vy; podpis, logo nebo část skenu začerníte obdélníkem. Text se štítky jde také zkopírovat. Nové „Vlastnosti dokumentu“: název, autora a klíčová slova jde přepsat a skryté údaje, přílohy a skripty odstranit, i datum a místo pořízení uvnitř fotek. Vyplněná pole formulářů a komentáře jsou vidět přímo na stránce. Opraveno: v PDF z některých programů skončil přepsaný řádek na špatném místě nebo Adobe Reader hlásil chybu na stránce. K tomu další drobné opravy.
 
 **Novinky ve verzi 1.2.5:** Opravy hlavně v soukromí a přesnosti úprav. Uložené, vyjmuté a rozdělené PDF už skrytě neobsahuje jiné nebo smazané stránky, jejich formulářové údaje ani původní text přepsaného řádku a vypnuté vrstvy zůstanou vypnuté. Po uložení s heslem fungují odkazy a poznámky a s heslem jde uložit i PDF/A. Přepsání řádku zachová barvy, vzhled i místo okolního textu a buňky tabulky s čarami se upravují zvlášť. Program se zeptá, když ho zavíráte s rozepsaným textem nebo během práce, a upozorní na přidaný text mimo stránku. Odkazy, záložky a čísla stránek po úpravách stránek sedí a dlouhé dokumenty nezamrzají. K tomu další drobné opravy.
 
@@ -107,7 +114,7 @@ Přepište text v PDF, doplňte formulář, vložte podpis nebo udělejte PDF z 
 **Name:** Pentimento PDF
 
 **Short description:**
-Rewrite text in a PDF, fill in a form, place your signature or make a PDF from photos. Free, no account, no internet: your files never leave your computer.
+Rewrite text in a PDF, fill in a form, hide personal data, place your signature or make a PDF from photos. Free, no account, no internet: your files never leave your computer.
 
 **Description:**
 
@@ -119,11 +126,13 @@ Rewrite text in a PDF, fill in a form, place your signature or make a PDF from p
 > • Pages: rotate, delete, reorder by drag and drop, insert from another PDF, extract to a new file.
 > • Merge and split files (after every page, every N pages or by page ranges).
 > • Password protection (AES-256): set, change, remove.
+> • Hide personal data: saves a copy with labels instead of names, account numbers, phone numbers and other data, for example to give it to an AI model. The program suggests birth numbers, company IDs, accounts, phone numbers and emails, you mark the rest; a signature, a logo or part of a scan can be blacked out with a rectangle. The program may not find everything, so check the copy before you hand it over.
+> • Document properties: title, author and keywords; removal of hidden data, attachments and scripts.
 > • Signature image: turns a photo of your signature into a signature without the paper background and places it on a page.
 > • Text recognition in scans (Czech, English, offline) for search and copy.
 > • Undo and redo show where things changed; light and dark mode; Czech and English.
 >
-> Pentimento PDF is free software under the GNU GPL version 3 or later; the source code is on GitHub. Annotations, fillable form fields and certificate-based digital signatures remain with Adobe Reader.
+> Pentimento PDF is free software under the GNU GPL version 3 or later; the source code is on GitHub. Writing comments, filling in form fields and certificate-based digital signatures remain with Adobe Reader.
 
 **Features:**
 
@@ -133,11 +142,15 @@ Rewrite text in a PDF, fill in a form, place your signature or make a PDF from p
 - Rotate, delete, reorder, insert and extract pages
 - Merge and split PDFs
 - Password protection (AES-256)
+- Hide personal data: a copy with labels instead of names, account numbers and other data
+- Document properties and removal of hidden data
 - Place a signature image
 - Offline text recognition in scans (OCR)
 - Fully offline, no accounts, no telemetry
 
 **Keywords:** PDF, edit PDF, rewrite text, fill PDF, images to PDF, merge PDF, signature
+
+**What's new in 1.3.0:** New “Hide personal data” saves a copy of the PDF with labels instead of names, birth numbers, accounts, phone numbers and other data, for example to give it to an AI model. The program suggests some of the data itself, you mark the rest; a signature, a logo or part of a scan can be blacked out with a rectangle. The text with the labels can also be copied. New “Document properties”: change the title, author and keywords, and remove hidden data, attachments and scripts, including when and where photos were taken. Filled-in form fields and comments are shown right on the page. Fixed: in PDFs from some programs a rewritten line ended up in the wrong place or Adobe Reader reported an error on the page. Plus other small fixes.
 
 **What's new in 1.2.5:** Fixes mainly in privacy and precise editing. Saved, extracted and split PDFs no longer contain other or deleted pages, their form data or the original text of a rewritten line hidden inside, and layers that are switched off stay switched off. After saving with a password, links and notes keep working, and PDF/A documents can be saved with a password too. Rewriting a line keeps the colours, look and place of the text around it, and cells of a table with lines are edited separately. The program asks when you close it with unconfirmed text or during work, and warns about added text that runs off the page. Links, bookmarks and page numbers stay correct after changing pages, and long documents no longer freeze. Plus other small fixes.
 

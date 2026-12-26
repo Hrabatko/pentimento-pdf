@@ -61,7 +61,8 @@ test("úvodní plocha: nadpis, přehled funkcí a tlačítko, které otevře sou
 	await expect(welcome.getByRole("heading")).toHaveText(
 		"Otevřete PDF nebo obrázky",
 	);
-	await expect(welcome.getByRole("listitem")).toHaveCount(7);
+	await expect(welcome.getByRole("listitem")).toHaveCount(8);
+	await expect(welcome).toContainText("Skrytí citlivých údajů");
 	await seedDataFile(page, DATA_FILES.czech);
 	await setNextOpen(page, [DATA_FILES.czech]);
 	await welcome.getByRole("button", { name: /Otevřít soubor/ }).click();

@@ -4,6 +4,10 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+Zatím nic.
+
+### 1.3.0 – Skrytí citlivých údajů, vlastnosti dokumentu, vyplněná pole a komentáře (M19–M21)
+
 - Nové „⋯ → Skrýt citlivé údaje…“: označte jméno, firmu, adresu nebo jiný údaj a program najde všechna místa v dokumentu, i jméno v jiném pádu nebo samotné příjmení. Uloží kopii, ve které jsou místo údajů štítky (např. [JMÉNO 1]), třeba pro předání AI modelu. Otevřený dokument se nezmění.
 - Rodná čísla, IČO, DIČ, čísla účtů (i IBAN), telefony a e-maily v něm program navrhne ke skrytí sám, i v různých zápisech nebo rozdělené na dva řádky; co má zůstat vidět, jen odškrtnete.
 - Podpis, razítko, logo nebo část skenu v něm označíte obdélníkem (myší i z klávesnice). V kopii je místo černé přímo v obrázku a to, co pod ním bylo, v souboru není.
@@ -15,14 +19,15 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Nové „Odstranit skryté údaje…“ ve vlastnostech dokumentu: ukáže, jaké popisné údaje, přílohy a skripty v PDF jsou, a najednou je odstraní, třeba před odesláním někomu cizímu. Jde to vrátit přes Zpět.
 - „Odstranit skryté údaje“ smaže i údaje uvnitř fotek JPG, např. datum a místo pořízení a typ fotoaparátu. Fotka sama se nezmění.
 - Vyjmuté a rozdělené soubory si nechají název, autora a další popisné údaje původního dokumentu.
-- Opraveno: ve skenu s rozpoznaným textem se některá slova překrývala, takže nešla přesně označit.
-- Opraveno: kliknutí pro přidání textu nebo podpisu hned po Zpět nebo jiné úpravě se občas ztratilo.
-- Opraveno: po smazání stránky zůstal v souboru skrytě název vrstvy, kterou používala jen ona.
-- Opraveno: v PDF z některých programů (např. některé faktury) skončil přepsaný řádek na špatném místě, překryl jiný text nebo Adobe Reader při otevření hlásil „Na této stránce existuje chyba“.
 - Vyplněná pole formulářů, zaškrtnutá políčka a komentáře (zvýraznění, text na stránce, kresby, razítka, poznámky) jsou teď na stránce vidět stejně jako v Adobe Readeru; dřív je ukazoval jen náhled stránky. Jsou jen ke čtení.
 - Po najetí myší na ikonu poznámky nebo na okomentovaný text se ukáže autor a text komentáře.
 - Dvojklik na pole formuláře nebo na text komentáře v režimu Upravit text řekne, že ho jde změnit v Adobe Readeru.
 - Když přidáte text nebo podpis na místo, kde je pole formuláře, program upozorní, že ho pole může zakrýt.
+- Úvodní stránka zmiňuje i skrytí citlivých údajů.
+- Opraveno: ve skenu s rozpoznaným textem se některá slova překrývala, takže nešla přesně označit.
+- Opraveno: kliknutí pro přidání textu nebo podpisu hned po Zpět nebo jiné úpravě se občas ztratilo.
+- Opraveno: po smazání stránky zůstal v souboru skrytě název vrstvy, kterou používala jen ona.
+- Opraveno: v PDF z některých programů (např. některé faktury) skončil přepsaný řádek na špatném místě, překryl jiný text nebo Adobe Reader při otevření hlásil „Na této stránce existuje chyba“.
 
 ### 1.2.5 – Soukromí, přesnější úprava textu a ochrana rozdělané práce
 

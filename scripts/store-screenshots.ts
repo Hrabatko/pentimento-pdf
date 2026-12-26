@@ -1,7 +1,8 @@
 // Microsoft Store screenshots (spec 016): creates a made-up but realistic demo
 // document (a quote from the fictional company Contoso for "Client A", Czech
 // and English) and takes screenshots of the real program with it at 1366×768
-// — rewriting text, adding text, images to PDF, viewing, splitting, dark mode. No personal data: only
+// — rewriting text, adding text, images to PDF, viewing, splitting, dark mode,
+// hiding personal data (in a made-up agreement). No personal data: only
 // placeholder names (CLAUDE.md). Output: release/store/screenshots/.
 // Usage: npm.cmd run store:screenshots (builds the app first).
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
@@ -36,6 +37,18 @@ interface DemoText {
 	readonly page2: readonly string[];
 	readonly page3Title: string;
 	readonly page3: readonly string[];
+	/** A made-up agreement full of data to hide (027). */
+	readonly agreement: Agreement;
+}
+
+interface Agreement {
+	readonly file: string;
+	readonly title: string;
+	readonly parties: readonly string[];
+	readonly text: readonly string[];
+	/** Added by hand in the panel; the program suggests the rest. */
+	readonly name: string;
+	readonly company: string;
 }
 
 const DEMO: Record<Language, DemoText> = {
@@ -91,6 +104,26 @@ const DEMO: Record<Language, DemoText> = {
 			"prací budou oceněny samostatně. Reklamace je třeba uplatnit",
 			"písemně do 14 dnů od převzetí dodávky.",
 		],
+		agreement: {
+			file: "smlouva-contoso.pdf",
+			title: "Smlouva o dílo č. 2026-015",
+			parties: [
+				"Objednatel: Contoso s.r.o., IČO 12345679",
+				"Zhotovitelka: Jana Nováková, r. č. 855101/0006",
+				"Telefon: +420 777 123 456",
+				"E-mail: jana.novakova@example.com",
+				"Číslo účtu: 19-2000145399/0800",
+			],
+			text: [
+				"1. Jana Nováková připraví pro Contoso s.r.o. grafický návrh",
+				"katalogu do 6 týdnů od podpisu této smlouvy.",
+				"2. Objednatel zaplatí Janě Novákové 18 000 Kč do 14 dnů",
+				"od převzetí díla.",
+				"3. Změny rozsahu prací musí Nováková předem odsouhlasit.",
+			],
+			name: "Jana Nováková",
+			company: "Contoso s.r.o.",
+		},
 	},
 	en: {
 		file: "quote-contoso.pdf",
@@ -137,6 +170,26 @@ const DEMO: Record<Language, DemoText> = {
 			"in scope will be priced separately. Complaints must be made",
 			"in writing within 14 days of delivery.",
 		],
+		agreement: {
+			file: "agreement-contoso.pdf",
+			title: "Agreement No. 2026-015",
+			parties: [
+				"Customer: Contoso Ltd.",
+				"Contractor: Jane Smith",
+				"Phone: +44 20 7946 0958",
+				"Email: jane.smith@example.com",
+				"Account: GB82 WEST 1234 5698 7654 32",
+			],
+			text: [
+				"1. Jane Smith will prepare a catalogue design for Contoso Ltd.",
+				"within 6 weeks of signing this agreement.",
+				"2. The customer will pay Jane Smith GBP 720 within 14 days",
+				"of accepting the work.",
+				"3. Changes in scope must be agreed with Smith in advance.",
+			],
+			name: "Jane Smith",
+			company: "Contoso Ltd.",
+		},
 	},
 };
 
@@ -150,6 +203,11 @@ interface Labels {
 	readonly dark: string;
 	readonly light: string;
 	readonly createPdf: string;
+	readonly hide: string;
+	readonly hideText: string;
+	readonly hideKind: string;
+	readonly company: string;
+	readonly add: string;
 }
 
 const LABELS: Record<Language, Labels> = {
@@ -163,6 +221,11 @@ const LABELS: Record<Language, Labels> = {
 		dark: "Tmavý",
 		light: "Světlý",
 		createPdf: "Vytvořit PDF",
+		hide: "Skrýt citlivé údaje…",
+		hideText: "Text ke skrytí",
+		hideKind: "Co to je",
+		company: "Firma",
+		add: "Přidat",
 	},
 	en: {
 		more: "More options",
@@ -174,6 +237,11 @@ const LABELS: Record<Language, Labels> = {
 		dark: "Dark",
 		light: "Light",
 		createPdf: "Create PDF",
+		hide: "Hide personal data…",
+		hideText: "Text to hide",
+		hideKind: "What it is",
+		company: "Company",
+		add: "Add",
 	},
 };
 
@@ -195,8 +263,8 @@ function lines(
 	return top;
 }
 
-async function demoDocument(language: Language): Promise<Uint8Array> {
-	const text = DEMO[language];
+/** An empty document with the fonts and the header of the made-up company. */
+async function companyPaper() {
 	const doc = await PDFDocument.create();
 	doc.registerFontkit(fontkit);
 	const regular = await doc.embedFont(
@@ -223,7 +291,22 @@ async function demoDocument(language: Language): Promise<Uint8Array> {
 		});
 		page.drawText(title, { x: 60, y: 730, size: 18, font: bold });
 	};
+	return { doc, regular, bold, header };
+}
 
+async function agreementDocument(language: Language): Promise<Uint8Array> {
+	const { title, parties, text } = DEMO[language].agreement;
+	const { doc, regular, header } = await companyPaper();
+	const page = doc.addPage(A4);
+	header(page, title);
+	const y = lines(page, regular, parties, 695);
+	lines(page, regular, text, y - 16);
+	return doc.save();
+}
+
+async function demoDocument(language: Language): Promise<Uint8Array> {
+	const text = DEMO[language];
+	const { doc, regular, bold, header } = await companyPaper();
 	const first = doc.addPage(A4);
 	header(first, text.title);
 	let y = lines(first, regular, text.meta, 700, 10);
@@ -374,6 +457,35 @@ async function dropReceipts(page: Page, text: DemoText): Promise<void> {
 	);
 }
 
+/** Hiding personal data (027): what the program suggests, a name and a company added. */
+async function hidingShot(language: Language, folder: string): Promise<void> {
+	const label = LABELS[language];
+	const { file, name, company } = DEMO[language].agreement;
+	const path = join(folder, file);
+	await writeFile(path, await agreementDocument(language));
+	const { app, page } = await launch(language, path);
+	await page.getByRole("button", { name: label.more }).click();
+	await page.getByRole("menuitem", { name: label.hide }).click();
+	const panel = page.locator("#hiding-panel");
+	for (const [text, kind] of [
+		[name, undefined],
+		[company, label.company],
+	] as const) {
+		await panel.getByLabel(label.hideText).fill(text);
+		if (kind !== undefined) {
+			await panel.getByLabel(label.hideKind).selectOption(kind);
+		}
+		await panel.getByRole("button", { name: label.add, exact: true }).click();
+	}
+	await page.locator("#hiding-list .hiding-item").nth(1).waitFor();
+	await page.waitForTimeout(800);
+	await shot(page, language, "7-hide-data");
+	// The marked data aren't saved: end without the question about them.
+	await app
+		.evaluate(({ app: program }) => program.exit(0))
+		.catch(() => undefined);
+}
+
 await mkdir(OUT, { recursive: true });
 const documents = await mkdtemp(join(tmpdir(), "pentimento-demo-"));
 for (const language of ["cs", "en"] as const) {
@@ -445,5 +557,6 @@ for (const language of ["cs", "en"] as const) {
 	await app
 		.evaluate(({ app: program }) => program.exit(0))
 		.catch(() => undefined);
+	await hidingShot(language, documents);
 }
 console.log(`Snímky pro Microsoft Store: ${OUT}`);

@@ -4,6 +4,10 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.3.0 – Hiding personal data, document properties, filled-in fields and comments (M19–M21)
+
 - New "⋯ → Hide personal data…": mark a name, company, address or other data and the program finds all its places in the document, also a Czech name in another grammatical case or the surname alone. It saves a copy with labels (e.g. [NAME 1]) instead of the data, for example to give it to an AI model. The open document doesn't change.
 - The program itself suggests birth numbers, company and tax IDs, account numbers (also IBAN), phone numbers and emails to hide, even when written in different ways or divided into two lines; just untick what should stay visible.
 - Mark a signature, stamp, logo or part of a scan with a rectangle (by mouse or keyboard). In the copy the place is black in the picture itself, and what was under it isn't in the file.
@@ -15,14 +19,15 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - New "Remove hidden data…" in the document properties: shows what descriptive data, attachments and scripts the PDF contains and removes them all at once, for example before sending it to a stranger. Undo brings them back.
 - "Remove hidden data" also deletes the data inside JPG photos, such as when and where they were taken and the type of camera. The photo itself doesn't change.
 - Extracted and split files keep the title, author and other descriptive data of the original document.
-- Fixed: in a scan with recognized text some words lay over each other, so they couldn't be selected precisely.
-- Fixed: a click to add text or a signature right after Undo or another edit was sometimes lost.
-- Fixed: after deleting a page, the name of a layer used only by that page stayed hidden in the file.
-- Fixed: in PDFs from some programs (e.g. some invoices) a rewritten line ended up in the wrong place, covered other text, or Adobe Reader said "An error exists on this page" when opening the file.
 - Filled-in form fields, ticked boxes and comments (highlights, text on the page, drawings, stamps, notes) are now shown on the page just like in Adobe Reader; before, only the page thumbnail showed them. They are read-only.
 - Moving the mouse over a note icon or commented text shows the author and the text of the comment.
 - Double-clicking a form field or the text of a comment in the Edit text mode says that it can be changed in Adobe Reader.
 - When you add text or a signature where a form field is, the program warns that the field may cover it.
+- The start screen also mentions hiding personal data.
+- Fixed: in a scan with recognized text some words lay over each other, so they couldn't be selected precisely.
+- Fixed: a click to add text or a signature right after Undo or another edit was sometimes lost.
+- Fixed: after deleting a page, the name of a layer used only by that page stayed hidden in the file.
+- Fixed: in PDFs from some programs (e.g. some invoices) a rewritten line ended up in the wrong place, covered other text, or Adobe Reader said "An error exists on this page" when opening the file.
 
 ### 1.2.5 – Privacy, more precise text editing and protection of unfinished work
 

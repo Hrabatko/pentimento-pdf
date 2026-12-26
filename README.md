@@ -4,7 +4,7 @@
 
 _Pentimento_ is a painting term for a place where the artist painted over the picture — just as this program rewrites text in a PDF.
 
-A free Windows program for the PDF edits that the free Adobe Reader can't do: rewriting and adding text, making PDFs from images, working with pages, merging and splitting files, password protection. It works offline — **your files never leave your computer.**
+A free Windows program for the PDF edits that the free Adobe Reader can't do: rewriting and adding text, hiding personal data, making PDFs from images, working with pages, merging and splitting files, password protection. It works offline — **your files never leave your computer.**
 
 ## What it can do
 

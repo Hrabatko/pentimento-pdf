@@ -117,6 +117,7 @@ export const CS = {
 	"welcome.feature.addText": "Doplnění textu, třeba do formuláře",
 	"welcome.feature.images": "PDF z fotek a obrázků",
 	"welcome.feature.signature": "Vložení podpisu",
+	"welcome.feature.hide": "Skrytí citlivých údajů",
 	"welcome.feature.pages": "Úpravy stránek, sloučení a rozdělení souborů",
 	"welcome.feature.password": "Heslo k souboru",
 	"welcome.feature.ocr": "Hledání ve skenech",

@@ -117,6 +117,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"welcome.feature.addText": "Add new text, for example to a form",
 	"welcome.feature.images": "Make a PDF from photos and images",
 	"welcome.feature.signature": "Place your signature",
+	"welcome.feature.hide": "Hide personal data",
 	"welcome.feature.pages": "Edit pages, merge and split files",
 	"welcome.feature.password": "Password-protect a file",
 	"welcome.feature.ocr": "Search in scanned documents",

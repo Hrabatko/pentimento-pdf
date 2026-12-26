@@ -4,7 +4,7 @@
 
 _Pentimento_ je v malířství místo, kde malíř obraz přemaloval — jako tenhle program přepisuje text v PDF.
 
-Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader neumí: přepsání a doplnění textu, PDF z obrázků, práce se stránkami, sloučení a rozdělení souborů, heslo k souboru. Běží offline — **vaše soubory nikdy neopustí počítač.**
+Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader neumí: přepsání a doplnění textu, skrytí citlivých údajů, PDF z obrázků, práce se stránkami, sloučení a rozdělení souborů, heslo k souboru. Běží offline — **vaše soubory nikdy neopustí počítač.**
 
 ## Co umí
 
