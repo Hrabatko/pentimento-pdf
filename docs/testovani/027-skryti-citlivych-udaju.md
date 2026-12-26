@@ -42,3 +42,4 @@ Specifikace: [`specs/027-skryti-citlivych-udaju.md`](../../specs/027-skryti-citl
 | Datum      | Verze                | Tester   | Výsledek | Poznámka                                                                              |
 | ---------- | -------------------- | -------- | -------- | ------------------------------------------------------------------------------------- |
 | 2026-12-25 | 1.2.5 (rozpracovaná) | Hrabatko | neprošlo | Kopie vlastní faktury: Adobe Reader hlásil chybu na stránce; opraveno, k novému testu |
+| 2026-12-26 | 1.2.5 (rozpracovaná) | Hrabatko | prošlo   | Dávka 1 podle checklistu, včetně nové kopie po opravě                                 |
