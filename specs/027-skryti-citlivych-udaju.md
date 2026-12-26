@@ -1,6 +1,6 @@
 # 027 – Skrytí citlivých údajů
 
-- **Stav:** rozpracovano
+- **Stav:** hotovo
 - **Priorita:** P1
 - **Závisí na:** 006 a 007 (úprava textu), 008 (rozpoznání textu), 021 (odstranění skrytých údajů), 023 (zobrazení polí a komentářů)
 
@@ -30,58 +30,58 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 
 ### Návrhy programu
 
-- [ ] Po otevření panelu program projde celý dokument a navrhne rodná čísla, IČO, DIČ, čísla účtů (i IBAN), telefony a e-maily. Údaje s kontrolní číslicí navrhne, jen když vychází. **(N)**
-- [ ] Stejný údaj pozná i v jiném zápisu: rodné číslo bez lomítka, účet nebo telefon s mezerami, údaj rozdělený na dva řádky.
-- [ ] Částky, data a lhůty program sám nenavrhuje; ručně je označit jde.
-- [ ] Dokument s 200 stránkami textu se projde do 3 sekund; okno přitom nezamrzne a hledání jde zrušit. **(N)**
+- [x] Po otevření panelu program projde celý dokument a navrhne rodná čísla, IČO, DIČ, čísla účtů (i IBAN), telefony a e-maily. Údaje s kontrolní číslicí navrhne, jen když vychází. **(N)**
+- [x] Stejný údaj pozná i v jiném zápisu: rodné číslo bez lomítka, účet nebo telefon s mezerami, údaj rozdělený na dva řádky.
+- [x] Částky, data a lhůty program sám nenavrhuje; ručně je označit jde.
+- [x] Dokument s 200 stránkami textu se projde do 3 sekund; okno přitom nezamrzne a hledání jde zrušit. **(N)**
 
 ### Ruční označení
 
-- [ ] Text označený myší jde přidat do seznamu a vybrat, co to je: jméno, firma, adresa nebo jiný údaj. **(N)**
-- [ ] Program k němu najde všechny další výskyty v dokumentu bez ohledu na velikost písmen a zalomení řádku.
-- [ ] Podobné tvary (jiný pád, samotné příjmení) nabídne také: jsou předem zaškrtnuté a v seznamu zřetelně odlišené, aby je uživatel zkontroloval.
+- [x] Text označený myší jde přidat do seznamu a vybrat, co to je: jméno, firma, adresa nebo jiný údaj. **(N)**
+- [x] Program k němu najde všechny další výskyty v dokumentu bez ohledu na velikost písmen a zalomení řádku.
+- [x] Podobné tvary (jiný pád, samotné příjmení) nabídne také: jsou předem zaškrtnuté a v seznamu zřetelně odlišené, aby je uživatel zkontroloval.
 
 ### Seznam a štítky
 
-- [ ] Seznam ukazuje u každého údaje štítek, skutečný text a počet míst. Klik přejde na výskyt a na stránce je vidět, co se skryje. **(N)**
-- [ ] Vynechat jde celý údaj i jednotlivé místo.
-- [ ] Stejný údaj má v celém dokumentu stejný štítek, různé údaje mají různé štítky.
-- [ ] Štítek jde přejmenovat. Když by dva různé údaje měly stejný, program na to upozorní.
-- [ ] Program neukládá ani nenabízí tabulku, který štítek patří ke kterému údaji (rozhodnutí vlastníka 2026-12-25).
-- [ ] Zavření panelu nebo dokumentu s rozpracovaným ručním označením se nejdřív zeptá. **(N)**
+- [x] Seznam ukazuje u každého údaje štítek, skutečný text a počet míst. Klik přejde na výskyt a na stránce je vidět, co se skryje. **(N)**
+- [x] Vynechat jde celý údaj i jednotlivé místo.
+- [x] Stejný údaj má v celém dokumentu stejný štítek, různé údaje mají různé štítky.
+- [x] Štítek jde přejmenovat. Když by dva různé údaje měly stejný, program na to upozorní.
+- [x] Program neukládá ani nenabízí tabulku, který štítek patří ke kterému údaji (rozhodnutí vlastníka 2026-12-25).
+- [x] Zavření panelu nebo dokumentu s rozpracovaným ručním označením se nejdřív zeptá. **(N)**
 
 ### Kopie bez údajů
 
-- [ ] Před vytvořením kopie program ukáže souhrn: kolik údajů a míst se skryje, co zůstane viditelné a které stránky nešly prohledat (skeny bez rozpoznaného textu). Připomene, že nemusel najít všechno. **(N)**
-- [ ] V kopii je místo údaje štítek v černém poli. Okolní text se neposune; delší štítek se zmenší, aby se vešel. **(N)**
-- [ ] Štítky jdou v kopii najít, označit a zkopírovat jako běžný text, i v Adobe Readeru.
-- [ ] Skrytý údaj v kopii není nikde: ve stránkách, ve skrytých popiscích, v osnově, v adresách odkazů, ve vlastnostech dokumentu ani v nepoužitých částech souboru.
-- [ ] Kopie nemá popisné údaje, přílohy ani skripty (stejně jako „Odstranit skryté údaje“ v 021).
-- [ ] Vyplněná pole formuláře jsou v kopii běžný text a platí pro ně totéž co pro ostatní text. **(N)**
-- [ ] Komentáře v kopii nejsou a program to v souhrnu řekne.
-- [ ] Elektronický podpis certifikátem v kopii není, protože obsahuje jméno podepsaného a po úpravě by neplatil. Program to v souhrnu řekne.
-- [ ] Kopie dokumentu chráněného heslem heslo nemá a program to v souhrnu řekne. **(N)**
-- [ ] Program před uložením kopii znovu přečte jako cizí soubor. Když v ní skrytý údaj najde, kopii neuloží, text nezkopíruje a řekne, na které stránce problém je.
-- [ ] Výsledkem je vždy nový soubor; původní soubor touto cestou nejde přepsat.
-- [ ] Nabídnutý název souboru neobsahuje žádný skrytý údaj: „Smlouva Novák.pdf“ → „Smlouva [JMÉNO 1] – bez údajů.pdf“. **(N)**
+- [x] Před vytvořením kopie program ukáže souhrn: kolik údajů a míst se skryje, co zůstane viditelné a které stránky nešly prohledat (skeny bez rozpoznaného textu). Připomene, že nemusel najít všechno. **(N)**
+- [x] V kopii je místo údaje štítek v černém poli. Okolní text se neposune; delší štítek se zmenší, aby se vešel. **(N)**
+- [x] Štítky jdou v kopii najít, označit a zkopírovat jako běžný text, i v Adobe Readeru.
+- [x] Skrytý údaj v kopii není nikde: ve stránkách, ve skrytých popiscích, v osnově, v adresách odkazů, ve vlastnostech dokumentu ani v nepoužitých částech souboru.
+- [x] Kopie nemá popisné údaje, přílohy ani skripty (stejně jako „Odstranit skryté údaje“ v 021).
+- [x] Vyplněná pole formuláře jsou v kopii běžný text a platí pro ně totéž co pro ostatní text. **(N)**
+- [x] Komentáře v kopii nejsou a program to v souhrnu řekne.
+- [x] Elektronický podpis certifikátem v kopii není, protože obsahuje jméno podepsaného a po úpravě by neplatil. Program to v souhrnu řekne.
+- [x] Kopie dokumentu chráněného heslem heslo nemá a program to v souhrnu řekne. **(N)**
+- [x] Program před uložením kopii znovu přečte jako cizí soubor. Když v ní skrytý údaj najde, kopii neuloží, text nezkopíruje a řekne, na které stránce problém je.
+- [x] Výsledkem je vždy nový soubor; původní soubor touto cestou nejde přepsat.
+- [x] Nabídnutý název souboru neobsahuje žádný skrytý údaj: „Smlouva Novák.pdf“ → „Smlouva [JMÉNO 1] – bez údajů.pdf“. **(N)**
 
 ### Zkopírování textu
 
-- [ ] „Zkopírovat text“ dá do schránky text celého dokumentu ve správném pořadí se štítky místo údajů. Stránky jsou oddělené řádkem s číslem strany. **(N)**
-- [ ] Text vzniká z ověřené kopie, takže pro něj platí stejná kontrola.
-- [ ] Stránky bez textu program po zkopírování vyjmenuje.
+- [x] „Zkopírovat text“ dá do schránky text celého dokumentu ve správném pořadí se štítky místo údajů. Stránky jsou oddělené řádkem s číslem strany. **(N)**
+- [x] Text vzniká z ověřené kopie, takže pro něj platí stejná kontrola.
+- [x] Stránky bez textu program po zkopírování vyjmenuje.
 
 ### Obrázky a skeny
 
-- [ ] Myší jde označit i obdélník: podpis, razítko, logo nebo část skenu. V kopii je toto místo černé přímo v obrázku a původní obsah v souboru není.
-- [ ] U skenu bez rozpoznaného textu program nabídne nejdřív text rozpoznat (008). Potom v něm hledá a skrývá stejně jako v běžném textu a začerní i místo v obrázku. **(N)**
-- [ ] Stránku, na které údaj nejde spolehlivě vymazat, program převede na obrázek s černými místy a rozpoznaným textem a řekne to. **(N)**
+- [x] Myší jde označit i obdélník: podpis, razítko, logo nebo část skenu. V kopii je toto místo černé přímo v obrázku a původní obsah v souboru není.
+- [x] U skenu bez rozpoznaného textu program nabídne nejdřív text rozpoznat (008). Potom v něm hledá a skrývá stejně jako v běžném textu a začerní i místo v obrázku. **(N)**
+- [x] Stránku, na které údaj nejde spolehlivě vymazat, program převede na obrázek s černými místy a rozpoznaným textem a řekne to. **(N)**
 
 ### Návaznost
 
-- [ ] Otevřený dokument zůstane beze změny, nevznikne neuložená změna (017).
-- [ ] Program při tom nenaváže žádné síťové spojení (ověřeno testem jako v 002).
-- [ ] Funguje česky i anglicky (011), ve světlém i tmavém režimu (010) a celé jde ovládat klávesnicí. Anglické rozhraní má anglické štítky. **(N)**
+- [x] Otevřený dokument zůstane beze změny, nevznikne neuložená změna (017).
+- [x] Program při tom nenaváže žádné síťové spojení (ověřeno testem jako v 002).
+- [x] Funguje česky i anglicky (011), ve světlém i tmavém režimu (010) a celé jde ovládat klávesnicí. Anglické rozhraní má anglické štítky. **(N)**
 
 ## Mimo rozsah
 
@@ -186,3 +186,5 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
   - ve fotkách a obrázcích bez textu program sám nic nenajde; souhrn stránky s nimi vyjmenuje a označit se musí obdélníkem;
   - co rozpoznání přečte špatně, to program nenajde (např. rukou psaný text); taková místa se také označí obdélníkem;
   - převedená stránka je větší v souboru a při velkém zvětšení méně ostrá.
+
+2026-12-26 (ruční test vlastníka): dávka 3 prošla. Všechna kritéria splněna, stav `hotovo`.
