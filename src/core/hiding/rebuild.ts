@@ -10,21 +10,36 @@ import {
 	type PDFPage,
 	type PDFRef,
 } from "@cantoo/pdf-lib";
-import type {
-	ContentUnit,
-	DrawnUnit,
-	PageUnits,
+import type { Operation } from "../text/content-stream.ts";
+import {
+	type ContentUnit,
+	type DrawnUnit,
+	isImage,
+	type PageUnits,
 } from "../text/content-units.ts";
 import { applyEdits, type Edit } from "../text/content-writer.ts";
 import { dictIn } from "../text/fonts.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
 
+/** What new operations use: kind of resource → name → object. */
+export type AddedResources = ReadonlyMap<
+	string,
+	ReadonlyMap<string, PDFObject>
+>;
+
 /** Changes of one content. */
 export interface UnitChange {
 	readonly edits: readonly Edit[];
-	/** What the new operations use: kind of resource → name → object. */
-	readonly resources?: ReadonlyMap<string, ReadonlyMap<string, PDFObject>>;
+	readonly resources?: AddedResources;
+	/** What to draw instead of pictures, by the operation; null = nothing. */
+	readonly pictures?: ReadonlyMap<number, PDFObject | null>;
+}
+
+/** What is drawn over the finished page, in its own coordinates. */
+export interface Overlay {
+	readonly operations: string;
+	readonly resources: AddedResources;
 }
 
 /** Lists with what is drawn; layers and notes aren't among them. */
@@ -51,14 +66,27 @@ export class Rebuilder {
 	}
 
 	/** `change` says what to change in each content the page draws. */
-	writePage(page: PDFPage, { units }: PageUnits, change: Change): void {
+	writePage(
+		page: PDFPage,
+		{ units }: PageUnits,
+		change: Change,
+		overlay: Overlay | null = null,
+	): void {
 		const [top] = units;
 		if (top === undefined) {
 			return;
 		}
 		const byUnit = new Map(units.map((drawn) => [drawn.unit, drawn]));
-		const { content, resources } = this.#write(top, byUnit, change);
+		const written = this.#write(top, byUnit, change);
 		const { context } = this.#doc;
+		const { resources } = written;
+		if (overlay !== null) {
+			this.#addResources(resources, overlay.resources);
+		}
+		const content =
+			overlay === null
+				? written.content
+				: withOverlay(written.content, top.unit.operations, overlay);
 		page.node.set(
 			name("Contents"),
 			context.register(context.flateStream(content)),
@@ -68,7 +96,7 @@ export class Rebuilder {
 
 	#write(drawn: DrawnUnit, units: Units, change: Change): Written {
 		const { unit } = drawn;
-		const { edits, resources: added } = change(drawn);
+		const { edits, resources: added, pictures } = change(drawn);
 		const { context } = this.#doc;
 		const originals = dictIn(unit.resources, "XObject");
 		const objects = context.obj({});
@@ -81,11 +109,12 @@ export class Rebuilder {
 			const [operand] = operands;
 			const inner = drawn.drawn.get(index);
 			let target: PDFObject | undefined;
-			if (inner === "image") {
+			if (inner !== undefined && isImage(inner)) {
+				const changed = pictures?.get(index);
 				target =
-					operand?.kind === "name"
+					changed === undefined && operand?.kind === "name"
 						? originals?.get(name(operand.value))
-						: undefined;
+						: (changed ?? undefined);
 			} else if (inner !== undefined) {
 				const nested = units.get(inner);
 				target =
@@ -109,9 +138,6 @@ export class Rebuilder {
 				[]) {
 				list.set(key, value);
 			}
-			for (const [key, value] of added?.get(kind) ?? []) {
-				list.set(name(key), value);
-			}
 			if (list.keys().length > 0) {
 				resources.set(name(kind), list);
 			}
@@ -119,10 +145,21 @@ export class Rebuilder {
 		if (names.size > 0) {
 			resources.set(name("XObject"), objects);
 		}
+		this.#addResources(resources, added ?? new Map());
 		return {
 			content: applyEdits(unit.content, [...edits, ...calls]),
 			resources,
 		};
+	}
+
+	#addResources(resources: PDFDict, added: AddedResources): void {
+		for (const [kind, objects] of added) {
+			const list = dictIn(resources, kind) ?? this.#doc.context.obj({});
+			resources.set(name(kind), list);
+			for (const [key, value] of objects) {
+				list.set(name(key), value);
+			}
+		}
 	}
 
 	#writeForm(
@@ -158,6 +195,42 @@ export class Rebuilder {
 		versions.push({ ...written, ref });
 		return ref;
 	}
+}
+
+/**
+ * The content may leave a transformation set, "q" open or have an extra "Q";
+ * what is drawn over it must not depend on that.
+ */
+function withOverlay(
+	content: Uint8Array,
+	operations: readonly Operation[],
+	{ operations: added }: Overlay,
+): Uint8Array {
+	let open = 0;
+	let extra = 0;
+	let isInText = false;
+	for (const { operator } of operations) {
+		if (operator === "q") {
+			open++;
+		} else if (operator === "Q" && open > 0) {
+			open--;
+		} else if (operator === "Q") {
+			extra++;
+		} else if (operator === "BT" || operator === "ET") {
+			isInText = operator === "BT";
+		}
+	}
+	const { length } = content;
+	const ended = applyEdits(content, [
+		{
+			start: length,
+			end: length,
+			text: `${isInText ? "\nET" : ""}${"\nQ".repeat(open + 1)}\n${added}\n`,
+		},
+	]);
+	return applyEdits(ended, [
+		{ start: 0, end: 0, text: "q\n".repeat(extra + 1) },
+	]);
 }
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>

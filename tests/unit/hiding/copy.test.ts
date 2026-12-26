@@ -278,9 +278,9 @@ describe("kde všude údaj nesmí zůstat (027)", () => {
 describe("ověření kopie (027)", () => {
 	test("když jiný program v kopii údaj přečte, kopie nevznikne", async () => {
 		const bytes = await pageWithRows("Pan Jan Novák");
-		const result = await copyOf(bytes, [JAN], undefined, async () => [
-			["Nic", "Pan Jan\nNovák"],
-		]);
+		const result = await copyOf(bytes, [JAN], undefined, {
+			readElsewhere: async () => [["Nic", "Pan Jan\nNovák"]],
+		});
 		assert.deepEqual(result, {
 			ok: false,
 			error: { kind: "still-there", page: 0 },
@@ -354,44 +354,6 @@ describe("ověření kopie (027)", () => {
 			ok: false,
 			error: { kind: "label", label: "[NOVÁK]" },
 		});
-	});
-
-	test("stránka, kterou nejde přečíst, kopii zastaví", async () => {
-		const result = await copyOf(await pageWith("BT (nic ET"), [JAN]);
-		assert.deepEqual(result, {
-			ok: false,
-			error: { kind: "unreadable", pages: [0] },
-		});
-	});
-
-	test("údaj v rozpoznaném textu skenu zatím kopii zastaví", async () => {
-		const doc = await PDFDocument.load(
-			await pageWith(
-				"q 400 0 0 400 0 0 cm /Im Do Q BT /F1 12 Tf 3 Tr 20 200 Td (Jan Novak) Tj ET",
-			),
-		);
-		const { context } = doc;
-		const image = context.stream(Uint8Array.of(128), {
-			Type: "XObject",
-			Subtype: "Image",
-			Width: 1,
-			Height: 1,
-			ColorSpace: "DeviceGray",
-			BitsPerComponent: 8,
-		});
-		doc
-			.getPage(0)
-			.node.Resources()
-			?.set(name("XObject"), context.obj({ Im: context.register(image) }));
-		const bytes = await doc.save();
-		const jan = item("person", "Jan Novak");
-		assert.deepEqual(await copyOf(bytes, [jan]), {
-			ok: false,
-			error: { kind: "in-picture", pages: [0] },
-		});
-		// Without anything to hide on it the scan stays as it is.
-		const copy = value(await copyOf(bytes, [item("person", "Petr Malý")]));
-		assert.deepEqual(copy.texts, ["Jan Novak"]);
 	});
 });
 

@@ -541,6 +541,8 @@ export const CS = {
 	"hide.copy": "Zkopírovat text",
 	"hide.progress": "Vytvářím a kontroluji kopii: {percent}",
 	"hide.saved": "Kopie „{file}“ je uložená. Otevřený dokument se nezměnil.",
+	"hide.pictures":
+		"Údaje šly spolehlivě odstranit jen převodem stránky na obrázek s textem. Stránky: {pages}",
 	"hide.copied": "Text dokumentu se štítky je ve schránce.",
 	"hide.copied.withoutText": "Bez textu jsou stránky: {pages}.",
 	"hide.page": "Strana {page}",
@@ -556,8 +558,15 @@ export const CS = {
 	"hide.summary.visible.one": "Viditelné zůstane {count} místo: {texts}",
 	"hide.summary.visible.few": "Viditelná zůstanou {count} místa: {texts}",
 	"hide.summary.visible.other": "Viditelných zůstane {count} míst: {texts}",
+	"hide.summary.areas.one": "Začerní se {count} obdélník.",
+	"hide.summary.areas.few": "Začerní se {count} obdélníky.",
+	"hide.summary.areas.other": "Začerní se {count} obdélníků.",
 	"hide.summary.withoutText":
 		"Stránky bez textu (skeny) nešly prohledat: {pages}",
+	"hide.summary.unreadable":
+		"Stránky, které program neumí přečíst, převede na obrázek a údaje v nich hledá až pak. Zkontrolujte je v kopii: {pages}",
+	"hide.summary.samePicture":
+		"Obrázek, ve kterém je váš obdélník, je i jinde a tam zůstane vidět. Stránky: {pages}",
 	"hide.summary.unknownText":
 		"Část textu nejde přečíst, takže ani prohledat, na stránkách: {pages}",
 	"hide.summary.pictures":
@@ -590,8 +599,6 @@ export const CS = {
 		"Ve štítku „{label}“ je některý ze skrývaných údajů. Přejmenujte ho.",
 	"hide.error.unreadable":
 		"Obsah některých stránek nejde přečíst, a proto z nich údaje nejdou spolehlivě odstranit. Kopie nevznikla. Stránky: {pages}",
-	"hide.error.inPicture":
-		"Některé údaje jsou v naskenovaném obrázku a program je z něj zatím neumí odstranit. Kopie nevznikla. Stránky: {pages}",
 	"hide.error.stillThere":
 		"Na straně {page} by v kopii některý z údajů zůstal. Kopie proto nevznikla.",
 	"hide.error.stillInFile":

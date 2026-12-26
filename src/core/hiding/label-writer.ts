@@ -1,5 +1,7 @@
 // Draws over the hidden places (spec 027): the characters are taken out of the
-// content and a black box with a white label is drawn instead of them.
+// content and a black box with a white label is drawn instead of them. When the
+// letters are in a picture, the box goes over the finished page: the picture may
+// be drawn after the text.
 import { type PDFFont, PDFName, type PDFRef } from "@cantoo/pdf-lib";
 import type { Layers } from "../page-layers.ts";
 import { ADDED_TEXT_TAG } from "../text/add-text.ts";
@@ -12,12 +14,20 @@ import {
 import type { DrawnUnit } from "../text/content-units.ts";
 import type { Edit } from "../text/content-writer.ts";
 import { dictIn } from "../text/fonts.ts";
-import { apply, boxAround, invert, multiply } from "../text/geometry.ts";
+import {
+	apply,
+	type Box,
+	boxAround,
+	invert,
+	type Matrix,
+	multiply,
+} from "../text/geometry.ts";
 import type { ShowRecord } from "../text/text-lines.ts";
+import type { BlackedOut } from "./black-out.ts";
 import { ADDED_IN_COPY, LABEL_TAG } from "./marks.ts";
 import { type CharSource, charPlaces, type SourcedFlow } from "./page-flow.ts";
 import type { Range } from "./places.ts";
-import type { UnitChange } from "./rebuild.ts";
+import type { AddedResources, Overlay, UnitChange } from "./rebuild.ts";
 import { numbersText, showWithout } from "./show-text.ts";
 
 /** From the baseline down and up (in font sizes) the box covers the letters. */
@@ -55,6 +65,8 @@ export class LabelWriter {
 	readonly #changes = new Map<DrawnUnit, Changes>();
 	/** The order of a record's first character in its operation. */
 	readonly #orders = new Map<ShowRecord, number>();
+	/** Labels drawn over the finished page. */
+	readonly #over: string[] = [];
 
 	constructor(flow: SourcedFlow, style: LabelStyle) {
 		this.#flow = flow;
@@ -74,23 +86,56 @@ export class LabelWriter {
 		}
 	}
 
-	/** Covers the place with black boxes; the widest one gets the label. */
-	cover(ranges: readonly Range[], label: string): void {
+	/**
+	 * Covers the place with black boxes; the widest one gets the label.
+	 * `isOver` = they are drawn over the finished page.
+	 */
+	cover(ranges: readonly Range[], label: string, isOver: boolean): void {
 		const boxes = ranges.flatMap((range) => {
 			const box = this.#frameBox(range);
 			return box === null ? [] : [box];
 		});
 		const widest = boxes.toSorted((a, b) => b.length - a.length)[0];
 		for (const box of boxes) {
+			const text = box === widest ? label : "";
+			if (isOver) {
+				const { lineTm, ctm } = box.source.record;
+				const drawn = this.#draw(box, text, multiply(lineTm, ctm));
+				this.#over.push(`/${ADDED_IN_COPY} BMC ${drawn} EMC`);
+				continue;
+			}
 			const { labels } = this.#changesOf(box.source.drawn);
 			const { operationIndex } = box.source.record;
 			const inOperation = labels.get(operationIndex) ?? new Map();
 			labels.set(operationIndex, inOperation);
 			inOperation.set(
 				this.#orderOf(box.source),
-				this.#draw(box, box === widest ? label : ""),
+				this.#draw(box, text, box.source.record.lineTm),
 			);
 		}
+	}
+
+	/**
+	 * What to draw over the finished page: black under the labels (the letters
+	 * in the picture reach further than the recognised ones), the labels, and
+	 * black over everything. null = nothing.
+	 */
+	overlay(under: readonly Box[], over: readonly Box[]): Overlay | null {
+		const operations = [
+			...blackBoxes(under),
+			...this.#over,
+			...blackBoxes(over),
+		];
+		return operations.length === 0
+			? null
+			: { operations: operations.join("\n"), resources: this.#resources };
+	}
+
+	get #resources(): AddedResources {
+		return new Map([
+			["Font", new Map([[FONT_NAME, this.#style.font.ref]])],
+			["ExtGState", new Map([[STATE_NAME, this.#style.opaque]])],
+		]);
 	}
 
 	#changesOf(drawn: DrawnUnit): Changes {
@@ -148,14 +193,21 @@ export class LabelWriter {
 			: null;
 	}
 
-	/** Operations drawing the box, with the label if there is one. */
-	#draw({ source: { record }, box }: FrameBox, label: string): string {
+	/**
+	 * Operations drawing the box, with the label if there is one; `frame` = the
+	 * coordinates of the line.
+	 */
+	#draw(
+		{ source: { record }, box }: FrameBox,
+		label: string,
+		frame: Matrix,
+	): string {
 		const [x0, y0, x1, y1] = box;
 		const { size, rise } = record.textState;
 		const { font } = this.#style;
 		const lines = [
 			`/${LABEL_TAG} BMC q /${STATE_NAME} gs 0 g`,
-			`${numbersText(...record.lineTm)} cm`,
+			`${numbersText(...frame)} cm`,
 			`${numbersText(x0, y0, x1 - x0, y1 - y0)} re f`,
 		];
 		if (label !== "") {
@@ -182,8 +234,15 @@ export class LabelWriter {
 		return [...lines, "Q EMC"].join("\n");
 	}
 
-	/** Changes of a content for the copy, together with cleaning it. */
-	changeOf(drawn: DrawnUnit, layers: Layers): UnitChange {
+	/**
+	 * Changes of a content for the copy, together with cleaning it. `black` =
+	 * what goes away besides the text.
+	 */
+	changeOf(
+		drawn: DrawnUnit,
+		layers: Layers,
+		black: BlackedOut | undefined,
+	): UnitChange {
 		const { unit } = drawn;
 		const changes = this.#changes.get(drawn);
 		const first = firstRecords(drawn.records);
@@ -191,7 +250,12 @@ export class LabelWriter {
 			...(changes?.hidden.keys() ?? []),
 			...(changes?.labels.keys() ?? []),
 		]);
-		const edits = cleaningEdits(drawn, layers, touched);
+		const left = black?.left ?? new Set();
+		const edits = cleaningEdits(drawn, layers, new Set([...touched, ...left]));
+		for (const index of left) {
+			const { start = 0, end = 0 } = unit.operations[index] ?? {};
+			edits.push({ start, end, text: "" });
+		}
 		for (const index of touched) {
 			const operation = unit.operations[index];
 			const record = first.get(index);
@@ -223,18 +287,18 @@ export class LabelWriter {
 				),
 			});
 		}
-		if ((changes?.labels.size ?? 0) === 0) {
-			return { edits };
-		}
-		return {
-			edits,
-			resources: new Map([
-				["Font", new Map([[FONT_NAME, this.#style.font.ref]])],
-				["ExtGState", new Map([[STATE_NAME, this.#style.opaque]])],
-			]),
-		};
+		const pictures = black?.pictures ?? new Map();
+		return (changes?.labels.size ?? 0) === 0
+			? { edits, pictures }
+			: { edits, pictures, resources: this.#resources };
 	}
 }
+
+const blackBoxes = (boxes: readonly Box[]): string[] =>
+	boxes.map(
+		([x0, y0, x1, y1]) =>
+			`q /${STATE_NAME} gs 0 g ${numbersText(x0, y0, x1 - x0, y1 - y0)} re f Q`,
+	);
 
 interface FrameBox {
 	/** The first character. */

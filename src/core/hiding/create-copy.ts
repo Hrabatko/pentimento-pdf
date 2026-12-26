@@ -4,32 +4,68 @@
 import fontkit from "@cantoo/fontkit";
 import type { PDFDocument } from "@cantoo/pdf-lib";
 import { Layers } from "../page-layers.ts";
-import { fail, type Result } from "../result.ts";
+import { fail, ok, type Result } from "../result.ts";
 import type { Box } from "../text/geometry.ts";
-import { type CopyReader, checkCopy, type HidingCopy } from "./check-copy.ts";
+import { blackOut } from "./black-out.ts";
+import {
+	type CheckedPage,
+	type CopyReader,
+	checkCopy,
+	type HidingCopy,
+} from "./check-copy.ts";
 import { cleanDocument } from "./clean-document.ts";
-import type { HiddenItem } from "./hide-data.ts";
+import { DataSearch } from "./data-search.ts";
+import { type HiddenItem, placesOfItems } from "./hide-data.ts";
 import { type LabelStyle, LabelWriter } from "./label-writer.ts";
 import { LABEL_FONT } from "./labels.ts";
 import type { PageFlow } from "./page-flow.ts";
-import { boxOfRange, type Found, type Place, textOf } from "./places.ts";
+import {
+	intoPictures,
+	type Recognise,
+	readAsPictures,
+} from "./page-picture.ts";
+import type { PictureTool } from "./pictures.ts";
+import {
+	assignPlaces,
+	boxOfRange,
+	type Found,
+	type Place,
+	type Range,
+	textOf,
+} from "./places.ts";
 import {
 	type HidingError,
 	type HidingOptions,
+	type OpenedPage,
 	openForHiding,
 	readPages,
 } from "./read-pages.ts";
 import { Rebuilder } from "./rebuild.ts";
 import { labelWithData, TextCleaner } from "./text-cleaner.ts";
+import { letterBoxes, rangesUnder } from "./under-black.ts";
 
 /** What to do on one page. */
 export interface PagePlan {
 	readonly hide: ReadonlyArray<Place<string>>;
 	/** Places the user leaves visible. */
 	readonly leave: readonly Found[];
+	/** Rectangles to be black, whatever is there (on the page). */
+	readonly areas: readonly Box[];
 }
 
-export interface CopyOptions extends HidingOptions, CopyReader {}
+export interface CopyOptions extends HidingOptions, CopyReader {
+	readonly pictures: PictureTool;
+	readonly recognise: Recognise;
+}
+
+/** The copy before it is checked, page by page. */
+interface Draft {
+	readonly pages: readonly CheckedPage[];
+	/** Pages that must become pictures. */
+	readonly intoPictures: readonly number[];
+	/** Pages that already are ones: nothing else could be read in them. */
+	readonly readAsPictures: readonly number[];
+}
 
 /** Makes the copy, checks it and reads its text. */
 export async function createCopy(
@@ -47,80 +83,204 @@ export async function createCopy(
 		return opened;
 	}
 	const doc = opened.value;
-	/** Where the texts left visible are. */
-	const visible = new Map<number, readonly Box[]>();
 	let copy: Uint8Array;
+	let draft: Draft;
 	try {
-		const problem = await writeLabels(doc, items, plans, visible, options);
-		if (problem !== null) {
-			return fail(problem);
+		const written = await new CopyWriter(doc, items, plans, options).run();
+		if (!written.ok) {
+			return written;
 		}
-		cleanDocument(doc, new TextCleaner(items));
+		draft = written.value;
+		cleanDocument(
+			doc,
+			new TextCleaner(items),
+			(page) => plans.get(page)?.areas ?? [],
+		);
 		copy = await doc.save({
 			addDefaultPage: false,
 			updateFieldAppearances: false,
 		});
+		if (draft.intoPictures.length > 0) {
+			const drawn = await intoPictures(copy, draft.intoPictures, options);
+			if (!drawn.ok) {
+				return drawn;
+			}
+			copy = drawn.value;
+		}
 	} catch {
 		return fail({ kind: "save-failed" });
 	}
-	return checkCopy(copy, items, plans, visible, options);
+	const pictures = [...draft.intoPictures, ...draft.readAsPictures];
+	return checkCopy(
+		copy,
+		items,
+		draft.pages,
+		pictures.toSorted((a, b) => a - b),
+		options,
+	);
 }
 
-async function writeLabels(
-	doc: PDFDocument,
-	items: readonly HiddenItem[],
-	plans: ReadonlyMap<number, PagePlan>,
-	visible: Map<number, readonly Box[]>,
-	options: HidingOptions,
-): Promise<HidingError | null> {
-	const style = await labelStyle(doc, options);
-	const labels = new Map(items.map(({ id, label }) => [id, label]));
-	const layers = new Layers(doc);
-	const rebuilder = new Rebuilder(doc);
-	const inPicture: number[] = [];
-	let isDifferent = false;
-	const read = await readPages(doc, options, ({ index, page, units, flow }) => {
-		const { hide, leave } = plans.get(index) ?? { hide: [], leave: [] };
-		if ([...hide, ...leave].some((place) => !isStillThere(flow, place))) {
-			isDifferent = true;
-			return;
+/** Writes the pages of the copy. */
+class CopyWriter {
+	readonly #doc: PDFDocument;
+	readonly #items: readonly HiddenItem[];
+	readonly #plans: ReadonlyMap<number, PagePlan>;
+	readonly #options: CopyOptions;
+	readonly #labels: ReadonlyMap<string, string>;
+	readonly #layers: Layers;
+	readonly #rebuilder: Rebuilder;
+	readonly #pages: CheckedPage[] = [];
+	readonly #intoPictures: number[] = [];
+	/** The document was read differently than for the search. */
+	#isDifferent = false;
+
+	constructor(
+		doc: PDFDocument,
+		items: readonly HiddenItem[],
+		plans: ReadonlyMap<number, PagePlan>,
+		options: CopyOptions,
+	) {
+		this.#doc = doc;
+		this.#items = items;
+		this.#plans = plans;
+		this.#options = options;
+		this.#labels = new Map(items.map(({ id, label }) => [id, label]));
+		this.#layers = new Layers(doc);
+		this.#rebuilder = new Rebuilder(doc);
+	}
+
+	async run(): Promise<Result<Draft, HidingError>> {
+		const doc = this.#doc;
+		const style = await labelStyle(doc, this.#options);
+		const read = await readPages(doc, this.#options, async (page) => {
+			const plan = this.#plans.get(page.index) ?? NOTHING;
+			if (
+				[...plan.hide, ...plan.leave].some(
+					(place) => !isStillThere(page.flow, place),
+				)
+			) {
+				this.#isDifferent = true;
+			} else {
+				await this.#write(page, plan, style);
+			}
+		});
+		if (!read.ok) {
+			return read;
 		}
-		if (hide.some((place) => isInPicture(flow, place))) {
-			inPicture.push(index);
-			return;
+		if (this.#isDifferent) {
+			return fail({ kind: "load-failed" });
 		}
-		visible.set(
-			index,
-			leave.flatMap(({ ranges }) =>
+		const unreadable = read.value;
+		if (unreadable.length > 0) {
+			const error = await this.#writeUnreadable(unreadable);
+			if (error !== null) {
+				return fail(error);
+			}
+		}
+		// The font becomes an ordinary object, so that unused parts can be removed.
+		await doc.flush();
+		return ok({
+			pages: this.#pages,
+			intoPictures: this.#intoPictures,
+			readAsPictures: unreadable,
+		});
+	}
+
+	/**
+	 * Pages nothing could be searched in become pictures with recognised text;
+	 * the data are looked up in it only now.
+	 */
+	async #writeUnreadable(
+		pages: readonly number[],
+	): Promise<HidingError | null> {
+		const error = await readAsPictures(this.#doc, pages, this.#options);
+		if (error !== null) {
+			return error;
+		}
+		// The first font of the labels is finished now and can't get more letters.
+		const style = await labelStyle(this.#doc, this.#options);
+		const search = new DataSearch(this.#items);
+		const read = await readPages(
+			this.#doc,
+			this.#options,
+			(page) =>
+				this.#write(
+					page,
+					{
+						hide: assignPlaces(
+							page.flow,
+							placesOfItems(page.flow, search, this.#items),
+						),
+						leave: [],
+						areas: this.#plans.get(page.index)?.areas ?? [],
+					},
+					style,
+				),
+			pages,
+		);
+		if (!read.ok) {
+			return read.error;
+		}
+		return read.value.length > 0
+			? { kind: "unreadable", pages: read.value }
+			: null;
+	}
+
+	async #write(
+		{ index, page, units, flow }: OpenedPage,
+		{ hide, leave, areas }: PagePlan,
+		style: LabelStyle,
+	): Promise<void> {
+		const writer = new LabelWriter(flow, style);
+		const under = rangesUnder(flow, areas);
+		writer.remove(under);
+		const inPicture: Range[] = [];
+		for (const { item, ranges, copies } of hide) {
+			const all = [ranges, ...copies].flat();
+			writer.remove(all);
+			const scanned = all.filter((range) => isScanned(flow, range));
+			inPicture.push(...scanned);
+			writer.cover(ranges, this.#labels.get(item) ?? "", scanned.length > 0);
+		}
+		const letters = letterBoxes(flow, inPicture);
+		const black = [...letters, ...areas];
+		const { pictures } = this.#options;
+		const blackedOut = await blackOut(
+			this.#doc,
+			units,
+			black,
+			this.#layers,
+			pictures,
+		);
+		if (blackedOut === null) {
+			this.#intoPictures.push(index);
+		}
+		this.#rebuilder.writePage(
+			page,
+			units,
+			(drawn) => writer.changeOf(drawn, this.#layers, blackedOut?.get(drawn)),
+			writer.overlay(letters, areas),
+		);
+		const left = leave.filter(({ ranges }) => !areUnder(ranges, under));
+		this.#pages[index] = {
+			hide,
+			leave: left,
+			visible: left.flatMap(({ ranges }) =>
 				ranges.map((range) => boxOfRange(flow, range)),
 			),
-		);
-		const writer = new LabelWriter(flow, style);
-		for (const { item, ranges, copies } of hide) {
-			for (const each of [ranges, ...copies]) {
-				writer.remove(each);
-			}
-			writer.cover(ranges, labels.get(item) ?? "");
-		}
-		rebuilder.writePage(page, units, (drawn) => writer.changeOf(drawn, layers));
-	});
-	if (!read.ok) {
-		return read.error;
+			areas,
+			black: blackedOut === null ? areas : black,
+		};
 	}
-	if (read.value.length > 0) {
-		return { kind: "unreadable", pages: read.value };
-	}
-	if (isDifferent) {
-		// The document was read differently than for the search.
-		return { kind: "load-failed" };
-	}
-	if (inPicture.length > 0) {
-		return { kind: "in-picture", pages: inPicture };
-	}
-	// The font becomes an ordinary object, so that unused parts can be removed.
-	await doc.flush();
-	return null;
 }
+
+const NOTHING: PagePlan = { hide: [], leave: [], areas: [] };
+
+/** Is nothing left of the text? */
+const areUnder = (ranges: readonly Range[], under: readonly Range[]): boolean =>
+	ranges.every(({ from, to }) =>
+		under.some((other) => other.from <= from && other.to >= to),
+	);
 
 async function labelStyle(
 	doc: PDFDocument,
@@ -144,11 +304,6 @@ async function labelStyle(
 const isStillThere = (flow: PageFlow, { ranges, text }: Found): boolean =>
 	textOf(flow, ranges) === text;
 
-/** The letters are in a picture; removing the recognised text isn't enough. */
-const isInPicture = (
-	{ scanned }: PageFlow,
-	{ ranges, copies }: Place<string>,
-): boolean =>
-	[ranges, ...copies]
-		.flat()
-		.some(({ from, to }) => scanned.subarray(from, to).includes(1));
+/** A person sees the letters in a picture or a drawing. */
+const isScanned = ({ scanned }: PageFlow, { from, to }: Range): boolean =>
+	scanned.subarray(from, to).includes(1);

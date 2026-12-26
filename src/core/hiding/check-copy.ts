@@ -12,6 +12,7 @@ import {
 	PDFStream,
 	PDFString,
 } from "@cantoo/pdf-lib";
+import { Layers } from "../page-layers.ts";
 import { fail, ok, type Result } from "../result.ts";
 import {
 	latin1,
@@ -21,12 +22,15 @@ import {
 import { dictIn, readFont, streamBytes } from "../text/fonts.ts";
 import type { Box } from "../text/geometry.ts";
 import { collectShowRecords } from "../text/text-lines.ts";
+import { isBlackedOut } from "./black-out.ts";
 import type { PagePlan } from "./create-copy.ts";
 import { DataSearch, Dictionary } from "./data-search.ts";
+import { isWithin } from "./drawings.ts";
 import { type HiddenItem, placesOfItems } from "./hide-data.ts";
 import { notationsOf } from "./known-data.ts";
-import type { PageFlow } from "./page-flow.ts";
+import type { PageFlow, SourcedFlow } from "./page-flow.ts";
 import { isKnownKind, wholes } from "./patterns.ts";
+import type { PictureTool } from "./pictures.ts";
 import { assignPlaces, boxOfRange, type Found, mostlySame } from "./places.ts";
 import {
 	type HidingError,
@@ -36,6 +40,7 @@ import {
 } from "./read-pages.ts";
 import { readingText } from "./reading-text.ts";
 import { comparable, plainSearchText, type SearchText } from "./search-text.ts";
+import { rangesUnder } from "./under-black.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
 
@@ -50,37 +55,53 @@ export interface CopyReader {
 	) => Promise<ReadonlyArray<readonly string[]> | null>;
 }
 
+/** What was done on a page of the copy, and what has to be true about it. */
+export interface CheckedPage extends PagePlan {
+	/** Where the texts left visible are. */
+	readonly visible: readonly Box[];
+	/** Nothing but black may be drawn there by a picture. */
+	readonly black: readonly Box[];
+}
+
 export interface HidingCopy {
 	readonly bytes: Uint8Array;
+	/** Pages turned into pictures, because they couldn't be cleaned otherwise. */
+	readonly pictures: readonly number[];
 	/** Text of every page in the order of reading. */
 	readonly texts: readonly string[];
 }
 
 /** Fewer letters may be found in a part of the file by accident. */
 const MIN_IN_FILE = 3;
+/** Places in the copy may differ by rounding (points). */
+const NEAR = 0.1;
 
-/** `visible` = places on the pages the user left visible. */
 export async function checkCopy(
 	bytes: Uint8Array,
 	items: readonly HiddenItem[],
-	plans: ReadonlyMap<number, PagePlan>,
-	visible: ReadonlyMap<number, readonly Box[]>,
-	options: HidingOptions & CopyReader,
+	pages: readonly CheckedPage[],
+	pictures: readonly number[],
+	options: HidingOptions & CopyReader & { readonly pictures: PictureTool },
 ): Promise<Result<HidingCopy, HidingError>> {
 	const opened = await openForHiding(bytes, options);
 	if (!opened.ok) {
 		return opened;
 	}
 	const doc = opened.value;
+	const layers = new Layers(doc);
 	const search = new DataSearch(items);
 	const texts: string[] = [];
 	/** Nested objects read with the pages. */
 	const objects = new Set<PDFObject>();
 	let found: number | null = null;
-	const read = await readPages(doc, options, ({ index, units, flow }) => {
+	const read = await readPages(doc, options, async ({ index, units, flow }) => {
 		const places = assignPlaces(flow, placesOfItems(flow, search, items));
-		const left = visible.get(index) ?? [];
-		if (places.some((place) => !isLeft(flow, place, left))) {
+		const { visible = [], areas = [], black = [] } = pages[index] ?? {};
+		if (
+			places.some((place) => !isLeft(flow, place, visible)) ||
+			hasTextUnder(flow, areas) ||
+			!(await isBlackedOut(units, black, layers, options.pictures))
+		) {
 			found ??= index;
 		}
 		texts[index] = readingText(flow);
@@ -106,24 +127,24 @@ export async function checkCopy(
 	if (elsewhere.length !== texts.length) {
 		return fail({ kind: "still-there", page: null });
 	}
-	const hidden = hiddenTexts(items, plans);
+	const hidden = hiddenTexts(items, pages);
 	const page = elsewhere.findIndex((pieces, index) =>
 		isIn(
 			pieces.map((text) => plainSearchText(text)),
 			hidden,
-			countTexts(plans.get(index)?.leave ?? []),
+			countTexts(pages[index]?.leave ?? []),
 		),
 	);
 	if (page >= 0) {
 		return fail({ kind: "still-there", page });
 	}
-	const left = countTexts([...plans.values()].flatMap(({ leave }) => leave));
+	const left = countTexts(pages.flatMap(({ leave }) => leave));
 	for (const form of items.flatMap(({ visibleForms }) => [...visibleForms])) {
 		left.set(form, left.get(form) ?? 0);
 	}
 	return isInFile(doc, objects, hidden, left)
 		? fail({ kind: "still-there", page: null })
-		: ok({ bytes, texts });
+		: ok({ bytes, texts, pictures });
 }
 
 /** How many times each text is left visible. */
@@ -168,7 +189,21 @@ function isIn(
 	});
 }
 
-/** Is it a place the user left visible? */
+/** Is there anything else than labels under the black? */
+const hasTextUnder = (
+	{ sources, chars, ...flow }: SourcedFlow,
+	areas: readonly Box[],
+): boolean =>
+	rangesUnder({ chars, ...flow }, areas).some(({ from, to }) =>
+		sources
+			.slice(from, to)
+			.some(
+				({ label }, i) =>
+					label === null && (chars[from + i] ?? "").trim() !== "",
+			),
+	);
+
+/** Is it a place the user left visible, or a part of one half covered? */
 function isLeft(
 	flow: PageFlow,
 	{ ranges }: Found,
@@ -176,16 +211,18 @@ function isLeft(
 ): boolean {
 	return ranges.every((range) => {
 		const box = boxOfRange(flow, range);
-		return left.some((other) => mostlySame(other, box));
+		return left.some(
+			(other) => mostlySame(other, box) || isWithin(box, other, NEAR),
+		);
 	});
 }
 
 /** Everything written at the hidden places, and the data themselves. */
 function hiddenTexts(
 	items: readonly HiddenItem[],
-	plans: ReadonlyMap<number, PagePlan>,
+	pages: readonly PagePlan[],
 ): Dictionary<string> {
-	const written = [...plans.values()].flatMap(({ hide }) => hide);
+	const written = pages.flatMap(({ hide }) => hide);
 	const texts = new Dictionary<string>();
 	for (const text of [
 		...[...items, ...written].map(({ text }) => comparable(text)),

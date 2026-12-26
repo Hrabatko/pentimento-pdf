@@ -20,7 +20,9 @@ export async function confirmCopy(
 	wanted: "hide.save" | "hide.copy",
 ): Promise<boolean> {
 	const dialog = element("hiding-dialog", HTMLDialogElement);
-	element("hiding-summary", HTMLElement).textContent = trm(hidden);
+	element("hiding-summary", HTMLElement).textContent = hidden
+		.map(trm)
+		.join(" ");
 	element("hiding-warnings", HTMLElement).hidden = warnings.length === 0;
 	fill("hiding-warning-list", warnings);
 	fill("hiding-left-out", leftOut);

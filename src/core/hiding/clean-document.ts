@@ -20,9 +20,12 @@ import { cleanHiddenData } from "../hidden-data.ts";
 import { numberTreeEntries } from "../number-tree.ts";
 import { keepInherited } from "../page-attributes.ts";
 import { dictIn } from "../text/fonts.ts";
+import type { Box } from "../text/geometry.ts";
 import { removeUnusedObjects } from "../unused-objects.ts";
 import { keepUsedResources } from "../unused-resources.ts";
+import { shareArea } from "./drawings.ts";
 import { annotationsOf, boxIn, numbersIn } from "./flat-fields.ts";
+import { IMAGE_KEYS } from "./pictures.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
 
@@ -43,25 +46,6 @@ const PAGE_KEYS = [
 ];
 const TREE_KEYS = ["Type", "Parent", "Kids", "Count"];
 const CATALOG_KEYS = ["Type", "Pages", "Lang", "Outlines", "PageLabels"];
-const IMAGE_KEYS = [
-	"Type",
-	"Subtype",
-	"Width",
-	"Height",
-	"ColorSpace",
-	"BitsPerComponent",
-	"Intent",
-	"ImageMask",
-	"Mask",
-	"Decode",
-	"Interpolate",
-	"SMask",
-	"SMaskInData",
-	"Matte",
-	"Length",
-	"Filter",
-	"DecodeParms",
-];
 
 /** Bookmarks nested deeper are written only to break a reader. */
 const MAX_OUTLINE_DEPTH = 50;
@@ -153,17 +137,25 @@ class Links {
 	}
 }
 
-/** The links of the page, written anew; everything else is a comment or a field. */
+/**
+ * The links of the page, written anew; everything else is a comment or a field.
+ * An address under a black place could tell what was there.
+ */
 function linksOf(
 	doc: PDFDocument,
 	page: PDFPage,
 	links: Links,
 	texts: OtherTexts,
+	black: readonly Box[],
 ): PDFRef[] {
 	const { context } = doc;
 	return annotationsOf(page).flatMap((annotation) => {
 		const box = boxIn(annotation.lookup(name("Rect")));
-		if (annotation.lookup(name("Subtype")) !== name("Link") || box === null) {
+		if (
+			annotation.lookup(name("Subtype")) !== name("Link") ||
+			box === null ||
+			black.some((place) => shareArea(place, box))
+		) {
 			return [];
 		}
 		const link = context.obj({
@@ -303,16 +295,20 @@ function copyLabels(doc: PDFDocument, texts: OtherTexts): PDFDict | null {
 
 /**
  * Removes everything besides the content of the pages. The contents must
- * already be written anew.
+ * already be written anew. `black` = places the user blackened on the page.
  */
-export function cleanDocument(doc: PDFDocument, texts: OtherTexts): void {
+export function cleanDocument(
+	doc: PDFDocument,
+	texts: OtherTexts,
+	black: (page: number) => readonly Box[] = () => [],
+): void {
 	const { catalog, context } = doc;
 	const links = new Links(doc);
 	const pages = doc.getPages();
 	const outline = copyOutline(doc, links, texts);
 	const labels = copyLabels(doc, texts);
-	for (const page of pages) {
-		const kept = linksOf(doc, page, links, texts);
+	for (const [index, page] of pages.entries()) {
+		const kept = linksOf(doc, page, links, texts, black(index));
 		keepInherited(page.node);
 		keepOnly(page.node, PAGE_KEYS);
 		if (kept.length > 0) {

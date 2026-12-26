@@ -3,7 +3,7 @@
 // invisible text layer. The recognition itself (image → words) is done by the
 // UI with tesseract.js; only words with their positions come here.
 import fontkit from "@cantoo/fontkit";
-import { PDFDocument } from "@cantoo/pdf-lib";
+import { PDFDocument, type PDFFont } from "@cantoo/pdf-lib";
 import type { PageBox } from "../change-place.ts";
 import { type Message, message } from "../i18n/index.ts";
 import { isolatePageContent } from "../page-isolation.ts";
@@ -84,7 +84,7 @@ export async function findScanPages(
  * Noto Sans this is roughly a font of size 0.95 × height, with the baseline
  * 20 % above the bottom.
  */
-const SIZE_RATIO = 0.95;
+export const SIZE_RATIO = 0.95;
 const BASELINE_RATIO = 0.2;
 
 type Vector = readonly [number, number];
@@ -140,6 +140,33 @@ export function wordPlacement(box: PageBox, rotation: Rotation): WordPlacement {
 }
 
 /**
+ * Operations writing one invisible word: stretched (Tz) to the length it has in
+ * the picture, so that selection matches; `ending` = what comes after it.
+ * "" = there is nothing to write.
+ */
+export function wordOperations(
+	fontName: string,
+	font: PDFFont,
+	word: string,
+	size: number,
+	length: number,
+	matrix: readonly number[],
+	ending = " ",
+): string {
+	const text = word.trim();
+	const natural = text === "" ? 0 : font.widthOfTextAtSize(text, size);
+	if (natural <= 0) {
+		return "";
+	}
+	const scale = (100 * Math.max(length, 1)) / natural;
+	return [
+		`/${fontName} ${formatNumber(size)} Tf ${formatNumber(scale)} Tz`,
+		`${matrix.map(formatNumber).join(" ")} Tm`,
+		`${font.encodeText(text + ending).toString()} Tj`,
+	].join("\n");
+}
+
+/**
  * Adds an invisible text layer to the recognised pages (text rendering mode 3
  * — the text is not drawn but can be searched and selected; ISO 32000-1
  * section 9.3.6). Every word sits in its place and is stretched (Tz) to the
@@ -175,18 +202,16 @@ export async function addTextLayer(
 		const name = page.node.newFontDictionary("OCR", font.ref).decodeText();
 		const operations: string[] = ["q", "BT", "3 Tr"];
 		for (const word of words) {
-			const text = word.text.trim();
 			const { length, height, matrix } = wordPlacement(word.box, rotation);
-			const size = Math.max(height * SIZE_RATIO, 1);
-			const natural = font.widthOfTextAtSize(text, size);
-			if (text === "" || natural <= 0) {
-				continue;
-			}
-			const scale = (100 * Math.max(length, 1)) / natural;
 			operations.push(
-				`/${name} ${formatNumber(size)} Tf ${formatNumber(scale)} Tz`,
-				`${matrix.map(formatNumber).join(" ")} Tm`,
-				`${font.encodeText(`${text} `).toString()} Tj`,
+				wordOperations(
+					name,
+					font,
+					word.text,
+					Math.max(height * SIZE_RATIO, 1),
+					length,
+					matrix,
+				),
 			);
 		}
 		operations.push("ET", "Q");

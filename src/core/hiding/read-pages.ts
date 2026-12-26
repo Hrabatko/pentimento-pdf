@@ -4,7 +4,6 @@
 import { PDFDocument, type PDFPage } from "@cantoo/pdf-lib";
 import { fail, ok, type Result } from "../result.ts";
 import {
-	type KnownFonts,
 	type PageUnits,
 	ReadingLimit,
 	readPageUnits,
@@ -17,11 +16,8 @@ export type HidingError =
 	| { readonly kind: "load-failed" | "save-failed" | "cancelled" }
 	/** The label itself has some of the data in it. */
 	| { readonly kind: "label"; readonly label: string }
-	/** Pages that can't be read, or have the data in a picture (from 0). */
-	| {
-			readonly kind: "unreadable" | "in-picture";
-			readonly pages: readonly number[];
-	  }
+	/** Pages that can't be read, nor turned into a picture (from 0). */
+	| { readonly kind: "unreadable"; readonly pages: readonly number[] }
 	/** The data are, or may be, still in the copy; null = not on a page. */
 	| { readonly kind: "still-there"; readonly page: number | null };
 
@@ -52,17 +48,21 @@ export async function openForHiding(
 	}
 }
 
-/** Visits every page; returns those that can't be read. */
+/** Visits every page, or only the `wanted` ones; returns those that can't be read. */
 export async function readPages(
 	doc: PDFDocument,
 	{ onPage }: HidingOptions,
-	visit: (page: OpenedPage) => void,
-	knownFonts: KnownFonts = new Map(),
+	visit: (page: OpenedPage) => void | Promise<void>,
+	wanted: readonly number[] | null = null,
 ): Promise<Result<number[], HidingError>> {
 	const limit = new ReadingLimit();
+	const knownFonts = new Map();
 	const unreadable: number[] = [];
 	const pages = doc.getPages();
 	for (const [index, page] of pages.entries()) {
+		if (wanted?.includes(index) === false) {
+			continue;
+		}
 		if ((await onPage?.(index, pages.length)) === false) {
 			return fail({ kind: "cancelled" });
 		}
@@ -70,7 +70,7 @@ export async function readPages(
 		if (units === null || units.incomplete) {
 			unreadable.push(index);
 		} else {
-			visit({ index, page, units, flow: readFlow(units) });
+			await visit({ index, page, units, flow: readFlow(units) });
 		}
 	}
 	return ok(unreadable);

@@ -34,6 +34,7 @@ import { loadFallbackFont } from "../fallback-fonts.ts";
 import { type FileRef, files } from "../files/index.ts";
 import { currentLanguage, onLanguageChange, tr } from "../i18n.ts";
 import { loadPdf, type PdfView } from "../pdf-view.ts";
+import { BrowserPictures } from "./browser-pictures.ts";
 import { HidingPanel } from "./hiding-panel.ts";
 import { readByPdfJs } from "./other-reader.ts";
 import { PlaceMarks } from "./place-marks.ts";
@@ -372,7 +373,8 @@ export class HidingMode {
 	async #create(bytes: Uint8Array, list: HidingList) {
 		const { length } = list.document.pages;
 		const breathe = breather();
-		let cancelled = false;
+		const abort = new AbortController();
+		const pictures = new BrowserPictures(abort.signal);
 		let step = 0;
 		/** Every page is changed, read again and read by pdf.js. */
 		const onPage = async (): Promise<boolean> => {
@@ -381,17 +383,17 @@ export class HidingMode {
 				tr("hide.progress", {
 					percent: formatPercent(currentLanguage(), Math.round(100 * done)),
 				}),
-				() => {
-					cancelled = true;
-				},
+				() => abort.abort(),
 			);
 			await breathe();
-			return !cancelled;
+			return !abort.signal.aborted;
 		};
 		try {
 			const copy = await createCopy(bytes, list.hiddenItems, list.plans, {
 				loadFont: loadFallbackFont,
 				onPage,
+				pictures,
+				recognise: (pdf, page) => pictures.recognise(pdf, page),
 				readElsewhere: async (written) => {
 					const task = loadPdf(written);
 					try {
@@ -407,6 +409,7 @@ export class HidingMode {
 			}
 			return copy.value;
 		} finally {
+			await pictures.close();
 			showProgress(null);
 		}
 	}

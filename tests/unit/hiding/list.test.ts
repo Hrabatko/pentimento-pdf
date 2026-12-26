@@ -453,15 +453,12 @@ describe("co zůstane viditelné (027)", () => {
 			"[JMÉNO 1], Jana Nováková, e-mail novak@example.com\n[JMÉNO 1] i [JMÉNO 1] podepsali.",
 		]);
 		// The other program still finds the surname next to the visible name.
-		const missed = await copyFrom(
-			bytes,
-			list.hiddenItems,
-			plans,
-			async (written) => {
+		const missed = await copyFrom(bytes, list.hiddenItems, plans, {
+			readElsewhere: async (written) => {
 				const pages = await readByPdfJs(written);
 				return pages.map((pieces) => [...pieces, "a Nováková"]);
 			},
-		);
+		});
 		assert.deepEqual(missed, {
 			ok: false,
 			error: { kind: "still-there", page: 0 },
@@ -547,14 +544,14 @@ describe("souhrn, název souboru a texty (027)", () => {
 		const list = await listOf(await pageWithRows(...CONTRACT));
 		const id = add(list, "person", "Jan Novák");
 		assert.equal(
-			cs(summaryOf(list, false).hidden),
+			summaryOf(list, false).hidden.map(cs).join(),
 			"Skryje se 1 údaj na 4 místech.",
 		);
 		assert.deepEqual(summaryOf(list, false).warnings, []);
 		add(list, "person", "Petr Svoboda");
 		list.setFormHidden(id, list.items[0]?.forms[1]?.key ?? "", false);
 		const { hidden, warnings, leftOut } = summaryOf(list, true);
-		assert.equal(cs(hidden), "Skryjí se 2 údaje na 4 místech.");
+		assert.deepEqual(hidden.map(cs), ["Skryjí se 2 údaje na 4 místech."]);
 		assert.deepEqual(warnings.map(cs), ["Viditelné zůstane 1 místo: Novákové"]);
 		assert.deepEqual(leftOut.map(cs), [
 			"heslo – kopii otevře každý",
@@ -609,7 +606,6 @@ describe("souhrn, název souboru a texty (027)", () => {
 		assert.match(text({ kind: "still-there", page: 2 }), /Na straně 3 /);
 		assert.match(text({ kind: "still-there", page: null }), /ověřit/);
 		assert.match(text({ kind: "unreadable", pages: [0, 1, 4] }), /: 1-2,5$/);
-		assert.match(text({ kind: "in-picture", pages: [3] }), /: 4$/);
 		assert.match(text({ kind: "label", label: "[X]" }), /„\[X\]“/);
 	});
 });

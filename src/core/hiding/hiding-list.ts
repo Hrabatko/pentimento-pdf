@@ -74,6 +74,17 @@ export interface ListedItem {
 	readonly places: readonly ListedPlace[];
 }
 
+/** A rectangle of a page to be black, whatever is there. */
+export interface ListedArea {
+	readonly id: string;
+	/** The order in which the user added it, from 1. */
+	readonly number: number;
+	/** The page from 0. */
+	readonly page: number;
+	readonly box: Box;
+	readonly hidden: boolean;
+}
+
 export type AddError = "too-short" | "not-found";
 
 /** Places on the pages where there are any, also those of the forms left visible. */
@@ -91,6 +102,14 @@ interface Item extends Data {
 	found: FoundOnPages;
 }
 
+interface Area {
+	readonly number: number;
+	/** The id of the page, so that it stays there when the pages move. */
+	readonly page: string;
+	readonly box: Box;
+	hidden: boolean;
+}
+
 /** The places of one item on one page to be shown. */
 type Shown = Array<{ readonly place: Found; readonly isTaken: boolean }>;
 
@@ -105,6 +124,8 @@ export class HidingList {
 	/** Proposed data the user doesn't want in the list, by their notations. */
 	readonly #refused = new Set<string>();
 	#lastId = 0;
+	#areas: Area[] = [];
+	#lastArea = 0;
 	/** Places that would be hidden, page by page. */
 	#assigned: Place<string>[][] = [];
 	/** E-mails left visible, although a hidden name is in them. */
@@ -128,7 +149,7 @@ export class HidingList {
 	/** Is there anything the user would have to do again? */
 	get hasUserWork(): boolean {
 		return (
-			this.#refused.size > 0 ||
+			this.#refused.size + this.#areas.length > 0 ||
 			this.#items.some(
 				({
 					isSuggested,
@@ -269,6 +290,48 @@ export class HidingList {
 		this.#changed();
 	}
 
+	/** Adds a rectangle to be black; gives its id. */
+	addArea(page: number, box: Box): string {
+		const id = this.#document.pages[page]?.id;
+		if (id === undefined) {
+			throw new Error(`Strana ${page + 1} v dokumentu není.`);
+		}
+		const number = ++this.#lastArea;
+		this.#areas.push({ number, page: id, box, hidden: true });
+		return areaId(number);
+	}
+
+	removeArea(id: string): void {
+		this.#areas = this.#areas.filter(({ number }) => areaId(number) !== id);
+	}
+
+	setAreaHidden(id: string, hidden: boolean): void {
+		for (const area of this.#areas) {
+			if (areaId(area.number) === id) {
+				area.hidden = hidden;
+			}
+		}
+	}
+
+	/** Without those on a page that is deleted now: they wait for Undo. */
+	get areas(): ListedArea[] {
+		const pages = new Map(this.#document.pages.map(({ id }, i) => [id, i]));
+		return this.#areas.flatMap((area) => {
+			const page = pages.get(area.page);
+			return page === undefined
+				? []
+				: [{ ...area, id: areaId(area.number), page }];
+		});
+	}
+
+	/** Will the copy be different from the document at any place? */
+	get hidesAnything(): boolean {
+		return (
+			this.areas.some(({ hidden }) => hidden) ||
+			this.items.some(({ places }) => places.some(({ hidden }) => hidden))
+		);
+	}
+
 	/** The proposed items in the order on the pages, the others as they were added. */
 	get items(): readonly ListedItem[] {
 		this.#listed ??= this.#list();
@@ -292,6 +355,10 @@ export class HidingList {
 	}
 
 	get plans(): Map<number, PagePlan> {
+		const areas = Map.groupBy(
+			this.areas.filter(({ hidden }) => hidden),
+			({ page }) => page,
+		);
 		const visible = new Map(
 			this.#items.map(({ id, visiblePlaces }) => [id, visiblePlaces]),
 		);
@@ -315,7 +382,11 @@ export class HidingList {
 				const kept = this.#kept[page] ?? [];
 				return [
 					page,
-					{ hide, leave: [...places.filter(isLeft), ...forms, ...kept] },
+					{
+						hide,
+						leave: [...places.filter(isLeft), ...forms, ...kept],
+						areas: (areas.get(page) ?? []).map(({ box }) => box),
+					},
 				];
 			}),
 		);
@@ -542,6 +613,8 @@ export class HidingList {
 		});
 	}
 }
+
+const areaId = (number: number): string => `a${number}`;
 
 /** An account written without the bank. */
 const isPartial = ({ kind, text }: Suggestion): boolean =>

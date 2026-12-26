@@ -281,14 +281,30 @@ function searchForText(
 	});
 }
 
+/** A picture as the content draws it: a unit square moved by the transformation. */
+export interface DrawnImage {
+	readonly image: PDFRawStream;
+	/** The object as it is named in the resources, usually a reference. */
+	readonly source: PDFObject;
+	readonly ctm: Matrix;
+}
+
+export const isImage = (drawn: DrawnImage | ContentUnit): drawn is DrawnImage =>
+	"image" in drawn;
+
+/** Where the picture is on the page. */
+export const imageArea = ({ ctm }: DrawnImage): Box => boxOf(ctm, [0, 0, 1, 1]);
+
 /** A content with what it draws. */
 export interface DrawnUnit {
 	readonly unit: ContentUnit;
+	/** The transformation the content starts with. */
+	readonly ctm: Matrix;
 	readonly records: readonly ShowRecord[];
 	/** Text in layers that are switched off. */
 	readonly hiddenRecords: readonly ShowRecord[];
 	/** What the visible Do operations draw, by their index. */
-	readonly drawn: ReadonlyMap<number, "image" | ContentUnit>;
+	readonly drawn: ReadonlyMap<number, DrawnImage | ContentUnit>;
 }
 
 /** Everything a page draws: its content and all nested objects. */
@@ -374,8 +390,8 @@ function readUnit(
 		initialCtm,
 	);
 	const unit: ContentUnit = { content, operations, fonts, resources, form };
-	const drawn = new Map<number, "image" | ContentUnit>();
-	out.units.push({ unit, records, hiddenRecords, drawn });
+	const drawn = new Map<number, DrawnImage | ContentUnit>();
+	out.units.push({ unit, ctm: initialCtm, records, hiddenRecords, drawn });
 	for (const line of verticals) {
 		const visible = visiblePart(line, form?.clip ?? null);
 		if (visible !== null) {
@@ -387,7 +403,11 @@ function readUnit(
 		const raw = xObjects?.get(PDFName.of(name));
 		const object = doc.context.lookup(raw);
 		const call = operations[operationIndex];
-		if (!(object instanceof PDFRawStream) || call === undefined) {
+		if (
+			raw === undefined ||
+			!(object instanceof PDFRawStream) ||
+			call === undefined
+		) {
 			continue;
 		}
 		if (out.layers.isHidden(object.dict.get(PDFName.of("OC")))) {
@@ -395,9 +415,9 @@ function readUnit(
 		}
 		const subtype = subtypeOf(doc, object);
 		if (subtype === "Image") {
-			// PDF draws an image into a unit square moved by the transformation.
-			out.imageAreas.push(boxOf(ctm, [0, 0, 1, 1]));
-			drawn.set(operationIndex, "image");
+			const image = { image: object, source: raw, ctm };
+			out.imageAreas.push(imageArea(image));
+			drawn.set(operationIndex, image);
 		} else if (subtype === "Form") {
 			const inner = readForm(doc, object, raw, ctm, unit, call, out);
 			if (inner !== null) {

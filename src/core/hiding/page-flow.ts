@@ -2,14 +2,17 @@
 // rows, each with its place on the page and the place in the content it was
 // drawn by. A name may be drawn letter by letter, by several nested objects or
 // go on in the next row, so every piece also knows which pieces may follow it.
-import type {
-	ContentUnit,
-	DrawnUnit,
-	PageUnits,
+import {
+	type ContentUnit,
+	type DrawnUnit,
+	imageArea,
+	isImage,
+	type PageUnits,
 } from "../text/content-units.ts";
 import { apply, type Box, boxAround, multiply } from "../text/geometry.ts";
 import { COLUMN_GAP, type ShowRecord, WORD_GAP } from "../text/text-lines.ts";
 import { ADDED_TAG, LABEL_TAG } from "./marks.ts";
+import { isSeeThrough } from "./pictures.ts";
 
 /** Pieces of a row differ in height less than this (in font sizes). */
 const SAME_ROW = 0.35;
@@ -31,6 +34,14 @@ export interface CharSource {
 	readonly record: ShowRecord;
 	/** Its order in the record. */
 	readonly index: number;
+	/** The label of the copy it belongs to; null = ordinary text. */
+	readonly label: LabelPlace | null;
+}
+
+/** From where to where the black box is, in the direction of the text. */
+export interface LabelPlace {
+	readonly start: number;
+	readonly end: number;
 }
 
 /** A piece of a row: the characters from `from` up to `to` (without it). */
@@ -58,7 +69,10 @@ export interface PageFlow {
 	readonly spaces: Uint8Array;
 	/** The place of each character on the page: x0, y0, x1, y1. */
 	readonly boxes: Float64Array;
-	/** 1 = recognised text of a picture (008): the letters are in the picture. */
+	/**
+	 * 1 = the letters a person sees are drawn by something else: the text is
+	 * invisible (recognised in a scan, 008) or a picture covers it.
+	 */
 	readonly scanned: Uint8Array;
 	readonly segments: readonly Segment[];
 }
@@ -74,10 +88,12 @@ interface Piece {
 	readonly record: ShowRecord;
 	readonly order: number;
 	readonly added: boolean;
+	/** How many pictures of the page are drawn before it. */
+	readonly picturesBefore: number;
 	readonly size: number;
 	/** Shift between all the letters (in font sizes), not a space. */
 	readonly spacing: number;
-	readonly isLabel: boolean;
+	readonly label: LabelPlace | null;
 	readonly angle: number;
 	/** Where the row and the characters are in the direction of the text. */
 	readonly height: number;
@@ -150,10 +166,17 @@ function markedOperations(
 		ranges.find(([from, to]) => index > from && index < to)?.[0] ?? null;
 }
 
-/** The records of the page in the order of drawing. */
-function piecesOf({ units }: PageUnits): Piece[] {
+interface DrawnPieces {
+	readonly pieces: readonly Piece[];
+	/** Places of the pictures nothing can be seen through; null = of another one. */
+	readonly pictures: ReadonlyArray<Box | null>;
+}
+
+/** The records of the page in the order of drawing, and the pictures. */
+function piecesOf({ units }: PageUnits): DrawnPieces {
 	const byUnit = new Map(units.map((drawn) => [drawn.unit, drawn]));
 	const pieces: Piece[] = [];
+	const pictures: Array<Box | null> = [];
 	const read = (drawn: DrawnUnit, inAdded: boolean): void => {
 		const isAdded = markedOperations(drawn, ADDED_TAG);
 		const labelAt = markedOperations(drawn, LABEL_TAGS);
@@ -163,16 +186,23 @@ function piecesOf({ units }: PageUnits): Piece[] {
 				record,
 				inner: null,
 			})),
-			...[...drawn.drawn].flatMap(([index, inner]) =>
-				inner === "image" ? [] : [{ index, record: null, inner }],
-			),
+			...[...drawn.drawn].map(([index, inner]) => ({
+				index,
+				record: null,
+				inner,
+			})),
 		].sort((a, b) => a.index - b.index);
 		for (const { index, record, inner } of steps) {
 			const added = inAdded || isAdded(index) !== null;
 			if (record !== null) {
-				const piece = pieceOf(drawn, record, pieces.length, added);
+				const piece = {
+					...pieceOf(drawn, record, pieces.length, added),
+					picturesBefore: pictures.length,
+				};
 				const label = labelAt(index);
 				pieces.push(label === null ? piece : asWideAsBox(piece, label));
+			} else if (isImage(inner)) {
+				pictures.push(isSeeThrough(inner.image) ? null : imageArea(inner));
 			} else {
 				const nested = byUnit.get(inner);
 				if (nested !== undefined) {
@@ -185,7 +215,7 @@ function piecesOf({ units }: PageUnits): Piece[] {
 	if (top !== undefined) {
 		read(top, false);
 	}
-	return pieces;
+	return { pieces, pictures };
 }
 
 function pieceOf(
@@ -193,7 +223,7 @@ function pieceOf(
 	record: ShowRecord,
 	order: number,
 	added: boolean,
-): Piece {
+): Omit<Piece, "picturesBefore"> {
 	const matrix = multiply(record.lineTm, record.ctm);
 	const [a, b, c, d, e, f] = matrix;
 	const { size, scale, charSpacing } = record.textState;
@@ -212,7 +242,7 @@ function pieceOf(
 		added,
 		size: Math.abs(size) * Math.hypot(c, d),
 		spacing: size === 0 ? 0 : Math.max(0, charSpacing / size),
-		isLabel: false,
+		label: null,
 		angle,
 		height: f * cos - e * sin,
 		starts: places.map(({ from }) => start + from * along),
@@ -236,12 +266,13 @@ function asWideAsBox(piece: Piece, mark: number): Piece {
 		const radians = (piece.angle * Math.PI) / 180;
 		return px * Math.cos(radians) + py * Math.sin(radians);
 	};
-	const [start, end] = [along(x.value), along(x.value + width.value)];
+	const sides = [along(x.value), along(x.value + width.value)];
+	const [start, end] = [Math.min(...sides), Math.max(...sides)];
 	return {
 		...piece,
-		isLabel: true,
-		starts: [Math.min(start, end), ...piece.starts.slice(1)],
-		ends: [...piece.ends.slice(0, -1), Math.max(start, end)],
+		label: { start, end },
+		starts: [start, ...piece.starts.slice(1)],
+		ends: [...piece.ends.slice(0, -1), end],
 	};
 }
 
@@ -305,13 +336,13 @@ function spacesIn(lane: Lane): boolean[] {
 	let previous: Piece | null = null;
 	let end = 0;
 	for (const piece of lane.pieces) {
-		const { starts, ends, size, spacing, isLabel } = piece;
+		const { starts, ends, size, spacing, label } = piece;
 		for (const [i, start] of starts.entries()) {
 			const gap: number =
 				previous === null || size === 0
 					? 0
 					: (start - end) / size - (i === 0 ? previous.spacing : spacing);
-			if (previous !== null && !isLabel && !previous.isLabel) {
+			if (previous !== null && label === null && previous.label === null) {
 				inside.push(gap);
 			}
 			gaps.push(gap);
@@ -330,16 +361,20 @@ function spacesIn(lane: Lane): boolean[] {
 	return gaps.map((gap) => gap - spacing >= WORD_GAP);
 }
 
-/** Invisible text (rendering mode 3 or 7) lying over a picture. */
-function isInPicture(
+/** Invisible text (rendering mode 3 or 7), or one under a picture. */
+function isDrawnElsewhere(
 	{ textState: { render } }: ShowRecord,
 	[x0, y0, x1, y1]: Box,
-	pictures: readonly Box[],
+	picturesOver: ReadonlyArray<Box | null>,
 ): boolean {
 	const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
 	return (
-		(render === 3 || render === 7) &&
-		pictures.some((box) => x > box[0] && x < box[2] && y > box[1] && y < box[3])
+		render === 3 ||
+		render === 7 ||
+		picturesOver.some(
+			(box) =>
+				box !== null && x > box[0] && x < box[2] && y > box[1] && y < box[3],
+		)
 	);
 }
 
@@ -354,19 +389,21 @@ export function readFlow(units: PageUnits): SourcedFlow {
 		[];
 	/** The piece of a row with the record of this order. */
 	const byOrder = new Map<number, number>();
-	const rows = rowsOf(piecesOf(units));
+	const { pieces, pictures } = piecesOf(units);
+	const rows = rowsOf(pieces);
 	rows.forEach((row, rowIndex) => {
 		for (const lane of lanesOf(row)) {
 			const from = chars.length;
 			const laneSpaces = spacesIn(lane);
-			for (const { drawn, record } of lane.pieces) {
+			for (const { drawn, record, picturesBefore, label } of lane.pieces) {
+				const over = pictures.slice(picturesBefore);
 				charBoxes(drawn.unit, record).forEach((box, index) => {
 					const char = record.chars[index]?.char;
 					spaces.push(laneSpaces[chars.length - from] === true ? 1 : 0);
 					chars.push(char ?? UNKNOWN);
 					boxes.push(...box);
-					scanned.push(isInPicture(record, box, units.imageAreas) ? 1 : 0);
-					sources.push({ drawn, record, index });
+					scanned.push(isDrawnElsewhere(record, box, over) ? 1 : 0);
+					sources.push({ drawn, record, index, label });
 				});
 			}
 			const [first] = lane.pieces;

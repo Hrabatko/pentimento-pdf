@@ -544,6 +544,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"hide.copy": "Copy text",
 	"hide.progress": "Creating and checking the copy: {percent}",
 	"hide.saved": "The copy “{file}” is saved. The open document hasn't changed.",
+	"hide.pictures":
+		"The data could be reliably removed only by turning a page into a picture with text. Pages: {pages}",
 	"hide.copied":
 		"The text of the document with the labels is in the clipboard.",
 	"hide.copied.withoutText": "Pages without text: {pages}.",
@@ -560,8 +562,15 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"hide.summary.visible.one": "{count} place stays visible: {texts}",
 	"hide.summary.visible.few": "{count} places stay visible: {texts}",
 	"hide.summary.visible.other": "{count} places stay visible: {texts}",
+	"hide.summary.areas.one": "{count} rectangle will be blacked out.",
+	"hide.summary.areas.few": "{count} rectangles will be blacked out.",
+	"hide.summary.areas.other": "{count} rectangles will be blacked out.",
 	"hide.summary.withoutText":
 		"Pages without text (scans) couldn't be searched: {pages}",
+	"hide.summary.unreadable":
+		"Pages the program can't read will be turned into pictures and only then searched for the data. Check them in the copy: {pages}",
+	"hide.summary.samePicture":
+		"The picture under your rectangle is elsewhere too and will stay visible there. Pages: {pages}",
 	"hide.summary.unknownText":
 		"Some text can't be read, and so not searched either, on pages: {pages}",
 	"hide.summary.pictures":
@@ -594,8 +603,6 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"The label “{label}” contains some of the hidden data. Rename it.",
 	"hide.error.unreadable":
 		"The content of some pages can't be read, so the data can't be reliably removed from them. No copy was made. Pages: {pages}",
-	"hide.error.inPicture":
-		"Some of the data are in a scanned picture and the program can't remove them from it yet. No copy was made. Pages: {pages}",
 	"hide.error.stillThere":
 		"Some of the data would stay in the copy on page {page}, so no copy was made.",
 	"hide.error.stillInFile":
