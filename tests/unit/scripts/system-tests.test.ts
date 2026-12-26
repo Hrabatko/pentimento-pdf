@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import config from "../../../playwright.config.ts";
 
 const TESTS = join(import.meta.dirname, "..", "..");
 
@@ -23,5 +24,9 @@ describe("systémové testy", () => {
 				),
 			);
 		assert.deepEqual(wrong, []);
+	});
+
+	it("test, který projde až napodruhé, celé ověření zastaví", () => {
+		assert.equal(config.failOnFlakyTests, true);
 	});
 });

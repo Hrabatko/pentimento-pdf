@@ -5,11 +5,19 @@ import { defineConfig } from "@playwright/test";
 // The built app is tested (vite build + preview), i.e. what the user gets.
 // A separate port and build folder: the tests don't collide with the app
 // started via spustit.cmd (port 4173, folder dist) and don't overwrite it.
+//
+// Recording every test costs about a sixth of the time (measured 2026-12-26),
+// so a failed test runs once more and only then is recorded. It still fails the
+// whole run, even when it passes the second time: such a test hides a mistake
+// (docs/vyvoj.md). GitHub can't be asked again so easily: it records them all.
+const onGitHub = process.env["CI"] !== undefined;
+
 export default defineConfig({
 	testDir: "tests/e2e",
 	testMatch: "**/*.spec.ts",
 	forbidOnly: true,
-	retries: 0,
+	retries: onGitHub ? 0 : 1,
+	failOnFlakyTests: true,
 	reporter: "list",
 	use: {
 		baseURL: "http://127.0.0.1:4174",
@@ -17,7 +25,7 @@ export default defineConfig({
 		// Browser language: the app picks its language by it (011). The existing tests
 		// check Czech texts; English tests set en-US themselves.
 		locale: "cs-CZ",
-		trace: "retain-on-failure",
+		trace: onGitHub ? "retain-on-failure" : "on-first-retry",
 	},
 	// Tests that measure time (the @vykon tag, limits from the specs) run after
 	// the others: parallel tests (mainly text recognition) load the CPU and the

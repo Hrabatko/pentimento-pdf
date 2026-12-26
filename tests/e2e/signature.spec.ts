@@ -343,13 +343,19 @@ const pageBox = async (page: Page, number: number) => {
 
 const frame = (page: Page) => page.locator(".signature-frame:visible");
 
+/**
+ * Where the frame is. A page being redrawn takes the frame away for a moment;
+ * when that happens between the two questions, both are asked again.
+ */
 async function frameBox(page: Page) {
-	await expect(frame(page)).toBeVisible();
-	const box = await frame(page).boundingBox();
-	if (box === null) {
-		throw new Error("Rámeček podpisu není vidět.");
+	for (let attempt = 0; attempt < 20; attempt++) {
+		await expect(frame(page)).toBeVisible();
+		const box = await frame(page).boundingBox();
+		if (box !== null) {
+			return box;
+		}
 	}
-	return box;
+	throw new Error("Rámeček podpisu není vidět.");
 }
 
 async function chooseSignature(page: Page, name: string): Promise<void> {
