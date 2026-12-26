@@ -11,6 +11,7 @@ import {
 } from "./fs-mock.ts";
 import {
 	asksWhenClosing,
+	clickWhileRedrawn,
 	expectOpened,
 	gotoApp,
 	openViaPicker,
@@ -152,4 +153,21 @@ test("otevření jiného souboru s rozepsaným řádkem se zeptá a Uložit ho u
 	await dialog.getByRole("button", { name: "Uložit", exact: true }).click();
 	await expectOpened(page, "jiny.pdf", 2);
 	expect(await savedFirstPage(page)).toContain(NEW_LINE);
+});
+
+test("Přidat text: kliknutí na stránku, která se po Zpět zrovna překresluje, se neztratí", async ({
+	page,
+}) => {
+	await openForEditing(page);
+	await typeLine(page, TEXT_EDIT.page1.total, NEW_LINE);
+	await lineField(page).press("Enter");
+	await expect(page).toHaveTitle(/^\*/);
+	await expect(
+		page.locator(".page[data-page-number='1'] canvas"),
+	).toBeVisible();
+	await clickWhileRedrawn(page, "click", "#add-text-button");
+	await page.keyboard.press("Control+Z");
+	await expect(newTextField(page)).toBeFocused();
+	await page.keyboard.type("Jan Novak");
+	await expect(newTextField(page)).toHaveValue("Jan Novak");
 });

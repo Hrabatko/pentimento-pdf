@@ -1,0 +1,43 @@
+// Where on a page the user clicked (specs 006, 012, 020). The place comes from
+// the page itself, not from its picture: a page just being redrawn has no
+// picture yet and the click would be lost (2026-12-26).
+import type { PageViewport } from "pdfjs-dist";
+import type { PdfView } from "./pdf-view.ts";
+
+export type ClickPoint = Pick<MouseEvent, "clientX" | "clientY" | "target">;
+
+export interface PagePoint {
+	/** From 0. */
+	readonly pageIndex: number;
+	readonly pageElement: HTMLElement;
+	readonly viewport: PageViewport;
+	readonly pdfX: number;
+	readonly pdfY: number;
+}
+
+/** The left top corner of the page in the window, inside its border. */
+export function pageCorner(pageElement: HTMLElement): { x: number; y: number } {
+	const { left, top } = pageElement.getBoundingClientRect();
+	return { x: left + pageElement.clientLeft, y: top + pageElement.clientTop };
+}
+
+/** The clicked page and the place on it; null = outside the pages. */
+export function pagePoint(view: PdfView, event: ClickPoint): PagePoint | null {
+	const { target, clientX, clientY } = event;
+	const pageElement =
+		target instanceof Element ? target.closest<HTMLElement>(".page") : null;
+	const number = Number(pageElement?.dataset["pageNumber"]);
+	if (pageElement === null || !Number.isInteger(number)) {
+		return null;
+	}
+	const viewport = view.pageViewport(number - 1);
+	if (viewport === null) {
+		return null;
+	}
+	const { x, y } = pageCorner(pageElement);
+	const [pdfX = 0, pdfY = 0] = viewport.convertToPdfPoint(
+		clientX - x,
+		clientY - y,
+	);
+	return { pageIndex: number - 1, pageElement, viewport, pdfX, pdfY };
+}
