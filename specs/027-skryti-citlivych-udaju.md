@@ -168,3 +168,5 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
   - DIČ jiných zemí než Česka a Slovenska, čísla občanských průkazů, pasů, karet a datových schránek nenavrhuje;
   - číslo, které jen vypadá jako telefon (např. číslo zakázky 777 123 456), se navrhne také a stačí ho odškrtnout;
   - e-maily, které se liší jen tečkou nebo pomlčkou, mají stejný štítek; skryjí se oba.
+
+2026-12-26 (ruční test vlastníka): dávka 2 prošla.
