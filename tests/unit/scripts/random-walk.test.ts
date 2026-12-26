@@ -15,7 +15,7 @@ describe("náhodné klikání", () => {
 	});
 
 	it("příkaz: nové procházky, jejich počet, zopakování jedné, nesmysl", () => {
-		assert.equal(walkNumbers([], 5000)?.length, 20);
+		assert.equal(walkNumbers([], 5000)?.length, 10);
 		assert.deepEqual(walkNumbers(["3"], 5000), [5000, 5001, 5002]);
 		assert.deepEqual(walkNumbers(["opakovat", "1234"], 5000), [1234]);
 		for (const wrong of ["0", "-2", "abc", "1.5", "5000", "opakovat"]) {

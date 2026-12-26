@@ -72,6 +72,28 @@ describe("sestavení programu", () => {
 		);
 	});
 
+	it("bez komprese se balí jen zkušební sestavení, ne hotový instalátor a balíček pro Store", async () => {
+		const read = (name: string) => readFile(join(ROOT, name), "utf8");
+		const manifest: unknown = JSON.parse(await read("package.json"));
+		assert.ok(typeof manifest === "object" && manifest !== null);
+		assert.ok("scripts" in manifest);
+		const scripts = Object.entries(manifest.scripts ?? {});
+		assert.deepEqual(
+			scripts
+				.filter(([, command]) => String(command).includes("compression"))
+				.map(([name]) => name),
+			["trial"],
+		);
+		for (const name of [
+			"electron-builder.yml",
+			"electron-builder.store.yml",
+			"sestavit-instalator.cmd",
+			"scripts/store-release.ts",
+		]) {
+			assert.doesNotMatch(await read(name), /compression|npm run trial/);
+		}
+	});
+
 	it("do programu jde jen sestavená aplikace, ne zdrojové kódy a tests/data", async () => {
 		const config = await readFile(join(ROOT, "electron-builder.yml"), "utf8");
 		const files = config

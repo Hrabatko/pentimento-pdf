@@ -41,7 +41,7 @@ Instalace přes Chrome (013) je ve specifikaci 014 zrušená (service worker, ma
 
 Dvojklik na **`sestavit-instalator.cmd`** sestaví aplikaci, program a instalátor **MSI** `release/Pentimento PDF X.Y.Z.msi` (electron-builder s WiX, nastavení v `electron-builder.yml`). Číslo verze je v `package.json` a musí odpovídat `APP_VERSION` v `src/core/app-info.ts` (hlídá test).
 
-- **Zkušební sestavení** má vlastní složku `release-trial/`: ukládají do ní `npm.cmd run installer`, `package` a `store` i ověření `verify`. Ve složce `release/` tak zůstávají jen hotové věci (instalátor ze `sestavit-instalator.cmd`, balíček pro Store ze `store:release`) a zkušební je nepřepíšou.
+- **Zkušební sestavení** má vlastní složku `release-trial/`: ukládají do ní `npm.cmd run installer`, `package` a `store` i ověření `verify` (to je balí příkazem `npm.cmd run trial` bez komprese, aby na ně nečekalo: instalátor 11 s místo 99 s). Ve složce `release/` tak zůstávají jen hotové věci (instalátor ze `sestavit-instalator.cmd`, balíček pro Store ze `store:release`) a zkušební je nepřepíšou.
 - Instalátor jedním klikem, jen pro aktuálního uživatele (do `%LOCALAPPDATA%\Programs`), bez práv správce; zástupci v nabídce Start a na ploše. Novou verzi jde nainstalovat přes starou i se stejným číslem verze. Data programu (podpisy, nastavení) jsou v `%APPDATA%\Pentimento PDF` a odinstalace je nemaže.
 - **Soubor programu je nezměněný `electron.exe`** (jen přejmenovaný; `asar: false`, `win.signAndEditExecutable: false`). Inteligentní řízení aplikací ve Windows 11 pustí nepodepsaný program, jen když ho zná; upravený soubor by zablokovalo. Hlídá to test (`tests/package/msi.spec.ts`). Proto MSI, ne NSIS: instalátor MSI spouští Instalační služba Windows.
 - „Otevřít v programu“ doplní do projektu WiX háček `installer/msi-project.ts` (záznamy z `installer/open-with.ts`, jen `HKCU`); výchozí program pro PDF nemění (vestavěné `fileAssociations` electron-builderu by ho měnily).
@@ -50,7 +50,7 @@ Dvojklik na **`sestavit-instalator.cmd`** sestaví aplikaci, program a instalát
 - Do programu jde jen `dist/`, `dist-electron/` a `package.json` (`files` v `electron-builder.yml`); nikdy zdrojové kódy ani `tests/data`. Hlídá to jednotkový test i test sestaveného programu.
 - Při prvním sestavení si electron-builder stáhne z GitHubu balíček Electronu a nástroje pro instalátor (do mezipaměti v `%LOCALAPPDATA%\electron` a `%LOCALAPPDATA%\electron-builder`). Program sám nic nestahuje.
 - Instalátor není podepsaný (placený certifikát vlastník nechce), Windows proto může varovat.
-- `npm.cmd run package` sestaví jen program bez instalátoru do `release-trial/win-unpacked/`. Testy sestaveného programu a instalátoru (`npm.cmd run test:package`, `tests/package/`, `playwright.package.config.ts`) potřebují `npm.cmd run installer`; obojí spouští i `verify`. Testy instalátoru čtou jeho tabulky (`tests/package/msi-tables.ps1`), nic neinstalují.
+- `npm.cmd run package` sestaví jen program bez instalátoru do `release-trial/win-unpacked/`. Testy sestaveného programu a instalátoru (`npm.cmd run test:package`, `tests/package/`, `playwright.package.config.ts`) potřebují `npm.cmd run trial`; obojí spouští i `verify`. Testy instalátoru čtou jeho tabulky (`tests/package/msi-tables.ps1`), nic neinstalují.
 
 Zástupce na plochu: pravým tlačítkem na `spustit.cmd` → Zobrazit další možnosti → Odeslat → Plocha (vytvořit zástupce). Ve vlastnostech zástupce lze nastavit „Spustit: Minimalizováno“ a ikonu.
 
@@ -84,12 +84,13 @@ Testy celé aplikace mají tři pojistky, které hlídají i to, na co se jednot
 - **Náhodné klikání** (`tests/e2e/random-walk.spec.ts`, `tests/support/walk.ts`): desítky náhodných kroků za sebou – prohlížení, stránky, vložení PDF i obrázků, přepsání a přidání textu, podpis (i jeho pozdější posunutí a smazání), heslo, rozdělení, vyjmutí, rozpoznání textu ve skenu (jen v některých procházkách, trvá několik sekund), uložení a znovuotevření. Test si vede vlastní model dokumentu (`walk-model.ts`; uložené soubory porovnává `walk-files.ts` i se stránkami, texty, obrázky a heslem a hlídá, že v nich nezůstal žádný nepoužitý objekt, třeba starý text – `unused-in-file.ts`) a po každém kroku porovná okno s modelem; na konci uloží, vrátí vše zpět a znovu provede. Druhá varianta kliká bez čekání. Součástí `verify` je 6 pevných procházek.
 - **Čtečka PDF ve Windows** (`tests/support/windows-reader.ts`): uložený soubor vykreslí i Windows a stránky musí vypadat stejně jako v aplikaci. Neumí soubory s heslem (AES-256); ty ověřuje ruční test v Adobe Readeru.
 
-| Příkaz                              | Co dělá                                                                          |
-| ----------------------------------- | -------------------------------------------------------------------------------- |
-| `npm.cmd run walk`                  | 20 nových náhodných procházek po 50 krocích (s číslem, např. 100, jich bude 100) |
-| `npm.cmd run walk -- opakovat 1234` | zopakuje přesně procházku číslo 1234                                             |
+| Příkaz                              | Co dělá                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `npm.cmd run walk`                  | 20 nových náhodných procházek po 50 krocích (10 čísel, každé klidně a uspěchaně); po každé dávce práce |
+| `npm.cmd run walk -- 50`            | 100 nových náhodných procházek (50 čísel); před vydáním                                                |
+| `npm.cmd run walk -- opakovat 1234` | zopakuje přesně procházku číslo 1234                                                                   |
 
-Když procházka selže, vypíše své číslo a všechny kroky; snímek okna a záznam jsou v `test-results/` (další spuštění testů je smaže). Nalezená chyba dostane vlastní test. **Test, který jednou spadne a podruhé projde, se neodkládá:** hned se prohlédne záznam a hledá příčina (klávesa End, která se v testu 16. 11. jednou ztratila, byla podle všeho skutečná chyba programu opravená až ve verzi 1.2.0).
+Když procházka selže, vypíše své číslo a všechny kroky; snímek okna a záznam jsou v `test-results/` (další spuštění testů je smaže). **Záznam průběhu** se nedělá u každého testu, protože stál asi šestinu času (2026-12-26): test, který selže, se hned pustí podruhé a zaznamená se až druhý pokus. Ověření neprojde, ani když druhý pokus vyjde. Záznam takového občasného selhání se získá opakováním: `npx.cmd playwright test --project=ui -g "název testu" --repeat-each=50 --trace=retain-on-failure`. Nalezená chyba dostane vlastní test. **Test, který jednou spadne a podruhé projde, se neodkládá:** hned se prohlédne záznam a hledá příčina (klávesa End, která se v testu 16. 11. jednou ztratila, byla podle všeho skutečná chyba programu opravená až ve verzi 1.2.0).
 
 Před `dev` a `build` se automaticky zkopírují pomocná data pdf.js do `public/pdfjs/` a knihovna pro rozpoznání textu s jazykovými daty do `public/tesseract/` (`npm.cmd run pdfjs-assets`), aby se nic nenačítalo z internetu.
 
@@ -102,6 +103,8 @@ Před `dev` a `build` se automaticky zkopírují pomocná data pdf.js do `public
 | `npm.cmd run verify` | **vše najednou:** testovací data, kontroly, jednotkové testy a testy UI   |
 
 Před předáním každé změny musí `npm.cmd run verify` projít.
+
+**Jak dlouho to trvá** (2026-12-26, zrychleno na podnět vlastníka): celá sada po dávce práce včetně 20 nových náhodných procházek 4,5 minuty (dřív se 100 procházkami 11,5 minuty), když instalátory a procházky běží zároveň. Víc testů najednou se nepouští: ušetřilo by to málo a testy citlivé na čas by selhávaly bez důvodu.
 
 Typová kontrola běží třikrát: celý projekt, jádro bez prohlížeče a Node.js (`tsconfig.core.json`) a rozhraní bez Node.js (`tsconfig.ui.json`). Porušení pravidla „jádro nepoužívá rozhraní“ tak vyjde najevo hned; zakázané importy hlídá i `tests/unit/core/layers.test.ts`.
 
@@ -144,7 +147,7 @@ Plán podle roadmapy: přidání textu (M18) = 1.1.0, obrázky do PDF (M17) = 1.
 2. **Číslo verze** na všech místech: `package.json`, `package-lock.json` (u `pentimento-pdf`, dvakrát nahoře) a `src/core/app-info.ts` (`APP_VERSION`, zobrazuje ho „⋯ → O programu“). Shodu hlídá test.
 3. **Kontrola knihoven:** `npm.cmd run deps:check` (viz „Údržba knihoven“); bezpečnostní chyby v knihovnách programu se opraví před vydáním.
 4. **Texty pro Store:** do [`docs/microsoft-store.md`](microsoft-store.md) doplnit „Novinky ve verzi X.Y.Z“ česky i anglicky (jedna až tři věty z CHANGELOGu). Když se změnil vzhled nebo přibyla viditelná funkce, nové snímky obrazovky: `npm.cmd run store:screenshots`; jinak se staré nechají.
-5. **Ověření:** `npm.cmd run walk -- 50` (nové náhodné procházky) a `npm.cmd run verify` — sestaví i instalátor MSI a zkušební balíček pro Store a otestuje je.
+5. **Ověření:** `npm.cmd run walk -- 50` (100 nových náhodných procházek) a `npm.cmd run verify` — sestaví i instalátor MSI a zkušební balíček pro Store a otestuje je.
 6. **Commit** „Vydání X.Y.Z – …“ v `main` a značka `git tag -a vX.Y.Z -m "…"`.
 7. **Balíček pro Store:** `npm.cmd run store:release` v `main` bez neuložených změn → `release\store\Pentimento PDF X.Y.Z.appx`. Jinde příkaz sestavení odmítne, aby balíček neukazoval „(rozpracovaná)“ (chyba verze 1.0.0, 2026-11-19). Zkušební balíček z `npm.cmd run store` (součást `verify`, složka `release-trial\store`) se do Storu nenahrává.
 8. **GitHub:** `node scripts/public-check.ts` musí projít (kontroluje soubory i commity, zprávy a značky, které na GitHubu ještě nejsou); potom **jen s výslovným souhlasem vlastníka** nahrát `main` i značku (`git push origin main` a `git push origin vX.Y.Z`). Pak na stránce **Actions** počkat, až projde úloha „Kontroly“.
