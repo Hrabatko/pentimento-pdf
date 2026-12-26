@@ -56,6 +56,7 @@ test("nabídka „⋯“: položky, zavření Esc a klikem vedle, ovládání š
 		"Rozdělit",
 		"Heslo…",
 		/Vlastnosti dokumentu…/,
+		"Skrýt citlivé údaje…",
 		/Celá stránka/,
 		"Na šířku",
 		"100 %",

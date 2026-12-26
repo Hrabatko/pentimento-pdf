@@ -51,7 +51,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 024 | [Osnova dokumentu a odkazy](024-osnova-a-odkazy.md)                        | navrh                   | P2       |
 | 025 | [Tisk](025-tisk.md)                                                        | navrh                   | P1       |
 | 026 | [Vyplňování formulářů](026-vyplnovani-formularu.md)                        | napad                   | P2       |
-| 027 | [Skrytí citlivých údajů](027-skryti-citlivych-udaju.md)                    | pripraveno              | P1       |
+| 027 | [Skrytí citlivých údajů](027-skryti-citlivych-udaju.md)                    | hotovo                  | P1       |
 
 ## Nevyřešená zjištění
 
@@ -86,7 +86,7 @@ Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) ote
 | **M20 – Zobrazení polí a komentářů** | Vyplněná pole formulářů, komentáře a poznámky vidět na stránce jako v Readeru, jen ke čtení.                                                              | 023         |
 | **M21 – Skrytí citlivých údajů**     | Kopie dokumentu se štítky místo jmen, rodných čísel a dalších údajů; zkopírování textu pro AI model.                                                      | 027         |
 
-Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) a 021 (M19) jsou hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Od 2026-12-25 je pořadí: vlastnosti dokumentu (M19, 021), skrytí citlivých údajů (M21, 027), vyplňování formulářů (026).
+Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) a 021 (M19) jsou hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Hotové je i skrytí citlivých údajů (M21, 027); další na řadě je vyplňování formulářů (026), které se nejdřív rozebere s vlastníkem.
 
 Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější milníky může vlastník přeřadit.
 
@@ -241,3 +241,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-25 (rozhodnutí vlastníka): specifikace 027 schválena včetně kritérií (N) jako milník M21. Hned se staví 021 (M19), po ní 027.
 
 2026-12-25 (rozhodnutí vlastníka): vlastnosti dokumentu a skryté údaje 021 (milník M19) jsou ručně ověřené a v `main`. Další se staví skrytí citlivých údajů (027, M21).
+
+2026-12-26 (rozhodnutí vlastníka): skrytí citlivých údajů 027 (milník M21) je ručně ověřené ve všech třech dávkách a v `main`. Další se rozebere vyplňování formulářů (026).

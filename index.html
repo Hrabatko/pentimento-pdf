@@ -151,6 +151,7 @@
 			<button id="properties-button" type="button" role="menuitem" data-icon="file-info" data-needs-document hidden>
 				<span data-i18n="menu.properties">Vlastnosti dokumentu…</span><span class="shortcut" aria-hidden="true">Ctrl+D</span>
 			</button>
+			<button id="hide-data-button" type="button" role="menuitem" data-icon="eye-off" data-needs-document hidden><span data-i18n="menu.hide">Skrýt citlivé údaje…</span></button>
 			<hr class="menu-separator" data-needs-document hidden />
 			<button id="zoom-page-fit" type="button" role="menuitem" data-icon="maximize" data-needs-document hidden>
 				<span data-i18n="menu.pageFit">Celá stránka</span><span class="shortcut" aria-hidden="true">Ctrl+0</span>
@@ -221,6 +222,59 @@
 				aria-label="Stránky"
 				data-i18n-label="pages.list"
 			></div>
+		</aside>
+
+		<!-- Hiding personal data in a copy (027); the items are created by hiding-panel.ts. -->
+		<aside id="hiding-panel" class="hiding-panel" aria-labelledby="hiding-title" hidden>
+			<header class="hiding-head">
+				<h2 id="hiding-title" data-i18n="hide.title">Skrýt citlivé údaje</h2>
+				<button id="hiding-close" type="button" class="icon-button" data-icon="x" aria-label="Zavřít panel" title="Zavřít panel" data-i18n-label="hide.close" data-i18n-title="hide.close"></button>
+			</header>
+			<form id="hiding-form" class="hiding-form">
+				<label class="field"><span data-i18n="hide.text">Text ke skrytí</span> <input id="hiding-text" type="text" autocomplete="off" aria-describedby="hiding-hint hiding-error" /></label>
+				<div class="hiding-add">
+					<label class="field"><span data-i18n="hide.kind">Co to je</span>
+						<select id="hiding-kind">
+							<option value="person" data-i18n="hide.kind.person">Jméno</option>
+							<option value="company" data-i18n="hide.kind.company">Firma</option>
+							<option value="address" data-i18n="hide.kind.address">Adresa</option>
+							<option value="other" data-i18n="hide.kind.data">Jiný údaj</option>
+						</select>
+					</label>
+					<button id="hiding-add" type="submit" data-i18n="hide.add">Přidat</button>
+				</div>
+				<p id="hiding-error" class="hiding-error" role="alert"></p>
+				<p id="hiding-hint" class="hiding-hint" data-i18n="hide.hint">Označte text na stránce myší, nebo ho sem napište. Program najde i jeho další výskyty.</p>
+				<button id="hiding-area" type="button" class="hiding-area-button" data-icon="marquee" aria-pressed="false" aria-describedby="hiding-area-hint"><span data-i18n="hide.area">Označit obdélník</span></button>
+				<p id="hiding-area-hint" class="hiding-hint" role="status"></p>
+			</form>
+			<section class="hiding-items" aria-labelledby="hiding-list-title">
+				<h3 id="hiding-list-title" data-i18n="hide.list">Údaje ke skrytí</h3>
+				<div class="hiding-search">
+					<p id="hiding-status" class="hiding-hint" role="status"></p>
+					<button id="hiding-search" type="button" hidden></button>
+				</div>
+				<div id="hiding-scans" class="hiding-scans" hidden>
+					<p id="hiding-scans-text"></p>
+					<button id="hiding-recognise" type="button" data-i18n="hide.scans.recognize">Rozpoznat text</button>
+				</div>
+				<p id="hiding-empty" class="hiding-hint" data-i18n="hide.empty">Jména, firmy a adresy program sám nepozná. Přidejte je, třeba označením na stránce.</p>
+				<ul id="hiding-list" class="hiding-list"></ul>
+				<section id="hiding-areas" aria-labelledby="hiding-areas-title" hidden>
+					<h3 id="hiding-areas-title" data-i18n="hide.areas">Obdélníky</h3>
+					<ul id="hiding-area-list" class="hiding-list"></ul>
+				</section>
+				<section id="hiding-suggested" aria-labelledby="hiding-suggested-title" hidden>
+					<h3 id="hiding-suggested-title" data-i18n="hide.suggested">Návrhy programu</h3>
+					<p id="hiding-suggested-hint" class="hiding-hint" role="status"></p>
+					<ul id="hiding-suggested-list" class="hiding-list"></ul>
+				</section>
+			</section>
+			<p id="hiding-result" class="hiding-result" hidden></p>
+			<footer class="hiding-buttons">
+				<button id="hiding-save" type="button" class="primary" data-i18n="hide.save">Uložit kopii…</button>
+				<button id="hiding-copy" type="button" data-i18n="hide.copy">Zkopírovat text</button>
+			</footer>
 		</aside>
 
 		<main id="document-area" class="document-area" aria-label="Dokument" data-i18n-label="document.label">
@@ -400,6 +454,25 @@
 				<div class="dialog-buttons">
 					<button id="hidden-ok" type="submit" value="ok" class="primary" data-i18n="hidden.confirm">Odstranit</button>
 					<button id="hidden-cancel" type="submit" value="cancel" data-i18n="common.cancel">Zrušit</button>
+				</div>
+			</form>
+		</dialog>
+
+		<!-- What the copy without personal data will be like (027). -->
+		<dialog id="hiding-dialog" class="properties-dialog hiding-dialog" aria-labelledby="hiding-dialog-title">
+			<form method="dialog">
+				<h2 id="hiding-dialog-title" data-i18n="hide.summary.title">Kopie bez citlivých údajů</h2>
+				<p id="hiding-summary"></p>
+				<div id="hiding-warnings">
+					<h3 data-i18n="hide.summary.warnings">Zkontrolujte</h3>
+					<ul id="hiding-warning-list" class="hidden-list"></ul>
+				</div>
+				<h3 data-i18n="hide.summary.leftOut">V kopii nebude</h3>
+				<ul id="hiding-left-out" class="hidden-list"></ul>
+				<p data-i18n="hide.summary.note">Program nemusel najít všechno. Než kopii předáte, projděte si ji.</p>
+				<div class="dialog-buttons">
+					<button id="hiding-confirm" type="submit" value="ok" class="primary"></button>
+					<button type="submit" value="cancel" data-i18n="common.cancel">Zrušit</button>
 				</div>
 			</form>
 		</dialog>

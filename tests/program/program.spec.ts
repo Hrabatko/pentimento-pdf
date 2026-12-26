@@ -22,7 +22,7 @@ test("program se spustí do 3 s s úvodní plochou aplikace @vykon", async () =>
 	expect(page.url()).toBe("app://pentimento/index.html");
 });
 
-test("stránka nemá přístup k Node.js; most dává jen akce se soubory", async () => {
+test("stránka nemá přístup k Node.js; most dává jen akce se soubory a zápis do schránky", async () => {
 	program = await launchProgram();
 	const facts = await program.window.evaluate(() => {
 		const bridge = (
@@ -40,12 +40,13 @@ test("stránka nemá přístup k Node.js; most dává jen akce se soubory", asyn
 				.sort(),
 		};
 	});
-	// Only individual file actions, no general access to the program.
+	// Only individual actions, no general access to the program; the clipboard
+	// can be written (027), never read.
 	expect(facts).toEqual({
 		require: "undefined",
 		process: "undefined",
 		runtime: "electron",
-		bridge: ["files", "runtime"],
+		bridge: ["copyText", "files", "runtime"],
 		files: [
 			// The language of the program's dialogs (011); the program checks the value.
 			"dialogLanguage:function",
@@ -58,6 +59,7 @@ test("stránka nemá přístup k Node.js; most dává jen akce se soubory", asyn
 			"pickImages:function",
 			"pickPdf:function",
 			"pickSave:function",
+			"same:function",
 			"write:function",
 			"writeInto:function",
 		],

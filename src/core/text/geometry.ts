@@ -31,6 +31,22 @@ export function apply(m: Matrix, x: number, y: number): [number, number] {
 	return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 }
 
+/** The opposite transformation; null = everything lies on one line. */
+export function invert(m: Matrix): Matrix | null {
+	const [a, b, c, d, e, f] = m;
+	const size = a * d - b * c;
+	return Math.abs(size) < 1e-12
+		? null
+		: [
+				d / size,
+				-b / size,
+				-c / size,
+				a / size,
+				(c * f - d * e) / size,
+				(b * e - a * f) / size,
+			];
+}
+
 /** Rectangle [x0, y0, x1, y1]. */
 export type Box = readonly [number, number, number, number];
 

@@ -78,15 +78,6 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [002](002-prohlizeni.md).
 - **Zjištěno:** 2026-12-25, náhodná procházka `npm.cmd run walk -- opakovat 109573046` ve verzi z commitu `c820ef2` (od 021 má procházka krok navíc, stejné číslo tedy dá jiný postup); stejně se chová i verze před 023.
 
-### Z-058 – Fotky v PDF si nechají údaje z fotoaparátu
-
-- **Dopad:** „Odstranit skryté údaje“ nechá údaje, které má uvnitř sama fotka JPG (EXIF: datum a místo pořízení, fotoaparát). Platí to i pro fotky, které do PDF vloží Pentimento (019). Běžný čtenář je neukáže, zvláštní nástroj je z PDF vytáhne.
-- **Závažnost:** střední; může prozradit, kde byla fotka pořízená. Specifikace 021 je nejmenuje (popisné údaje = slovník Info a metadata XMP).
-- **Návrh:** při odstranění skrytých údajů vyříznout z fotek JPG části s EXIF; obrázek ani jeho otočení se nezmění. Hodí se spolu s obrázky ve [027](027-skryti-citlivych-udaju.md) (dávka 3).
-- **Patří k:** [021](021-vlastnosti-dokumentu.md), [019](019-obrazky-do-pdf.md), [027](027-skryti-citlivych-udaju.md).
-- **Zjištěno:** 2026-12-25 při stavbě 021.
-- **Stav:** čeká na rozhodnutí vlastníka.
-
 ### Z-059 – Hledání po změně dokumentu nezvýrazní nalezená místa
 
 - **Dopad:** když je otevřené hledání a dokument se změní (např. otočení stránky nebo Zpět), zvýraznění nalezených míst zmizí a počet zůstane starý, dokud se nehledá dál. Když se hledá přesně ve chvíli změny, může výsledek zůstat prázdný nebo „Nenalezeno“. Zavření a nové otevření hledání to spraví.

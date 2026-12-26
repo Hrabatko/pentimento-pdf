@@ -1,7 +1,14 @@
 // Spec 010 – Appearance: colours, dark mode, contrast.
 
 import { DATA_FILES } from "../data/test-data.ts";
-import { expectOpened, gotoApp, openViaPicker } from "./helpers.ts";
+import { pageWithRows } from "../support/hiding.ts";
+import {
+	expectOpened,
+	fromMenu,
+	gotoApp,
+	openBytes,
+	openViaPicker,
+} from "./helpers.ts";
 import { expect, type Page, test } from "./test.ts";
 
 /** Relative luminance of the colour "rgb(r, g, b)" (WCAG 2). */
@@ -228,6 +235,73 @@ for (const scheme of ["light", "dark"] as const) {
 		checks.push(await colors(page, "#split-confirm"));
 		for (const { color, background } of checks) {
 			expect(contrast(color, background)).toBeGreaterThanOrEqual(4.5);
+		}
+	});
+}
+
+for (const scheme of ["light", "dark"] as const) {
+	test(`${scheme === "dark" ? "tmavý" : "světlý"} režim: panel pro skrytí údajů má dostatečný kontrast (027)`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await gotoApp(page);
+		await openBytes(
+			page,
+			"smlouva.pdf",
+			await pageWithRows("Jan Novák", "paní Nováková", "Contoso"),
+		);
+		await expectOpened(page, "smlouva.pdf", 1);
+		await (await fromMenu(page, "Skrýt citlivé údaje…")).click();
+		const add = async (text: string): Promise<void> => {
+			await page.locator("#hiding-text").fill(text);
+			await page.locator("#hiding-text").press("Enter");
+			await expect(page.locator("#hiding-text")).toHaveValue("");
+		};
+		await add("Jan Novák");
+		await add("Contoso");
+		// The same label twice, one item left visible, the list of places open.
+		await page.locator(".hiding-label").last().fill("[JMÉNO 1]");
+		await page.locator(".hiding-label").last().press("Tab");
+		await page.locator("#hiding-item-u2").uncheck();
+		await page.locator("#hiding-places-u1").click();
+		await page.locator("#hiding-text").fill("Dvořák");
+		await page.locator("#hiding-text").press("Enter");
+		await expect(page.locator("#hiding-error")).not.toBeEmpty();
+		for (const selector of [
+			"#hiding-title",
+			"#hiding-hint",
+			"#hiding-error",
+			"#hiding-suggested-title",
+			"#hiding-suggested-hint",
+			"#hiding-text",
+			"#hiding-kind",
+			"#hiding-add",
+			".hiding-label",
+			"#hiding-text-u1",
+			"#hiding-text-u2",
+			"#hiding-repeated-u1",
+			".hiding-forms legend",
+			".hiding-forms label",
+			"#hiding-places-u1",
+			"#hiding-go-u1-0",
+			"#hiding-go-u1-0 small",
+			"#hiding-go-u1-0 mark",
+			"#hiding-go-u1-1 mark",
+			"#hiding-save",
+			"#hiding-copy",
+		]) {
+			const { color, background } = await colors(page, selector);
+			expect
+				.soft(
+					contrast(color, background),
+					`${selector}: ${color}, ${background}`,
+				)
+				.toBeGreaterThanOrEqual(4.5);
+		}
+		await page.locator("#hiding-save").click();
+		for (const selector of ["#hiding-summary", "#hiding-confirm"]) {
+			const { color, background } = await colors(page, selector);
+			expect(contrast(color, background), selector).toBeGreaterThanOrEqual(4.5);
 		}
 	});
 }

@@ -21,6 +21,7 @@ import {
 import { screenBox } from "./change-highlight.ts";
 import { tr } from "./i18n.ts";
 import { insertIcons } from "./icons.ts";
+import { type PagePoint, pagePoint } from "./page-point.ts";
 import type { PdfView } from "./pdf-view.ts";
 
 export interface SignatureModeDeps {
@@ -48,16 +49,6 @@ export interface SignatureModeDeps {
 	/** Placing a signature is being switched on: another mode (Edit text) is turned off. */
 	onActivate(): void;
 }
-
-interface PageTarget {
-	readonly pageIndex: number;
-	readonly pageElement: HTMLElement;
-	readonly viewport: PageViewport;
-	readonly pdfX: number;
-	readonly pdfY: number;
-}
-
-type ClickPoint = Pick<MouseEvent, "clientX" | "clientY" | "target">;
 
 interface Placing {
 	readonly signature: SavedSignature;
@@ -251,27 +242,6 @@ export class SignatureMode {
 		return frame;
 	}
 
-	private target(event: ClickPoint): PageTarget | null {
-		const target = event.target;
-		const pageElement =
-			target instanceof Element ? target.closest<HTMLElement>(".page") : null;
-		const number = Number(pageElement?.dataset["pageNumber"]);
-		if (pageElement == null || !Number.isInteger(number)) {
-			return null;
-		}
-		const viewport = this.deps.view.pageViewport(number - 1);
-		const wrapper = pageElement.querySelector(".canvasWrapper");
-		if (viewport === null || wrapper === null) {
-			return null;
-		}
-		const rect = wrapper.getBoundingClientRect();
-		const [pdfX = 0, pdfY = 0] = viewport.convertToPdfPoint(
-			event.clientX - rect.left,
-			event.clientY - rect.top,
-		);
-		return { pageIndex: number - 1, pageElement, viewport, pdfX, pdfY };
-	}
-
 	/** Signature list for the current bytes (loaded once per document state). */
 	private signatures(): Promise<PlacedSignature[]> {
 		const bytes = this.deps.currentBytes();
@@ -319,7 +289,7 @@ export class SignatureMode {
 	}
 
 	private moveGhost(event: MouseEvent, placing: Placing): void {
-		const target = this.target(event);
+		const target = pagePoint(this.deps.view, event);
 		const { ghost, signature } = placing;
 		if (target === null) {
 			ghost.hidden = true;
@@ -377,8 +347,8 @@ export class SignatureMode {
 	 * must not land on the page that takes its place (finding Z-026). It stays at
 	 * the cursor, so another click places it.
 	 */
-	private async targetWhenReady(event: MouseEvent): Promise<PageTarget | null> {
-		if (this.busy || this.target(event) === null) {
+	private async targetWhenReady(event: MouseEvent): Promise<PagePoint | null> {
+		if (this.busy || pagePoint(this.deps.view, event) === null) {
 			return null;
 		}
 		const { clientX, clientY } = event;
@@ -391,11 +361,11 @@ export class SignatureMode {
 			this.busy = false;
 		}
 		const target = document.elementFromPoint(clientX, clientY);
-		return this.target({ clientX, clientY, target });
+		return pagePoint(this.deps.view, { clientX, clientY, target });
 	}
 
 	private async selectAt(event: PointerEvent): Promise<void> {
-		const target = this.target(event);
+		const target = pagePoint(this.deps.view, event);
 		if (target === null || this.busy) {
 			this.deselect();
 			return;

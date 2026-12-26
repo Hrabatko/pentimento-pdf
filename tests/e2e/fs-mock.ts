@@ -63,6 +63,9 @@ function installMock(): void {
 					},
 				};
 			},
+			async isSameEntry(other: { name: string }) {
+				return other.name === name;
+			},
 			async queryPermission() {
 				return fs.permission;
 			},

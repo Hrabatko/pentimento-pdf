@@ -13,7 +13,8 @@ import {
 import { pageFacts } from "../e2e/pdf-inspect.ts";
 import type { ErrorWatch } from "./error-watch.ts";
 import type { Random } from "./random.ts";
-import { expectFile } from "./walk-files.ts";
+import { writtenTightly } from "./sound-content.ts";
+import { expectFile, filePages } from "./walk-files.ts";
 import {
 	DocumentModel,
 	insertedPages,
@@ -41,6 +42,10 @@ const SIGNATURE = "Podpis zkouška";
 const PASSWORDS = ["Heslo-1234", "Řeřicha 2026"] as const;
 /** The folder the simulated dialog picks when splitting (fs-mock.ts). */
 const SPLIT_FOLDER = "vystup";
+/** The copy without personal data (027). */
+const HIDDEN_COPY = "bez-udaju.pdf";
+/** What the hurried walk hides; it is only on the second page. */
+const HIDDEN_TITLE = "Nadpis strany 2";
 
 /** Window sizes from a small laptop window to a large monitor. */
 const WINDOWS = [
@@ -253,7 +258,15 @@ export class Walk {
 			const page = { ...photoPage(SCAN_SIZE, "image"), scan };
 			this.#model = new DocumentModel([...this.#model.pages, page]);
 		}
-		await seedFile(this.#page, FILE, await pdfOf(this.#model.pages, picture));
+		const bytes = await pdfOf(this.#model.pages, picture);
+		// Every program writes the commands of a page its own way.
+		const tightly = this.#random.pick([true, false]);
+		this.log.push(`dokument ${tightly ? "zapsaný těsně" : "s mezerami"}`);
+		await seedFile(
+			this.#page,
+			FILE,
+			tightly ? await writtenTightly(bytes) : bytes,
+		);
 		await this.#openFile();
 		await this.#check();
 	}
@@ -341,6 +354,16 @@ export class Walk {
 			["celá stránka", () => keyboard.press("Control+0")],
 			["panel", click("#panel-toggle")],
 			[
+				"skrýt údaj",
+				async () => {
+					await click("#more-button")();
+					await click("#hide-data-button")();
+					await page.locator("#hiding-text").fill(HIDDEN_TITLE);
+					await page.locator("#hiding-kind").selectOption("other");
+					await page.locator("#hiding-text").press("Enter");
+				},
+			],
+			[
 				"velikost okna",
 				async () => {
 					const [width, height] = this.#random.pick(WINDOWS);
@@ -374,6 +397,7 @@ export class Walk {
 				"okno ukazuje něco jiného, než je v souboru",
 			).toEqual([]);
 		}).toPass({ timeout: 5000 });
+		await this.#checkHurriedPanel();
 		this.log.push("závěr: Zpět až na začátek");
 		const undo = page.locator("#undo-button");
 		while (await undo.isEnabled()) {
@@ -382,6 +406,74 @@ export class Walk {
 			await expect(page.locator(".thumb[data-before]")).toHaveCount(0);
 		}
 		await this.#check({ pagesOnly: true });
+	}
+
+	/**
+	 * Marks a small rectangle in the corner of what is seen of the page, to be
+	 * black in the copy (027); false = there is a text, which the model expects.
+	 */
+	async #blacken(): Promise<boolean> {
+		const page = this.#page;
+		const at = await page.evaluate(() => {
+			const number = (document.getElementById("page-input") as HTMLInputElement)
+				.value;
+			const sheet = document.querySelector(
+				`.page[data-page-number="${number}"] canvas`,
+			);
+			const seen = document.getElementById("viewer-container");
+			if (sheet === null || seen === null) {
+				return null;
+			}
+			const [a, b] = [
+				sheet.getBoundingClientRect(),
+				seen.getBoundingClientRect(),
+			];
+			const right = Math.min(a.right, b.left + seen.clientWidth) - 4;
+			const bottom = Math.min(a.bottom, b.top + seen.clientHeight) - 4;
+			const [left, top] = [right - 14, bottom - 14];
+			const isFree =
+				left > Math.max(a.left, b.left) &&
+				top > Math.max(a.top, b.top) &&
+				document.elementFromPoint(left, top)?.closest(".page") ===
+					sheet.closest(".page") &&
+				document.elementFromPoint(right, bottom)?.closest(".page") ===
+					sheet.closest(".page") &&
+				[...document.querySelectorAll(".textLayer span")].every((span) => {
+					const box = span.getBoundingClientRect();
+					return (
+						box.right < left - 4 ||
+						box.left > right + 4 ||
+						box.bottom < top - 4 ||
+						box.top > bottom + 4
+					);
+				});
+			return isFree ? { left, top, right, bottom } : null;
+		});
+		if (at === null) {
+			return false;
+		}
+		await page.locator("#hiding-area").click();
+		await page.mouse.move(at.left, at.top);
+		await page.mouse.down();
+		await page.mouse.move(at.right, at.bottom, { steps: 2 });
+		await page.mouse.up();
+		await expect(page.locator("#hiding-area-list .hiding-item")).toHaveCount(1);
+		return true;
+	}
+
+	/** The panel for hiding data (027) knows the document as it is at the end. */
+	async #checkHurriedPanel(): Promise<void> {
+		const item = this.#page.locator("#hiding-list .hiding-item");
+		if ((await item.count()) === 0) {
+			return;
+		}
+		const bytes = await readSimulatedFile(this.#page, "spech.pdf");
+		const places = (await filePages(bytes ?? new Uint8Array())).filter(
+			({ text }) => text.includes(HIDDEN_TITLE),
+		).length;
+		await expect(item).toHaveCount(1);
+		await expect(item.locator("details")).toHaveCount(places);
+		await expect(this.#page.locator("#hiding-status")).toBeEmpty();
 	}
 
 	/** Saves; returns height / width of the pages in the file. */
@@ -493,6 +585,7 @@ export class Walk {
 		const pagesWith = (what: (page: ModelPage) => boolean) =>
 			this.#model.pages.flatMap((item, index) => (what(item) ? [index] : []));
 		const hasEditable = (item: ModelPage) => item.texts.some((t) => !t.turned);
+		const hasText = (item: ModelPage) => item.texts.length > 0;
 		const hasAdded = (item: ModelPage) => item.texts.some((t) => t.added);
 		const pagesWithSignatures = () =>
 			this.#model.pages.flatMap((_, index) =>
@@ -948,6 +1041,66 @@ export class Walk {
 					await expect(dialog).toBeHidden();
 					this.#model.setProperties({ title: null, producer: false });
 					return "odstranit skryté údaje";
+				},
+			},
+			{
+				name: "kopie bez údajů",
+				weight: 3,
+				possible: () => pagesWith(hasText).length > 0,
+				run: async () => {
+					const index = random.pick(pagesWith(hasText));
+					const text = random.pick(
+						this.#model.pages[index]?.texts.flatMap(({ lines }) => lines) ?? [],
+					);
+					await click("#more-button");
+					await click("#hide-data-button");
+					// The panel ends the editing of the text.
+					await expect(page.locator("#edit-text-button")).toHaveAttribute(
+						"aria-pressed",
+						"false",
+					);
+					this.#editing = false;
+					const panel = page.locator("#hiding-panel");
+					await panel.locator("#hiding-text").fill(text);
+					await panel.locator("#hiding-kind").selectOption("other");
+					await panel.locator("#hiding-add").click();
+					await expect(panel.locator("#hiding-list .hiding-item")).toHaveCount(
+						1,
+					);
+					const black = random.whole(0, 1) === 1 && (await this.#blacken());
+					// In the language the walk has chosen.
+					const label = await panel.locator(".hiding-label").inputValue();
+					expect(label).toMatch(/^\[(?:ÚDAJ|DATA) 1\]$/);
+					await setNextSave(page, HIDDEN_COPY);
+					await panel.locator("#hiding-save").click();
+					await page.locator("#hiding-confirm").click();
+					await expect(page.locator("#message-text")).toContainText(
+						HIDDEN_COPY,
+						{
+							timeout: 30_000,
+						},
+					);
+					await click("#message-close");
+					await click("#hiding-close");
+					await expect(panel).toBeHidden();
+					// Spaces and capital letters don't matter in the search.
+					const compared = (line: string): string =>
+						line.replace(/\s/g, "").toLowerCase();
+					await expectFile(
+						(await readSimulatedFile(page, HIDDEN_COPY)) ?? new Uint8Array(),
+						this.#model.pages.map((item) => ({
+							...item,
+							texts: item.texts.map((each) => ({
+								...each,
+								lines: each.lines.map((line) =>
+									compared(line) === compared(text) ? label : line,
+								),
+							})),
+						})),
+						null,
+						{ title: null, producer: false },
+					);
+					return `strana ${index + 1}: „${text}“${black ? " a obdélník" : ""}`;
 				},
 			},
 			{

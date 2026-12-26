@@ -10,7 +10,13 @@ import {
 	setNextOpen,
 	setNextSave,
 } from "./fs-mock.ts";
-import { expectOpened, gotoApp, openBytes, openViaPicker } from "./helpers.ts";
+import {
+	clickWhileRedrawn,
+	expectOpened,
+	gotoApp,
+	openBytes,
+	openViaPicker,
+} from "./helpers.ts";
 import { numberedPdf, opensWith } from "./pdf-inspect.ts";
 import { expect, type Page, test } from "./test.ts";
 
@@ -451,6 +457,25 @@ test("vložení kliknutím: podpis asi 5 cm široký na místě kliknutí, hvěz
 	expect(Math.abs(placed.x + placed.width / 2 - (box.x + 200))).toBeLessThan(3);
 	expect(Math.abs(placed.y + placed.height / 2 - (box.y + 300))).toBeLessThan(
 		3,
+	);
+});
+
+test("kliknutí na stránku, která se po Zpět zrovna překresluje, podpis vloží", async ({
+	page,
+}) => {
+	await openForSigning(page);
+	await chooseSignature(page, "Jan Novák");
+	await placeAt(page, 200, 300);
+	await expect(page).toHaveTitle(/^\*/);
+	await expect(
+		page.locator(".page[data-page-number='1'] canvas"),
+	).toBeVisible();
+	await chooseSignature(page, "Jan Novák");
+	await clickWhileRedrawn(page, "pointerdown");
+	await page.keyboard.press("Control+Z");
+	await expect(frame(page)).toBeVisible();
+	await expect(page.locator("#viewer-container")).not.toHaveClass(
+		/signature-placing/,
 	);
 });
 

@@ -169,3 +169,5 @@ Návrh řešení (Claude Code, k ověření při implementaci):
 - Kliknutí podpisem počká na běžící úpravy. Když se mezitím stránky přesunuly nebo smazaly, podpis se nevloží, zůstane u kurzoru a vloží ho další kliknutí. Dřív skončil na stránce, která se posunula na místo smazané.
 - Rámeček vybraného podpisu se po každé úpravě řídí skutečným umístěním podpisu: po Zpět se s ním vrátí, nebo zmizí, když podpis v dokumentu už není.
 - Testy: „klik na stránku, která se právě maže…“ a „rámeček vybraného podpisu jde s podpisem…“ v `tests/e2e/signature.spec.ts`.
+
+2026-12-26 (nalezeno testy při stavbě 027, oprava): podpis jde vložit i kliknutím na stránku, která se zrovna překresluje; dřív se takové kliknutí ztratilo (viz [020](020-pridani-textu.md)). Když se stránky mezitím přesunuly, smazaly nebo otočily, platí dál Z-026: podpis zůstane u kurzoru. Test: „kliknutí na stránku, která se po Zpět zrovna překresluje…“ v `tests/e2e/signature.spec.ts`.

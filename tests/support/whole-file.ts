@@ -9,6 +9,13 @@ import {
 	PDFRawStream,
 } from "@cantoo/pdf-lib";
 
+/** A photo (JPG) stays packed, as in its own file. */
+function contentsOf(stream: PDFRawStream): Uint8Array {
+	return stream.dict.lookup(PDFName.of("Filter")) === PDFName.of("DCTDecode")
+		? stream.getContents()
+		: decodePDFRawStream(stream).decode();
+}
+
 /** Everything written in the file, also what no page shows. */
 export async function wholeFile(
 	bytes: Uint8Array,
@@ -26,9 +33,7 @@ export async function wholeFile(
 		}
 		text += `${dict.toString()}\n`;
 		if (object instanceof PDFRawStream) {
-			text += Buffer.from(decodePDFRawStream(object).decode()).toString(
-				"latin1",
-			);
+			text += Buffer.from(contentsOf(object)).toString("latin1");
 		}
 	}
 	return { text: text.toLowerCase(), pages };

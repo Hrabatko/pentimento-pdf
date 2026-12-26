@@ -41,6 +41,7 @@ import {
 	TEXT_EDIT,
 	ZERO_WIDTH,
 } from "../tests/data/test-data.ts";
+import { contractDocument } from "../tests/support/contract.ts";
 import { withHiddenData } from "../tests/support/hidden-data.ts";
 import { markAsPdfA } from "../tests/support/pdfa.ts";
 import { rasterizeText } from "./raster-text.ts";
@@ -505,6 +506,96 @@ async function scanTextDocument(): Promise<Uint8Array> {
 		font: helvetica,
 	});
 	doc.addPage(PageSizes.A4);
+	return doc.save();
+}
+
+/**
+ * For rectangles and scans when hiding personal data (027): a contract with
+ * a logo and a signature drawn by one line, a page with the same logo and
+ * a scan with a name, a birth number and a phone number (all made up).
+ */
+async function signatureAndScanDocument(): Promise<Uint8Array> {
+	const { doc, font } = await newDocument();
+	const created = fontkit.create(await readFile(fontPath));
+	const letters = "fonts" in created ? created.fonts[0] : created;
+	if (letters === undefined) {
+		throw new Error("Písmo Noto Sans nejde přečíst.");
+	}
+	const { context } = doc;
+	const picture = (
+		width: number,
+		height: number,
+		lines: Parameters<typeof rasterizeText>[3],
+	) =>
+		context.register(
+			context.flateStream(rasterizeText(letters, width, height, lines), {
+				Type: "XObject",
+				Subtype: "Image",
+				Width: width,
+				Height: height,
+				ColorSpace: "DeviceGray",
+				BitsPerComponent: 8,
+			}),
+		);
+	const logo = picture(480, 140, [
+		{ text: "CONTOSO", x: 20, baseline: 105, size: 96 },
+	]);
+	const [width, height] = PageSizes.A4;
+	const pages = [
+		[
+			"SMLOUVA O DÍLO",
+			"Objednatel: Jan Novák, bytem Dlouhá 12, 110 00 Praha 1",
+			"Zhotovitel: Contoso Stavby, s.r.o.",
+			"Zhotovitel opraví objednateli střechu domu.",
+			"",
+			"Podpis objednatele:",
+		],
+		["PŘEDÁVACÍ PROTOKOL", "Dílo převzal Jan Novák bez vad."],
+	].map((rows) => {
+		const page = doc.addPage(PageSizes.A4);
+		for (const [i, text] of rows.entries()) {
+			page.drawText(text, { x: 56, y: 660 - 30 * i, size: 13, font });
+		}
+		page.node.setXObject(PDFName.of("Logo"), logo);
+		return page;
+	});
+	await doc.flush();
+	const draw = (page: (typeof pages)[number], content: string): void =>
+		page.node.addContentStream(context.register(context.stream(content)));
+	for (const page of pages) {
+		draw(page, "q 144 0 0 42 56 740 cm /Logo Do Q");
+	}
+	const [first] = pages;
+	if (first !== undefined) {
+		draw(
+			first,
+			"q 0.1 0.2 0.6 RG 1.8 w 200 505 m 215 570 240 480 255 520 c 265 545 275 500 290 512 c 310 530 320 495 340 515 c 355 525 370 505 385 512 c S Q",
+		);
+	}
+	const scan = doc.addPage(PageSizes.A4);
+	const dots = SCAN_TEXT.dpi / 72;
+	const image = picture(
+		Math.round(width * dots),
+		Math.round(height * dots),
+		[
+			"Plná moc",
+			"Zmocnitel: Jan Novák",
+			"Rodné číslo: 855101/0006",
+			"Telefon: 777 123 456",
+		].map((text, i) => ({
+			text,
+			x: 150,
+			baseline: 250 + i * 90,
+			size: SCAN_TEXT.size,
+		})),
+	);
+	scan.node.setXObject(PDFName.of("Sken"), image);
+	scan.node.set(
+		PDFName.of("Contents"),
+		context.register(
+			context.stream(`q ${width} 0 0 ${height} 0 0 cm /Sken Do Q`),
+		),
+	);
 	return doc.save();
 }
 
@@ -1045,6 +1136,8 @@ async function main(): Promise<void> {
 		[DATA_FILES.layers]: await layersDocument(),
 		[DATA_FILES.formAndComments]: await formAndCommentsDocument(),
 		[DATA_FILES.hiddenData]: await (await withHiddenData()).save(),
+		[DATA_FILES.contract]: await (await contractDocument()).save(),
+		[DATA_FILES.signatureAndScan]: await signatureAndScanDocument(),
 	};
 	for (const [name, bytes] of Object.entries(files)) {
 		await writeFile(join(outDir, name), bytes);

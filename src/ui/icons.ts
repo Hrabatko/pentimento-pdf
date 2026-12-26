@@ -12,6 +12,7 @@ import chevronUp from "@tabler/icons/outline/chevron-up.svg?raw";
 import deviceDesktop from "@tabler/icons/outline/device-desktop.svg?raw";
 import deviceFloppy from "@tabler/icons/outline/device-floppy.svg?raw";
 import dots from "@tabler/icons/outline/dots.svg?raw";
+import eyeOff from "@tabler/icons/outline/eye-off.svg?raw";
 import fileExport from "@tabler/icons/outline/file-export.svg?raw";
 import fileInfo from "@tabler/icons/outline/file-info.svg?raw";
 import filePlus from "@tabler/icons/outline/file-plus.svg?raw";
@@ -21,6 +22,7 @@ import infoCircle from "@tabler/icons/outline/info-circle.svg?raw";
 import key from "@tabler/icons/outline/key.svg?raw";
 import layoutSidebar from "@tabler/icons/outline/layout-sidebar.svg?raw";
 import lock from "@tabler/icons/outline/lock.svg?raw";
+import marquee from "@tabler/icons/outline/marquee-2.svg?raw";
 import maximize from "@tabler/icons/outline/maximize.svg?raw";
 import moon from "@tabler/icons/outline/moon.svg?raw";
 import pencil from "@tabler/icons/outline/pencil.svg?raw";
@@ -51,6 +53,7 @@ const ICONS: Readonly<Record<string, string>> = {
 	"device-desktop": deviceDesktop,
 	"device-floppy": deviceFloppy,
 	dots,
+	"eye-off": eyeOff,
 	"file-export": fileExport,
 	"file-info": fileInfo,
 	"file-plus": filePlus,
@@ -60,6 +63,7 @@ const ICONS: Readonly<Record<string, string>> = {
 	key,
 	"layout-sidebar": layoutSidebar,
 	lock,
+	marquee,
 	maximize,
 	moon,
 	pencil,
@@ -90,7 +94,7 @@ export function insertIcons(root: ParentNode = document): void {
 		const name = element.dataset["icon"] ?? "";
 		const svg = ICONS[name];
 		if (svg === undefined) {
-			throw new Error(`Neznámá ikona „${name}“ v index.html.`);
+			throw new Error(`Neznámá ikona „${name}“.`);
 		}
 		const template = document.createElement("template");
 		template.innerHTML = svg.trim();

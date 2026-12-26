@@ -195,19 +195,22 @@ async function writeToHandle(
 	}
 }
 
-async function write(
-	target: FileRef,
-	bytes: Uint8Array,
-): Promise<Result<void, WriteError>> {
-	const handle = fileHandles.get(target);
+function handleOf(ref: FileRef): FileSystemFileHandle {
+	const handle = fileHandles.get(ref);
 	// A reference from another implementation or a made-up one: a program bug, not the user's.
 	if (handle === undefined) {
-		throw new Error(
-			`Neznámý soubor „${target.name}“ (není z tohoto prohlížeče).`,
-		);
+		throw new Error(`Neznámý soubor „${ref.name}“ (není z tohoto prohlížeče).`);
 	}
-	return writeToHandle(handle, bytes);
+	return handle;
 }
+
+const write = async (
+	target: FileRef,
+	bytes: Uint8Array,
+): Promise<Result<void, WriteError>> => writeToHandle(handleOf(target), bytes);
+
+const isSame = async (a: FileRef, b: FileRef): Promise<boolean> =>
+	handleOf(a).isSameEntry(handleOf(b));
 
 /**
  * The web version is only for development and tests: it isn't opened from
@@ -291,6 +294,7 @@ export const webFiles: Files = {
 	pickImageFiles,
 	droppedFiles,
 	pickSaveTarget,
+	isSame,
 	write,
 	pickFolder,
 	fileExists,

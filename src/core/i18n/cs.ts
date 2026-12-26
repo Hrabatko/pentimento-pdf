@@ -480,6 +480,148 @@ export const CS = {
 	"signature.invalidStored":
 		"Některý uložený podpis je poškozený a nedá se použít; ostatní podpisy fungují.",
 	"common.delete": "Smazat",
+
+	// Skrytí citlivých údajů (027)
+	"menu.hide": "Skrýt citlivé údaje…",
+	"hide.title": "Skrýt citlivé údaje",
+	"hide.close": "Zavřít panel",
+	"hide.text": "Text ke skrytí",
+	"hide.hint":
+		"Označte text na stránce myší, nebo ho sem napište. Program najde i jeho další výskyty.",
+	"hide.kind": "Co to je",
+	"hide.kind.person": "Jméno",
+	"hide.kind.company": "Firma",
+	"hide.kind.address": "Adresa",
+	"hide.kind.data": "Jiný údaj",
+	"hide.label.person": "JMÉNO",
+	"hide.label.company": "FIRMA",
+	"hide.label.address": "ADRESA",
+	"hide.label.data": "ÚDAJ",
+	"hide.label.birthNumber": "RODNÉ ČÍSLO",
+	"hide.label.companyId": "IČO",
+	"hide.label.taxId": "DIČ",
+	"hide.label.account": "ÚČET",
+	"hide.label.phone": "TELEFON",
+	"hide.label.email": "E-MAIL",
+	"hide.add": "Přidat",
+	"hide.area": "Označit obdélník",
+	"hide.area.hint": "Podpis, razítko, logo nebo část skenu.",
+	"hide.area.mouse":
+		"Táhněte myší přes místo, které má být černé. Esc označování zruší.",
+	"hide.area.keyboard":
+		"Šipky obdélník posouvají, se Shiftem mění velikost. Enter ho přidá, Esc zruší.",
+	"hide.area.frame":
+		"Obdélník na stránce. Šipky ho posouvají, se Shiftem mění velikost, Enter ho přidá, Esc zruší.",
+	"hide.areas": "Obdélníky",
+	"hide.area.name": "Obdélník {number}",
+	"hide.area.hidden": "Začernit obdélník {number} na straně {page}",
+	"hide.area.remove": "Odebrat obdélník {number}",
+	"hide.scans":
+		"Skeny bez textu: {pages}. Program v nich najde údaje, až text rozpozná. Přidá ho do dokumentu, což jde vrátit zpět.",
+	"hide.scans.recognize": "Rozpoznat text",
+	"hide.list": "Údaje ke skrytí",
+	"hide.empty":
+		"Jména, firmy a adresy program sám nepozná. Přidejte je, třeba označením na stránce.",
+	"hide.reading": "Prohledávám dokument…",
+	"hide.reading.cancel": "Zrušit hledání",
+	"hide.reading.cancelled": "Hledání je zrušené, seznam není úplný.",
+	"hide.reading.again": "Prohledat dokument",
+	"hide.suggested": "Návrhy programu",
+	"hide.suggested.none":
+		"Program nenašel žádné rodné číslo, IČO, DIČ, číslo účtu, telefon ani e-mail.",
+	"hide.suggested.count.one":
+		"Program našel {count} údaj. Co má zůstat vidět, odškrtněte.",
+	"hide.suggested.count.few":
+		"Program našel {count} údaje. Co má zůstat vidět, odškrtněte.",
+	"hide.suggested.count.other":
+		"Program našel {count} údajů. Co má zůstat vidět, odškrtněte.",
+	"hide.suggested.more": "Zobrazit další návrhy",
+	"hide.tooShort": "Text je moc krátký.",
+	"hide.notFound": "Takový text v dokumentu není. Hledají se celá slova.",
+	"hide.item.hidden": "Skrýt údaj {text}",
+	"hide.item.label": "Štítek pro {text}",
+	"hide.item.next": "Přejít na další místo",
+	"hide.item.remove": "Odebrat ze seznamu: {text}",
+	"hide.item.remove.title": "Odebrat ze seznamu",
+	"hide.item.repeated": "Stejný štítek má i jiný údaj.",
+	"hide.item.similar": "Podobné – zkontrolujte",
+	"hide.item.places.one": "{count} místo",
+	"hide.item.places.few": "{count} místa",
+	"hide.item.places.other": "{count} míst",
+	"hide.form": "{text} ({count}×)",
+	"hide.place.page": "Strana {page}",
+	"hide.place.hidden": "Skrýt na straně {page}: {text}",
+	"hide.place.more": "Zobrazit další",
+	"hide.save": "Uložit kopii…",
+	"hide.copy": "Zkopírovat text",
+	"hide.progress": "Vytvářím a kontroluji kopii: {percent}",
+	"hide.saved": "Kopie „{file}“ je uložená. Otevřený dokument se nezměnil.",
+	"hide.pictures":
+		"Údaje šly spolehlivě odstranit jen převodem stránky na obrázek s textem. Stránky: {pages}",
+	"hide.copied": "Text dokumentu se štítky je ve schránce.",
+	"hide.copied.withoutText": "Bez textu jsou stránky: {pages}.",
+	"hide.page": "Strana {page}",
+	"hide.fileName": "bez údajů",
+	"hide.summary.title": "Kopie bez citlivých údajů",
+	"hide.summary.items.one": "Skryje se {count} údaj {places}.",
+	"hide.summary.items.few": "Skryjí se {count} údaje {places}.",
+	"hide.summary.items.other": "Skryje se {count} údajů {places}.",
+	"hide.summary.places.one": "na {count} místě",
+	"hide.summary.places.few": "na {count} místech",
+	"hide.summary.places.other": "na {count} místech",
+	"hide.summary.warnings": "Zkontrolujte",
+	"hide.summary.visible.one": "Viditelné zůstane {count} místo: {texts}",
+	"hide.summary.visible.few": "Viditelná zůstanou {count} místa: {texts}",
+	"hide.summary.visible.other": "Viditelných zůstane {count} míst: {texts}",
+	"hide.summary.areas.one": "Začerní se {count} obdélník.",
+	"hide.summary.areas.few": "Začerní se {count} obdélníky.",
+	"hide.summary.areas.other": "Začerní se {count} obdélníků.",
+	"hide.summary.withoutText":
+		"Stránky bez textu (skeny) nešly prohledat: {pages}",
+	"hide.summary.unreadable":
+		"Stránky, které program neumí přečíst, převede na obrázek a údaje v nich hledá až pak. Zkontrolujte je v kopii: {pages}",
+	"hide.summary.recognized":
+		"Text skenu je jen rozpoznaný a program v něm mohl údaj přehlédnout. Stránky: {pages}",
+	"hide.summary.samePicture":
+		"Obrázek, ve kterém je váš obdélník, je i jinde a tam zůstane vidět. Stránky: {pages}",
+	"hide.summary.unknownText":
+		"Část textu nejde přečíst, takže ani prohledat, na stránkách: {pages}",
+	"hide.summary.pictures":
+		"Do obrázků program nevidí; zůstanou, jak jsou, na stránkách: {pages}",
+	"hide.summary.onlySuggested":
+		"Žádné jméno, firmu ani adresu jste nepřidali. Program je sám nepozná a zůstanou vidět.",
+	"hide.summary.leftOut": "V kopii nebude",
+	"hide.summary.comments.one": "{count} komentář",
+	"hide.summary.comments.few": "{count} komentáře",
+	"hide.summary.comments.other": "{count} komentářů",
+	"hide.summary.signatures":
+		"elektronický podpis (obsahuje jméno a po úpravě by neplatil)",
+	"hide.summary.password": "heslo – kopii otevře každý",
+	"hide.summary.properties": "popisné údaje, přílohy a skripty",
+	"hide.summary.note":
+		"Program nemusel najít všechno. Než kopii předáte, projděte si ji.",
+	"hide.close.title": "Zahodit označené údaje?",
+	"hide.close.text":
+		"Z označených údajů ještě nevznikla kopie. Po zavření je program zapomene; dokument zůstane beze změny.",
+	"hide.close.discard": "Zahodit",
+	"hide.original.title": "Původní soubor nejde přepsat",
+	"hide.original.text":
+		"„{file}“ je otevřený dokument se skutečnými údaji. Kopii uložte pod jiným názvem.",
+	"hide.original.again": "Vybrat jiný název",
+	"hide.error.load":
+		"Dokument se nepodařilo pro skrytí údajů přečíst. Kopie nevznikla.",
+	"hide.error.save":
+		"Kopii se nepodařilo vytvořit. Dokument zůstal beze změny.",
+	"hide.error.label":
+		"Ve štítku „{label}“ je některý ze skrývaných údajů. Přejmenujte ho.",
+	"hide.error.unreadable":
+		"Obsah některých stránek nejde přečíst, a proto z nich údaje nejdou spolehlivě odstranit. Kopie nevznikla. Stránky: {pages}",
+	"hide.error.stillThere":
+		"Na straně {page} by v kopii některý z údajů zůstal. Kopie proto nevznikla.",
+	"hide.error.stillInFile":
+		"Program nedokázal ověřit, že v kopii žádný z údajů nezůstal. Kopie proto nevznikla.",
+	"hide.error.clipboard":
+		"Text se nepodařilo dát do schránky. Zkuste to znovu.",
 } as const;
 
 export type MessageKey = keyof typeof CS;

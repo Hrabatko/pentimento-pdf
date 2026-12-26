@@ -481,4 +481,149 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"signature.invalidStored":
 		"A saved signature is damaged and can't be used; the other signatures work.",
 	"common.delete": "Delete",
+
+	// Skrytí citlivých údajů (027)
+	"menu.hide": "Hide personal data…",
+	"hide.title": "Hide personal data",
+	"hide.close": "Close the panel",
+	"hide.text": "Text to hide",
+	"hide.hint":
+		"Select text on the page with the mouse, or type it here. The program finds its other occurrences too.",
+	"hide.kind": "What it is",
+	"hide.kind.person": "Name",
+	"hide.kind.company": "Company",
+	"hide.kind.address": "Address",
+	"hide.kind.data": "Other data",
+	"hide.label.person": "NAME",
+	"hide.label.company": "COMPANY",
+	"hide.label.address": "ADDRESS",
+	"hide.label.data": "DATA",
+	"hide.label.birthNumber": "BIRTH NUMBER",
+	"hide.label.companyId": "COMPANY ID",
+	"hide.label.taxId": "TAX ID",
+	"hide.label.account": "ACCOUNT",
+	"hide.label.phone": "PHONE",
+	"hide.label.email": "EMAIL",
+	"hide.add": "Add",
+	"hide.area": "Mark a rectangle",
+	"hide.area.hint": "A signature, stamp, logo or part of a scan.",
+	"hide.area.mouse":
+		"Drag the mouse over the place that should be black. Esc cancels it.",
+	"hide.area.keyboard":
+		"Arrows move the rectangle, with Shift they resize it. Enter adds it, Esc cancels it.",
+	"hide.area.frame":
+		"A rectangle on the page. Arrows move it, with Shift they resize it, Enter adds it, Esc cancels it.",
+	"hide.areas": "Rectangles",
+	"hide.area.name": "Rectangle {number}",
+	"hide.area.hidden": "Black out rectangle {number} on page {page}",
+	"hide.area.remove": "Remove rectangle {number}",
+	"hide.scans":
+		"Scans without text: {pages}. The program can find data in them once it recognizes the text. It adds the text to the document, which can be undone.",
+	"hide.scans.recognize": "Recognize text",
+	"hide.list": "Data to hide",
+	"hide.empty":
+		"The program can't recognize names, companies and addresses by itself. Add them, for example by selecting them on the page.",
+	"hide.reading": "Searching the document…",
+	"hide.reading.cancel": "Cancel the search",
+	"hide.reading.cancelled":
+		"The search was cancelled; the list isn't complete.",
+	"hide.reading.again": "Search the document",
+	"hide.suggested": "Suggested by the program",
+	"hide.suggested.none":
+		"The program found no birth number, company ID, tax ID, account number, phone number or email.",
+	"hide.suggested.count.one":
+		"The program found {count} item. Untick it if it should stay visible.",
+	"hide.suggested.count.few":
+		"The program found {count} items. Untick what should stay visible.",
+	"hide.suggested.count.other":
+		"The program found {count} items. Untick what should stay visible.",
+	"hide.suggested.more": "Show more suggestions",
+	"hide.tooShort": "The text is too short.",
+	"hide.notFound":
+		"There is no such text in the document. Only whole words are searched for.",
+	"hide.item.hidden": "Hide {text}",
+	"hide.item.label": "Label for {text}",
+	"hide.item.next": "Go to the next place",
+	"hide.item.remove": "Remove from the list: {text}",
+	"hide.item.remove.title": "Remove from the list",
+	"hide.item.repeated": "Another item has the same label.",
+	"hide.item.similar": "Similar – please check",
+	"hide.item.places.one": "{count} place",
+	"hide.item.places.few": "{count} places",
+	"hide.item.places.other": "{count} places",
+	"hide.form": "{text} ({count}×)",
+	"hide.place.page": "Page {page}",
+	"hide.place.hidden": "Hide on page {page}: {text}",
+	"hide.place.more": "Show more",
+	"hide.save": "Save a copy…",
+	"hide.copy": "Copy text",
+	"hide.progress": "Creating and checking the copy: {percent}",
+	"hide.saved": "The copy “{file}” is saved. The open document hasn't changed.",
+	"hide.pictures":
+		"The data could be reliably removed only by turning a page into a picture with text. Pages: {pages}",
+	"hide.copied":
+		"The text of the document with the labels is in the clipboard.",
+	"hide.copied.withoutText": "Pages without text: {pages}.",
+	"hide.page": "Page {page}",
+	"hide.fileName": "without personal data",
+	"hide.summary.title": "Copy without personal data",
+	"hide.summary.items.one": "{count} item will be hidden {places}.",
+	"hide.summary.items.few": "{count} items will be hidden {places}.",
+	"hide.summary.items.other": "{count} items will be hidden {places}.",
+	"hide.summary.places.one": "in {count} place",
+	"hide.summary.places.few": "in {count} places",
+	"hide.summary.places.other": "in {count} places",
+	"hide.summary.warnings": "Please check",
+	"hide.summary.visible.one": "{count} place stays visible: {texts}",
+	"hide.summary.visible.few": "{count} places stay visible: {texts}",
+	"hide.summary.visible.other": "{count} places stay visible: {texts}",
+	"hide.summary.areas.one": "{count} rectangle will be blacked out.",
+	"hide.summary.areas.few": "{count} rectangles will be blacked out.",
+	"hide.summary.areas.other": "{count} rectangles will be blacked out.",
+	"hide.summary.withoutText":
+		"Pages without text (scans) couldn't be searched: {pages}",
+	"hide.summary.unreadable":
+		"Pages the program can't read will be turned into pictures and only then searched for the data. Check them in the copy: {pages}",
+	"hide.summary.recognized":
+		"The text of a scan is only recognized, so the program may have missed something. Pages: {pages}",
+	"hide.summary.samePicture":
+		"The picture under your rectangle is elsewhere too and will stay visible there. Pages: {pages}",
+	"hide.summary.unknownText":
+		"Some text can't be read, and so not searched either, on pages: {pages}",
+	"hide.summary.pictures":
+		"The program doesn't see into pictures; they stay as they are on pages: {pages}",
+	"hide.summary.onlySuggested":
+		"You haven't added any name, company or address. The program can't recognize them by itself and they stay visible.",
+	"hide.summary.leftOut": "The copy won't contain",
+	"hide.summary.comments.one": "{count} comment",
+	"hide.summary.comments.few": "{count} comments",
+	"hide.summary.comments.other": "{count} comments",
+	"hide.summary.signatures":
+		"the digital signature (it contains a name and wouldn't be valid after the change)",
+	"hide.summary.password": "the password – anyone can open the copy",
+	"hide.summary.properties": "descriptive data, attachments and scripts",
+	"hide.summary.note":
+		"The program may not have found everything. Go through the copy before you pass it on.",
+	"hide.close.title": "Discard the marked data?",
+	"hide.close.text":
+		"No copy has been made from the marked data yet. The program forgets them when you close this; the document stays unchanged.",
+	"hide.close.discard": "Discard",
+	"hide.original.title": "The original file can't be overwritten",
+	"hide.original.text":
+		"“{file}” is the open document with the real data. Save the copy under another name.",
+	"hide.original.again": "Choose another name",
+	"hide.error.load":
+		"The document couldn't be read for hiding data. No copy was made.",
+	"hide.error.save":
+		"The copy couldn't be created. The document stays unchanged.",
+	"hide.error.label":
+		"The label “{label}” contains some of the hidden data. Rename it.",
+	"hide.error.unreadable":
+		"The content of some pages can't be read, so the data can't be reliably removed from them. No copy was made. Pages: {pages}",
+	"hide.error.stillThere":
+		"Some of the data would stay in the copy on page {page}, so no copy was made.",
+	"hide.error.stillInFile":
+		"The program couldn't verify that none of the data stayed in the copy, so no copy was made.",
+	"hide.error.clipboard":
+		"The text couldn't be put into the clipboard. Try again.",
 };

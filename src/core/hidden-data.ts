@@ -3,11 +3,13 @@
 // and only throws the result away, so the list the user confirms can't differ
 // from what is removed.
 import {
+	decodePDFRawStream,
 	PDFArray,
 	PDFDict,
 	type PDFDocument,
 	PDFName,
 	type PDFObject,
+	PDFRawStream,
 	PDFRef,
 	PDFStream,
 } from "@cantoo/pdf-lib";
@@ -17,6 +19,7 @@ import {
 	infoText,
 	propertiesOf,
 } from "./document-properties.ts";
+import { withoutPhotoData } from "./images/jpeg-data.ts";
 import { treeEntries } from "./number-tree.ts";
 import { latin1 } from "./text/content-stream.ts";
 import { dictIn, streamBytes } from "./text/fonts.ts";
@@ -24,7 +27,10 @@ import { removeUnusedObjects } from "./unused-objects.ts";
 import { XMP_ITEMS, type XmpItem } from "./xmp.ts";
 
 export interface HiddenData {
-	/** "other" = items the program doesn't show, or data of a single picture. */
+	/**
+	 * "other" = items the program doesn't show, or data of a single picture, also
+	 * those a photo has inside (when and where it was taken).
+	 */
 	readonly properties: ReadonlyArray<XmpItem | "other">;
 	/** Names of the attached files. */
 	readonly attachments: readonly string[];
@@ -72,6 +78,7 @@ class Cleaning {
 		this.removeScriptNames();
 		this.removeFromForm();
 		this.sweep();
+		this.removeFromPhotos();
 		removeUnusedObjects(this.doc);
 		return {
 			properties: [...XMP_ITEMS, "other" as const].filter((item) =>
@@ -358,6 +365,18 @@ class Cleaning {
 		}
 	}
 
+	private removeFromPhotos(): void {
+		const { context } = this.doc;
+		for (const [ref, object] of context.enumerateIndirectObjects()) {
+			const photo = object instanceof PDFRawStream ? photoIn(object) : null;
+			const cleaned = photo === null ? null : withoutPhotoData(photo.bytes);
+			if (photo !== null && cleaned !== null) {
+				context.assign(ref, PDFRawStream.of(photo.dict, cleaned));
+				this.properties.add("other");
+			}
+		}
+	}
+
 	private isScript(value: PDFObject | undefined): boolean {
 		const action = this.lookup(value);
 		return (
@@ -406,6 +425,45 @@ class Cleaning {
 					? []
 					: [next];
 		action.set(name("Next"), this.doc.context.obj([...following, ...actions]));
+	}
+}
+
+/** The JPG file in the stream and how it is described without other packing. */
+function photoIn(
+	stream: PDFRawStream,
+): { readonly bytes: Uint8Array; readonly dict: PDFDict } | null {
+	const { dict } = stream;
+	const list = (key: string): readonly PDFObject[] => {
+		const value = dict.lookup(name(key));
+		return value instanceof PDFArray
+			? value.asArray().map((item) => dict.context.lookup(item) ?? item)
+			: value === undefined
+				? []
+				: [value];
+	};
+	const filters = list("Filter");
+	if (filters.at(-1) !== name("DCTDecode")) {
+		return null;
+	}
+	if (filters.length === 1) {
+		return { bytes: stream.getContents(), dict };
+	}
+	const around = dict.clone();
+	around.set(name("Filter"), dict.context.obj(filters.slice(0, -1)));
+	const alone = dict.clone();
+	alone.set(name("Filter"), name("DCTDecode"));
+	const own = list("DecodeParms")[filters.length - 1];
+	if (own instanceof PDFDict) {
+		alone.set(name("DecodeParms"), own);
+	} else {
+		alone.delete(name("DecodeParms"));
+	}
+	try {
+		const packed = PDFRawStream.of(around, stream.getContents());
+		return { bytes: decodePDFRawStream(packed).decode(), dict: alone };
+	} catch {
+		// Unreadable for other programs too.
+		return null;
 	}
 }
 

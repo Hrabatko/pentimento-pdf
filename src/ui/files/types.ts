@@ -41,6 +41,8 @@ export interface Files {
 	droppedFiles(transfer: DataTransfer): Promise<OpenedFile[]>;
 	/** Windows "Save as" dialog; null = cancelled. */
 	pickSaveTarget(suggestedName: string): Promise<FileRef | null>;
+	/** Do both lead to the same file on disk? */
+	isSame(a: FileRef, b: FileRef): Promise<boolean>;
 	/** Writes bytes into the file (overwrites it). */
 	write(target: FileRef, bytes: Uint8Array): Promise<Result<void, WriteError>>;
 	/** Windows dialog for picking a folder; null = cancelled or denied. */

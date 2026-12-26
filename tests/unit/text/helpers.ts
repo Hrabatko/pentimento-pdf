@@ -19,6 +19,8 @@ import {
 	replaceTextLine,
 } from "../../../src/core/text/text-edit.ts";
 
+import { assertSoundContent } from "../../support/sound-content.ts";
+
 export const root = join(import.meta.dirname, "..", "..", "..");
 
 export const dataFile = (name: string): Promise<Buffer> =>
@@ -154,7 +156,9 @@ export async function replace(
 	newText: string,
 ): Promise<ReplaceResult> {
 	const line = find(await lines(bytes, page), oldText);
-	return value(
+	const replaced = value(
 		await replaceTextLine(bytes, page, line.index, newText, loadFallback),
 	);
+	await assertSoundContent(bytes, replaced.bytes);
+	return replaced;
 }

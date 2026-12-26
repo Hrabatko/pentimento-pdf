@@ -4,7 +4,6 @@
 // (src/core/text/). In the mode, "Add text" (020) places new text where the
 // user clicks; added text can be dragged to another place or selected with a
 // click and deleted with Delete.
-import type { PageViewport } from "pdfjs-dist";
 import type { Message } from "../core/i18n/index.ts";
 import {
 	type AddedTextInfo,
@@ -25,6 +24,12 @@ import type { FormatOptions, TextFormat } from "../core/text/text-format.ts";
 import { openAddTextField, type TypingField } from "./add-text-field.ts";
 import { screenBox } from "./change-highlight.ts";
 import { tr } from "./i18n.ts";
+import {
+	type ClickPoint,
+	type PagePoint,
+	pageCorner,
+	pagePoint,
+} from "./page-point.ts";
 import type { PdfView } from "./pdf-view.ts";
 
 export interface TextEditModeDeps {
@@ -72,16 +77,6 @@ interface Drag {
 }
 
 /** Where the user clicked: an event, or the same place looked up later. */
-type ClickPoint = Pick<MouseEvent, "clientX" | "clientY" | "target">;
-
-interface Target {
-	readonly pageIndex: number;
-	readonly pageElement: HTMLElement;
-	readonly viewport: PageViewport;
-	readonly pdfX: number;
-	readonly pdfY: number;
-}
-
 export class TextEditMode {
 	private readonly deps: TextEditModeDeps;
 	private active = false;
@@ -245,7 +240,7 @@ export class TextEditMode {
 		}
 	}
 
-	private addedAt(target: Target): AddedTextInfo | null {
+	private addedAt(target: PagePoint): AddedTextInfo | null {
 		const texts = this.addedReady.get(target.pageIndex) ?? [];
 		return (
 			texts.find(({ box }) => areaAt([box], target.pdfX, target.pdfY)) ?? null
@@ -253,7 +248,7 @@ export class TextEditMode {
 	}
 
 	private showFrame(
-		target: Pick<Target, "pageElement" | "viewport">,
+		target: Pick<PagePoint, "pageElement" | "viewport">,
 		box: Box,
 		offset: readonly [number, number] = [0, 0],
 	): void {
@@ -288,7 +283,7 @@ export class TextEditMode {
 	/** A press on an added text: a click selects it, a drag moves it. */
 	private startDrag(
 		event: MouseEvent,
-		target: Target,
+		target: PagePoint,
 		text: AddedTextInfo,
 	): void {
 		const start: [number, number] = [event.clientX, event.clientY];
@@ -312,13 +307,9 @@ export class TextEditMode {
 			}
 			this.frame.hidden = true;
 			this.deselect();
-			const wrapper = target.pageElement.querySelector(".canvasWrapper");
-			const rect = wrapper?.getBoundingClientRect();
-			if (rect === undefined) {
-				return;
-			}
+			const corner = pageCorner(target.pageElement);
 			const pdf = (x: number, y: number) =>
-				target.viewport.convertToPdfPoint(x - rect.left, y - rect.top) as [
+				target.viewport.convertToPdfPoint(x - corner.x, y - corner.y) as [
 					number,
 					number,
 				];
@@ -364,32 +355,11 @@ export class TextEditMode {
 	 * on another line right after an edit would otherwise open a field on a page
 	 * that is just being replaced, and the field would disappear (2026-12-20).
 	 */
-	private async targetWhenReady(event: ClickPoint): Promise<Target | null> {
+	private async targetWhenReady(event: ClickPoint): Promise<PagePoint | null> {
 		const { clientX, clientY } = event;
 		await this.deps.ready();
 		const target = document.elementFromPoint(clientX, clientY);
-		return this.targetAt({ clientX, clientY, target });
-	}
-
-	private targetAt(event: ClickPoint): Target | null {
-		const target = event.target;
-		const pageElement =
-			target instanceof Element ? target.closest<HTMLElement>(".page") : null;
-		const number = Number(pageElement?.dataset["pageNumber"]);
-		const wrapper = pageElement?.querySelector(".canvasWrapper");
-		if (pageElement == null || !Number.isInteger(number) || wrapper == null) {
-			return null;
-		}
-		const viewport = this.deps.view.pageViewport(number - 1);
-		if (viewport === null) {
-			return null;
-		}
-		const rect = wrapper.getBoundingClientRect();
-		const [pdfX, pdfY] = viewport.convertToPdfPoint(
-			event.clientX - rect.left,
-			event.clientY - rect.top,
-		) as [number, number];
-		return { pageIndex: number - 1, pageElement, viewport, pdfX, pdfY };
+		return pagePoint(this.deps.view, { clientX, clientY, target });
 	}
 
 	private listen(): void {
@@ -418,7 +388,7 @@ export class TextEditMode {
 				) {
 					return;
 				}
-				const target = this.targetAt(event);
+				const target = pagePoint(this.deps.view, event);
 				const text = target === null ? null : this.addedAt(target);
 				if (target === null || text === null) {
 					this.deselect();
@@ -446,7 +416,7 @@ export class TextEditMode {
 				if (!this.adding || this.input !== null || event.button !== 0) {
 					return;
 				}
-				const target = this.targetAt(event);
+				const target = pagePoint(this.deps.view, event);
 				if (target === null) {
 					return;
 				}
@@ -484,7 +454,7 @@ export class TextEditMode {
 	}
 
 	private async hover(event: MouseEvent): Promise<void> {
-		const target = this.targetAt(event);
+		const target = pagePoint(this.deps.view, event);
 		if (target === null) {
 			this.outline.hidden = true;
 			return;
@@ -542,7 +512,7 @@ export class TextEditMode {
 	}
 
 	private showOutline(
-		target: Target,
+		target: PagePoint,
 		bbox: readonly [number, number, number, number],
 		title: string,
 		notEditable: boolean,
@@ -603,7 +573,11 @@ export class TextEditMode {
 		this.openInput(target, line, event);
 	}
 
-	private openInput(target: Target, line: LineInfo, event: MouseEvent): void {
+	private openInput(
+		target: PagePoint,
+		line: LineInfo,
+		event: MouseEvent,
+	): void {
 		const { viewport, pageElement } = target;
 		const rotation = ((viewport.rotation % 360) + 360) % 360;
 		const box = screenBox(viewport, line.bbox);
@@ -720,7 +694,7 @@ export class TextEditMode {
 		}
 	}
 
-	private openTextField(target: Target, options: FormatOptions): void {
+	private openTextField(target: PagePoint, options: FormatOptions): void {
 		const { pageIndex, pageElement, viewport, pdfX, pdfY } = target;
 		let field: HTMLTextAreaElement | null = null;
 		this.current = openAddTextField({

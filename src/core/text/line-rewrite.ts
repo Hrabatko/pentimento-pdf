@@ -135,7 +135,7 @@ export function advanceOf(
 	return advance * (ts.scale / 100);
 }
 
-const setMatrix = (matrix: Matrix): string =>
+export const setMatrix = (matrix: Matrix): string =>
 	`${matrix.map(formatExact).join(" ")} Tm`;
 
 const setFont = (name: string, size: number): string =>
@@ -144,7 +144,7 @@ const setFont = (name: string, size: number): string =>
 		{ kind: "number", value: size },
 	]);
 
-function draw(items: readonly Operand[]): string {
+export function draw(items: readonly Operand[]): string {
 	const [only] = items;
 	return items.length === 1 && only?.kind === "string"
 		? formatOperation("Tj", items)
@@ -165,7 +165,7 @@ function stateChange(from: TextState, to: TextState): string[] {
 }
 
 /** What ' and " do before drawing: spacing and the move to the next line. */
-function leadIn({ operator, operands }: Operation): string[] {
+export function leadIn({ operator, operands }: Operation): string[] {
 	if (operator === "'") {
 		return ["T*"];
 	}

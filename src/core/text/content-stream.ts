@@ -56,13 +56,22 @@ const LOOKAHEAD_OPERATIONS = 3;
 
 const isWhitespace = (byte: number | undefined): boolean =>
 	byte !== undefined && WHITESPACE.has(byte);
-const isRegular = (byte: number | undefined): boolean =>
-	byte !== undefined && !WHITESPACE.has(byte) && !DELIMITERS.has(byte);
+/** A character of a word: two words next to each other need a space between. */
+export const isRegular = (byte: number | undefined): boolean =>
+	byte !== undefined &&
+	!Number.isNaN(byte) &&
+	!WHITESPACE.has(byte) &&
+	!DELIMITERS.has(byte);
 
-const isKnownOperation = ({ operator, operands }: Operation): boolean =>
+/** A known operator with as many operands as it takes. */
+export const isKnownOperation = ({ operator, operands }: Operation): boolean =>
 	COLOR_OPERATORS.has(operator)
 		? operands.length > 0
 		: OPERAND_COUNTS.get(operator) === operands.length;
+
+/** Is it an operator a reader knows? Others are left out by readers. */
+export const isKnownOperator = (operator: string): boolean =>
+	COLOR_OPERATORS.has(operator) || OPERAND_COUNTS.has(operator);
 
 export interface ParseOptions {
 	/**

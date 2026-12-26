@@ -27,13 +27,13 @@ import { OPAQUE, type Transparency } from "./transparency.ts";
  * programs (LaTeX) write no space characters at all. The narrowest space they
  * make is about 0.19; adjusting the distance of two letters stays under 0.11.
  */
-const WORD_GAP = 0.15;
+export const WORD_GAP = 0.15;
 
 /** A usual space, written when the line has none to measure (in font sizes). */
 const USUAL_SPACE = 0.25;
 
 /** A gap wider than this (in font sizes) starts another line (a column). */
-const COLUMN_GAP = 2;
+export const COLUMN_GAP = 2;
 
 /** Fewer characters don't show whether the letters are spaced out. */
 const SPACED_OUT_MIN = 5;
@@ -91,6 +91,8 @@ export interface ShowRecord {
 	/** Text line matrix (moved by Td, T*…) and how far this part ends from it. */
 	readonly lineTm: Matrix;
 	readonly advance: number;
+	/** How far from it the first character is. */
+	readonly offset: number;
 	/** Text matrix at the first character and after the last one. */
 	readonly startTm: Matrix;
 	readonly endTm: Matrix;
@@ -177,6 +179,8 @@ export interface ContentNames {
 	 * transformation and the operation index.
 	 */
 	onXObject?(name: string, ctm: Matrix, operationIndex: number): void;
+	/** Receives text in a layer switched off; it isn't among the records. */
+	onHiddenText?(record: ShowRecord): void;
 }
 
 /** Text pieces of the content and the vertical lines drawn in it. */
@@ -328,10 +332,10 @@ export function collectShowRecords(
 		let chars: ReadChar[] = [];
 
 		const finish = (to: number, after: number): void => {
-			if (start === null || hidden) {
+			if (start === null) {
 				return;
 			}
-			records.push({
+			const record: ShowRecord = {
 				operationIndex: index,
 				operation,
 				before: items.slice(0, from),
@@ -347,6 +351,7 @@ export function collectShowRecords(
 				ctm,
 				lineTm: tlm,
 				advance: after,
+				offset: start,
 				startTm: shifted(tlm, start),
 				endTm: shifted(tlm, end),
 				chars,
@@ -355,7 +360,12 @@ export function collectShowRecords(
 					font === null ||
 					font.unsupported !== null ||
 					chars.some(({ char }) => char === undefined),
-			});
+			};
+			if (hidden) {
+				names.onHiddenText?.(record);
+			} else {
+				records.push(record);
+			}
 			from = to;
 			start = null;
 			chars = [];

@@ -103,4 +103,6 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 2026-12-25 (zjištění): údaje z fotoaparátu uvnitř fotek JPG (EXIF, i místo pořízení) se neodstraní, kritéria je nejmenují. Zapsáno jako Z-058 v [`zjisteni.md`](zjisteni.md), čeká na rozhodnutí vlastníka.
 
+2026-12-26 (oprava Z-058, ve [027](027-skryti-citlivych-udaju.md), dávka 3): „Odstranit skryté údaje“ vyřízne i údaje uvnitř fotek JPG – EXIF (datum, místo, fotoaparát), popis XMP, poznámky Photoshopu, komentář, náhled a další obrázky, které telefony ukládají za fotku. V seznamu jsou jako „další údaje“. Obrazová data, barevný profil a rozměry zůstanou bajt po bajtu; natočení neovlivní, protože PDF ho má zapsané jinde. Fotky uvnitř PDF v jiném formátu než JPG (např. JPEG 2000) se nečistí.
+
 2026-12-25 (ruční test vlastníka): prošel včetně kontroly v Adobe Readeru podle checklistu; specifikace je hotová.

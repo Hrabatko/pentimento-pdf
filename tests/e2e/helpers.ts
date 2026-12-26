@@ -110,3 +110,40 @@ export async function fromMenu(page: Page, name: string): Promise<Locator> {
 	}
 	return item;
 }
+
+/**
+ * The next time page 1 is redrawn, clicks it in the first moment when it has no
+ * picture yet (`event` = what the mode listens to; `button` = clicked before).
+ */
+export async function clickWhileRedrawn(
+	page: Page,
+	event: "click" | "pointerdown",
+	button: string | null = null,
+): Promise<void> {
+	await page.evaluate(
+		([type, selector]) => {
+			const observer = new MutationObserver(() => {
+				const first = document.querySelector(".page[data-page-number='1']");
+				if (first === null || first.querySelector(".canvasWrapper") !== null) {
+					return;
+				}
+				observer.disconnect();
+				if (selector !== null) {
+					document.querySelector<HTMLElement>(selector)?.click();
+				}
+				const { left, top, width } = first.getBoundingClientRect();
+				first.dispatchEvent(
+					new PointerEvent(type, {
+						bubbles: true,
+						cancelable: true,
+						button: 0,
+						clientX: left + width * 0.3,
+						clientY: top + 200,
+					}),
+				);
+			});
+			observer.observe(document.body, { childList: true, subtree: true });
+		},
+		[event, button] as const,
+	);
+}

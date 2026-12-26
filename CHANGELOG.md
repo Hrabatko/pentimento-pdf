@@ -4,10 +4,21 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+- Nové „⋯ → Skrýt citlivé údaje…“: označte jméno, firmu, adresu nebo jiný údaj a program najde všechna místa v dokumentu, i jméno v jiném pádu nebo samotné příjmení. Uloží kopii, ve které jsou místo údajů štítky (např. [JMÉNO 1]), třeba pro předání AI modelu. Otevřený dokument se nezmění.
+- Rodná čísla, IČO, DIČ, čísla účtů (i IBAN), telefony a e-maily v něm program navrhne ke skrytí sám, i v různých zápisech nebo rozdělené na dva řádky; co má zůstat vidět, jen odškrtnete.
+- Podpis, razítko, logo nebo část skenu v něm označíte obdélníkem (myší i z klávesnice). V kopii je místo černé přímo v obrázku a to, co pod ním bylo, v souboru není.
+- U skenu program nejdřív nabídne rozpoznat text; potom v něm údaje najde a začerní je i v obrázku.
+- Stránku, ze které údaj nejde spolehlivě vyříznout, program v kopii převede na obrázek s textem, který jde dál hledat a kopírovat, a řekne, která to je.
+- Text dokumentu se štítky místo údajů jde také rovnou zkopírovat do schránky.
+- Kopie bez údajů se před uložením znovu přečte; když by v ní některý údaj zůstal, program ji neuloží a řekne proč.
 - Nové „⋯ → Vlastnosti dokumentu…“ (Ctrl+D): název, autor, předmět a klíčová slova jdou přepsat, vidět je i program, ve kterém dokument vznikl, data, počet stránek, velikost a verze PDF.
 - Nové „Odstranit skryté údaje…“ ve vlastnostech dokumentu: ukáže, jaké popisné údaje, přílohy a skripty v PDF jsou, a najednou je odstraní, třeba před odesláním někomu cizímu. Jde to vrátit přes Zpět.
+- „Odstranit skryté údaje“ smaže i údaje uvnitř fotek JPG, např. datum a místo pořízení a typ fotoaparátu. Fotka sama se nezmění.
 - Vyjmuté a rozdělené soubory si nechají název, autora a další popisné údaje původního dokumentu.
+- Opraveno: ve skenu s rozpoznaným textem se některá slova překrývala, takže nešla přesně označit.
+- Opraveno: kliknutí pro přidání textu nebo podpisu hned po Zpět nebo jiné úpravě se občas ztratilo.
 - Opraveno: po smazání stránky zůstal v souboru skrytě název vrstvy, kterou používala jen ona.
+- Opraveno: v PDF z některých programů (např. některé faktury) skončil přepsaný řádek na špatném místě, překryl jiný text nebo Adobe Reader při otevření hlásil „Na této stránce existuje chyba“.
 - Vyplněná pole formulářů, zaškrtnutá políčka a komentáře (zvýraznění, text na stránce, kresby, razítka, poznámky) jsou teď na stránce vidět stejně jako v Adobe Readeru; dřív je ukazoval jen náhled stránky. Jsou jen ke čtení.
 - Po najetí myší na ikonu poznámky nebo na okomentovaný text se ukáže autor a text komentáře.
 - Dvojklik na pole formuláře nebo na text komentáře v režimu Upravit text řekne, že ho jde změnit v Adobe Readeru.

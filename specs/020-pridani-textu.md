@@ -135,3 +135,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-23 (oprava Z-035): když otevření pole skončí nečekanou chybou, další kliknutí pole zase otevře; dřív až po otevření jiného dokumentu. Test: „po nečekané chybě při otevírání pole…“ v `tests/e2e/add-text.spec.ts`.
 
 2026-12-23 (oprava Z-040, rozhodnutí vlastníka): když část přidaného textu skončí mimo viditelnou část stránky (po vložení i po přetažení), program na to upozorní; sám text neposune. Úpravy dvojklikem se to netýká, viz Z-049 v [zjisteni.md](zjisteni.md). Test: „text přes okraj stránky…“ v `tests/e2e/add-text.spec.ts` a `tests/unit/text/add-text.test.ts`. Náhodné klikání takový text vrátí přes Zpět.
+
+2026-12-26 (nalezeno testy při stavbě 027, oprava): kliknutí pro nový text se ztratilo, když se stránka po Zpět nebo jiné úpravě zrovna překreslovala. Místo na stránce se teď počítá ze stránky samotné, ne z jejího obrázku (`src/ui/page-point.ts`); stejně i u podpisu (012) a přepsání řádku (006). Test: „Přidat text: kliknutí na stránku, která se po Zpět zrovna překresluje…“ v `tests/e2e/unsaved-text.spec.ts`.
