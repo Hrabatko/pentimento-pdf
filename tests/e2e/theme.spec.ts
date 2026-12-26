@@ -271,6 +271,8 @@ for (const scheme of ["light", "dark"] as const) {
 			"#hiding-title",
 			"#hiding-hint",
 			"#hiding-error",
+			"#hiding-suggested-title",
+			"#hiding-suggested-hint",
 			"#hiding-text",
 			"#hiding-kind",
 			"#hiding-add",

@@ -5,6 +5,7 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 ## Nevydáno
 
 - Nové „⋯ → Skrýt citlivé údaje…“: označte jméno, firmu, adresu nebo jiný údaj a program najde všechna místa v dokumentu, i jméno v jiném pádu nebo samotné příjmení. Uloží kopii, ve které jsou místo údajů štítky (např. [JMÉNO 1]), třeba pro předání AI modelu. Otevřený dokument se nezmění.
+- Rodná čísla, IČO, DIČ, čísla účtů (i IBAN), telefony a e-maily v něm program navrhne ke skrytí sám, i v různých zápisech nebo rozdělené na dva řádky; co má zůstat vidět, jen odškrtnete.
 - Text dokumentu se štítky místo údajů jde také rovnou zkopírovat do schránky.
 - Kopie bez údajů se před uložením znovu přečte; když by v ní některý údaj zůstal, program ji neuloží a řekne proč.
 - Nové „⋯ → Vlastnosti dokumentu…“ (Ctrl+D): název, autor, předmět a klíčová slova jdou přepsat, vidět je i program, ve kterém dokument vznikl, data, počet stránek, velikost a verze PDF.

@@ -8,6 +8,7 @@ import {
 	type HiddenKind,
 	isKnownKind,
 	type Match,
+	mayBeInside,
 	patternOf,
 } from "./patterns.ts";
 import { type Finder, type Found, findPlaces } from "./places.ts";
@@ -87,6 +88,7 @@ export class DataSearch {
 					reach: text.length,
 					ending: /[^\p{L}\p{N}\s]$/u.exec(text.trim())?.[0] ?? "",
 					rows: MARKED_ROWS,
+					mayBeInside: mayBeInside(text),
 					find: (searched) =>
 						pattern(searched).map((match) => ({ ...match, owner: id })),
 				});
@@ -97,6 +99,7 @@ export class DataSearch {
 				reach: longest,
 				ending: "",
 				rows: KNOWN_ROWS,
+				mayBeInside: () => false,
 				find: (searched) => known.find(searched),
 			});
 		}

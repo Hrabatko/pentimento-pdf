@@ -229,6 +229,22 @@ describe("údaj rozdělený na dva řádky (027)", () => {
 		assert.deepEqual(await suggested(await doc.save()), []);
 	});
 
+	test("číslo na konci buňky a částka vedle ní nejsou telefon", async () => {
+		const { doc, page } = await newDocument();
+		page(
+			{ x: 40, y: 300, text: "Okno typ 205" },
+			{ x: 250, y: 300, text: "125 500" },
+			{ x: 40, y: 280, text: "Dveře 777" },
+			{ x: 250, y: 280, text: "605 111" },
+			// The price first.
+			{ x: 40, y: 200, text: "125 500" },
+			{ x: 250, y: 200, text: "Okno typ 205" },
+			{ x: 40, y: 180, text: "130 400" },
+			{ x: 250, y: 180, text: "Okno typ 210" },
+		);
+		assert.deepEqual(await suggested(await doc.save()), []);
+	});
+
 	test("celý údaj na konci řádku se nespojí s číslem na dalším", async () => {
 		assert.deepEqual(
 			await suggested(

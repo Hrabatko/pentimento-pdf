@@ -37,6 +37,34 @@ Specifikace: [`specs/027-skryti-citlivych-udaju.md`](../../specs/027-skryti-citl
 - Program sám nic nenavrhuje (rodná čísla, účty, telefony) – dávka 2. Teď jde každé číslo přidat ručně.
 - Obrázky, podpisy, razítka a skeny – dávka 3. Souhrn na stránky s obrázky upozorní; sken s rozpoznaným textem, ve kterém údaj je, program odmítne.
 
+## Dávka 2 – program údaje sám navrhne
+
+### Příprava
+
+1. Projekt je ve větvi `027-skryti-citlivych-udaju`. Spustit `spustit.cmd`.
+2. Otevřít `Smlouva Novák.pdf` z dávky 1 (kopie `tests/data/smlouva.pdf`; údaje jsou vymyšlené).
+
+### Kroky
+
+| #   | Krok                                                                                                                                                                 | Očekávaný výsledek                                                                                                                                                                        | Kritérium      |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| 1   | ⋯ → **Skrýt citlivé údaje…**                                                                                                                                         | Oddíl „Návrhy programu“: 6 údajů (IČO, rodné číslo, telefon, 2 e-maily, účet), všechny zaškrtnuté a na stránce zvýrazněné; cena a data ne; nahoře připomínka, že jména se přidávají ručně | Návrhy 1, 3    |
+| 2   | Hned zavřít panel křížkem                                                                                                                                            | Zavře se bez otázky                                                                                                                                                                       | Seznam 6       |
+| 3   | Panel znovu, odškrtnout [IČO 1] a zavřít                                                                                                                             | Program se zeptá; zvolit **Zrušit**                                                                                                                                                       | Seznam 2, 6    |
+| 4   | **Uložit kopii…**, v souhrnu nic nepotvrzovat                                                                                                                        | Souhrn upozorní, že jste nepřidali žádné jméno, firmu ani adresu, a že IČO zůstane viditelné; **Zrušit**                                                                                  | Kopie 1        |
+| 5   | Přidat „Jan Novák“ jako Jméno                                                                                                                                        | Je nahoře nad návrhy; e-mail jan.novak@example.com zůstává zvlášť jako [E-MAIL 2]                                                                                                         | Seznam 3       |
+| 6   | **Upravit text** → **Přidat text** a na prázdné místo napsat na dva řádky: `777123456, účet CZ65 0800 0000 1920 0014 5399` a `cena 125 000 000 Kč, tel. 605 111 222` | [TELEFON 1] a [ÚČET 1] mají o místo víc (jiný zápis téhož údaje), přibude [TELEFON 2]; cena se nenavrhne                                                                                  | Návrhy 2, 3    |
+| 7   | Odebrat [TELEFON 2] košem, pak cokoli v dokumentu upravit nebo dát Zpět a Znovu                                                                                      | Odebraný návrh se nevrátí, ostatní zůstanou                                                                                                                                               | Seznam 2       |
+| 8   | **Uložit kopii…** a kopii otevřít v Adobe Readeru                                                                                                                    | Místo údajů štítky, odškrtnuté IČO vidět, text okolo na svém místě, žádná hláška o chybě                                                                                                  | Kopie 2, 3, 4  |
+| 9   | Vlastní faktura nebo smlouva: projít návrhy                                                                                                                          | Najde údaje s jasným tvarem; zkontrolovat, jestli něco nechybí nebo nepřebývá, a napsat mi druh údaje (ne samotný údaj)                                                                   | Návrhy 1, 2, 3 |
+| 10  | Vlastní dlouhý dokument (100 a víc stran), hned po otevření panelu kliknout na **Zrušit hledání**, potom na **Prohledat dokument**                                   | Hledání se zastaví a okno reaguje; druhý klik ho dokončí do několika sekund. Krátký dokument se prohledá dřív, než jde kliknout                                                           | Návrhy 4       |
+| 11  | ⋯ → Jazyk → English, tmavý režim, panel znovu                                                                                                                        | Štítky [COMPANY ID 1], [PHONE 1]…; všechno čitelné                                                                                                                                        | Návaznost 3    |
+
+### Co v této dávce ještě není
+
+- Obrázky, podpisy, razítka a skeny – dávka 3.
+- Jména, firmy a adresy program sám nepozná; je to záměr (viz „Mimo rozsah“ ve specifikaci).
+
 ## Výsledky
 
 | Datum      | Verze                | Tester   | Výsledek | Poznámka                                                                              |

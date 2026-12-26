@@ -268,6 +268,29 @@ describe("návrhy programu v seznamu (027)", () => {
 		assert.deepEqual(texts, ["[FIRMA 1], [E-MAIL 1]"]);
 	});
 
+	test("tabulka s mnoha malými buňkami přidání údaje nezdrží", async () => {
+		const { doc, page } = await newDocument();
+		for (let i = 0; i < 20; i++) {
+			page(
+				...Array.from({ length: 450 }, (_, cell) => ({
+					x: 10 + 39 * (cell % 10),
+					y: 385 - 8.4 * Math.floor(cell / 10),
+					size: 6,
+					text:
+						{ 77: "Dlouhá 12,", 87: "110 00", 97: "Praha" }[cell] ??
+						`abc ${cell}`,
+				})),
+			);
+		}
+		const list = await listOf(await doc.save());
+		const start = performance.now();
+		const id = add(list, "address", "Dlouhá 12, 110 00 Praha");
+		const time = performance.now() - start;
+		assert.equal(placesOf(list, id).length, 20);
+		// All the ways through the cells would take two seconds.
+		assert.ok(time < 600, `Přidání trvalo ${Math.round(time)} ms.`);
+	});
+
 	test("stovky údajů na mnoha stránkách nezdrží", async () => {
 		const { doc, page } = await newDocument();
 		for (let i = 0; i < 60; i++) {

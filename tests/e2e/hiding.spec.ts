@@ -660,6 +660,46 @@ test("úprava dokumentu při otevřeném panelu: místa se najdou znovu, údaje 
 	expect(await textOf(await saveCopy(page))).toContain("Podpis: [JMÉNO 1]");
 });
 
+test("údaj připsaný při otevřeném panelu program navrhne, odebraný už ne", async ({
+	page,
+}) => {
+	const { doc, page: write } = await newDocument();
+	write({
+		x: 20,
+		y: 370,
+		size: 9,
+		text: "tel. +420 777 123 456, účet 19-2000145399/0800",
+	});
+	await gotoApp(page);
+	await openBytes(page, NAME, await doc.save());
+	await expectOpened(page, NAME, 1);
+	await openPanel(page);
+	await expect(suggested(page)).toHaveCount(2);
+	await page.getByRole("button", { name: "Upravit text" }).click();
+	await page.getByRole("button", { name: "Přidat text" }).click();
+	const box = await page.locator('.page[data-page-number="1"]').boundingBox();
+	await page.mouse.click(
+		(box?.x ?? 0) + (box?.width ?? 0) * 0.05,
+		(box?.y ?? 0) + (box?.height ?? 0) * 0.4,
+	);
+	await expect(page.getByLabel(/^Nový text/)).toBeFocused();
+	await page.keyboard.type("777123456, účet CZ65 0800 0000 1920 0014 5399");
+	await page.keyboard.press("Enter");
+	await page.keyboard.type("cena 125 000 000 Kč, tel. 605 111 222");
+	await page.keyboard.press("Control+Enter");
+	await expect(suggested(page)).toHaveCount(3);
+	await expect(suggested(page).nth(0)).toContainText("2 místa");
+	await expect(suggested(page).nth(1)).toContainText("2 místa");
+
+	await button(panel(page), "Odebrat ze seznamu: 605 111 222").click();
+	await expect(suggested(page)).toHaveCount(2);
+	await page.locator("#undo-button").click();
+	await expect(suggested(page).nth(0)).toContainText("1 místo");
+	await page.locator("#redo-button").click();
+	await expect(suggested(page).nth(0)).toContainText("2 místa");
+	await expect(suggested(page)).toHaveCount(2);
+});
+
 test("vyplněné pole se přidá kliknutím a v kopii je z něj text", async ({
 	page,
 }) => {

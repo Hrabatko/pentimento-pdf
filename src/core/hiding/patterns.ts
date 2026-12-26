@@ -97,6 +97,29 @@ export function patternOf(kind: MarkedKind, text: string): Pattern | null {
 }
 
 /**
+ * May the whole row be a part of the text, when it is in more than two rows?
+ * Without this a table with many small cells would take seconds.
+ */
+export function mayBeInside(text: string): (row: SearchText) => boolean {
+	const whole = comparable(text);
+	const initials = new Set(
+		wordsOf(plainSearchText(text)).map(({ plain }) => plain[0]),
+	);
+	return (row) => {
+		if (whole.includes(row.text)) {
+			return true;
+		}
+		// Another case of a name, or its initial.
+		const words = wordsOf(row);
+		const inWords = words.reduce((sum, word) => sum + word.text.length, 0);
+		return (
+			inWords === row.text.length &&
+			words.every(({ plain }) => initials.has(plain[0]))
+		);
+	};
+}
+
+/**
  * A number the program doesn't know (a birth number with a mistake in it) may
  * also be written without the slash, or as a tax number.
  */

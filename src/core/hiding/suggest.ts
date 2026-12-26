@@ -540,21 +540,31 @@ function acrossRows(row: string, nextRow: string): Hit[] {
 	}));
 }
 
+/** Are the pieces in the same row (cells of a table)? */
+const isBeside = (a: Segment | undefined, b: Segment | undefined): boolean =>
+	a !== undefined &&
+	b !== undefined &&
+	a.angle === b.angle &&
+	Math.abs(a.height - b.height) < SAME_ROW * b.size;
+
+/** Does the text of a column go on there, not in another cell of a table? */
+const isUnder = (a: Segment, b: Segment | undefined): boolean =>
+	b !== undefined && !isBeside(a, b) && b.start < a.end && b.end > a.start;
+
 /** What the program proposes to hide on the page, from its top. */
 export function suggestionsOn(flow: PageFlow): Suggestion[] {
 	const { segments } = flow;
 	const rows = segments.map((segment) => writtenIn(flow, segment));
 	const hits = segments.map((segment, i): Hit[] => {
-		const previous = segments[i - 1];
-		const isBeside =
-			previous !== undefined &&
-			previous.angle === segment.angle &&
-			Math.abs(previous.height - segment.height) < SAME_ROW * segment.size;
-		return new RowScanner(rows[i] ?? "", isBeside ? rows[i - 1] : "").scan();
+		const previous = isBeside(segments[i - 1], segment) ? rows[i - 1] : "";
+		return new RowScanner(rows[i] ?? "", previous).scan();
 	});
 	const divided = segments.map((segment, i) =>
 		segment.next.flatMap((next) => {
-			const found = acrossRows(rows[i] ?? "", rows[next] ?? "");
+			const found = acrossRows(rows[i] ?? "", rows[next] ?? "").filter(
+				// "Okno typ 205 | 125 500" in a table isn't a phone number.
+				({ isSure }) => isSure || isUnder(segment, segments[next]),
+			);
 			for (const { from, to } of found) {
 				// The pieces aren't data of their own.
 				hits[i] = (hits[i] ?? []).filter((hit) => hit.to <= from);

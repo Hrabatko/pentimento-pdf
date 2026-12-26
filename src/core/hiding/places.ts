@@ -43,6 +43,8 @@ export interface Finder<Owner> {
 	readonly ending: string;
 	/** The text is in at most this many rows. */
 	readonly rows: number;
+	/** May the whole row be in the middle of the text? */
+	mayBeInside(row: SearchText): boolean;
 	find(text: SearchText): ReadonlyArray<Match & { readonly owner: Owner }>;
 }
 
@@ -206,7 +208,7 @@ export function findPlaces<Owner>(
 			}
 			const joined = joinRows(searched, beginningOf(text, reach));
 			add([...path, next], joined);
-			if (text.text.length < finder.reach) {
+			if (text.text.length < finder.reach && finder.mayBeInside(text)) {
 				extend([...path, next], joined);
 			}
 		}

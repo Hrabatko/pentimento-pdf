@@ -146,3 +146,25 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 - **Stejná chyba byla i v přepsání řádku (006), ve vydaných verzích do 1.2.5:** přepsaný řádek skončil na špatném místě (u této faktury 28 ze 110 řádků).
 - **Oprava** je na jednom společném místě (`applyEdits`). Ověřeno v Adobe Readeru: tatáž kopie jen s tímto místem opraveným se otevře bez hlášky, stejně tak nové kopie z opraveného programu.
 - **Nová kontrola v testech:** každá kopie, každý přepsaný řádek a každý soubor uložený při náhodném klikání se prohlédne přísně, jako v Readeru (`tests/support/sound-content.ts`).
+
+2026-12-26 (ruční test vlastníka): dávka 1 prošla.
+
+2026-12-26 (stavba, dávka 2, Claude Code) – automatické návrhy:
+
+- **Panel:** údaje od uživatele jsou nahoře, pod nimi oddíl „Návrhy programu“. Návrhy jsou předem zaškrtnuté a mají vlastní štítky (RODNÉ ČÍSLO, IČO, DIČ, ÚČET, TELEFON, E-MAIL). Dlouhý seznam se ukazuje po stovkách.
+- **Kdy program údaj navrhne:**
+  - rodné číslo, IČO, DIČ, účet a IBAN jen se správnou kontrolní číslicí; devítimístná rodná čísla (do roku 1953) ji nemají, proto u nich musí být lomítko nebo slovo „r. č.“;
+  - telefon podle tvaru (+420…, mobil, pevná linka po trojicích) nebo podle slova před ním (tel., mobil…); IČO bez slova „IČO“ jen jako osm číslic, které nejsou datum ani částka;
+  - e-mail podle zavináče a domény.
+- **Stejný údaj** je i účet a jeho český nebo slovenský IBAN, telefon s předvolbou a bez ní, rodné číslo s lomítkem a bez něj, IČO bez úvodních nul. Má jeden štítek a jeden řádek v seznamu.
+- **Odebraný návrh** se po úpravě dokumentu nevrátí; nový údaj přibude. Návrh, který uživatel označí jako jméno, firmu nebo adresu, se jím nahradí.
+- **Zavření** se ptá jen na práci uživatele: přidaný údaj, odškrtnutí, jiný štítek nebo odebraný návrh. Na samotné návrhy ne.
+- **Souhrn** upozorní, když uživatel nepřidal žádné jméno, firmu ani adresu, protože ty program sám nepozná.
+- **Zrušené hledání** jde pustit znovu tlačítkem „Prohledat dokument“; bez něj nejde uložit neúplná kopie, protože se dokument před uložením vždy prohledá celý.
+- **Rychlost:** 200 hustě popsaných stránek s 1 201 údaji projde okno za 2,1 s (limit 3 s) a nejdéle se zastaví na 0,2 s.
+- **Pravidla** pro kontrolní číslice jsou porovnaná s knihovnou [python-stdnum](https://github.com/arthurdejong/python-stdnum) a [seznamem kódů bank ČNB](https://www.cnb.cz/export/sites/cnb/cs/platebni-styk/.galleries/ucty_kody_bank/download/kody_bank_CR.pdf); knihovna se nepoužívá.
+- **Známá omezení:**
+  - číslo s překlepem v kontrolní číslici program nenavrhne (podle kritéria); musí se přidat ručně;
+  - DIČ jiných zemí než Česka a Slovenska, čísla občanských průkazů, pasů, karet a datových schránek nenavrhuje;
+  - číslo, které jen vypadá jako telefon (např. číslo zakázky 777 123 456), se navrhne také a stačí ho odškrtnout;
+  - e-maily, které se liší jen tečkou nebo pomlčkou, mají stejný štítek; skryjí se oba.
