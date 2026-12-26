@@ -1542,6 +1542,85 @@ dialog h2 {
 	border-top: 1px solid var(--border);
 }
 
+/* What to look at in the saved copy. */
+.hiding-result {
+	margin: 0;
+	padding: 0.75rem 1rem 0;
+	border-top: 1px solid var(--border);
+	font-size: 0.875rem;
+}
+
+.hiding-result:not([hidden]) + .hiding-buttons {
+	border-top: 0;
+}
+
+/* Marking a rectangle (a signature, a stamp, a part of a scan). */
+.hiding-area-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0.5rem 0 0.25rem;
+}
+
+.hiding-area-button[aria-pressed="true"] {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.hiding-area-tool .page {
+	cursor: crosshair;
+	touch-action: none;
+	user-select: none;
+}
+
+.hiding-area-tool .page * {
+	cursor: inherit;
+	user-select: none;
+}
+
+.hiding-area-layer {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	z-index: 6;
+}
+
+.hiding-area-frame {
+	position: absolute;
+	box-sizing: border-box;
+	border: 2px solid #005fb8;
+	background: rgb(27 27 27 / 45%);
+}
+
+.hiding-area-frame:focus-visible {
+	outline: 2px solid #fff;
+	box-shadow: 0 0 0 4px #005fb8;
+}
+
+#hiding-areas {
+	margin-top: 1rem;
+}
+
+.hiding-item-text small {
+	margin-left: 0.5rem;
+	color: var(--text-secondary);
+	font-weight: 400;
+}
+
+/* Scans can be searched only when their text is recognised. */
+.hiding-scans:not([hidden]) {
+	margin-bottom: 0.75rem;
+	padding: 0.5rem;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-large);
+	background: var(--bg-raised);
+}
+
+#hiding-recognise {
+	margin-top: 0.5rem;
+}
+
 /* What will be hidden, shown over the page (white in both modes). */
 .hiding-marks {
 	position: absolute;
@@ -1560,6 +1639,10 @@ dialog h2 {
 .hiding-mark.is-similar {
 	border: 1px dashed #b45309;
 	background: rgb(245 158 11 / 28%);
+}
+
+.hiding-mark.is-black {
+	background: rgb(27 27 27 / 45%);
 }
 
 .hiding-mark.is-visible {

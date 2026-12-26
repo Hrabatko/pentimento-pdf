@@ -233,6 +233,7 @@ export class Editor {
 	 * determined. Computed after every display of the document state.
 	 */
 	private scanPages: number[] | null = null;
+	private findingScans: Promise<void> = Promise.resolve();
 	/**
 	 * Action queue: edits, Undo/Redo, saving and splitting run one after
 	 * another. An action the user starts during another one (fast clicking,
@@ -408,7 +409,7 @@ export class Editor {
 		this.setPanelVisible(true);
 		await this.refreshThumbnails();
 		this.updateState();
-		void this.refreshScanPages();
+		this.findingScans = this.refreshScanPages();
 	}
 
 	/** Asks about unsaved changes; true = it may continue (open another file). */
@@ -839,7 +840,7 @@ export class Editor {
 		await this.refreshThumbnails();
 		this.updateState();
 		this.deps.onChangeShown();
-		void this.refreshScanPages();
+		this.findingScans = this.refreshScanPages();
 	}
 
 	/**
@@ -1337,10 +1338,13 @@ export class Editor {
 	/**
 	 * Recognises text on scanned pages and adds an invisible text layer to them
 	 * (can be undone). The inactive button only explains why there is nothing
-	 * to recognise.
+	 * to recognise. `wait` = until the scanned pages are found.
 	 */
-	recognizeText(): Promise<void> {
+	recognizeText(wait = false): Promise<void> {
 		return this.enqueue(async () => {
+			if (wait) {
+				await this.findingScans;
+			}
 			const session = this.session;
 			const pdf = this.deps.view.pdfDocument;
 			const pages = this.scanPages;

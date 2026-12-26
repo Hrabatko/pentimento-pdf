@@ -15,7 +15,7 @@ A free Windows program for the PDF edits that the free Adobe Reader can't do: re
 - **Merge and split** files (after every page, every N pages or by page ranges).
 - **Password:** lock a document with a password (AES-256), change or remove it.
 - **Document properties:** change the title, author and keywords; remove descriptive data, attachments and scripts with one button.
-- **Hide personal data:** save a copy with labels (e.g. [NAME 1]) instead of names, account numbers, phone numbers and other data, or copy the text with the labels, for example for an AI model. The program suggests birth numbers, company IDs, accounts, phone numbers and emails; you mark names, companies and addresses and the program finds their other places.
+- **Hide personal data:** save a copy with labels (e.g. [NAME 1]) instead of names, account numbers, phone numbers and other data, or copy the text with the labels, for example for an AI model. The program suggests birth numbers, company IDs, accounts, phone numbers and emails; you mark names, companies and addresses and the program finds their other places. Black out a signature, a logo or part of a scan with a rectangle.
 - **Signature image:** turn a photo of your signature into a signature without the paper background and place it on a page.
 - **Scanned documents:** recognise text (Czech and English, offline) so you can search and copy text in scans.
 - Undo and redo show where the change happened; light and dark mode following Windows; Czech and English interface.

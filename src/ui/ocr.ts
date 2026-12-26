@@ -6,6 +6,7 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { createWorker, OEM, type Worker } from "tesseract.js";
 import type { OcrWord } from "../core/ocr/text-layer.ts";
+import { apart } from "../core/ocr/word-boxes.ts";
 
 const ASSETS = new URL(
 	`${import.meta.env.BASE_URL}tesseract/`,
@@ -126,10 +127,11 @@ export async function recognizePage(
 	for (const block of data.blocks ?? []) {
 		for (const paragraph of block.paragraphs) {
 			for (const line of paragraph.lines) {
-				for (const { text, bbox } of line.words) {
+				const inLine = line.words.map(({ text, bbox }) => ({ text, ...bbox }));
+				for (const { text, x0, y0, x1, y1 } of apart(inLine)) {
 					// Image rectangle → page points (pdf.js knows the rotation and offset).
-					const [ax, ay] = viewport.convertToPdfPoint(bbox.x0, bbox.y1);
-					const [bx, by] = viewport.convertToPdfPoint(bbox.x1, bbox.y0);
+					const [ax, ay] = viewport.convertToPdfPoint(x0, y1);
+					const [bx, by] = viewport.convertToPdfPoint(x1, y0);
 					words.push({
 						text,
 						box: [

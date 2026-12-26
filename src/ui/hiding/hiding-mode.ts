@@ -3,18 +3,25 @@
 // changes and nothing about the data is stored anywhere.
 
 import { writeErrorMessage } from "../../core/edit-messages.ts";
+import type { HidingCopy } from "../../core/hiding/check-copy.ts";
 import { createCopy } from "../../core/hiding/create-copy.ts";
 import {
 	readForHiding,
 	type SearchedDocument,
 } from "../../core/hiding/hide-data.ts";
-import { HidingList } from "../../core/hiding/hiding-list.ts";
+import {
+	HidingList,
+	type ListedArea,
+	type ListedItem,
+	type ListedPlace,
+} from "../../core/hiding/hiding-list.ts";
 import {
 	copiedText,
 	copyFileName,
 	hidingErrorMessage,
 	LABEL_WORDS,
 	pagesWithoutText,
+	scannedPages,
 	summaryOf,
 } from "../../core/hiding/hiding-texts.ts";
 import type { MarkedKind } from "../../core/hiding/patterns.ts";
@@ -27,6 +34,7 @@ import {
 	message,
 } from "../../core/i18n/index.ts";
 import { describePages } from "../../core/page-order.ts";
+import type { Box } from "../../core/text/geometry.ts";
 import { copyToClipboard } from "../clipboard.ts";
 import { choose, showProgress } from "../dialogs.ts";
 import type { CurrentDocument } from "../editor.ts";
@@ -34,10 +42,11 @@ import { loadFallbackFont } from "../fallback-fonts.ts";
 import { type FileRef, files } from "../files/index.ts";
 import { currentLanguage, onLanguageChange, tr } from "../i18n.ts";
 import { loadPdf, type PdfView } from "../pdf-view.ts";
+import { AreaTool } from "./area-tool.ts";
 import { BrowserPictures } from "./browser-pictures.ts";
 import { HidingPanel } from "./hiding-panel.ts";
 import { readByPdfJs } from "./other-reader.ts";
-import { PlaceMarks } from "./place-marks.ts";
+import { type PageMark, PlaceMarks } from "./place-marks.ts";
 import { selectedText } from "./selected-text.ts";
 import { confirmCopy } from "./summary-dialog.ts";
 
@@ -54,11 +63,29 @@ export interface HidingDeps {
 	/** Text can't be marked while it is being edited. */
 	stopEditing(): void;
 	isEditing(): boolean;
+	/** Recognises the text of the scans (008); the document changes. */
+	recognizeText(): Promise<void>;
 	showMessage(text: Message, kind: "error" | "info"): void;
 }
 
 /** The window may react after working for so long (ms). */
 const WORK_AT_ONCE = 12;
+
+const markId = ({ item, key }: ListedPlace): string => `${item} ${key}`;
+
+const placeMark = (place: ListedPlace): PageMark => ({
+	id: markId(place),
+	page: place.page,
+	boxes: place.boxes,
+	look: !place.hidden ? "visible" : place.isSimilar ? "similar" : "hidden",
+});
+
+const areaMark = ({ id, page, box, hidden }: ListedArea): PageMark => ({
+	id,
+	page,
+	boxes: [box],
+	look: hidden ? "black" : "visible",
+});
 
 /** Lets the window react now and then. */
 function breather(): () => Promise<void> {
@@ -77,6 +104,7 @@ export class HidingMode {
 	readonly #deps: HidingDeps;
 	readonly #panel: HidingPanel;
 	readonly #marks: PlaceMarks;
+	readonly #areaTool: AreaTool;
 	#list: HidingList | null = null;
 	/** The state of the document the list belongs to. */
 	#listed: Uint8Array | null = null;
@@ -92,6 +120,15 @@ export class HidingMode {
 	constructor(deps: HidingDeps) {
 		this.#deps = deps;
 		this.#marks = new PlaceMarks(deps.view);
+		this.#areaTool = new AreaTool({
+			view: deps.view,
+			onArea: (page, box) => void this.#addArea(page, box),
+			onChange: (isActive) => {
+				if (!isActive) {
+					this.#panel.showMarking(null);
+				}
+			},
+		});
 		const change =
 			<Args extends unknown[]>(
 				run: (list: HidingList, ...args: Args) => void,
@@ -116,7 +153,15 @@ export class HidingMode {
 				(list, id: string, place: string, hidden: boolean) =>
 					list.setPlaceHidden(id, place, hidden),
 			),
-			goTo: (place) => this.#marks.goTo(place),
+			goTo: (place) =>
+				this.#marks.goTo({ page: place.page, id: markId(place) }),
+			markArea: (byKeyboard) => this.#markArea(byKeyboard),
+			removeArea: change((list, id: string) => list.removeArea(id)),
+			setAreaHidden: change((list, id: string, hidden: boolean) =>
+				list.setAreaHidden(id, hidden),
+			),
+			goToArea: (area) => this.#marks.goTo(area),
+			recognise: () => void deps.recognizeText(),
 			search: () => void this.#upToDate(),
 			cancelSearch: () => {
 				this.#isCancelled = true;
@@ -155,8 +200,24 @@ export class HidingMode {
 		this.#reading = null;
 		this.#changes = 0;
 		this.#copied = 0;
+		this.#areaTool.cancel();
 		this.#marks.clear();
 		this.#panel.setOpen(false);
+	}
+
+	/** Another mode is starting: a rectangle isn't being marked any more. */
+	stopMarking(): void {
+		this.#areaTool.cancel();
+	}
+
+	/** Esc cancels marking a rectangle. true = the key was used. */
+	handleEscape(): boolean {
+		if (!this.#areaTool.isActive) {
+			return false;
+		}
+		this.#areaTool.cancel();
+		this.#panel.focusMarking();
+		return true;
 	}
 
 	/** Asks before the marked data are lost; true = nothing to lose or agreed. */
@@ -181,6 +242,7 @@ export class HidingMode {
 	pageDrawn(page: number): void {
 		if (this.#panel.isOpen) {
 			this.#marks.drawPage(page);
+			this.#areaTool.pageDrawn(page);
 		}
 	}
 
@@ -245,23 +307,61 @@ export class HidingMode {
 		} else {
 			this.#list.setDocument(document);
 			// The copy is of the document before the change.
-			this.#changes++;
+			this.#noteChange();
 		}
 		this.#showList();
 	}
 
 	#showChange(): void {
-		this.#changes++;
+		this.#noteChange();
 		this.#showList();
 	}
 
+	#noteChange(): void {
+		this.#changes++;
+		this.#panel.showResult(null);
+	}
+
 	#showList(): void {
-		const items = this.#list?.items ?? [];
-		this.#panel.showItems(items);
+		const list = this.#list;
+		const items: readonly ListedItem[] = list?.items ?? [];
+		const areas = list?.areas ?? [];
+		this.#panel.show({
+			items,
+			areas,
+			scans: list === null ? [] : scannedPages(list),
+			hidesAnything: list?.hidesAnything === true,
+		});
 		// The places of a document changed meanwhile would be elsewhere.
 		if (this.#listed === this.#deps.currentBytes()) {
-			this.#marks.show(items.flatMap(({ places }) => places));
+			this.#marks.show([
+				...areas.map(areaMark),
+				...items.flatMap(({ places }) => places.map(placeMark)),
+			]);
 		}
+	}
+
+	/** The button turns marking a rectangle on and off. */
+	#markArea(byKeyboard: boolean): void {
+		if (this.#areaTool.isActive) {
+			this.#areaTool.cancel();
+			return;
+		}
+		this.#deps.stopEditing();
+		this.#panel.showMarking(byKeyboard ? "keyboard" : "mouse");
+		this.#areaTool.start(byKeyboard);
+	}
+
+	async #addArea(page: number, box: Box): Promise<void> {
+		const bytes = this.#deps.currentBytes();
+		const list = await this.#upToDate();
+		if (list === null || bytes !== this.#listed) {
+			// The pages may have moved since: it would lie somewhere else.
+			return;
+		}
+		const id = list.addArea(page, box);
+		this.#showChange();
+		this.#panel.focusArea(id);
 	}
 
 	async #add(kind: MarkedKind, text: string): Promise<void> {
@@ -301,6 +401,7 @@ export class HidingMode {
 		const { target } = event;
 		if (
 			!this.#panel.isOpen ||
+			this.#areaTool.isActive ||
 			this.#deps.isEditing() ||
 			event.button !== 0 ||
 			!(target instanceof Node)
@@ -362,7 +463,7 @@ export class HidingMode {
 			}
 			const done =
 				wanted === "hide.save"
-					? await this.#save(copy.bytes, name, document)
+					? await this.#save(copy, name, document)
 					: await this.#copyText(copy.texts, withoutText);
 			if (done) {
 				this.#copied = changes;
@@ -415,7 +516,7 @@ export class HidingMode {
 	}
 
 	async #save(
-		bytes: Uint8Array,
+		{ bytes, pictures }: HidingCopy,
 		suggested: string,
 		{ handle }: CurrentDocument,
 	): Promise<boolean> {
@@ -431,10 +532,17 @@ export class HidingMode {
 			);
 			return false;
 		}
+		const saved = message("hide.saved", { file: target.name });
+		const asPictures =
+			pictures.length === 0
+				? null
+				: message("hide.pictures", { pages: describePages(pictures) });
 		this.#deps.showMessage(
-			message("hide.saved", { file: target.name }),
+			asPictures === null ? saved : joinMessages([saved, asPictures]),
 			"info",
 		);
+		// The message disappears in a while, and the pages should be looked at.
+		this.#panel.showResult(asPictures);
 		return true;
 	}
 

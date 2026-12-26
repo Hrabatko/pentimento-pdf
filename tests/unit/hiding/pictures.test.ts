@@ -15,6 +15,9 @@ import {
 } from "@cantoo/pdf-lib";
 import type { HidingCopy } from "../../../src/core/hiding/check-copy.ts";
 import { type Pixels, readPicture } from "../../../src/core/hiding/pictures.ts";
+import { boxOfRange } from "../../../src/core/hiding/places.ts";
+import { letterBoxes } from "../../../src/core/hiding/under-black.ts";
+import { addTextLayer } from "../../../src/core/ocr/text-layer.ts";
 import { latin1 } from "../../../src/core/text/content-stream.ts";
 import { streamBytes } from "../../../src/core/text/fonts.ts";
 import type { Box } from "../../../src/core/text/geometry.ts";
@@ -22,14 +25,16 @@ import {
 	addLink,
 	copyOf,
 	drawn,
+	found,
 	item,
 	newDocument,
 	pageWithRows,
 	pictureTool,
 	readByPdfJs,
+	searched,
 	type Writer,
 } from "../../support/hiding.ts";
-import { value } from "../text/helpers.ts";
+import { loadFallback, value } from "../text/helpers.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
 const JAN = item("person", "Jan Novák", "[JMÉNO 1]");
@@ -604,6 +609,47 @@ describe("sken s rozpoznaným textem (027)", () => {
 			assert.ok(row.some((color) => (color[0] ?? 0) < 20));
 		});
 	}
+
+	test("slovo, které podle rozpoznání sahá přes další, jméno nerozdělí", async () => {
+		const { doc, page } = await newDocument();
+		page();
+		const bytes = value(
+			await addTextLayer(
+				await doc.save(),
+				[
+					{
+						pageIndex: 0,
+						words: [
+							{ text: "Zmocnitel:", box: [58, 200, 147, 212] },
+							{ text: "Jan", box: [129, 199, 146, 213] },
+							{ text: "Novák,", box: [151, 199, 192, 212] },
+							{ text: "Praha", box: [197, 200, 240, 212] },
+						],
+					},
+				],
+				await loadFallback({ serif: false, bold: false, italic: false }),
+			),
+		);
+		assert.deepEqual(await found(bytes, JAN), ["Jan Novák"]);
+	});
+
+	test("černá zakryje i to, co z písmen přesahuje rozpoznané místo (ocásek J)", async () => {
+		const [page] = (await searched(await pageWithRows("Pan Jan Novák, Praha")))
+			.pages;
+		const flow = page?.flow;
+		assert.ok(flow);
+		const box = (from: number, to: number): Box => {
+			const [found] = letterBoxes(flow, [{ from, to }]);
+			assert.ok(found);
+			return found;
+		};
+		const place = boxOfRange(flow, { from: 4, to: 13 });
+		const [x0, y0, x1, y1] = box(4, 13);
+		// In font sizes (12): the end of a word, and inside "Novák,".
+		assert.ok(place[0] - x0 > 0.28 * 12 && place[0] - x0 < 0.4 * 12);
+		assert.ok(x1 - place[2] > 0.45 * 12);
+		assert.ok(y0 < place[1] && y1 > place[3]);
+	});
 
 	test("bez údaje ke skrytí zůstane sken, jak je", async () => {
 		const bytes = await scan((image) => `${image} q 3 Tr TEXT Q`);

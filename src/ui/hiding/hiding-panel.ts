@@ -1,9 +1,15 @@
 // The panel with the data to be hidden (spec 027): only shows the list and
 // passes on what the user wants; the list itself is in the core.
-import type { ListedItem, ListedPlace } from "../../core/hiding/hiding-list.ts";
+import type {
+	ListedArea,
+	ListedItem,
+	ListedPlace,
+} from "../../core/hiding/hiding-list.ts";
 import { MARKED_KINDS, type MarkedKind } from "../../core/hiding/patterns.ts";
+import type { Message } from "../../core/i18n/index.ts";
+import { describePages } from "../../core/page-order.ts";
 import { element } from "../dialogs.ts";
-import { tp, tr } from "../i18n.ts";
+import { tp, tr, trm } from "../i18n.ts";
 import { insertIcons } from "../icons.ts";
 
 export interface PanelActions {
@@ -15,6 +21,13 @@ export interface PanelActions {
 	setFormHidden(id: string, form: string, hidden: boolean): void;
 	setPlaceHidden(id: string, place: string, hidden: boolean): void;
 	goTo(place: ListedPlace): void;
+	/** Turns marking a rectangle on, or off when it is on. */
+	markArea(byKeyboard: boolean): void;
+	removeArea(id: string): void;
+	setAreaHidden(id: string, hidden: boolean): void;
+	goToArea(area: ListedArea): void;
+	/** Recognises the text of the scans in the document. */
+	recognise(): void;
 	/** Searches the document again after it was cancelled. */
 	search(): void;
 	cancelSearch(): void;
@@ -28,6 +41,26 @@ const PLACES_AT_ONCE = 100;
 const SUGGESTED_AT_ONCE = 100;
 
 export type SearchState = "reading" | "cancelled" | "done";
+
+/** How the rectangle is being marked; null = it isn't. */
+export type AreaMarking = "mouse" | "keyboard" | null;
+
+/** What the panel shows. */
+export interface PanelContent {
+	readonly items: readonly ListedItem[];
+	readonly areas: readonly ListedArea[];
+	/** Pages whose text can be recognised first (from 0). */
+	readonly scans: readonly number[];
+	/** Will anything be hidden? */
+	readonly hidesAnything: boolean;
+}
+
+const NOTHING: PanelContent = {
+	items: [],
+	areas: [],
+	scans: [],
+	hidesAnything: false,
+};
 
 function create<K extends keyof HTMLElementTagNameMap>(
 	tag: K,
@@ -66,13 +99,23 @@ export class HidingPanel {
 	readonly #suggested = element("hiding-suggested", HTMLElement);
 	readonly #suggestedHint = element("hiding-suggested-hint", HTMLElement);
 	readonly #suggestedList = element("hiding-suggested-list", HTMLUListElement);
+	readonly #area = element("hiding-area", HTMLButtonElement);
+	readonly #areaHint = element("hiding-area-hint", HTMLElement);
+	readonly #areas = element("hiding-areas", HTMLElement);
+	readonly #areaList = element("hiding-area-list", HTMLUListElement);
+	readonly #scans = element("hiding-scans", HTMLElement);
+	readonly #scansText = element("hiding-scans-text", HTMLElement);
+	readonly #result = element("hiding-result", HTMLElement);
 	readonly #save = element("hiding-save", HTMLButtonElement);
 	readonly #copy = element("hiding-copy", HTMLButtonElement);
 	/** Items with the list of places open, and how many of them are listed. */
 	readonly #opened = new Map<string, number>();
 	/** Which place of the item the user was at. */
 	readonly #at = new Map<string, number>();
+	#content = NOTHING;
 	#items: readonly ListedItem[] = [];
+	#marking: AreaMarking = null;
+	#resultMessage: Message | null = null;
 	/** How many of the proposed items are listed. */
 	#shownSuggested = SUGGESTED_AT_ONCE;
 	/** null = no document has been searched yet. */
@@ -95,6 +138,14 @@ export class HidingPanel {
 				actions.search();
 			}
 		});
+		// A click by Enter or the space bar has no place and no count.
+		this.#area.addEventListener("click", ({ detail }) =>
+			actions.markArea(detail === 0),
+		);
+		element("hiding-recognise", HTMLButtonElement).addEventListener(
+			"click",
+			() => actions.recognise(),
+		);
 		this.#save.addEventListener("click", () => actions.save());
 		this.#copy.addEventListener("click", () => actions.copyText());
 		element("hiding-close", HTMLButtonElement).addEventListener("click", () =>
@@ -119,13 +170,43 @@ export class HidingPanel {
 			this.#shownSuggested = SUGGESTED_AT_ONCE;
 			this.#state = null;
 			this.offer("", "person");
-			this.showItems([]);
+			this.showMarking(null);
+			this.showResult(null);
+			this.show(NOTHING);
 		}
 	}
 
 	focus(): void {
 		this.#text.focus();
 		this.#text.select();
+	}
+
+	focusArea(id: string): void {
+		document.getElementById(`hiding-area-${id}`)?.focus();
+	}
+
+	/** The button that turns marking a rectangle on. */
+	focusMarking(): void {
+		this.#area.focus();
+	}
+
+	showMarking(marking: AreaMarking): void {
+		this.#marking = marking;
+		this.#area.setAttribute("aria-pressed", String(marking !== null));
+		this.#areaHint.textContent = tr(
+			marking === null
+				? "hide.area.hint"
+				: marking === "mouse"
+					? "hide.area.mouse"
+					: "hide.area.keyboard",
+		);
+	}
+
+	/** What to know about the saved copy; stays until the next change. */
+	showResult(result: Message | null): void {
+		this.#resultMessage = result;
+		this.#result.hidden = result === null;
+		this.#result.textContent = result === null ? "" : trm(result);
 	}
 
 	/** Fills in the text the user marked on the page. */
@@ -147,15 +228,19 @@ export class HidingPanel {
 	/** After a change of the language; the list has composed texts. */
 	updateTexts(): void {
 		this.showError("");
-		this.showItems(this.#items);
+		this.showMarking(this.#marking);
+		this.showResult(this.#resultMessage);
+		this.show({ ...this.#content, items: this.#items });
 	}
 
-	showItems(items: readonly ListedItem[]): void {
+	show(content: PanelContent): void {
+		const { items, areas, scans, hidesAnything } = content;
+		this.#content = content;
 		this.#items = items;
 		// The list is made anew, but the user stays where they were in it.
 		const { activeElement } = document;
-		const focused = [this.#list, this.#suggestedList].some((list) =>
-			list.contains(activeElement),
+		const focused = [this.#list, this.#areaList, this.#suggestedList].some(
+			(list) => list.contains(activeElement),
 		)
 			? (activeElement?.id ?? "")
 			: "";
@@ -165,16 +250,21 @@ export class HidingPanel {
 				.map((item) => this.#item(item)),
 		);
 		insertIcons(this.#list);
+		this.#areas.hidden = areas.length === 0;
+		this.#areaList.replaceChildren(...areas.map((area) => this.#areaRow(area)));
+		insertIcons(this.#areaList);
+		this.#scans.hidden = scans.length === 0;
+		this.#scansText.textContent =
+			scans.length === 0
+				? ""
+				: tr("hide.scans", { pages: describePages(scans) });
 		this.#showSuggested();
 		this.showRepeatedLabels(items);
 		if (focused !== "") {
 			(document.getElementById(focused) ?? this.#text).focus();
 		}
-		const nothing = !items.some(({ places }) =>
-			places.some(({ hidden }) => hidden),
-		);
-		this.#save.disabled = nothing;
-		this.#copy.disabled = nothing;
+		this.#save.disabled = !hidesAnything;
+		this.#copy.disabled = !hidesAnything;
 		this.#updateStatus();
 	}
 
@@ -242,6 +332,38 @@ export class HidingPanel {
 				: state === "done"
 					? tr("hide.suggested.none")
 					: "";
+	}
+
+	#areaRow(area: ListedArea): HTMLLIElement {
+		const { id, number, page, hidden } = area;
+		const row = create("li", "hiding-item hiding-item-head");
+		row.classList.toggle("is-visible", !hidden);
+		const box = checkbox(`hiding-area-${id}`, hidden, (checked) =>
+			this.#actions.setAreaHidden(id, checked),
+		);
+		box.setAttribute(
+			"aria-label",
+			tr("hide.area.hidden", { number, page: page + 1 }),
+		);
+		const go = create("button", "hiding-go hiding-item-text");
+		go.type = "button";
+		go.id = `hiding-area-go-${id}`;
+		go.append(
+			tr("hide.area.name", { number }),
+			create("small", "", tr("hide.place.page", { page: page + 1 })),
+		);
+		go.addEventListener("click", () => this.#actions.goToArea(area));
+		const remove = create("button", "icon-button");
+		remove.type = "button";
+		remove.dataset["icon"] = "trash";
+		remove.title = tr("hide.item.remove.title");
+		remove.setAttribute("aria-label", tr("hide.area.remove", { number }));
+		remove.addEventListener("click", () => {
+			this.#actions.removeArea(id);
+			this.focusMarking();
+		});
+		row.append(box, go, remove);
+		return row;
 	}
 
 	#item(item: ListedItem): HTMLLIElement {

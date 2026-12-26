@@ -505,9 +505,24 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"hide.label.phone": "PHONE",
 	"hide.label.email": "EMAIL",
 	"hide.add": "Add",
+	"hide.area": "Mark a rectangle",
+	"hide.area.hint": "A signature, stamp, logo or part of a scan.",
+	"hide.area.mouse":
+		"Drag the mouse over the place that should be black. Esc cancels it.",
+	"hide.area.keyboard":
+		"Arrows move the rectangle, with Shift they resize it. Enter adds it, Esc cancels it.",
+	"hide.area.frame":
+		"A rectangle on the page. Arrows move it, with Shift they resize it, Enter adds it, Esc cancels it.",
+	"hide.areas": "Rectangles",
+	"hide.area.name": "Rectangle {number}",
+	"hide.area.hidden": "Black out rectangle {number} on page {page}",
+	"hide.area.remove": "Remove rectangle {number}",
+	"hide.scans":
+		"Scans without text: {pages}. The program can find data in them once it recognizes the text. It adds the text to the document, which can be undone.",
+	"hide.scans.recognize": "Recognize text",
 	"hide.list": "Data to hide",
 	"hide.empty":
-		"The program can't recognise names, companies and addresses by itself. Add them, for example by selecting them on the page.",
+		"The program can't recognize names, companies and addresses by itself. Add them, for example by selecting them on the page.",
 	"hide.reading": "Searching the document…",
 	"hide.reading.cancel": "Cancel the search",
 	"hide.reading.cancelled":
@@ -569,6 +584,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"Pages without text (scans) couldn't be searched: {pages}",
 	"hide.summary.unreadable":
 		"Pages the program can't read will be turned into pictures and only then searched for the data. Check them in the copy: {pages}",
+	"hide.summary.recognized":
+		"The text of a scan is only recognized, so the program may have missed something. Pages: {pages}",
 	"hide.summary.samePicture":
 		"The picture under your rectangle is elsewhere too and will stay visible there. Pages: {pages}",
 	"hide.summary.unknownText":
@@ -576,7 +593,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"hide.summary.pictures":
 		"The program doesn't see into pictures; they stay as they are on pages: {pages}",
 	"hide.summary.onlySuggested":
-		"You haven't added any name, company or address. The program can't recognise them by itself and they stay visible.",
+		"You haven't added any name, company or address. The program can't recognize them by itself and they stay visible.",
 	"hide.summary.leftOut": "The copy won't contain",
 	"hide.summary.comments.one": "{count} comment",
 	"hide.summary.comments.few": "{count} comments",

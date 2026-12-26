@@ -15,7 +15,7 @@ Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader ne
 - **Sloučit a rozdělit** soubory (po každé stránce, po N stránkách nebo podle rozsahů).
 - **Heslo:** zamknout dokument heslem (AES-256), heslo změnit nebo odstranit.
 - **Vlastnosti dokumentu:** změnit název, autora a klíčová slova; jedním tlačítkem odstranit popisné údaje, přílohy a skripty.
-- **Skrýt citlivé údaje:** uložit kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky (např. [JMÉNO 1]), nebo zkopírovat text se štítky, třeba pro AI model. Rodná čísla, IČO, účty, telefony a e-maily navrhne program; jména, firmy a adresy označíte vy a program k nim najde další výskyty.
+- **Skrýt citlivé údaje:** uložit kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky (např. [JMÉNO 1]), nebo zkopírovat text se štítky, třeba pro AI model. Rodná čísla, IČO, účty, telefony a e-maily navrhne program; jména, firmy a adresy označíte vy a program k nim najde další výskyty. Podpis, logo nebo část skenu začerníte obdélníkem.
 - **Obrázek podpisu:** z fotky podpisu připravit podpis bez pozadí papíru a vložit ho na stránku.
 - **Skeny:** rozpoznat text (čeština a angličtina, bez internetu), aby šlo ve skenech hledat a kopírovat.
 - Zpět a Znovu ukážou, kde se co změnilo; světlý a tmavý režim podle Windows; rozhraní česky i anglicky.

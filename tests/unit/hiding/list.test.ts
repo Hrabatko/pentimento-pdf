@@ -1,6 +1,7 @@
 // Seznam údajů ke skrytí: štítky, výjimky a místa (027).
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { PDFName, type PDFPage } from "@cantoo/pdf-lib";
 import { guessKind } from "../../../src/core/hiding/guess-kind.ts";
 import { HidingList } from "../../../src/core/hiding/hiding-list.ts";
 import {
@@ -8,12 +9,19 @@ import {
 	copyFileName,
 	hidingErrorMessage,
 	pagesWithoutText,
+	scannedPages,
 	summaryOf,
 } from "../../../src/core/hiding/hiding-texts.ts";
 import type { MarkedKind } from "../../../src/core/hiding/patterns.ts";
 import { addedTextAt } from "../../../src/core/hiding/places.ts";
 import { comparable } from "../../../src/core/hiding/search-text.ts";
 import { type Message, translate } from "../../../src/core/i18n/index.ts";
+import { addTextLayer } from "../../../src/core/ocr/text-layer.ts";
+import {
+	deletePages,
+	movePages,
+	rotatePages,
+} from "../../../src/core/pdf-editing.ts";
 import {
 	copyFrom,
 	listOf,
@@ -22,7 +30,7 @@ import {
 	readByPdfJs,
 	searched,
 } from "../../support/hiding.ts";
-import { value } from "../text/helpers.ts";
+import { loadFallback, value } from "../text/helpers.ts";
 
 const cs = (text: Message): string => translate("cs", text);
 
@@ -539,7 +547,168 @@ describe("co zůstane viditelné (027)", () => {
 	});
 });
 
+describe("obdélníky (027)", () => {
+	const AREA = [100, 100, 200, 160] as const;
+
+	const threePages = async (): Promise<Uint8Array> => {
+		const { doc, page } = await newDocument();
+		for (const text of ["První", "Druhá", "Třetí"]) {
+			page({ x: 40, y: 300, text });
+		}
+		return doc.save();
+	};
+
+	/** "page: box" of each, "(…)" left visible. */
+	const areasOf = (list: HidingList): string[] =>
+		list.areas.map(({ number, page, box, hidden }) => {
+			const text = `${number} na ${page + 1}: ${box.join(" ")}`;
+			return hidden ? text : `(${text})`;
+		});
+
+	test("jde přidat, nechat vidět a odebrat; čísla se neopakují", async () => {
+		const list = await listOf(await threePages());
+		assert.equal(list.hidesAnything, false);
+		assert.equal(list.hasUserWork, false);
+		const first = list.addArea(0, AREA);
+		const second = list.addArea(2, [1, 2, 30, 40]);
+		assert.deepEqual(areasOf(list), [
+			"1 na 1: 100 100 200 160",
+			"2 na 3: 1 2 30 40",
+		]);
+		assert.equal(list.hidesAnything, true);
+		assert.equal(list.hasUserWork, true);
+		list.setAreaHidden(first, false);
+		assert.deepEqual(areasOf(list)[0], "(1 na 1: 100 100 200 160)");
+		assert.deepEqual(
+			[...list.plans.values()].map(({ areas }) => areas.length),
+			[0, 0, 1],
+		);
+		list.removeArea(second);
+		assert.equal(list.hidesAnything, false);
+		list.addArea(1, AREA);
+		assert.deepEqual(areasOf(list)[1], "3 na 2: 100 100 200 160");
+	});
+
+	test("zůstane na své stránce, i když se přesune, otočí nebo smaže a vrátí", async () => {
+		const bytes = await threePages();
+		const list = await listOf(bytes);
+		list.addArea(1, AREA);
+		const show = async (changed: Uint8Array): Promise<string[]> => {
+			list.setDocument(await searched(changed));
+			return areasOf(list);
+		};
+		const moved = value(await movePages(bytes, [1], 3));
+		assert.deepEqual(await show(moved), ["1 na 3: 100 100 200 160"]);
+		const turned = value(await rotatePages(moved, [2], 90));
+		assert.deepEqual(await show(turned), ["1 na 3: 100 100 200 160"]);
+		const deleted = value(await deletePages(turned, [2]));
+		assert.deepEqual(await show(deleted), []);
+		assert.equal(list.hidesAnything, false);
+		assert.deepEqual(await show(turned), ["1 na 3: 100 100 200 160"]);
+		const without = value(await deletePages(turned, [0]));
+		assert.deepEqual(await show(without), ["1 na 2: 100 100 200 160"]);
+	});
+});
+
+/** A picture over the place, the same one every time it is asked for. */
+function pictureWriter({ doc }: Awaited<ReturnType<typeof newDocument>>) {
+	const { context } = doc;
+	const image = context.register(
+		context.stream(new Uint8Array([200, 0, 0]), {
+			Type: "XObject",
+			Subtype: "Image",
+			Width: 1,
+			Height: 1,
+			ColorSpace: "DeviceRGB",
+			BitsPerComponent: 8,
+		}),
+	);
+	return (page: PDFPage, x: number, y: number, size: number): void => {
+		page.node.setXObject(PDFName.of("Obr"), image);
+		page.node.addContentStream(
+			context.register(
+				context.stream(`q ${size} 0 0 ${size} ${x} ${y} cm /Obr Do Q`),
+			),
+		);
+	};
+}
+
 describe("souhrn, název souboru a texty (027)", () => {
+	test("obdélníky, sken a obrázek, který je i jinde", async () => {
+		const writer = await newDocument();
+		const { doc, page } = writer;
+		const pages = [
+			page({ x: 40, y: 350, text: "První" }),
+			page({ x: 40, y: 350, text: "Druhá" }),
+			page(),
+		];
+		await doc.flush();
+		const paint = pictureWriter(writer);
+		for (const each of pages) {
+			paint(each, 100, 100, 100);
+		}
+		const bytes = await doc.save();
+		const list = await listOf(bytes);
+		assert.deepEqual(scannedPages(list), [2]);
+		const texts = (): string[] => {
+			const { hidden, warnings } = summaryOf(list, false);
+			return [...hidden, ...warnings]
+				.map(cs)
+				.filter((text) => !text.startsWith("Žádné jméno"));
+		};
+		list.addArea(0, [90, 90, 210, 210]);
+		assert.deepEqual(texts(), [
+			"Začerní se 1 obdélník.",
+			"Stránky bez textu (skeny) nešly prohledat: 3",
+			"Obrázek, ve kterém je váš obdélník, je i jinde a tam zůstane vidět. Stránky: 2-3",
+			"Do obrázků program nevidí; zůstanou, jak jsou, na stránkách: 2",
+		]);
+		list.addArea(1, [150, 150, 210, 210]);
+		add(list, "person", "Druhá");
+		assert.deepEqual(texts().slice(0, 2), [
+			"Skryje se 1 údaj na 1 místě.",
+			"Začerní se 2 obdélníky.",
+		]);
+		assert.ok(!texts().some((text) => text.startsWith("Do obrázků")));
+
+		const recognised = value(
+			await addTextLayer(
+				bytes,
+				[
+					{
+						pageIndex: 2,
+						words: [{ text: "Novák", box: [110, 150, 160, 165] }],
+					},
+				],
+				await loadFallback({ serif: false, bold: false, italic: false }),
+			),
+		);
+		list.setDocument(await searched(recognised));
+		assert.deepEqual(scannedPages(list), []);
+		assert.deepEqual(texts().slice(2, 3), [
+			"Text skenu je jen rozpoznaný a program v něm mohl údaj přehlédnout. Stránky: 3",
+		]);
+		add(list, "person", "Novák");
+		assert.equal(texts()[0], "Skryjí se 2 údaje na 2 místech.");
+	});
+
+	test("stránka, kterou program neumí přečíst", async () => {
+		const { doc, page } = await newDocument();
+		page({ x: 40, y: 350, text: "První" });
+		const broken = page();
+		await doc.flush();
+		broken.node.addContentStream(
+			doc.context.register(doc.context.stream("BT (nic ET")),
+		);
+		const list = await listOf(await doc.save());
+		add(list, "person", "První");
+		assert.deepEqual(scannedPages(list), []);
+		assert.match(
+			summaryOf(list, false).warnings.map(cs).join("\n"),
+			/^Stránky, které program neumí přečíst, .*: 2$/,
+		);
+	});
+
 	test("počty podle češtiny a viditelná místa", async () => {
 		const list = await listOf(await pageWithRows(...CONTRACT));
 		const id = add(list, "person", "Jan Novák");

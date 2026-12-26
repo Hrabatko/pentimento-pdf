@@ -65,6 +65,34 @@ Specifikace: [`specs/027-skryti-citlivych-udaju.md`](../../specs/027-skryti-citl
 - Obrázky, podpisy, razítka a skeny – dávka 3.
 - Jména, firmy a adresy program sám nepozná; je to záměr (viz „Mimo rozsah“ ve specifikaci).
 
+## Dávka 3 – obdélníky, skeny a stránka převedená na obrázek
+
+### Příprava
+
+1. Projekt je ve větvi `027-skryti-citlivych-udaju`. Spustit `spustit.cmd`.
+2. Zkopírovat na plochu `tests/data/podpis-a-sken.pdf` (vymyšlená smlouva s logem a kresleným podpisem, stránka se stejným logem a sken).
+3. Hodí se i vlastní sken a smlouva s razítkem; do složky projektu je neukládat.
+
+### Kroky
+
+| #   | Krok                                                                                                                              | Očekávaný výsledek                                                                                                                                          | Kritérium                     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| 1   | Otevřít `podpis-a-sken.pdf`, ⋯ → **Skrýt citlivé údaje…**                                                                         | Panel nabídne rozpoznat text ve skenu na straně 3                                                                                                           | Obrázky a skeny 2             |
+| 2   | **Označit obdélník** a táhnout myší přes celý podpis na straně 1                                                                  | Místo ztmavne, v panelu je „Obdélník 1 – Strana 1“; další tažení myší už zase označuje text                                                                 | Obrázky a skeny 1             |
+| 3   | Totéž přes logo CONTOSO na straně 1                                                                                               | Obdélník 2                                                                                                                                                  | Obrázky a skeny 1             |
+| 4   | Na tlačítko **Označit obdélník** přejít klávesou Tab a stisknout Enter; šipky, Shift + šipky, Enter. Obdélník 3 pak odebrat košem | Obdélník se posouvá a mění velikost, Enter ho přidá; po odebrání z panelu i ze stránky zmizí                                                                | Návaznost 3                   |
+| 5   | **Rozpoznat text** v panelu                                                                                                       | Nabídka po chvilce zmizí a program navrhne rodné číslo a telefon ze skenu                                                                                   | Obrázky a skeny 2             |
+| 6   | Přidat „Jan Novák“ jako Jméno                                                                                                     | 3 místa, jedno z nich ve skenu                                                                                                                              | Obrázky a skeny 2             |
+| 7   | **Uložit kopii…**                                                                                                                 | Souhrn: 3 údaje na 5 místech a 2 obdélníky; upozorní, že text strany 3 je jen rozpoznaný a že stejné logo zůstane vidět na straně 2                         | Kopie 1                       |
+| 8   | Uložit a kopii otevřít v Adobe Readeru                                                                                            | Podpis i logo na straně 1 jsou černé; ve skenu jsou černá pole se štítky a nekoukají z nich zbytky písmen; Ctrl+F „Novák“ nic nenajde, žádná hláška o chybě | Obrázky a skeny 1, 2; Kopie 4 |
+| 9   | V Pentimentu odškrtnout Obdélník 1, označit nový jen přes pravou půlku podpisu a uložit další kopii                               | Program řekne, že stranu 1 převedl na obrázek; v panelu to zůstane napsané, i když zpráva zmizí                                                             | Obrázky a skeny 3             |
+| 10  | Tuto kopii otevřít v Adobe Readeru                                                                                                | Strana 1 vypadá stejně, pravá půlka podpisu je černá; text na ní jde najít a zkopírovat                                                                     | Obrázky a skeny 3             |
+| 11  | **Zpět** (Ctrl+Z)                                                                                                                 | Rozpoznaný text z dokumentu zmizí a panel ho nabídne znovu; obdélníky zůstanou                                                                              | Návaznost 1                   |
+| 12  | Zavřít panel křížkem                                                                                                              | Program se zeptá, jestli označené údaje zahodit                                                                                                             | Seznam 6                      |
+| 13  | Vlastní sken nebo smlouva s razítkem: rozpoznat text, skrýt jména, razítko a podpis obdélníkem, kopii projít v Adobe Readeru      | Nic ze skrytých údajů není vidět ani nejde najít; co rozpoznání přečetlo špatně, označit obdélníkem                                                         | Obrázky a skeny 1, 2          |
+| 14  | Otevřít fotku JPG z telefonu, ⋯ → **Vlastnosti dokumentu…** → **Odstranit skryté údaje…**                                         | V seznamu jsou „další údaje“ (datum a místo pořízení uvnitř fotky); po odstranění vypadá fotka stejně a není otočená                                        | Kopie 5                       |
+| 15  | ⋯ → Jazyk → English, tmavý režim, kroky 1–3 znovu                                                                                 | Všechno anglicky a čitelné                                                                                                                                  | Návaznost 3                   |
+
 ## Výsledky
 
 | Datum      | Verze                | Tester   | Výsledek | Poznámka                                                                              |

@@ -9,10 +9,12 @@ import { boxOfRange, type Range } from "./places.ts";
 const ENOUGH = 1 / 3;
 /**
  * Recognised text never lies exactly over the letters in the picture (font
- * sizes): around, and at the side where the word goes on – there the program
+ * sizes): around, at the ends of a word (the recognised place may miss the
+ * tail of a "J"), and at the side where the word goes on – there the program
  * only guesses where one letter ends.
  */
 const AROUND = 0.12;
+const AT_END = 0.3;
 const IN_WORD = 0.5;
 
 /** The characters under the boxes, in one range for every run of them. */
@@ -66,9 +68,9 @@ function widened(
 	const before =
 		from > segment.from && flow.spaces[from] !== 1 && isIn(from - 1)
 			? IN_WORD
-			: AROUND;
+			: AT_END;
 	const after =
-		to < segment.to && flow.spaces[to] !== 1 && isIn(to) ? IN_WORD : AROUND;
+		to < segment.to && flow.spaces[to] !== 1 && isIn(to) ? IN_WORD : AT_END;
 	const radians = (angle * Math.PI) / 180;
 	const [cos, sin] = [Math.cos(radians), Math.sin(radians)];
 	const around = AROUND * size;

@@ -1,7 +1,10 @@
 // Spec 027 – Hiding personal data: the panel, marking, the list, the copy.
-import type { PDFDocument } from "@cantoo/pdf-lib";
+import { readFile } from "node:fs/promises";
+import { degrees, type PDFDocument } from "@cantoo/pdf-lib";
 import type { Locator } from "@playwright/test";
-import { newDocument, readByPdfJs } from "../support/hiding.ts";
+import type { Pixels } from "../../src/core/hiding/pictures.ts";
+import { DATA_FILES } from "../data/test-data.ts";
+import { drawn, newDocument, readByPdfJs } from "../support/hiding.ts";
 import { foundIn } from "../support/whole-file.ts";
 import {
 	fsState,
@@ -12,6 +15,7 @@ import {
 } from "./fs-mock.ts";
 import {
 	asksWhenClosing,
+	dataFile,
 	expectOpened,
 	fromMenu,
 	gotoApp,
@@ -724,6 +728,281 @@ test("vyplněné pole se přidá kliknutím a v kopii je z něj text", async ({
 	expect(await foundIn(copy, ["Veselá"])).toEqual([]);
 });
 
+/** Rectangles to be black. */
+const areas = (page: Page): Locator =>
+	page.locator("#hiding-area-list .hiding-item");
+const areaButton = (page: Page): Locator =>
+	button(panel(page), "Označit obdélník");
+
+/** Drags over the place given in the coordinates of a page 400 × 400. */
+async function dragOver(
+	page: Page,
+	[x0, y0, x1, y1]: readonly [number, number, number, number],
+	pageNumber = 1,
+): Promise<void> {
+	const box = await page
+		.locator(`.page[data-page-number="${pageNumber}"] canvas`)
+		.boundingBox();
+	const at = (x: number, y: number): [number, number] => [
+		(box?.x ?? 0) + (x / 400) * (box?.width ?? 0),
+		(box?.y ?? 0) + (1 - y / 400) * (box?.height ?? 0),
+	];
+	await page.mouse.move(...at(x0, y0));
+	await page.mouse.down();
+	await page.mouse.move(...at((x0 + x1) / 2, (y0 + y1) / 2), { steps: 3 });
+	await page.mouse.move(...at(x1, y1), { steps: 3 });
+	await page.mouse.up();
+}
+
+/** A signature drawn by a line. */
+const SIGNATURE =
+	"150 90 m 170 150 190 60 210 110 c 230 140 240 90 250 105 c S";
+
+function sign(doc: PDFDocument): void {
+	const { context } = doc;
+	doc
+		.getPage(0)
+		.node.addContentStream(
+			context.register(context.stream(`q 2 w ${SIGNATURE} Q`)),
+		);
+}
+
+test("obdélník myší: podpis v kopii není, dokument se nezmění", async ({
+	page,
+}) => {
+	const bytes = await open(page, sign);
+	expect(await foundIn(bytes, ["170 150 190 60"])).toHaveLength(1);
+	await openPanel(page);
+	// The program proposes the e-mail; without it only the rectangle hides.
+	await suggested(page).getByRole("checkbox").first().uncheck();
+	const save = button(panel(page), "Uložit kopii…");
+	await expect(save).toBeDisabled();
+
+	await expect(areaButton(page)).toHaveAttribute("aria-pressed", "false");
+	await areaButton(page).click();
+	await expect(areaButton(page)).toHaveAttribute("aria-pressed", "true");
+	await expect(panel(page)).toContainText("Táhněte myší přes místo");
+	// Any direction; a click alone marks nothing and text isn't selected.
+	await page.locator('.page[data-page-number="1"]').click();
+	await expect(areas(page)).toHaveCount(0);
+	await dragOver(page, [270, 160, 130, 50]);
+	await expect(areas(page)).toHaveCount(1);
+	await expect(areas(page)).toContainText("Obdélník 1");
+	await expect(areas(page)).toContainText("Strana 1");
+	await expect(areaButton(page)).toHaveAttribute("aria-pressed", "false");
+	await expect(
+		panel(page).getByLabel("Začernit obdélník 1 na straně 1"),
+	).toBeFocused();
+	await expect(field(page)).toHaveValue("");
+	expect(await page.evaluate(() => String(getSelection()))).toBe("");
+	await expect(page.locator(".hiding-mark.is-black")).toHaveCount(1);
+
+	// One rectangle at a time: dragging selects text again.
+	await markText(page, "Jan Novák");
+	await expect(field(page)).toHaveValue("Jan Novák");
+	await field(page).fill("");
+
+	await expect(save).toBeEnabled();
+	await save.click();
+	await expect(summary(page)).toContainText("Začerní se 1 obdélník.");
+	await button(summary(page), "Zrušit").click();
+	const copy = await saveCopy(page);
+	expect(await foundIn(copy, ["170 150 190 60"])).toEqual([]);
+	expect(await textOf(copy)).toContain("Jan Novák, bytem");
+	await expect(page.locator("#save-button")).toBeDisabled();
+});
+
+test("obdélník jde nechat vidět, najít a odebrat; zavření se zeptá", async ({
+	page,
+}) => {
+	await open(page, sign);
+	await openPanel(page);
+	await areaButton(page).click();
+	await dragOver(page, [130, 50, 270, 160]);
+	await areas(page).getByRole("checkbox").uncheck();
+	await expect(page.locator(".hiding-mark.is-black")).toHaveCount(0);
+	await areas(page).getByRole("checkbox").check();
+	await expect(page.locator(".hiding-mark.is-black")).toHaveCount(1);
+
+	await page.locator("#page-input").fill("2");
+	await page.locator("#page-input").press("Enter");
+	await areas(page)
+		.getByRole("button", { name: /Obdélník 1/ })
+		.first()
+		.click();
+	await expect(
+		page.locator(".hiding-mark.is-black.is-current"),
+	).toBeInViewport();
+
+	expect(await asksWhenClosing(page)).toBe(true);
+	await button(panel(page), "Odebrat obdélník 1").click();
+	await expect(areas(page)).toHaveCount(0);
+	await expect(areaButton(page)).toBeFocused();
+	await expect(marks(page).and(page.locator(".is-black"))).toHaveCount(0);
+});
+
+test("označování obdélníku zruší Esc, druhé stisknutí i úprava textu", async ({
+	page,
+}) => {
+	await open(page);
+	await openPanel(page);
+	const frame = page.locator(".hiding-area-frame");
+	const isOff = async (): Promise<void> => {
+		await expect(areaButton(page)).toHaveAttribute("aria-pressed", "false");
+		await expect(frame).toHaveCount(0);
+		await expect(areas(page)).toHaveCount(0);
+		await expect(panel(page)).toBeVisible();
+	};
+	await areaButton(page).click();
+	await page.keyboard.press("Escape");
+	await isOff();
+	await expect(areaButton(page)).toBeFocused();
+	await areaButton(page).press("Enter");
+	await expect(frame).toBeFocused();
+	await page.keyboard.press("Escape");
+	await isOff();
+	await areaButton(page).click();
+	await areaButton(page).click();
+	await isOff();
+	await areaButton(page).click();
+	await page.locator("#edit-text-button").click();
+	await isOff();
+	await areaButton(page).click();
+	await expect(page.locator("#edit-text-button")).toHaveAttribute(
+		"aria-pressed",
+		"false",
+	);
+	await page.locator("#hiding-close").click();
+	await expect(panel(page)).toBeHidden();
+	await expect(page.locator(".hiding-area-tool")).toHaveCount(0);
+});
+
+test("obdélník klávesnicí na otočené stránce při jiném zvětšení", async ({
+	page,
+}) => {
+	await open(page, (doc) => {
+		sign(doc);
+		doc.getPage(0).setRotation(degrees(90));
+	});
+	await openPanel(page);
+	await page.getByRole("button", { name: "Oddálit" }).click();
+	await areaButton(page).press("Enter");
+	const frame = page.locator(".hiding-area-frame");
+	await expect(frame).toBeFocused();
+	await expect(panel(page)).toContainText("Šipky obdélník posouvají");
+	const sheet = page.locator('.page[data-page-number="1"] canvas');
+	const places = async (): Promise<readonly [Box, Box]> => {
+		const [of, own] = [await sheet.boundingBox(), await frame.boundingBox()];
+		if (of === null || own === null) {
+			throw new Error("Obdélník na stránce není.");
+		}
+		return [of, own];
+	};
+	// Turned by 90° clockwise: [130, 50, 270, 160] lies from the left 50–160 and
+	// from the top 130–270.
+	const press = async (key: string, times: number): Promise<void> => {
+		for (let i = 0; i < Math.abs(Math.round(times)); i++) {
+			await page.keyboard.press(key);
+		}
+	};
+	const [start, first] = await places();
+	const unit = start.width / 400;
+	const left = (first.x - start.x - 50 * unit) / 4;
+	const top = (first.y - start.y - 130 * unit) / 4;
+	await press(left > 0 ? "ArrowLeft" : "ArrowRight", left);
+	await press(top > 0 ? "ArrowUp" : "ArrowDown", top);
+	const wide = (first.width - 110 * unit) / 4;
+	const high = (first.height - 140 * unit) / 4;
+	await press(wide > 0 ? "Shift+ArrowLeft" : "Shift+ArrowRight", wide);
+	await press(high > 0 ? "Shift+ArrowUp" : "Shift+ArrowDown", high);
+	const [, moved] = await places();
+	expect(Math.abs(moved.x - start.x - 50 * unit)).toBeLessThan(5);
+	expect(Math.abs(moved.height - 140 * unit)).toBeLessThan(5);
+	// It can't get out of the page.
+	await press("ArrowLeft", 60);
+	const [, atEdge] = await places();
+	expect(Math.abs(atEdge.x - start.x)).toBeLessThan(2);
+	await press("ArrowRight", (50 * unit) / 4);
+	await page.keyboard.press("Enter");
+	await expect(areas(page).getByRole("checkbox")).toBeFocused();
+	const copy = await saveCopy(page);
+	expect(await foundIn(copy, ["170 150 190 60"])).toEqual([]);
+	expect(await textOf(copy)).toContain("Jan Novák, bytem");
+});
+
+const darkPoints = ({ data }: Pixels): number => {
+	let count = 0;
+	for (let i = 0; i < data.length; i += 4) {
+		count += (data[i] ?? 0) < 60 ? 1 : 0;
+	}
+	return count;
+};
+
+test("sken: program nabídne rozpoznání, pak v něm hledá a začerní i obrázek", async ({
+	page,
+}) => {
+	test.slow();
+	await gotoApp(page);
+	const name = DATA_FILES.scanText;
+	const bytes = new Uint8Array(await readFile(dataFile(name)));
+	await openBytes(page, name, bytes);
+	await expectOpened(page, name, 3);
+	await openPanel(page);
+	const offer = page.locator("#hiding-scans");
+	await expect(offer).toContainText("Skeny bez textu: 1.");
+	await button(offer, "Rozpoznat text").click();
+	await expect(message(page)).toContainText("Text je rozpoznaný", {
+		timeout: 60_000,
+	});
+	await expect(offer).toBeHidden();
+	await add(page, "Contoso s.r.o.", "Firma");
+	await expect(marks(page)).toHaveCount(1);
+	await setNextSave(page, "kopie.pdf");
+	await button(panel(page), "Uložit kopii…").click();
+	await expect(summary(page)).toContainText(
+		"Text skenu je jen rozpoznaný a program v něm mohl údaj přehlédnout. Stránky: 1",
+	);
+	await button(summary(page), "Uložit kopii…").click();
+	await expect(message(page)).toContainText("Kopie „kopie.pdf“ je uložená.");
+	const copy = (await readSimulatedFile(page, "kopie.pdf")) ?? new Uint8Array();
+	const text = await textOf(copy);
+	expect(text).toContain("[FIRMA 1]");
+	expect(text).toContain("Faktura");
+	expect(text).not.toContain("Contoso");
+	// The black is in the picture itself.
+	const after = darkPoints(await drawn(copy, 0));
+	const original = darkPoints(await drawn(bytes, 0));
+	expect(after).toBeGreaterThan(original * 1.5);
+	// The recognized text can be taken back.
+	await page.locator("#undo-button").click();
+	await expect(offer).toBeVisible();
+});
+
+test("stránku, ze které místo nejde vyříznout, program převede a řekne to", async ({
+	page,
+}) => {
+	await open(page, sign);
+	await openPanel(page);
+	await add(page, "Jan Novák");
+	await areaButton(page).click();
+	// Only half of the signature: its line can't be divided.
+	await dragOver(page, [130, 50, 200, 160]);
+	await setNextSave(page, "kopie.pdf");
+	await button(panel(page), "Uložit kopii…").click();
+	await button(summary(page), "Uložit kopii…").click();
+	await expect(message(page)).toContainText(
+		"jen převodem stránky na obrázek s textem. Stránky: 1",
+	);
+	// The message disappears; the panel keeps it until something changes.
+	const result = page.locator("#hiding-result");
+	await expect(result).toContainText("na obrázek s textem. Stránky: 1");
+	await areas(page).getByRole("checkbox").uncheck();
+	await expect(result).toBeHidden();
+	const copy = (await readSimulatedFile(page, "kopie.pdf")) ?? new Uint8Array();
+	expect(await foundIn(copy, ["170 150 190 60"])).toEqual([]);
+	expect(await textOf(copy)).toContain("Prodávající [JMÉNO 1], bytem");
+});
+
 test("celé jde ovládat klávesnicí", async ({ page }) => {
 	await open(page);
 	const { keyboard } = page;
@@ -742,8 +1021,8 @@ test("celé jde ovládat klávesnicí", async ({ page }) => {
 	await keyboard.press("Enter");
 	await expect(items(page)).toHaveCount(1);
 
-	// Text → kind → Add → hidden → label → remove → the text itself → forms.
-	await tab(3);
+	// Text → kind → Add → rectangle → hidden → label → remove → the text itself → forms.
+	await tab(4);
 	await expect(panel(page).getByLabel("Skrýt údaj Jan Novák")).toBeFocused();
 	await tab();
 	await expect(panel(page).getByLabel("Štítek pro Jan Novák")).toBeFocused();
@@ -796,6 +1075,12 @@ test.describe("anglicky", () => {
 			"[EMAIL 1]",
 		);
 		await page.locator("#hiding-list .hiding-item summary").click();
+		await page.locator("#hiding-area").press("Enter");
+		const frame = page.locator(".hiding-area-frame");
+		await expect(frame).toHaveAttribute("aria-label", /^A rectangle/);
+		await expect(panel(page)).toContainText("Arrows move the rectangle");
+		await frame.press("Enter");
+		await expect(areas(page)).toContainText("Rectangle 1");
 		/** Texts, tooltips and names for screen readers, without the document's own. */
 		const written = (within: Locator): Promise<string> =>
 			within.evaluate((root) =>

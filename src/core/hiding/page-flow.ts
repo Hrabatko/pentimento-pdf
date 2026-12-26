@@ -25,6 +25,9 @@ const SPACED_OUT_MIN = 5;
 /** A shift this wide is a space even between spaced-out letters. */
 const USUAL_SPACE = 0.25;
 
+/** Text rendering mode of recognised text. */
+const INVISIBLE = 3;
+
 /** A character the font doesn't tell. */
 export const UNKNOWN = "\ufffd";
 
@@ -288,7 +291,8 @@ function lanesOf(row: readonly Piece[]): Lane[] {
 		for (const lane of lanes) {
 			const gap = start - lane.end;
 			if (
-				gap > -OVERLAP * piece.size &&
+				(gap > -OVERLAP * piece.size ||
+					isNextWord(lane.pieces.at(-1), piece)) &&
 				gap < COLUMN_GAP * piece.size &&
 				(best === null || Math.abs(gap) < Math.abs(start - best.end))
 			) {
@@ -304,6 +308,17 @@ function lanesOf(row: readonly Piece[]): Lane[] {
 	}
 	return lanes;
 }
+
+/**
+ * Recognised words often reach over the next one: the program that recognised
+ * them wasn't sure where they end.
+ */
+const isNextWord = (last: Piece | undefined, piece: Piece): boolean =>
+	last !== undefined &&
+	piece.order === last.order + 1 &&
+	last.record.textState.render === INVISIBLE &&
+	piece.record.textState.render === INVISIBLE &&
+	last.record.chars.at(-1)?.char?.trim() === "";
 
 /** Pieces on one line, from the top of the page (in the direction of the text). */
 function rowsOf(pieces: readonly Piece[]): Piece[][] {
@@ -369,7 +384,7 @@ function isDrawnElsewhere(
 ): boolean {
 	const [x, y] = [(x0 + x1) / 2, (y0 + y1) / 2];
 	return (
-		render === 3 ||
+		render === INVISIBLE ||
 		render === 7 ||
 		picturesOver.some(
 			(box) =>

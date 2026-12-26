@@ -1,17 +1,27 @@
 // Marks over the pages: what will be hidden, what is only similar and what the
 // user leaves visible (spec 027). In parts of the page, so that they fit at any
 // zoom; pdf.js removes them whenever it draws the page again.
-import type { ListedPlace } from "../../core/hiding/hiding-list.ts";
+import type { Box } from "../../core/text/geometry.ts";
 import { screenBox } from "../change-highlight.ts";
 import type { PdfView } from "../pdf-view.ts";
+
+export interface PageMark {
+	/** The same for the same place. */
+	readonly id: string;
+	/** The page from 0. */
+	readonly page: number;
+	/** One box for every row it is in, on the page. */
+	readonly boxes: readonly Box[];
+	readonly look: "hidden" | "similar" | "visible" | "black";
+}
 
 const percent = (part: number, whole: number): string =>
 	`${(100 * part) / whole}%`;
 
 export class PlaceMarks {
 	readonly #view: PdfView;
-	#places = new Map<number, ListedPlace[]>();
-	/** Key of the place the user went to. */
+	#places = new Map<number, PageMark[]>();
+	/** The place the user went to. */
 	#current: string | null = null;
 
 	constructor(view: PdfView) {
@@ -19,7 +29,7 @@ export class PlaceMarks {
 	}
 
 	/** Shows these places instead of the ones before. */
-	show(places: Iterable<ListedPlace>): void {
+	show(places: Iterable<PageMark>): void {
 		this.#places = Map.groupBy(places, ({ page }) => page);
 		for (const layer of this.#layers()) {
 			layer.remove();
@@ -47,14 +57,12 @@ export class PlaceMarks {
 		}
 		const layer = document.createElement("div");
 		layer.className = "hiding-marks";
-		for (const { key, item, boxes, isSimilar, hidden } of places) {
+		for (const { id, boxes, look } of places) {
 			for (const box of boxes) {
 				const { left, top, width, height } = screenBox(viewport, box);
 				const mark = document.createElement("div");
-				mark.className = "hiding-mark";
-				mark.classList.toggle("is-similar", isSimilar && hidden);
-				mark.classList.toggle("is-visible", !hidden);
-				mark.classList.toggle("is-current", key + item === this.#current);
+				mark.className = `hiding-mark is-${look}`;
+				mark.classList.toggle("is-current", id === this.#current);
 				Object.assign(mark.style, {
 					left: percent(left, viewport.width),
 					top: percent(top, viewport.height),
@@ -68,8 +76,8 @@ export class PlaceMarks {
 	}
 
 	/** Goes to the place; the view moves only when the place isn't seen. */
-	goTo({ page, key, item }: ListedPlace): void {
-		this.#current = key + item;
+	goTo({ page, id }: Pick<PageMark, "page" | "id">): void {
+		this.#current = id;
 		for (const mark of document.querySelectorAll(".hiding-mark.is-current")) {
 			mark.classList.remove("is-current");
 		}

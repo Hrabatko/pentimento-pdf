@@ -170,3 +170,19 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
   - e-maily, které se liší jen tečkou nebo pomlčkou, mají stejný štítek; skryjí se oba.
 
 2026-12-26 (ruční test vlastníka): dávka 2 prošla.
+
+2026-12-26 (stavba, dávka 3, Claude Code) – obdélníky, skeny a stránky převedené na obrázek:
+
+- **Obdélník** se kreslí po stisknutí „Označit obdélník“; po jednom obdélníku se nástroj vypne, aby šlo dál označovat text. Z klávesnice se obdélník ukáže uprostřed viditelné části stránky a posouvá se šipkami (se Shiftem se mění velikost). Obdélníky mají v panelu vlastní oddíl: jdou nechat vidět, odebrat a klik k nim přejde. Patří ke stránce, takže se s ní přesunou i otočí.
+- **Co je pod obdélníkem:** obrázek se začerní přímo ve svých bodech, čáry a tvary se z kopie vynechají, text se smaže a odkaz také. Co přes obdélník jen prochází (rámeček, čára tabulky), zůstane a černá ho překryje.
+- **Stejný obrázek na víc místech** (logo na každé stránce) se začerní jen tam, kde je obdélník; souhrn na ostatní stránky upozorní.
+- **Sken bez textu:** panel nabídne „Rozpoznat text“. Je to stejné rozpoznání jako v 008, takže se text přidá do otevřeného dokumentu a jde vrátit přes Zpět. Je to jediná změna otevřeného dokumentu a udělá se jen po kliknutí. Souhrn připomene, že text skenu je jen rozpoznaný.
+- **Sken s textem:** údaj zmizí z rozpoznaného textu, místo se začerní v obrázku a přes něj je štítek. Černé pole je o kousek větší než písmena, takže u skenu zakryje i čárku nebo tečku hned za údajem.
+- **Převod stránky na obrázek** (300 DPI) se použije, jen když místo nejde z kresby vyříznout (např. obdélník přes půlku podpisu nakresleného jednou čarou), když nejde přečíst začerňovaný obrázek nebo celá stránka. Text stránky v ní zůstane neviditelný na svém místě, jde hledat i kopírovat. Program po uložení řekne, které stránky to jsou, a v panelu to zůstane napsané do další změny. U stránky, kterou neumí přečíst, se text nejdřív rozpozná a údaje se hledají v něm.
+- **Rozpoznávání textu** (Tesseract) hlásí místa slov nepřesně. Slovo někdy sahá přes další, takže se „Jan“ a „Novák“ četly každé zvlášť a jméno zůstalo vidět; jindy ocásek písmene J z černého pole vykukoval. Obojí je opravené i pro skeny rozpoznané dřív. Změřeno na 16 stránkách s 8 písmy a 368 jmény: z 324 celých jmen, která program ve skenu našel, nezůstal vidět žádný zbytek. U 44 jmen rozpoznání samo přečetlo špatné písmeno („Ouisová“ místo „Quisová“, „fan“ místo „Jan“).
+- **Kontrola kopie** nově ověří i to, že jsou obrázky pod obdélníky opravdu černé a že pod nimi není žádný text.
+- **Údaje uvnitř fotek JPG** (datum a místo pořízení) v kopii nejsou; platí to i pro „Odstranit skryté údaje“ (Z-058, viz [021](021-vlastnosti-dokumentu.md)).
+- **Známá omezení:**
+  - ve fotkách a obrázcích bez textu program sám nic nenajde; souhrn stránky s nimi vyjmenuje a označit se musí obdélníkem;
+  - co rozpoznání přečte špatně, to program nenajde (např. rukou psaný text); taková místa se také označí obdélníkem;
+  - převedená stránka je větší v souboru a při velkém zvětšení méně ostrá.

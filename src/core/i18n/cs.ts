@@ -504,6 +504,21 @@ export const CS = {
 	"hide.label.phone": "TELEFON",
 	"hide.label.email": "E-MAIL",
 	"hide.add": "Přidat",
+	"hide.area": "Označit obdélník",
+	"hide.area.hint": "Podpis, razítko, logo nebo část skenu.",
+	"hide.area.mouse":
+		"Táhněte myší přes místo, které má být černé. Esc označování zruší.",
+	"hide.area.keyboard":
+		"Šipky obdélník posouvají, se Shiftem mění velikost. Enter ho přidá, Esc zruší.",
+	"hide.area.frame":
+		"Obdélník na stránce. Šipky ho posouvají, se Shiftem mění velikost, Enter ho přidá, Esc zruší.",
+	"hide.areas": "Obdélníky",
+	"hide.area.name": "Obdélník {number}",
+	"hide.area.hidden": "Začernit obdélník {number} na straně {page}",
+	"hide.area.remove": "Odebrat obdélník {number}",
+	"hide.scans":
+		"Skeny bez textu: {pages}. Program v nich najde údaje, až text rozpozná. Přidá ho do dokumentu, což jde vrátit zpět.",
+	"hide.scans.recognize": "Rozpoznat text",
 	"hide.list": "Údaje ke skrytí",
 	"hide.empty":
 		"Jména, firmy a adresy program sám nepozná. Přidejte je, třeba označením na stránce.",
@@ -565,6 +580,8 @@ export const CS = {
 		"Stránky bez textu (skeny) nešly prohledat: {pages}",
 	"hide.summary.unreadable":
 		"Stránky, které program neumí přečíst, převede na obrázek a údaje v nich hledá až pak. Zkontrolujte je v kopii: {pages}",
+	"hide.summary.recognized":
+		"Text skenu je jen rozpoznaný a program v něm mohl údaj přehlédnout. Stránky: {pages}",
 	"hide.summary.samePicture":
 		"Obrázek, ve kterém je váš obdélník, je i jinde a tam zůstane vidět. Stránky: {pages}",
 	"hide.summary.unknownText":

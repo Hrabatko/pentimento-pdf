@@ -245,6 +245,8 @@
 				</div>
 				<p id="hiding-error" class="hiding-error" role="alert"></p>
 				<p id="hiding-hint" class="hiding-hint" data-i18n="hide.hint">Označte text na stránce myší, nebo ho sem napište. Program najde i jeho další výskyty.</p>
+				<button id="hiding-area" type="button" class="hiding-area-button" data-icon="marquee" aria-pressed="false" aria-describedby="hiding-area-hint"><span data-i18n="hide.area">Označit obdélník</span></button>
+				<p id="hiding-area-hint" class="hiding-hint" role="status"></p>
 			</form>
 			<section class="hiding-items" aria-labelledby="hiding-list-title">
 				<h3 id="hiding-list-title" data-i18n="hide.list">Údaje ke skrytí</h3>
@@ -252,14 +254,23 @@
 					<p id="hiding-status" class="hiding-hint" role="status"></p>
 					<button id="hiding-search" type="button" hidden></button>
 				</div>
+				<div id="hiding-scans" class="hiding-scans" hidden>
+					<p id="hiding-scans-text"></p>
+					<button id="hiding-recognise" type="button" data-i18n="hide.scans.recognize">Rozpoznat text</button>
+				</div>
 				<p id="hiding-empty" class="hiding-hint" data-i18n="hide.empty">Jména, firmy a adresy program sám nepozná. Přidejte je, třeba označením na stránce.</p>
 				<ul id="hiding-list" class="hiding-list"></ul>
+				<section id="hiding-areas" aria-labelledby="hiding-areas-title" hidden>
+					<h3 id="hiding-areas-title" data-i18n="hide.areas">Obdélníky</h3>
+					<ul id="hiding-area-list" class="hiding-list"></ul>
+				</section>
 				<section id="hiding-suggested" aria-labelledby="hiding-suggested-title" hidden>
 					<h3 id="hiding-suggested-title" data-i18n="hide.suggested">Návrhy programu</h3>
 					<p id="hiding-suggested-hint" class="hiding-hint" role="status"></p>
 					<ul id="hiding-suggested-list" class="hiding-list"></ul>
 				</section>
 			</section>
+			<p id="hiding-result" class="hiding-result" hidden></p>
 			<footer class="hiding-buttons">
 				<button id="hiding-save" type="button" class="primary" data-i18n="hide.save">Uložit kopii…</button>
 				<button id="hiding-copy" type="button" data-i18n="hide.copy">Zkopírovat text</button>

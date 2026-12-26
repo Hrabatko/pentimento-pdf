@@ -46,10 +46,7 @@ export const pagesWithoutText = (list: HidingList): number[] =>
 
 /** Pages whose text can be recognised first (008). */
 export const scannedPages = (list: HidingList): number[] =>
-	pagesWhere(
-		list,
-		({ isWithoutText, pictures }) => isWithoutText && pictures.length > 0,
-	);
+	pagesWhere(list, ({ isScan }) => isScan);
 
 /** Pages with pictures nobody has looked into: neither the program nor the user. */
 function pagesWithPictures(
@@ -122,6 +119,12 @@ export function summaryOf(list: HidingList, hasPassword: boolean): Summary {
 	add(
 		"hide.summary.unreadable",
 		pagesWhere(list, ({ flow }) => flow === null),
+	);
+	add(
+		"hide.summary.recognized",
+		pagesWhere(list, ({ pictures }) =>
+			pictures.some(({ isRecognised }) => isRecognised),
+		),
 	);
 	add("hide.summary.samePicture", pagesWithSamePicture(list, black));
 	add("hide.summary.pictures", pagesWithPictures(list, black));

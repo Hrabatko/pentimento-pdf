@@ -232,9 +232,17 @@ const signatureMode = new SignatureMode({
 		editor.moveSignature(id, pageIndex, from, to),
 	remove: (id, pageIndex, box) => editor.removeSignature(id, pageIndex, box),
 	// Placing a signature and editing text not at the same time (012).
-	onActivate: () => textMode.setActive(false),
+	onActivate: () => {
+		textMode.setActive(false);
+		hidingMode.stopMarking();
+	},
 });
-ui.editText.addEventListener("click", () => signatureMode.cancel());
+for (const button of [ui.editText, ui.addText]) {
+	button.addEventListener("click", () => {
+		signatureMode.cancel();
+		hidingMode.stopMarking();
+	});
+}
 
 new SignatureMenu({
 	button: ui.sign,
@@ -255,6 +263,7 @@ const hidingMode = new HidingMode({
 		signatureMode.cancel();
 	},
 	isEditing: () => textMode.isActive || signatureMode.isPlacing,
+	recognizeText: () => editor.recognizeText(true),
 	showMessage,
 });
 
@@ -767,6 +776,10 @@ window.addEventListener("keydown", (event) => {
 	}
 	if (event.key === "Escape") {
 		editor.closeContextMenu();
+		if (hidingMode.handleEscape()) {
+			event.preventDefault();
+			return;
+		}
 		// Esc cancels placing a signature or its selection (012) and turns off text
 		// edit mode (a line being typed is cancelled by the field itself).
 		if (

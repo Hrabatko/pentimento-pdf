@@ -56,6 +56,8 @@ export interface SearchedPage {
 	readonly hasUnknownText: boolean;
 	/** Something is drawn, but there is no text at all. */
 	readonly isWithoutText: boolean;
+	/** A scan whose text can be recognised (008, see findScanPages). */
+	readonly isScan: boolean;
 	/** Pictures larger than an icon. */
 	readonly pictures: readonly PagePicture[];
 	/** Data with a clear shape; the same ones may be there more than once. */
@@ -73,6 +75,7 @@ const UNREADABLE = {
 	flow: null,
 	hasUnknownText: false,
 	isWithoutText: false,
+	isScan: false,
 	pictures: [],
 	suggestions: [],
 };
@@ -151,6 +154,8 @@ function searchedPage({ page, units, flow: read }: OpenedPage): SearchedPage {
 		flow,
 		hasUnknownText: chars.includes(UNKNOWN),
 		isWithoutText: !hasText && !isEmpty,
+		isScan:
+			!hasText && units.nestedAreas.length === 0 && units.imageAreas.length > 0,
 		pictures: units.units
 			.flatMap(({ drawn }) => [...drawn.values()])
 			.filter(isImage)

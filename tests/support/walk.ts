@@ -408,6 +408,59 @@ export class Walk {
 		await this.#check({ pagesOnly: true });
 	}
 
+	/**
+	 * Marks a small rectangle in the corner of what is seen of the page, to be
+	 * black in the copy (027); false = there is a text, which the model expects.
+	 */
+	async #blacken(): Promise<boolean> {
+		const page = this.#page;
+		const at = await page.evaluate(() => {
+			const number = (document.getElementById("page-input") as HTMLInputElement)
+				.value;
+			const sheet = document.querySelector(
+				`.page[data-page-number="${number}"] canvas`,
+			);
+			const seen = document.getElementById("viewer-container");
+			if (sheet === null || seen === null) {
+				return null;
+			}
+			const [a, b] = [
+				sheet.getBoundingClientRect(),
+				seen.getBoundingClientRect(),
+			];
+			const right = Math.min(a.right, b.left + seen.clientWidth) - 4;
+			const bottom = Math.min(a.bottom, b.top + seen.clientHeight) - 4;
+			const [left, top] = [right - 14, bottom - 14];
+			const isFree =
+				left > Math.max(a.left, b.left) &&
+				top > Math.max(a.top, b.top) &&
+				document.elementFromPoint(left, top)?.closest(".page") ===
+					sheet.closest(".page") &&
+				document.elementFromPoint(right, bottom)?.closest(".page") ===
+					sheet.closest(".page") &&
+				[...document.querySelectorAll(".textLayer span")].every((span) => {
+					const box = span.getBoundingClientRect();
+					return (
+						box.right < left - 4 ||
+						box.left > right + 4 ||
+						box.bottom < top - 4 ||
+						box.top > bottom + 4
+					);
+				});
+			return isFree ? { left, top, right, bottom } : null;
+		});
+		if (at === null) {
+			return false;
+		}
+		await page.locator("#hiding-area").click();
+		await page.mouse.move(at.left, at.top);
+		await page.mouse.down();
+		await page.mouse.move(at.right, at.bottom, { steps: 2 });
+		await page.mouse.up();
+		await expect(page.locator("#hiding-area-list .hiding-item")).toHaveCount(1);
+		return true;
+	}
+
 	/** The panel for hiding data (027) knows the document as it is at the end. */
 	async #checkHurriedPanel(): Promise<void> {
 		const item = this.#page.locator("#hiding-list .hiding-item");
@@ -1014,6 +1067,7 @@ export class Walk {
 					await expect(panel.locator("#hiding-list .hiding-item")).toHaveCount(
 						1,
 					);
+					const black = random.whole(0, 1) === 1 && (await this.#blacken());
 					// In the language the walk has chosen.
 					const label = await panel.locator(".hiding-label").inputValue();
 					expect(label).toMatch(/^\[(?:ÚDAJ|DATA) 1\]$/);
@@ -1046,7 +1100,7 @@ export class Walk {
 						null,
 						{ title: null, producer: false },
 					);
-					return `strana ${index + 1}: „${text}“`;
+					return `strana ${index + 1}: „${text}“${black ? " a obdélník" : ""}`;
 				},
 			},
 			{

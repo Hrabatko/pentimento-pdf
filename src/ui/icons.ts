@@ -22,6 +22,7 @@ import infoCircle from "@tabler/icons/outline/info-circle.svg?raw";
 import key from "@tabler/icons/outline/key.svg?raw";
 import layoutSidebar from "@tabler/icons/outline/layout-sidebar.svg?raw";
 import lock from "@tabler/icons/outline/lock.svg?raw";
+import marquee from "@tabler/icons/outline/marquee-2.svg?raw";
 import maximize from "@tabler/icons/outline/maximize.svg?raw";
 import moon from "@tabler/icons/outline/moon.svg?raw";
 import pencil from "@tabler/icons/outline/pencil.svg?raw";
@@ -62,6 +63,7 @@ const ICONS: Readonly<Record<string, string>> = {
 	key,
 	"layout-sidebar": layoutSidebar,
 	lock,
+	marquee,
 	maximize,
 	moon,
 	pencil,
