@@ -268,6 +268,52 @@ describe("návrhy programu v seznamu (027)", () => {
 		assert.deepEqual(texts, ["[FIRMA 1], [E-MAIL 1]"]);
 	});
 
+	for (const [name, rows, visible, expected] of [
+		[
+			"IBAN skrytého účtu",
+			["účet 19-2000145399/0800", "IBAN CZ65 0800 0000 1920 0014 5399"],
+			"CZ65 0800 0000 1920 0014 5399",
+			"účet [ÚČET 1]\nIBAN CZ65 0800 0000 1920 0014 5399",
+		],
+		[
+			"telefon s předvolbou",
+			["tel. +420 777 123 456", "tel. 777123456, 777 123 456"],
+			"+420 777 123 456",
+			"tel. +420 777 123 456\ntel. [TELEFON 1], [TELEFON 1]",
+		],
+		[
+			"telefon rozdělený na dva řádky",
+			["volejte 777 123", "456 a tel. 777123456"],
+			"777 123 456",
+			"volejte 777 123\n456 a tel. [TELEFON 1]",
+		],
+	] as const) {
+		test(`jedno místo viditelné, jiný zápis téhož údaje skrytý: ${name}`, async () => {
+			const bytes = await pageWithRows(...rows);
+			const list = await listOf(bytes);
+			const [item] = list.items;
+			const place = item?.places.find(({ text }) => text === visible);
+			assert.ok(item !== undefined && place !== undefined);
+			list.setPlaceHidden(item.id, place.key, false);
+			// The check of the copy must not refuse what the user wants to see.
+			const { texts } = value(
+				await copyFrom(bytes, list.hiddenItems, list.plans),
+			);
+			assert.deepEqual(texts, [expected]);
+		});
+	}
+
+	test("DIČ s rodným číslem zůstane viditelné, i když se rodné číslo skrývá", async () => {
+		const bytes = await pageWithRows("r. č. 855101/0006, DIČ CZ8551010006");
+		const list = await listOf(bytes);
+		const tax = list.items.find(({ kind }) => kind === "tax-id");
+		list.setItemHidden(tax?.id ?? "", false);
+		const { texts } = value(
+			await copyFrom(bytes, list.hiddenItems, list.plans),
+		);
+		assert.deepEqual(texts, ["r. č. [RODNÉ ČÍSLO 1], DIČ CZ8551010006"]);
+	});
+
 	test("tabulka s mnoha malými buňkami přidání údaje nezdrží", async () => {
 		const { doc, page } = await newDocument();
 		for (let i = 0; i < 20; i++) {
