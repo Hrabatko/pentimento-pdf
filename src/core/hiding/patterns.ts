@@ -2,6 +2,7 @@
 // anywhere in the document, and also what else gives the same thing away – a
 // name in another case or the surname alone, a company without "s.r.o.", a name
 // in an e-mail address. Those are only "similar" and the user checks them.
+import { KNOWN_KINDS, type KnownKind } from "./known-data.ts";
 import {
 	comparable,
 	isDigit,
@@ -12,8 +13,13 @@ import {
 } from "./search-text.ts";
 import { WordForms } from "./word-forms.ts";
 
-export const HIDDEN_KINDS = ["person", "company", "address", "other"] as const;
-export type HiddenKind = (typeof HIDDEN_KINDS)[number];
+/** What the user says the marked text is. */
+export const MARKED_KINDS = ["person", "company", "address", "other"] as const;
+export type MarkedKind = (typeof MARKED_KINDS)[number];
+export type HiddenKind = MarkedKind | KnownKind;
+
+export const isKnownKind = (kind: HiddenKind): kind is KnownKind =>
+	KNOWN_KINDS.some((known) => known === kind);
 
 /** Part of the searched text, by the characters compared. */
 export interface Match {
@@ -23,13 +29,7 @@ export interface Match {
 	readonly rank: "whole" | "part" | "form";
 }
 
-export interface Pattern {
-	/** The longest text it may find, roughly. */
-	readonly reach: number;
-	/** The last sign when it isn't compared: the dot of "s.r.o.". */
-	readonly ending: string;
-	find(text: SearchText): Match[];
-}
+export type Pattern = (text: SearchText) => Match[];
 
 /** A shorter text would be found in every other word. */
 const MIN_LENGTH = 2;
@@ -74,14 +74,12 @@ export const isAbbreviation = (text: string): boolean =>
 const LEGAL_ENDINGS =
 	"spolsro spzoo sro as vos ks zs zú ops se ltd llc inc gmbh ag plc".split(" ");
 
-export function patternOf(kind: HiddenKind, text: string): Pattern | null {
+export function patternOf(kind: MarkedKind, text: string): Pattern | null {
 	const whole = comparable(text);
 	if (whole.length < MIN_LENGTH) {
 		return null;
 	}
-	const finders: Array<(text: SearchText) => Match[]> = [
-		(searched) => wholes(searched, whole, "whole"),
-	];
+	const finders: Pattern[] = [(searched) => wholes(searched, whole, "whole")];
 	if (kind === "person") {
 		finders.push(...personFinders(text));
 	} else if (kind === "company") {
@@ -89,13 +87,30 @@ export function patternOf(kind: HiddenKind, text: string): Pattern | null {
 	} else if (kind === "address") {
 		finders.push(...addressFinders(text));
 	} else {
-		finders.push((searched) => insideWords(searched, whole));
+		const others = otherNotations(whole);
+		finders.push(
+			(searched) => insideWords(searched, whole),
+			(searched) => others.flatMap((other) => wholes(searched, other, "form")),
+		);
 	}
-	return {
-		reach: text.length,
-		ending: /[^\p{L}\p{N}\s]$/u.exec(text.trim())?.[0] ?? "",
-		find: (searched) => finders.flatMap((find) => find(searched)),
-	};
+	return (searched) => finders.flatMap((find) => find(searched));
+}
+
+/**
+ * A number the program doesn't know (a birth number with a mistake in it) may
+ * also be written without the slash, or as a tax number.
+ */
+function otherNotations(number: string): string[] {
+	if (!/^[\d/]{8,11}$/.test(number)) {
+		return [];
+	}
+	const digits = number.replaceAll("/", "");
+	return [
+		digits,
+		`${digits.slice(0, 6)}/${digits.slice(6)}`,
+		`cz${digits}`,
+		`sk${digits}`,
+	].filter((other) => other !== number);
 }
 
 const letters = (text: string): number =>
@@ -256,7 +271,7 @@ class NameWord {
 	}
 }
 
-function personFinders(name: string): Array<(text: SearchText) => Match[]> {
+function personFinders(name: string): Pattern[] {
 	const tokens = name
 		.split(/[\s,]+/)
 		.map((token) => wordsOf(plainSearchText(token)).map(({ text }) => text))
@@ -338,7 +353,7 @@ function personFinders(name: string): Array<(text: SearchText) => Match[]> {
 	];
 }
 
-function companyFinders(name: string): Array<(text: SearchText) => Match[]> {
+function companyFinders(name: string): Pattern[] {
 	const base = name.replace(LEGAL_FORM, "");
 	const wanted = comparable(base);
 	if (letters(wanted) < 3) {
@@ -396,7 +411,7 @@ function companyFinders(name: string): Array<(text: SearchText) => Match[]> {
 }
 
 /** The street with the number says it all, also without the town. */
-function addressFinders(address: string): Array<(text: SearchText) => Match[]> {
+function addressFinders(address: string): Pattern[] {
 	const street = comparable(address.split(",")[0] ?? "");
 	const whole = comparable(address);
 	return street !== whole && /\p{N}/u.test(street) && letters(street) >= 3

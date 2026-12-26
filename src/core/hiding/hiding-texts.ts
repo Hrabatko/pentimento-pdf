@@ -17,6 +17,12 @@ export const LABEL_WORDS: Readonly<Record<HiddenKind, MessageKey>> = {
 	company: "hide.label.company",
 	address: "hide.label.address",
 	other: "hide.label.data",
+	"birth-number": "hide.label.birthNumber",
+	"company-id": "hide.label.companyId",
+	"tax-id": "hide.label.taxId",
+	account: "hide.label.account",
+	phone: "hide.label.phone",
+	email: "hide.label.email",
 };
 
 export interface Summary {
@@ -52,6 +58,11 @@ export function summaryOf(list: HidingList, hasPassword: boolean): Summary {
 				texts: shortList(texts),
 			}),
 		);
+	}
+	// The program never proposes these.
+	const byUser = new Set<HiddenKind>(["person", "company", "address"]);
+	if (!items.some(({ kind, hidden }) => hidden && byUser.has(kind))) {
+		warnings.push(message("hide.summary.onlySuggested"));
 	}
 	const add = (key: MessageKey, pages: readonly number[]): void => {
 		if (pages.length > 0) {

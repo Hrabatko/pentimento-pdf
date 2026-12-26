@@ -497,10 +497,30 @@ export const CS = {
 	"hide.label.company": "FIRMA",
 	"hide.label.address": "ADRESA",
 	"hide.label.data": "ÚDAJ",
+	"hide.label.birthNumber": "RODNÉ ČÍSLO",
+	"hide.label.companyId": "IČO",
+	"hide.label.taxId": "DIČ",
+	"hide.label.account": "ÚČET",
+	"hide.label.phone": "TELEFON",
+	"hide.label.email": "E-MAIL",
 	"hide.add": "Přidat",
 	"hide.list": "Údaje ke skrytí",
-	"hide.empty": "Zatím tu nic není. Přidejte první údaj, třeba jméno.",
+	"hide.empty":
+		"Jména, firmy a adresy program sám nepozná. Přidejte je, třeba označením na stránce.",
 	"hide.reading": "Prohledávám dokument…",
+	"hide.reading.cancel": "Zrušit hledání",
+	"hide.reading.cancelled": "Hledání je zrušené, seznam není úplný.",
+	"hide.reading.again": "Prohledat dokument",
+	"hide.suggested": "Návrhy programu",
+	"hide.suggested.none":
+		"Program nenašel žádné rodné číslo, IČO, DIČ, číslo účtu, telefon ani e-mail.",
+	"hide.suggested.count.one":
+		"Program našel {count} údaj. Co má zůstat vidět, odškrtněte.",
+	"hide.suggested.count.few":
+		"Program našel {count} údaje. Co má zůstat vidět, odškrtněte.",
+	"hide.suggested.count.other":
+		"Program našel {count} údajů. Co má zůstat vidět, odškrtněte.",
+	"hide.suggested.more": "Zobrazit další návrhy",
 	"hide.tooShort": "Text je moc krátký.",
 	"hide.notFound": "Takový text v dokumentu není. Hledají se celá slova.",
 	"hide.item.hidden": "Skrýt údaj {text}",
@@ -542,6 +562,8 @@ export const CS = {
 		"Část textu nejde přečíst, takže ani prohledat, na stránkách: {pages}",
 	"hide.summary.pictures":
 		"Do obrázků program nevidí; zůstanou, jak jsou, na stránkách: {pages}",
+	"hide.summary.onlySuggested":
+		"Žádné jméno, firmu ani adresu jste nepřidali. Program je sám nepozná a zůstanou vidět.",
 	"hide.summary.leftOut": "V kopii nebude",
 	"hide.summary.comments.one": "{count} komentář",
 	"hide.summary.comments.few": "{count} komentáře",

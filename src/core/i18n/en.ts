@@ -498,10 +498,31 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"hide.label.company": "COMPANY",
 	"hide.label.address": "ADDRESS",
 	"hide.label.data": "DATA",
+	"hide.label.birthNumber": "BIRTH NUMBER",
+	"hide.label.companyId": "COMPANY ID",
+	"hide.label.taxId": "TAX ID",
+	"hide.label.account": "ACCOUNT",
+	"hide.label.phone": "PHONE",
+	"hide.label.email": "EMAIL",
 	"hide.add": "Add",
 	"hide.list": "Data to hide",
-	"hide.empty": "Nothing here yet. Add the first item, for example a name.",
+	"hide.empty":
+		"The program can't recognise names, companies and addresses by itself. Add them, for example by selecting them on the page.",
 	"hide.reading": "Searching the document…",
+	"hide.reading.cancel": "Cancel the search",
+	"hide.reading.cancelled":
+		"The search was cancelled; the list isn't complete.",
+	"hide.reading.again": "Search the document",
+	"hide.suggested": "Suggested by the program",
+	"hide.suggested.none":
+		"The program found no birth number, company ID, tax ID, account number, phone number or email.",
+	"hide.suggested.count.one":
+		"The program found {count} item. Untick it if it should stay visible.",
+	"hide.suggested.count.few":
+		"The program found {count} items. Untick what should stay visible.",
+	"hide.suggested.count.other":
+		"The program found {count} items. Untick what should stay visible.",
+	"hide.suggested.more": "Show more suggestions",
 	"hide.tooShort": "The text is too short.",
 	"hide.notFound":
 		"There is no such text in the document. Only whole words are searched for.",
@@ -545,6 +566,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"Some text can't be read, and so not searched either, on pages: {pages}",
 	"hide.summary.pictures":
 		"The program doesn't see into pictures; they stay as they are on pages: {pages}",
+	"hide.summary.onlySuggested":
+		"You haven't added any name, company or address. The program can't recognise them by itself and they stay visible.",
 	"hide.summary.leftOut": "The copy won't contain",
 	"hide.summary.comments.one": "{count} comment",
 	"hide.summary.comments.few": "{count} comments",

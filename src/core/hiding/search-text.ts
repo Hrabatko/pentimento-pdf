@@ -52,12 +52,65 @@ export function withoutAccent(char: string): string {
 	return plain ?? char;
 }
 
+/** One of the characters a written one stands for: "ﬁ" is two letters. */
+interface Part {
+	/** It isn't compared, it only divides words. */
+	readonly isIgnored: boolean;
+	readonly lower: string;
+	readonly plain: string;
+	readonly isCapital: boolean;
+	readonly isInWord: boolean;
+}
+
+interface CharKind {
+	readonly isMark: boolean;
+	readonly isHyphen: boolean;
+	readonly isInvisible: boolean;
+	readonly isSpace: boolean;
+	readonly parts: readonly Part[];
+}
+
+function partOf(part: string): Part {
+	const lowered = part.toLowerCase().normalize("NFC");
+	const lower = lowered.length === 1 ? lowered : (lowered[0] ?? part);
+	return {
+		isIgnored: IGNORED.test(part),
+		lower,
+		plain: withoutAccent(lower),
+		isCapital: part !== part.toLowerCase(),
+		isInWord: LETTER_OR_DIGIT.test(lower),
+	};
+}
+
+/** Kinds of the usual characters (Latin, Greek and Cyrillic), each found once. */
+const USUAL_KINDS = new Map<string, CharKind>();
+const isUsual = (char: string): boolean => char.length === 1 && char < "\u0530";
+
+function kindOf(char: string): CharKind {
+	const known = USUAL_KINDS.get(char);
+	if (known !== undefined) {
+		return known;
+	}
+	const kind = {
+		isMark: MARK.test(char),
+		isHyphen: HYPHEN.test(char),
+		isInvisible: INVISIBLE.test(char),
+		isSpace: char.trim() === "",
+		// "½" is three characters.
+		parts: [...char.normalize("NFKC")].map(partOf),
+	};
+	if (isUsual(char)) {
+		USUAL_KINDS.set(char, kind);
+	}
+	return kind;
+}
+
 /** Joins separately written accents with their letters. */
 function composed(chars: readonly WrittenChar[]): WrittenChar[] {
 	const result: WrittenChar[] = [];
 	for (const item of chars) {
 		const last = result.at(-1);
-		if (MARK.test(item.char) && last !== undefined) {
+		if (kindOf(item.char).isMark && last !== undefined) {
 			result[result.length - 1] = {
 				...last,
 				char: (last.char + item.char).normalize("NFC"),
@@ -80,49 +133,44 @@ export function searchText(written: readonly WrittenChar[]): SearchText {
 	let spaced = true;
 	/** A dash right before: at the end of a row it may only divide a word. */
 	let hyphen = false;
+	/** The last compared character is a letter or a digit. */
+	let afterWord = false;
 	const chars = composed(written);
 	for (const { char, source, spaceBefore } of chars) {
 		if (spaceBefore) {
 			divided = true;
 			spaced = true;
 		}
-		if (HYPHEN.test(char)) {
+		const { isHyphen, isInvisible, isSpace, parts } = kindOf(char);
+		if (isHyphen) {
 			hyphen = true;
 			divided ||= char !== "\u00ad";
 			continue;
 		}
-		if (INVISIBLE.test(char)) {
+		if (isInvisible) {
 			continue;
 		}
-		if (char.trim() === "") {
+		if (isSpace) {
 			// Spaces at the end of a row don't matter to the dash before them.
 			divided = true;
 			spaced = true;
 			continue;
 		}
 		hyphen = false;
-		// "ﬁ" is two letters, "½" three characters.
-		for (const part of char.normalize("NFKC")) {
-			if (IGNORED.test(part)) {
+		for (const part of parts) {
+			if (part.isIgnored) {
 				divided = true;
 				continue;
 			}
-			const lower = part.toLowerCase().normalize("NFC");
-			const one = lower.length === 1 ? lower : (lower[0] ?? part);
-			const previous = text.at(-1);
-			breaks.push(
-				divided ||
-					!LETTER_OR_DIGIT.test(one) ||
-					previous === undefined ||
-					!LETTER_OR_DIGIT.test(previous),
-			);
+			breaks.push(divided || !part.isInWord || !afterWord);
 			spaces.push(spaced);
-			text += one;
-			plain += one < "\u0080" ? one : withoutAccent(one);
+			text += part.lower;
+			plain += part.plain;
 			sources.push(source);
-			capital.push(part !== part.toLowerCase());
+			capital.push(part.isCapital);
 			divided = false;
 			spaced = false;
+			afterWord = part.isInWord;
 		}
 	}
 	return {

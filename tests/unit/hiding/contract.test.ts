@@ -1,21 +1,20 @@
 // Celá smlouva (027): po skrytí lidí a firmy po nich v kopii nic nezůstane.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HidingList } from "../../../src/core/hiding/hiding-list.ts";
 import { summaryOf } from "../../../src/core/hiding/hiding-texts.ts";
 import { translate } from "../../../src/core/i18n/index.ts";
 import { CONTRACT_DATA, contractDocument } from "../../support/contract.ts";
-import { copyFrom, searched } from "../../support/hiding.ts";
+import { copyFrom, listOf } from "../../support/hiding.ts";
 import { unusedInFile } from "../../support/unused-in-file.ts";
 import { foundIn } from "../../support/whole-file.ts";
 import { value } from "../text/helpers.ts";
 
 test("smlouva bez jmen a firmy: text dává smysl a údaje nejsou nikde v souboru (027)", async () => {
 	const bytes = await (await contractDocument()).save();
-	const list = new HidingList(await searched(bytes));
-	assert.ok(list.add("person", CONTRACT_DATA.person, "JMÉNO").ok);
-	assert.ok(list.add("person", CONTRACT_DATA.otherPerson, "JMÉNO").ok);
-	assert.ok(list.add("company", CONTRACT_DATA.company, "FIRMA").ok);
+	const list = await listOf(bytes);
+	assert.ok(list.add("person", CONTRACT_DATA.person).ok);
+	assert.ok(list.add("person", CONTRACT_DATA.otherPerson).ok);
+	assert.ok(list.add("company", CONTRACT_DATA.company).ok);
 	const { warnings, leftOut } = summaryOf(list, false);
 	assert.deepEqual(
 		[...warnings, ...leftOut].map((text) => translate("cs", text)),
@@ -31,12 +30,12 @@ test("smlouva bez jmen a firmy: text dává smysl a údaje nejsou nikde v soubor
 		[
 			"SMLOUVA O DÍLO č. 2026/015",
 			"",
-			"Objednatel: [FIRMA 1], IČO 12345679,",
+			"Objednatel: [FIRMA 1], IČO [IČO 1],",
 			"se sídlem Dlouhá 12, 110 00 Praha 1, zastoupená jednatelem [JMÉNO 1]",
 			"",
-			"Zhotovitelka: [JMÉNO 2], r. č. 855101/0006, bytem Krátká 5, 602 00 Brno,",
-			"telefon +420 777 123 456, e-mail [JMÉNO 2],",
-			"číslo účtu 19-2000145399/0800",
+			"Zhotovitelka: [JMÉNO 2], r. č. [RODNÉ ČÍSLO 1], bytem Krátká 5, 602 00 Brno,",
+			"telefon [TELEFON 1], e-mail [E-MAIL 1],",
+			"číslo účtu [ÚČET 1]",
 			"",
 			"1. Zhotovitelka provede pro objednatele opravu střechy domu za cenu",
 			"125 000 Kč. Cenu uhradí [FIRMA 1] do 14 dnů od předání díla.",
@@ -52,7 +51,7 @@ test("smlouva bez jmen a firmy: text dává smysl a údaje nejsou nikde v soubor
 		[
 			"PŘÍLOHA Č. 1 – KONTAKTNÍ OSOBY",
 			"",
-			"[JMÉNO 1], [JMÉNO 1]",
+			"[JMÉNO 1], [E-MAIL 2]",
 			"[JMÉNO 1] je k zastižení ve všední dny od 8 do 16 hodin.",
 			"Reklamace vyřizuje paní [JMÉNO 1] kolegyně [JMÉNO 2].",
 			"",
@@ -71,6 +70,11 @@ test("smlouva bez jmen a firmy: text dává smysl a údaje nejsou nikde v soubor
 			"vesela",
 			"Stavby",
 			"Zeptat",
+			"12345679",
+			"855101",
+			"777 123",
+			"2000145399",
+			"example",
 		]),
 		[],
 	);

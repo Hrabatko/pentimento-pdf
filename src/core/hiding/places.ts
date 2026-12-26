@@ -2,7 +2,7 @@
 // also when they go on in the next row, and decides what belongs to which data.
 import { type Box, boxAround } from "../text/geometry.ts";
 import type { PageFlow, Segment } from "./page-flow.ts";
-import { isAbbreviation, type Match, type Pattern } from "./patterns.ts";
+import { isAbbreviation, type Match } from "./patterns.ts";
 import {
 	beginningOf,
 	endOf,
@@ -35,8 +35,16 @@ export interface Place<Id> extends Found {
 	readonly copies: ReadonlyArray<readonly Range[]>;
 }
 
-/** A text (a whole address) is in at most this many rows. */
-const MAX_ROWS = 6;
+/** What to look for on a page and whose the found places are. */
+export interface Finder<Owner> {
+	/** The longest text it may find, roughly. */
+	readonly reach: number;
+	/** The last sign of the text when it isn't compared: the dot of "s.r.o.". */
+	readonly ending: string;
+	/** The text is in at most this many rows. */
+	readonly rows: number;
+	find(text: SearchText): ReadonlyArray<Match & { readonly owner: Owner }>;
+}
 
 const MARK = /^\p{M}+$/u;
 
@@ -72,6 +80,10 @@ export function textAround(
 				: after,
 	};
 }
+
+/** Prepares the texts of the page, so that every search in it is fast. */
+export const prepareSearch = (flow: PageFlow): void =>
+	void textsOfSegments(flow);
 
 /** Prepared texts of the pieces of rows, the same for all data. */
 const prepared = new WeakMap<PageFlow, SearchText[]>();
@@ -134,6 +146,11 @@ function rangesOf(
 			end++;
 		}
 		const range = { from: i > 0 ? from : first, to: end };
+		if (i === 0 && first > from && flow.chars[first - 1] === "(") {
+			// The bracket of "(+420) 777 123 456" goes with the other one.
+			const inside = flow.chars.slice(first, end).join("");
+			range.from -= /^[^(]*\)/.test(inside) ? 1 : 0;
+		}
 		const next = flow.chars[end];
 		if (
 			i === parts.length - 1 &&
@@ -148,32 +165,37 @@ function rangesOf(
 	return ranges;
 }
 
-export function findPlaces(flow: PageFlow, pattern: Pattern): Found[] {
+export function findPlaces<Owner>(
+	flow: PageFlow,
+	finder: Finder<Owner>,
+): Map<Owner, Found[]> {
 	const { segments } = flow;
 	const texts = textsOfSegments(flow);
-	const found = new Map<string, Found>();
-	const reach = 2 * pattern.reach + 10;
+	const found = new Map<Owner, Map<string, Found>>();
+	const reach = 2 * finder.reach + 10;
 	const add = (path: readonly Segment[], searched: SearchText): void => {
 		const last = path.at(-1);
 		const crossing = path.length > 1;
-		for (const { from, to, rank } of pattern.find(searched)) {
+		for (const { from, to, rank, owner } of finder.find(searched)) {
 			const sources = searched.sources.slice(from, to);
-			const ranges = rangesOf(flow, path, sources, pattern.ending);
+			const ranges = rangesOf(flow, path, sources, finder.ending);
 			const inFirst = sources.some((source) => isIn(path[0], source));
 			const inLast = sources.some((source) => isIn(last, source));
 			if (ranges.length === 0 || (crossing && !(inFirst && inLast))) {
 				continue;
 			}
 			const key = ranges.map((range) => `${range.from}-${range.to}`).join();
-			const known = found.get(key);
+			const own = found.get(owner) ?? new Map<string, Found>();
+			const known = own.get(key);
 			if (known === undefined || RANKS[rank] < RANKS[known.rank]) {
-				found.set(key, { ranges, rank, text: textOf(flow, ranges) });
+				own.set(key, { ranges, rank, text: textOf(flow, ranges) });
 			}
+			found.set(owner, own);
 		}
 	};
 	const extend = (path: readonly Segment[], searched: SearchText): void => {
 		const last = path.at(-1);
-		if (last === undefined || path.length >= MAX_ROWS) {
+		if (last === undefined || path.length >= finder.rows) {
 			return;
 		}
 		for (const index of last.next) {
@@ -184,7 +206,7 @@ export function findPlaces(flow: PageFlow, pattern: Pattern): Found[] {
 			}
 			const joined = joinRows(searched, beginningOf(text, reach));
 			add([...path, next], joined);
-			if (text.text.length < pattern.reach) {
+			if (text.text.length < finder.reach) {
 				extend([...path, next], joined);
 			}
 		}
@@ -196,7 +218,9 @@ export function findPlaces(flow: PageFlow, pattern: Pattern): Found[] {
 			extend([segment], endOf(text, reach));
 		}
 	}
-	return [...found.values()];
+	return new Map(
+		[...found].map(([owner, places]) => [owner, [...places.values()]]),
+	);
 }
 
 /** The value of a filled-in field (or an added text) at the point of the page. */

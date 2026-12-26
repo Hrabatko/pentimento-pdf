@@ -10,11 +10,13 @@ import {
 	pagesWithoutText,
 	summaryOf,
 } from "../../../src/core/hiding/hiding-texts.ts";
-import type { HiddenKind } from "../../../src/core/hiding/patterns.ts";
+import type { MarkedKind } from "../../../src/core/hiding/patterns.ts";
 import { addedTextAt } from "../../../src/core/hiding/places.ts";
+import { comparable } from "../../../src/core/hiding/search-text.ts";
 import { type Message, translate } from "../../../src/core/i18n/index.ts";
 import {
 	copyFrom,
+	listOf,
 	newDocument,
 	pageWithRows,
 	readByPdfJs,
@@ -22,24 +24,14 @@ import {
 } from "../../support/hiding.ts";
 import { value } from "../text/helpers.ts";
 
-const WORDS = {
-	person: "JMÉNO",
-	company: "FIRMA",
-	address: "ADRESA",
-	other: "ÚDAJ",
-} as const;
-
 const cs = (text: Message): string => translate("cs", text);
 
 /** Adds the data and returns the id of its item. */
-function add(list: HidingList, kind: HiddenKind, text: string): string {
-	const added = list.add(kind, text, WORDS[kind]);
+function add(list: HidingList, kind: MarkedKind, text: string): string {
+	const added = list.add(kind, text);
 	assert.ok(added.ok, `${text}: ${added.ok ? "" : added.error}`);
 	return added.id;
 }
-
-const listOf = async (bytes: Uint8Array): Promise<HidingList> =>
-	new HidingList(await searched(bytes));
 
 /** What the list shows of the item: "text" hidden, "(text)" left visible. */
 const placesOf = (list: HidingList, id: string): string[] =>
@@ -69,7 +61,7 @@ describe("údaje a štítky (027)", () => {
 				["[FIRMA 1]", "Contoso s.r.o."],
 			],
 		);
-		const again = list.add("person", " jan  NOVÁK ", "JMÉNO");
+		const again = list.add("person", " jan  NOVÁK ");
 		assert.deepEqual(again, { ok: true, id: "u1", isNew: false });
 		assert.equal(list.items.length, 3);
 	});
@@ -91,12 +83,12 @@ describe("údaje a štítky (027)", () => {
 			["Dvořák", "not-found"],
 			["Nov", "not-found"],
 		]) {
-			assert.deepEqual(list.add("other", text ?? "", "ÚDAJ"), {
+			assert.deepEqual(list.add("other", text ?? ""), {
 				ok: false,
 				error,
 			});
 		}
-		assert.equal(list.isEmpty, true);
+		assert.equal(list.items.length, 0);
 	});
 
 	test("napsaný základní tvar, který v dokumentu je jen skloněný", async () => {
@@ -141,6 +133,160 @@ describe("údaje a štítky (027)", () => {
 			list.items.map(({ label }) => label),
 			["[JMÉNO 2]", "[JMÉNO 1]"],
 		);
+	});
+});
+
+describe("návrhy programu v seznamu (027)", () => {
+	const labels = (list: HidingList): string[][] =>
+		list.items.map(({ label, text }) => [label, text]);
+
+	test("každý údaj jednou, v pořadí na stránkách a zaškrtnutý", async () => {
+		const { doc, page } = await newDocument();
+		page(
+			{ x: 40, y: 300, text: "účet 19-2000145399, tel. +420 777 123 456" },
+			{ x: 40, y: 280, text: "platba na 000019-2000145399/0800" },
+		);
+		page(
+			{ x: 40, y: 300, text: "777123456 nebo jan@example.com" },
+			{ x: 40, y: 280, text: "CZ65 0800 0000 1920 0014 5399" },
+		);
+		const list = await listOf(await doc.save());
+		assert.deepEqual(labels(list), [
+			["[ÚČET 1]", "000019-2000145399/0800"],
+			["[TELEFON 1]", "+420 777 123 456"],
+			["[E-MAIL 1]", "jan@example.com"],
+		]);
+		assert.ok(
+			list.items.every(({ hidden, isSuggested }) => hidden && isSuggested),
+		);
+		assert.deepEqual(placesOf(list, list.items[0]?.id ?? ""), [
+			"19-2000145399",
+			"000019-2000145399/0800",
+			"CZ65 0800 0000 1920 0014 5399",
+		]);
+		assert.deepEqual(placesOf(list, list.items[1]?.id ?? ""), [
+			"+420 777 123 456",
+			"777123456",
+		]);
+		assert.equal(list.hasUserWork, false);
+	});
+
+	test("návrh není práce uživatele, jeho změna ano", async () => {
+		const bytes = await pageWithRows("tel. 777 123 456, tel. 605 111 222");
+		for (const change of [
+			(list: HidingList, id: string) => list.setItemHidden(id, false),
+			(list: HidingList, id: string) => list.rename(id, "[MOBIL]"),
+			(list: HidingList, id: string) => list.remove(id),
+			(list: HidingList, id: string) => {
+				const [place] = list.items[0]?.places ?? [];
+				list.setPlaceHidden(id, place?.key ?? "", false);
+			},
+			(list: HidingList) => {
+				add(list, "other", "tel");
+			},
+		]) {
+			const list = await listOf(bytes);
+			assert.equal(list.hasUserWork, false);
+			change(list, list.items[0]?.id ?? "");
+			assert.equal(list.hasUserWork, true);
+		}
+	});
+
+	test("odebraný návrh se po úpravě dokumentu nevrátí, nový přibude", async () => {
+		const list = await listOf(await pageWithRows("tel. 777 123 456"));
+		list.remove(list.items[0]?.id ?? "");
+		assert.deepEqual(labels(list), []);
+		list.setDocument(
+			await searched(
+				await pageWithRows("tel. +420777123456", "tel. 605 111 222"),
+			),
+		);
+		assert.deepEqual(labels(list), [["[TELEFON 1]", "605 111 222"]]);
+		// The user may still add it.
+		add(list, "other", "777 123 456");
+		assert.deepEqual(labels(list), [
+			["[TELEFON 1]", "605 111 222"],
+			["[TELEFON 2]", "777 123 456"],
+		]);
+	});
+
+	test("návrh ze smazané stránky se neukáže a po Zpět je zase tu", async () => {
+		const bytes = await pageWithRows("tel. 777 123 456", "jan@example.com");
+		const list = await listOf(bytes);
+		list.setItemHidden(list.items[0]?.id ?? "", false);
+		list.setDocument(await searched(await pageWithRows("jan@example.com")));
+		assert.deepEqual(labels(list), [["[E-MAIL 1]", "jan@example.com"]]);
+		assert.deepEqual(
+			list.hiddenItems.map(({ text }) => text),
+			["jan@example.com"],
+		);
+		list.setDocument(await searched(bytes));
+		assert.deepEqual(
+			list.items.map(({ label, hidden }) => [label, hidden]),
+			[
+				["[TELEFON 1]", false],
+				["[E-MAIL 1]", true],
+			],
+		);
+	});
+
+	test("ručně označený údaj, který program zná, je tentýž", async () => {
+		const list = await listOf(
+			await pageWithRows("tel. 777 123 456", "číslo 224.123.456"),
+		);
+		const [phone] = list.items;
+		list.setItemHidden(phone?.id ?? "", false);
+		assert.deepEqual(list.add("other", "+420777123456"), {
+			ok: true,
+			id: phone?.id,
+			isNew: false,
+		});
+		assert.deepEqual(
+			list.items.map(({ label, hidden }) => [label, hidden]),
+			[["[TELEFON 1]", true]],
+		);
+	});
+
+	test("údaj označený jako jméno nahradí návrh", async () => {
+		const list = await listOf(await pageWithRows("Pište jan@example.com"));
+		add(list, "person", "jan@example.com");
+		assert.deepEqual(labels(list), [["[JMÉNO 1]", "jan@example.com"]]);
+		// The program doesn't propose it again.
+		list.setDocument(await searched(await pageWithRows("jan@example.com")));
+		assert.deepEqual(labels(list), [["[JMÉNO 1]", "jan@example.com"]]);
+	});
+
+	test("firma se jménem v e-mailu: e-mail má svůj štítek", async () => {
+		const bytes = await pageWithRows(
+			"Contoso s.r.o., info@contoso.example.com",
+		);
+		const list = await listOf(bytes);
+		add(list, "company", "Contoso s.r.o.");
+		const { texts } = value(
+			await copyFrom(bytes, list.hiddenItems, list.plans),
+		);
+		assert.deepEqual(texts, ["[FIRMA 1], [E-MAIL 1]"]);
+	});
+
+	test("stovky údajů na mnoha stránkách nezdrží", async () => {
+		const { doc, page } = await newDocument();
+		for (let i = 0; i < 60; i++) {
+			page(
+				...Array.from({ length: 20 }, (_, row) => ({
+					x: 20,
+					y: 380 - 18 * row,
+					size: 9,
+					text: `Zaměstnanec, tel. 777 ${100 + i} ${100 + row}, e-mail z${i}x${row}@example.com`,
+				})),
+			);
+		}
+		const document = await searched(await doc.save());
+		const start = performance.now();
+		const list = new HidingList(document, () => "ÚDAJ");
+		assert.equal(list.items.length, 2400);
+		const time = performance.now() - start;
+		// One pass for each of them would take minutes.
+		assert.ok(time < 2000, `Seznam trval ${Math.round(time)} ms.`);
 	});
 });
 
@@ -216,11 +362,18 @@ describe("co zůstane viditelné (027)", () => {
 		);
 		const list = await listOf(bytes);
 		const id = add(list, "person", "Jan Novák");
-		for (const text of ["Jana Nováková", "novak@example.com"]) {
-			const form = list.items[0]?.forms.find((each) => each.text === text);
-			assert.ok(form, text);
-			list.setFormHidden(id, form.key, false);
-		}
+		const forms = (): string[] | undefined =>
+			list.items.find((each) => each.id === id)?.forms.map(({ text }) => text);
+		assert.deepEqual(forms(), ["Jana Nováková", "Novak", "Nováková"]);
+		list.setFormHidden(id, comparable("Jana Nováková"), false);
+		const [email] = list.items;
+		assert.deepEqual(
+			[email?.text, email?.label],
+			["novak@example.com", "[E-MAIL 1]"],
+		);
+		// The name in it doesn't hide it again.
+		list.setItemHidden(email?.id ?? "", false);
+		assert.deepEqual(forms(), ["Jana Nováková", "Novak", "Nováková"]);
 		const plans = list.plans;
 		assert.deepEqual(
 			plans.get(0)?.leave.map(({ text }) => text),

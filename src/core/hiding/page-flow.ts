@@ -109,16 +109,18 @@ export function charPlaces(
 	});
 }
 
-/** The box of a character on the page. */
-function charBox(
-	{ lineTm, ctm, textState: { size, rise } }: ShowRecord,
-	{ from, to }: { from: number; to: number },
-): Box {
+/** Boxes of the characters on the page. */
+function charBoxes(unit: ContentUnit, record: ShowRecord): Box[] {
+	const { lineTm, ctm, textState } = record;
 	const matrix = multiply(lineTm, ctm);
-	return boxAround(
-		[from, to].flatMap((x) => [
-			apply(matrix, x, rise - 0.25 * size),
-			apply(matrix, x, rise + 0.85 * size),
+	const bottom = textState.rise - 0.25 * textState.size;
+	const top = textState.rise + 0.85 * textState.size;
+	return charPlaces(unit, record).map(({ from, to }) =>
+		boxAround([
+			apply(matrix, from, bottom),
+			apply(matrix, from, top),
+			apply(matrix, to, bottom),
+			apply(matrix, to, top),
 		]),
 	);
 }
@@ -358,12 +360,10 @@ export function readFlow(units: PageUnits): SourcedFlow {
 			const from = chars.length;
 			const laneSpaces = spacesIn(lane);
 			for (const { drawn, record } of lane.pieces) {
-				const places = charPlaces(drawn.unit, record);
-				record.chars.forEach(({ char }, index) => {
-					const place = places[index] ?? { from: 0, to: 0 };
+				charBoxes(drawn.unit, record).forEach((box, index) => {
+					const char = record.chars[index]?.char;
 					spaces.push(laneSpaces[chars.length - from] === true ? 1 : 0);
 					chars.push(char ?? UNKNOWN);
-					const box = charBox(record, place);
 					boxes.push(...box);
 					scanned.push(isInPicture(record, box, units.imageAreas) ? 1 : 0);
 					sources.push({ drawn, record, index });

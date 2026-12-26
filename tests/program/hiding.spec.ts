@@ -35,7 +35,10 @@ test.afterEach(async () => {
 test("kopie se štítky vedle původního souboru a text ve schránce (027)", async () => {
 	const path = join(folder, NAME);
 	const original = Buffer.from(
-		await pageWithRows("Prodávající: Jan Novák", "podpis Novák"),
+		await pageWithRows(
+			"Prodávající: Jan Novák, tel. 777 123 456",
+			"podpis Novák",
+		),
 	);
 	await writeFile(path, original);
 	program = await launchProgram([path]);
@@ -53,7 +56,10 @@ test("kopie se štítky vedle původního souboru a text ve schránce (027)", as
 	await (await fromMenu(window, "Skrýt citlivé údaje…")).click();
 	await window.locator("#hiding-text").fill("Jan Novák");
 	await window.locator("#hiding-text").press("Enter");
-	await expect(panel.locator(".hiding-item")).toHaveCount(1);
+	await expect(panel.locator("#hiding-list .hiding-item")).toHaveCount(1);
+	await expect(panel.locator("#hiding-suggested .hiding-label")).toHaveValue(
+		"[TELEFON 1]",
+	);
 
 	// Another way to the original file is still the original file.
 	await answerDialogs(program, { save: path.toUpperCase() });
@@ -71,15 +77,17 @@ test("kopie se štítky vedle původního souboru a text ve schránce (027)", as
 	expect((await readdir(folder)).sort()).toEqual([NAME, COPY].sort());
 	expect(await readFile(path)).toEqual(original);
 	const copy = new Uint8Array(await readFile(join(folder, COPY)));
-	expect((await readByPdfJs(copy)).flat().join("\n")).toBe(
-		"Prodávající: [JMÉNO 1]\npodpis [JMÉNO 1]",
+	// A label is narrower than the text was, so there may be a space after it.
+	const written = (await readByPdfJs(copy)).flat().join("\n");
+	expect(written.replaceAll("] ,", "],")).toBe(
+		"Prodávající: [JMÉNO 1], tel. [TELEFON 1]\npodpis [JMÉNO 1]",
 	);
 
 	await window.locator("#hiding-copy").click();
 	await summary.locator("#hiding-confirm").click();
 	await expect(message).toHaveText("Text dokumentu se štítky je ve schránce.");
 	expect(await app.evaluate(() => Reflect.get(globalThis, "copiedText"))).toBe(
-		"--- Strana 1 ---\n\nProdávající: [JMÉNO 1]\npodpis [JMÉNO 1]\n",
+		"--- Strana 1 ---\n\nProdávající: [JMÉNO 1], tel. [TELEFON 1]\npodpis [JMÉNO 1]\n",
 	);
 	await expect(window).toHaveTitle(`${NAME} – Pentimento PDF`);
 });

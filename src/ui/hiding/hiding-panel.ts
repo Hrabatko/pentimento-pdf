@@ -1,13 +1,13 @@
 // The panel with the data to be hidden (spec 027): only shows the list and
 // passes on what the user wants; the list itself is in the core.
 import type { ListedItem, ListedPlace } from "../../core/hiding/hiding-list.ts";
-import { HIDDEN_KINDS, type HiddenKind } from "../../core/hiding/patterns.ts";
+import { MARKED_KINDS, type MarkedKind } from "../../core/hiding/patterns.ts";
 import { element } from "../dialogs.ts";
 import { tp, tr } from "../i18n.ts";
 import { insertIcons } from "../icons.ts";
 
 export interface PanelActions {
-	add(kind: HiddenKind, text: string): void;
+	add(kind: MarkedKind, text: string): void;
 	remove(id: string): void;
 	/** Returns the label as it will be. */
 	rename(id: string, label: string): string;
@@ -15,13 +15,19 @@ export interface PanelActions {
 	setFormHidden(id: string, form: string, hidden: boolean): void;
 	setPlaceHidden(id: string, place: string, hidden: boolean): void;
 	goTo(place: ListedPlace): void;
+	/** Searches the document again after it was cancelled. */
+	search(): void;
+	cancelSearch(): void;
 	save(): void;
 	copyText(): void;
 	close(): void;
 }
 
-/** So many places of one item are listed at once. */
+/** So many places of one item, or proposed items, are listed at once. */
 const PLACES_AT_ONCE = 100;
+const SUGGESTED_AT_ONCE = 100;
+
+export type SearchState = "reading" | "cancelled" | "done";
 
 function create<K extends keyof HTMLElementTagNameMap>(
 	tag: K,
@@ -54,7 +60,12 @@ export class HidingPanel {
 	readonly #kind = element("hiding-kind", HTMLSelectElement);
 	readonly #error = element("hiding-error", HTMLElement);
 	readonly #status = element("hiding-status", HTMLElement);
+	readonly #search = element("hiding-search", HTMLButtonElement);
+	readonly #empty = element("hiding-empty", HTMLElement);
 	readonly #list = element("hiding-list", HTMLUListElement);
+	readonly #suggested = element("hiding-suggested", HTMLElement);
+	readonly #suggestedHint = element("hiding-suggested-hint", HTMLElement);
+	readonly #suggestedList = element("hiding-suggested-list", HTMLUListElement);
 	readonly #save = element("hiding-save", HTMLButtonElement);
 	readonly #copy = element("hiding-copy", HTMLButtonElement);
 	/** Items with the list of places open, and how many of them are listed. */
@@ -62,7 +73,10 @@ export class HidingPanel {
 	/** Which place of the item the user was at. */
 	readonly #at = new Map<string, number>();
 	#items: readonly ListedItem[] = [];
-	#isReading = false;
+	/** How many of the proposed items are listed. */
+	#shownSuggested = SUGGESTED_AT_ONCE;
+	/** null = no document has been searched yet. */
+	#state: SearchState | null = null;
 
 	constructor(actions: PanelActions) {
 		this.#actions = actions;
@@ -74,6 +88,13 @@ export class HidingPanel {
 			},
 		);
 		this.#text.addEventListener("input", () => this.showError(""));
+		this.#search.addEventListener("click", () => {
+			if (this.#state === "reading") {
+				actions.cancelSearch();
+			} else {
+				actions.search();
+			}
+		});
 		this.#save.addEventListener("click", () => actions.save());
 		this.#copy.addEventListener("click", () => actions.copyText());
 		element("hiding-close", HTMLButtonElement).addEventListener("click", () =>
@@ -95,6 +116,8 @@ export class HidingPanel {
 		if (!open) {
 			this.#opened.clear();
 			this.#at.clear();
+			this.#shownSuggested = SUGGESTED_AT_ONCE;
+			this.#state = null;
 			this.offer("", "person");
 			this.showItems([]);
 		}
@@ -106,7 +129,7 @@ export class HidingPanel {
 	}
 
 	/** Fills in the text the user marked on the page. */
-	offer(text: string, kind: HiddenKind): void {
+	offer(text: string, kind: MarkedKind): void {
 		this.#text.value = text;
 		this.#kind.value = kind;
 		this.showError("");
@@ -116,8 +139,8 @@ export class HidingPanel {
 		this.#error.textContent = text;
 	}
 
-	setReading(reading: boolean): void {
-		this.#isReading = reading;
+	setSearch(state: SearchState): void {
+		this.#state = state;
 		this.#updateStatus();
 	}
 
@@ -131,11 +154,18 @@ export class HidingPanel {
 		this.#items = items;
 		// The list is made anew, but the user stays where they were in it.
 		const { activeElement } = document;
-		const focused = this.#list.contains(activeElement)
+		const focused = [this.#list, this.#suggestedList].some((list) =>
+			list.contains(activeElement),
+		)
 			? (activeElement?.id ?? "")
 			: "";
-		this.#list.replaceChildren(...items.map((item) => this.#item(item)));
+		this.#list.replaceChildren(
+			...items
+				.filter(({ isSuggested }) => !isSuggested)
+				.map((item) => this.#item(item)),
+		);
 		insertIcons(this.#list);
+		this.#showSuggested();
 		this.showRepeatedLabels(items);
 		if (focused !== "") {
 			(document.getElementById(focused) ?? this.#text).focus();
@@ -161,16 +191,57 @@ export class HidingPanel {
 		}
 	}
 
-	#chosenKind(): HiddenKind {
-		return HIDDEN_KINDS.find((kind) => kind === this.#kind.value) ?? "other";
+	/** What the program proposed, not all of a long list at once. */
+	#showSuggested(): void {
+		const suggested = this.#items.filter(({ isSuggested }) => isSuggested);
+		const count = this.#shownSuggested;
+		const rows = suggested.slice(0, count).map((item) => this.#item(item));
+		if (count < suggested.length) {
+			const more = create("button", "", tr("hide.suggested.more"));
+			more.type = "button";
+			more.addEventListener("click", () => {
+				this.#shownSuggested += SUGGESTED_AT_ONCE;
+				this.#showSuggested();
+				this.showRepeatedLabels(this.#items);
+				const next = suggested[count];
+				document.getElementById(`hiding-item-${next?.id}`)?.focus();
+			});
+			const row = create("li", "hiding-more");
+			row.append(more);
+			rows.push(row);
+		}
+		this.#suggestedList.replaceChildren(...rows);
+		insertIcons(this.#suggestedList);
+	}
+
+	#chosenKind(): MarkedKind {
+		return MARKED_KINDS.find((kind) => kind === this.#kind.value) ?? "other";
 	}
 
 	#updateStatus(): void {
-		this.#status.textContent = this.#isReading
-			? tr("hide.reading")
-			: this.#items.length === 0
-				? tr("hide.empty")
-				: "";
+		const state = this.#state;
+		this.#status.textContent =
+			state === "reading"
+				? tr("hide.reading")
+				: state === "cancelled"
+					? tr("hide.reading.cancelled")
+					: "";
+		this.#search.hidden = state !== "reading" && state !== "cancelled";
+		this.#search.textContent =
+			state === "reading"
+				? tr("hide.reading.cancel")
+				: state === "cancelled"
+					? tr("hide.reading.again")
+					: "";
+		const count = this.#items.filter(({ isSuggested }) => isSuggested).length;
+		this.#empty.hidden = this.#items.length > count;
+		this.#suggested.hidden = state !== "done" && count === 0;
+		this.#suggestedHint.textContent =
+			count > 0
+				? tp("hide.suggested.count", count)
+				: state === "done"
+					? tr("hide.suggested.none")
+					: "";
 	}
 
 	#item(item: ListedItem): HTMLLIElement {

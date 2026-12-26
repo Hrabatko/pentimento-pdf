@@ -410,7 +410,7 @@ export class Walk {
 
 	/** The panel for hiding data (027) knows the document as it is at the end. */
 	async #checkHurriedPanel(): Promise<void> {
-		const item = this.#page.locator(".hiding-item");
+		const item = this.#page.locator("#hiding-list .hiding-item");
 		if ((await item.count()) === 0) {
 			return;
 		}
@@ -1011,7 +1011,9 @@ export class Walk {
 					await panel.locator("#hiding-text").fill(text);
 					await panel.locator("#hiding-kind").selectOption("other");
 					await panel.locator("#hiding-add").click();
-					await expect(panel.locator(".hiding-item")).toHaveCount(1);
+					await expect(panel.locator("#hiding-list .hiding-item")).toHaveCount(
+						1,
+					);
 					// In the language the walk has chosen.
 					const label = await panel.locator(".hiding-label").inputValue();
 					expect(label).toMatch(/^\[(?:ÚDAJ|DATA) 1\]$/);

@@ -4,10 +4,11 @@
 import { type PDFDict, PDFName, type PDFObject } from "@cantoo/pdf-lib";
 import { ok, type Result } from "../result.ts";
 import type { PageUnits } from "../text/content-units.ts";
+import type { DataSearch } from "./data-search.ts";
 import { annotationsOf, fieldValue, isWidget } from "./flat-fields.ts";
 import { type PageFlow, UNKNOWN } from "./page-flow.ts";
-import type { HiddenKind, Pattern } from "./patterns.ts";
-import { type Found, findPlaces } from "./places.ts";
+import type { HiddenKind } from "./patterns.ts";
+import { type Found, prepareSearch } from "./places.ts";
 import {
 	type HidingError,
 	type HidingOptions,
@@ -16,6 +17,7 @@ import {
 	readPages,
 } from "./read-pages.ts";
 import { comparable } from "./search-text.ts";
+import { type Suggestion, suggestionsOn } from "./suggest.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
 
@@ -38,6 +40,8 @@ export interface SearchedPage {
 	readonly isWithoutText: boolean;
 	/** There are pictures the program doesn't see into. */
 	readonly hasPictures: boolean;
+	/** Data with a clear shape; the same ones may be there more than once. */
+	readonly suggestions: readonly Suggestion[];
 }
 
 export interface SearchedDocument {
@@ -52,6 +56,7 @@ const UNREADABLE: SearchedPage = {
 	hasUnknownText: false,
 	isWithoutText: false,
 	hasPictures: false,
+	suggestions: [],
 };
 
 /** Smaller pictures are lines, bullets and icons (points). */
@@ -98,8 +103,12 @@ const isSignature = (annotation: PDFDict): boolean =>
 	fieldValue(annotation, "FT") === name("Sig") &&
 	fieldValue(annotation, "V") !== undefined;
 
-function searchedPage({ units, flow }: OpenedPage): SearchedPage {
-	const { chars, spaces, boxes, scanned, segments } = flow;
+function searchedPage({ units, flow: read }: OpenedPage): SearchedPage {
+	const { chars, spaces, boxes, scanned, segments } = read;
+	// Without the references into the content, which only the copy needs.
+	const flow: PageFlow = { chars, spaces, boxes, scanned, segments };
+	// Page by page, so that the window may react in the meantime.
+	prepareSearch(flow);
 	const hasText = chars.some((char) => char.trim() !== "");
 	const isRecognised = ([x0, y0, x1, y1]: PageUnits["imageAreas"][number]) =>
 		scanned.some((inPicture, i) => {
@@ -113,8 +122,7 @@ function searchedPage({ units, flow }: OpenedPage): SearchedPage {
 			unit.operations.some(({ operator }) => PAINTING.has(operator)),
 		);
 	return {
-		// Without the references into the content, which only the copy needs.
-		flow: { chars, spaces, boxes, scanned, segments },
+		flow,
 		hasUnknownText: chars.includes(UNKNOWN),
 		isWithoutText: !hasText && !isEmpty,
 		hasPictures: units.imageAreas.some(
@@ -123,10 +131,11 @@ function searchedPage({ units, flow }: OpenedPage): SearchedPage {
 				area[3] - area[1] > SMALL_PICTURE &&
 				!isRecognised(area),
 		),
+		suggestions: suggestionsOn(flow),
 	};
 }
 
-const isInside = (inner: Found, outer: Found): boolean =>
+export const isInside = (inner: Found, outer: Found): boolean =>
 	inner.ranges.every(({ from, to }) =>
 		outer.ranges.some((range) => range.from <= from && range.to >= to),
 	);
@@ -158,9 +167,19 @@ export function withoutVisible(
 			);
 }
 
-/** All places of the item on the page, without the forms left visible. */
-export const findItem = (
+/** All places of the items on the page, without the forms left visible. */
+export const placesOfItems = (
 	flow: PageFlow,
-	pattern: Pattern,
-	{ visibleForms }: Pick<HiddenItem, "visibleForms">,
-): readonly Found[] => withoutVisible(findPlaces(flow, pattern), visibleForms);
+	search: DataSearch,
+	items: readonly HiddenItem[],
+): Map<string, readonly Found[]> => {
+	const found = search.placesOn(flow);
+	return new Map(
+		items.flatMap(({ id, visibleForms }) => {
+			const places = found.get(id);
+			return places === undefined
+				? []
+				: [[id, withoutVisible(places, visibleForms)]];
+		}),
+	);
+};

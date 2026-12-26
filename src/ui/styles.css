@@ -1396,6 +1396,26 @@ dialog h2 {
 	padding: 0.75rem 1rem;
 }
 
+/* The state of the search with the button that stops or repeats it. */
+.hiding-search {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.hiding-search button:not([hidden]) {
+	margin-bottom: 0.5rem;
+}
+
+#hiding-suggested {
+	margin-top: 1rem;
+}
+
+.hiding-more {
+	margin-top: 0.5rem;
+}
+
 .hiding-list,
 .hiding-list ul {
 	margin: 0;

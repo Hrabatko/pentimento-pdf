@@ -1,6 +1,6 @@
 // What a marked text most likely is (spec 027). Only a proposal: the user
 // chooses with one click, so a mistake costs nothing.
-import { type HiddenKind, hasLegalForm } from "./patterns.ts";
+import { hasLegalForm, type MarkedKind } from "./patterns.ts";
 
 /** "110 00", "602 00 Brno": a Czech or Slovak postcode. */
 const POSTCODE = /(?<!\d)\d{3} ?\d{2}(?!\d)(?=$|[,\s]+\p{L})/u;
@@ -9,7 +9,7 @@ const STREET = /^\p{L}[\p{L}. ]*[\p{L}.] \d{1,4}(?:\/\d{1,4}\p{L}?)?(?:,.*)?$/u;
 const NAME = /^(?:\p{Lu}[\p{L}'’]*[.-]?){1,3}$/u;
 
 /** `after` = what is written after the text in the document. */
-export function guessKind(text: string, after = ""): HiddenKind {
+export function guessKind(text: string, after = ""): MarkedKind {
 	const written = text.replace(/\s+/g, " ").trim();
 	if (hasLegalForm(written, after)) {
 		return "company";

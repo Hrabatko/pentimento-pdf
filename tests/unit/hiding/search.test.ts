@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { StandardFonts } from "@cantoo/pdf-lib";
-import { findItem, readForHiding } from "../../../src/core/hiding/hide-data.ts";
+import { DataSearch } from "../../../src/core/hiding/data-search.ts";
+import { readForHiding } from "../../../src/core/hiding/hide-data.ts";
 import { patternOf } from "../../../src/core/hiding/patterns.ts";
 import {
 	found,
@@ -337,10 +338,10 @@ test("hustých 100 stran se přečte a prohledá rychle a stránky pustí okno k
 		item("company", "Contoso Stavby, s.r.o."),
 		item("other", "nic takového"),
 	]) {
-		const pattern = patternOf(each.kind, each.text);
-		assert.ok(pattern !== null);
+		const search = new DataSearch([each]);
 		for (const { flow } of pages) {
-			places += flow === null ? 0 : findItem(flow, pattern, each).length;
+			places +=
+				flow === null ? 0 : (search.placesOn(flow).get(each.id)?.length ?? 0);
 		}
 	}
 	const time = performance.now() - start;

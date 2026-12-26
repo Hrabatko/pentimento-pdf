@@ -28,13 +28,23 @@ export function cleanLabel(text: string): string {
 		.slice(0, LONGEST);
 }
 
-/** "[JMÉNO 1]", "[JMÉNO 2]"… – the first one not used yet. */
-export function nextLabel(word: string, used: Iterable<string>): string {
-	const taken = new Set([...used].map(comparable));
-	for (let number = 1; ; number++) {
-		const label = `[${word} ${number}]`;
-		if (!taken.has(comparable(label))) {
-			return label;
+/** Gives "[JMÉNO 1]", "[JMÉNO 2]"… – always the first one not used yet. */
+export class LabelNumbers {
+	readonly #taken: Set<string>;
+	/** The last number of each word. */
+	readonly #numbers = new Map<string, number>();
+
+	constructor(used: Iterable<string>) {
+		this.#taken = new Set([...used].map(comparable));
+	}
+
+	next(word: string): string {
+		for (let number = (this.#numbers.get(word) ?? 0) + 1; ; number++) {
+			const label = `[${word} ${number}]`;
+			if (!this.#taken.has(comparable(label))) {
+				this.#numbers.set(word, number);
+				return label;
+			}
 		}
 	}
 }

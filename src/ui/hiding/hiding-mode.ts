@@ -17,7 +17,7 @@ import {
 	pagesWithoutText,
 	summaryOf,
 } from "../../core/hiding/hiding-texts.ts";
-import type { HiddenKind } from "../../core/hiding/patterns.ts";
+import type { MarkedKind } from "../../core/hiding/patterns.ts";
 import { addedTextAt } from "../../core/hiding/places.ts";
 import type { HidingError } from "../../core/hiding/read-pages.ts";
 import {
@@ -78,8 +78,12 @@ export class HidingMode {
 	readonly #marks: PlaceMarks;
 	#list: HidingList | null = null;
 	/** The state of the document the list belongs to. */
+	#listed: Uint8Array | null = null;
+	/** The one that is being read, or was the last time. */
 	#bytes: Uint8Array | null = null;
 	#reading: Promise<HidingList | null> | null = null;
+	/** The user has stopped the search. */
+	#isCancelled = false;
 	/** Counts the changes of the list; the last one a copy was made of. */
 	#changes = 0;
 	#copied = 0;
@@ -112,6 +116,10 @@ export class HidingMode {
 					list.setPlaceHidden(id, place, hidden),
 			),
 			goTo: (place) => this.#marks.goTo(place),
+			search: () => void this.#upToDate(),
+			cancelSearch: () => {
+				this.#isCancelled = true;
+			},
 			save: () => void this.#makeCopy("hide.save"),
 			copyText: () => void this.#makeCopy("hide.copy"),
 			close: () => void this.#close(),
@@ -126,9 +134,9 @@ export class HidingMode {
 		onLanguageChange(() => this.#panel.updateTexts());
 	}
 
-	/** Closing would lose data marked by hand no copy was made of yet. */
+	/** Closing would lose the work of the user no copy was made of yet. */
 	get isUnfinished(): boolean {
-		return this.#list?.isEmpty === false && this.#changes !== this.#copied;
+		return this.#list?.hasUserWork === true && this.#changes !== this.#copied;
 	}
 
 	async open(): Promise<void> {
@@ -141,6 +149,7 @@ export class HidingMode {
 	/** Another document has been opened. */
 	reset(): void {
 		this.#list = null;
+		this.#listed = null;
 		this.#bytes = null;
 		this.#reading = null;
 		this.#changes = 0;
@@ -197,7 +206,8 @@ export class HidingMode {
 	}
 
 	async #read(bytes: Uint8Array): Promise<HidingList | null> {
-		this.#panel.setReading(true);
+		this.#isCancelled = false;
+		this.#panel.setSearch("reading");
 		// The places may be elsewhere now.
 		this.#marks.clear();
 		const breathe = breather();
@@ -205,25 +215,32 @@ export class HidingMode {
 			loadFont: loadFallbackFont,
 			onPage: async () => {
 				await breathe();
-				return bytes === this.#bytes;
+				return bytes === this.#bytes && !this.#isCancelled;
 			},
 		});
 		if (bytes !== this.#bytes) {
 			return this.#upToDate();
 		}
-		this.#panel.setReading(false);
+		if (!read.ok && read.error.kind === "cancelled") {
+			// The next search starts from the beginning.
+			this.#reading = null;
+			this.#panel.setSearch("cancelled");
+			return null;
+		}
 		if (!read.ok) {
 			this.#showError(read.error);
 			this.reset();
 			return null;
 		}
+		this.#listed = bytes;
 		this.#useDocument(read.value);
+		this.#panel.setSearch("done");
 		return this.#list;
 	}
 
 	#useDocument(document: SearchedDocument): void {
 		if (this.#list === null) {
-			this.#list = new HidingList(document);
+			this.#list = new HidingList(document, (kind) => tr(LABEL_WORDS[kind]));
 		} else {
 			this.#list.setDocument(document);
 			// The copy is of the document before the change.
@@ -240,15 +257,18 @@ export class HidingMode {
 	#showList(): void {
 		const items = this.#list?.items ?? [];
 		this.#panel.showItems(items);
-		this.#marks.show(items.flatMap(({ places }) => places));
+		// The places of a document changed meanwhile would be elsewhere.
+		if (this.#listed === this.#deps.currentBytes()) {
+			this.#marks.show(items.flatMap(({ places }) => places));
+		}
 	}
 
-	async #add(kind: HiddenKind, text: string): Promise<void> {
+	async #add(kind: MarkedKind, text: string): Promise<void> {
 		const list = await this.#upToDate();
 		if (list === null) {
 			return;
 		}
-		const added = list.add(kind, text, tr(LABEL_WORDS[kind]));
+		const added = list.add(kind, text);
 		if (!added.ok) {
 			this.#panel.showError(
 				tr(added.error === "too-short" ? "hide.tooShort" : "hide.notFound"),

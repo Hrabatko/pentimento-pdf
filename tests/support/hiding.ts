@@ -1,6 +1,5 @@
 // Helpers for the tests of hiding personal data (spec 027): documents written
 // row by row, the search and the copy as the program does them.
-import assert from "node:assert/strict";
 import fontkit from "@cantoo/fontkit";
 import {
 	PDFArray,
@@ -17,15 +16,19 @@ import {
 	createCopy,
 	type PagePlan,
 } from "../../src/core/hiding/create-copy.ts";
+import { DataSearch } from "../../src/core/hiding/data-search.ts";
 import {
-	findItem,
 	type HiddenItem,
+	placesOfItems,
 	readForHiding,
 	type SearchedDocument,
 } from "../../src/core/hiding/hide-data.ts";
-import { type HiddenKind, patternOf } from "../../src/core/hiding/patterns.ts";
+import { HidingList } from "../../src/core/hiding/hiding-list.ts";
+import { LABEL_WORDS } from "../../src/core/hiding/hiding-texts.ts";
+import type { HiddenKind } from "../../src/core/hiding/patterns.ts";
 import { assignPlaces, type Place } from "../../src/core/hiding/places.ts";
 import type { HidingError } from "../../src/core/hiding/read-pages.ts";
+import { message, translate } from "../../src/core/i18n/index.ts";
 import type { Result } from "../../src/core/result.ts";
 import { readByPdfJs as readPieces } from "../../src/ui/hiding/other-reader.ts";
 import { loadFallback, value } from "../unit/text/helpers.ts";
@@ -118,21 +121,19 @@ export async function placesIn(
 	...items: readonly HiddenItem[]
 ): Promise<Place<string>[][]> {
 	const { pages } = await searched(bytes);
+	const search = new DataSearch(items);
 	return pages.map(({ flow }) =>
-		flow === null
-			? []
-			: assignPlaces(
-					flow,
-					new Map(
-						items.map((each) => {
-							const pattern = patternOf(each.kind, each.text);
-							assert.ok(pattern, `„${each.text}“ nejde hledat.`);
-							return [each.id, findItem(flow, pattern, each)];
-						}),
-					),
-				),
+		flow === null ? [] : assignPlaces(flow, placesOfItems(flow, search, items)),
 	);
 }
+
+/** Words for the labels, as in the Czech program. */
+export const czechWord = (kind: HiddenKind): string =>
+	translate("cs", message(LABEL_WORDS[kind]));
+
+/** The list with what the program proposes. */
+export const listOf = async (bytes: Uint8Array): Promise<HidingList> =>
+	new HidingList(await searched(bytes), czechWord);
 
 /** What was found, in the order on the page: "text" or "text (similar)". */
 export async function found(

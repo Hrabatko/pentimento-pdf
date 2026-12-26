@@ -22,9 +22,11 @@ import { dictIn, readFont, streamBytes } from "../text/fonts.ts";
 import type { Box } from "../text/geometry.ts";
 import { collectShowRecords } from "../text/text-lines.ts";
 import type { PagePlan } from "./create-copy.ts";
-import { findItem, type HiddenItem } from "./hide-data.ts";
+import { DataSearch, Dictionary } from "./data-search.ts";
+import { type HiddenItem, placesOfItems } from "./hide-data.ts";
+import { notationsOf } from "./known-data.ts";
 import type { PageFlow } from "./page-flow.ts";
-import { patternOf, wholes } from "./patterns.ts";
+import { isKnownKind, wholes } from "./patterns.ts";
 import { assignPlaces, boxOfRange, type Found, mostlySame } from "./places.ts";
 import {
 	type HidingError,
@@ -70,24 +72,13 @@ export async function checkCopy(
 		return opened;
 	}
 	const doc = opened.value;
-	const patterns = items.flatMap((item) => {
-		const pattern = patternOf(item.kind, item.text);
-		return pattern === null ? [] : [{ item, pattern }];
-	});
+	const search = new DataSearch(items);
 	const texts: string[] = [];
 	/** Nested objects read with the pages. */
 	const objects = new Set<PDFObject>();
 	let found: number | null = null;
 	const read = await readPages(doc, options, ({ index, units, flow }) => {
-		const places = assignPlaces(
-			flow,
-			new Map(
-				patterns.map(({ item, pattern }) => [
-					item.id,
-					findItem(flow, pattern, item),
-				]),
-			),
-		);
+		const places = assignPlaces(flow, placesOfItems(flow, search, items));
 		const left = visible.get(index) ?? [];
 		if (places.some((place) => !isLeft(flow, place, left))) {
 			found ??= index;
@@ -152,7 +143,7 @@ function countTexts(left: readonly Found[]): Map<string, number> {
  */
 function isIn(
 	texts: readonly SearchText[],
-	hidden: readonly string[],
+	hidden: Dictionary<string>,
 	left: ReadonlyMap<string, number>,
 ): boolean {
 	const divided = [...left]
@@ -162,11 +153,10 @@ function isIn(
 				count,
 		)
 		.map(([shown]) => shown);
-	const wanted = hidden.filter(
-		(data) => !divided.some((shown) => shown.includes(data)),
-	);
 	return texts.some((text) => {
-		const places = wanted.flatMap((data) => wholes(text, data));
+		const places = hidden
+			.find(text)
+			.filter(({ owner }) => !divided.some((shown) => shown.includes(owner)));
 		if (places.length === 0) {
 			return false;
 		}
@@ -194,21 +184,28 @@ function isLeft(
 function hiddenTexts(
 	items: readonly HiddenItem[],
 	plans: ReadonlyMap<number, PagePlan>,
-): string[] {
-	const texts = new Set(items.map(({ text }) => comparable(text)));
-	for (const { hide } of plans.values()) {
-		for (const { text } of hide) {
-			texts.add(comparable(text));
+): Dictionary<string> {
+	const written = [...plans.values()].flatMap(({ hide }) => hide);
+	const texts = new Dictionary<string>();
+	for (const text of [
+		...[...items, ...written].map(({ text }) => comparable(text)),
+		// Also as nobody has written them on the pages: an account as an IBAN.
+		...items.flatMap(({ kind, text }) =>
+			isKnownKind(kind) ? notationsOf(kind, text) : [],
+		),
+	]) {
+		if (text.length >= MIN_IN_FILE) {
+			texts.add(text, text);
 		}
 	}
-	return [...texts].filter((text) => text.length >= MIN_IN_FILE);
+	return texts;
 }
 
 /** Texts anywhere in the file: in descriptions, in drawings outside the pages. */
 function isInFile(
 	doc: PDFDocument,
 	read: ReadonlySet<PDFObject>,
-	hidden: readonly string[],
+	hidden: Dictionary<string>,
 	left: ReadonlyMap<string, number>,
 ): boolean {
 	/** A string is never divided: only the texts left visible may be in it. */

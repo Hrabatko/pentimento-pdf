@@ -32,7 +32,12 @@ const SECOND = ["Podpis: JAN NOVÁK", "Kontakt: jan.novak@example.com"];
 const panel = (page: Page): Locator => page.locator("#hiding-panel");
 const field = (page: Page): Locator => panel(page).getByLabel("Text ke skrytí");
 const kind = (page: Page): Locator => panel(page).getByLabel("Co to je");
-const items = (page: Page): Locator => panel(page).locator(".hiding-item");
+/** What the user has added. */
+const items = (page: Page): Locator =>
+	page.locator("#hiding-list .hiding-item");
+/** What the program proposed. */
+const suggested = (page: Page): Locator =>
+	page.locator("#hiding-suggested .hiding-item");
 const marks = (page: Page): Locator => page.locator(".hiding-mark");
 const summary = (page: Page): Locator => page.locator("#hiding-dialog");
 const message = (page: Page): Locator => page.locator("#message-text");
@@ -66,6 +71,7 @@ async function open(
 async function openPanel(page: Page): Promise<void> {
 	await (await fromMenu(page, "Skrýt citlivé údaje…")).click();
 	await expect(field(page)).toBeFocused();
+	await expect(page.locator("#hiding-status")).toBeEmpty();
 }
 
 async function add(page: Page, text: string, what = "Jméno"): Promise<void> {
@@ -138,7 +144,7 @@ const textOf = async (bytes: Uint8Array): Promise<string> =>
 		.flat()
 		.join(" ")
 		.replace(/\s+/g, " ")
-		.replaceAll("] ,", "],");
+		.replace(/\] ([,.])/g, "]$1");
 
 test("celá cesta: označit, zkontrolovat souhrn, uložit kopii; dokument se nezmění", async ({
 	page,
@@ -148,9 +154,16 @@ test("celá cesta: označit, zkontrolovat souhrn, uložit kopii; dokument se nez
 	page.on("request", (request) => requests.push(request.url()));
 	const original = await open(page);
 	await openPanel(page);
-	await expect(panel(page)).toContainText("Zatím tu nic není.");
+	await expect(page.locator("#hiding-empty")).toHaveText(
+		"Jména, firmy a adresy program sám nepozná. Přidejte je, třeba označením na stránce.",
+	);
+	await expect(suggested(page)).toHaveCount(1);
+	const email = panel(page).getByLabel("Skrýt údaj jan.novak@example.com");
+	await expect(email).toBeChecked();
+	await email.uncheck();
 	await expect(button(panel(page), "Uložit kopii…")).toBeDisabled();
 	await expect(button(panel(page), "Zkopírovat text")).toBeDisabled();
+	await email.check();
 
 	await add(page, "Jan Novák");
 	await add(page, "Contoso Stavby", "Firma");
@@ -165,10 +178,11 @@ test("celá cesta: označit, zkontrolovat souhrn, uložit kopii; dokument se nez
 				),
 			),
 	).toEqual(["[JMÉNO 1]", "[FIRMA 1]", "[ADRESA 1]"]);
-	await expect(items(page).first()).toContainText("5 míst");
+	await expect(items(page).first()).toContainText("4 místa");
+	await expect(page.locator("#hiding-empty")).toBeHidden();
 
 	await button(panel(page), "Uložit kopii…").click();
-	await expect(summary(page)).toContainText("Skryjí se 3 údaje na 7 místech.");
+	await expect(summary(page)).toContainText("Skryjí se 4 údaje na 7 místech.");
 	await expect(summary(page)).toContainText("popisné údaje, přílohy a skripty");
 	await expect(summary(page)).toContainText("Program nemusel najít všechno.");
 	await button(summary(page), "Zrušit").click();
@@ -181,7 +195,7 @@ test("celá cesta: označit, zkontrolovat souhrn, uložit kopii; dokument se nez
 		"Prodávající [JMÉNO 1], bytem [ADRESA 1] " +
 			"Kupující [FIRMA 1], IČO 12345678 " +
 			"[JMÉNO 1] předá věc paní [JMÉNO 1] do pěti dnů. " +
-			"Podpis: [JMÉNO 1] Kontakt: [JMÉNO 1]",
+			"Podpis: [JMÉNO 1] Kontakt: [E-MAIL 1]",
 	);
 	expect(
 		await foundIn(copy, ["Novák", "NOVÁK", "novak", "Contoso", "Dlouhá"]),
@@ -222,7 +236,12 @@ test("označení myší: celá slova, druh údaje a místa vidět na stránce", 
 		await expect(field(page)).toHaveValue(text);
 		await expect(kind(page).locator("option:checked")).toHaveText(what);
 	}
-	await expect(marks(page)).toHaveCount(0);
+	// Nothing is added before the user agrees; the e-mail on the next page is
+	// proposed by the program.
+	await expect(items(page)).toHaveCount(0);
+	await expect(
+		page.locator('.page[data-page-number="1"] .hiding-mark'),
+	).toHaveCount(0);
 
 	// A new item goes in with Enter; the marks are where the text is.
 	await markText(page, "Jan Novák");
@@ -255,14 +274,14 @@ test("podobné tvary, jednotlivá místa a celý údaj jde nechat viditelné", a
 	const similar = panel(page).getByRole("group", {
 		name: "Podobné – zkontrolujte",
 	});
-	await expect(similar.getByRole("checkbox")).toHaveCount(3);
-	await expect(similar.getByRole("checkbox", { checked: true })).toHaveCount(3);
+	await expect(similar.getByRole("checkbox")).toHaveCount(2);
+	await expect(similar.getByRole("checkbox", { checked: true })).toHaveCount(2);
 	const wife = similar.getByLabel("Novákové (1×)");
 	await wife.uncheck();
 	await expect(wife).toBeFocused();
 	await expect(marks(page).and(page.locator(".is-visible"))).toHaveCount(1);
 
-	await panel(page).getByText("5 míst").click();
+	await panel(page).getByText("4 místa").click();
 	const place = panel(page).getByLabel("Skrýt na straně 2: JAN NOVÁK");
 	await place.uncheck();
 	await expect(place).toBeFocused();
@@ -280,7 +299,7 @@ test("podobné tvary, jednotlivá místa a celý údaj jde nechat viditelné", a
 	const copy = await saveCopy(page);
 	const text = await textOf(copy);
 	expect(text).toContain("[JMÉNO 1] předá věc paní Novákové");
-	expect(text).toContain("Podpis: JAN NOVÁK Kontakt: [JMÉNO 1]");
+	expect(text).toContain("Podpis: JAN NOVÁK Kontakt: [E-MAIL 1]");
 
 	await button(panel(page), "Uložit kopii…").click();
 	await expect(summary(page)).toContainText(
@@ -290,9 +309,164 @@ test("podobné tvary, jednotlivá místa a celý údaj jde nechat viditelné", a
 	await expect(summary(page)).toBeHidden();
 
 	await panel(page).getByLabel("Skrýt údaj Jan Novák").uncheck();
+	await panel(page).getByLabel("Skrýt údaj jan.novak@example.com").uncheck();
 	await expect(button(panel(page), "Uložit kopii…")).toBeDisabled();
 	await panel(page).getByLabel("Skrýt údaj Jan Novák").check();
 	await expect(place).not.toBeChecked();
+});
+
+test("návrhy programu: co pozná, co ne a co má zůstat vidět", async ({
+	page,
+}) => {
+	const { doc, page: write } = await newDocument();
+	write(
+		...[
+			"Klient A, IČO: 12345679, DIČ: CZ12345679",
+			"Eva Veselá, r. č. 855101/0006, tel. +420 777 123 456",
+			"účet 19-2000145399/0800, eva@example.com",
+			"cena 125 000 000 Kč do 30. 11. 2026, č. 89/2012 Sb.",
+			"Volejte prosím na číslo 777 123",
+			"456 nebo na 777123456.",
+		].map((text, i) => ({ x: 20, y: 350 - 24 * i, text })),
+	);
+	await gotoApp(page);
+	await openBytes(page, NAME, await doc.save());
+	await expectOpened(page, NAME, 1);
+	await openPanel(page);
+	const labels = (): Promise<string[]> =>
+		suggested(page)
+			.locator(".hiding-label")
+			.evaluateAll((all) =>
+				all.map((one) => (one instanceof HTMLInputElement ? one.value : "")),
+			);
+	await expect(panel(page)).toContainText(
+		"Program našel 6 údajů. Co má zůstat vidět, odškrtněte.",
+	);
+	expect(await labels()).toEqual([
+		"[IČO 1]",
+		"[DIČ 1]",
+		"[RODNÉ ČÍSLO 1]",
+		"[TELEFON 1]",
+		"[ÚČET 1]",
+		"[E-MAIL 1]",
+	]);
+	// The phone is there three times, once divided by the end of a row.
+	await expect(suggested(page).nth(3)).toContainText("3 místa");
+	await expect(marks(page)).toHaveCount(9);
+
+	// The amount can still be added by hand.
+	await add(page, "125 000 000 Kč", "Jiný údaj");
+	await panel(page).getByLabel("Skrýt údaj CZ12345679").uncheck();
+	await button(panel(page), "Odebrat ze seznamu: eva@example.com").click();
+	await expect(suggested(page)).toHaveCount(5);
+	await button(panel(page), "Uložit kopii…").click();
+	await expect(summary(page)).toContainText(
+		"Žádné jméno, firmu ani adresu jste nepřidali.",
+	);
+	await button(summary(page), "Zrušit").click();
+	await add(page, "Eva Veselá");
+	expect(await textOf(await saveCopy(page))).toBe(
+		"Klient A, IČO: [IČO 1], DIČ: CZ12345679 " +
+			"[JMÉNO 1], r. č. [RODNÉ ČÍSLO 1], tel. [TELEFON 1] " +
+			"účet [ÚČET 1], eva@example.com " +
+			"cena [ÚDAJ 1] do 30. 11. 2026, č. 89/2012 Sb. " +
+			"Volejte prosím na číslo [TELEFON 1] nebo na [TELEFON 1].",
+	);
+	await expect(summary(page)).toBeHidden();
+	await button(panel(page), "Uložit kopii…").click();
+	await expect(summary(page)).not.toContainText("jste nepřidali");
+});
+
+test("hledání jde zrušit a spustit znovu, okno mezitím reaguje", async ({
+	page,
+}) => {
+	const { doc, page: write } = await newDocument();
+	for (let i = 0; i < 150; i++) {
+		write(
+			...Array.from({ length: 30 }, (_, row) => ({
+				x: 20,
+				y: 380 - 12 * row,
+				size: 8,
+				text: `Prodávající předá kupujícímu věc číslo ${i} v pořádku a včas, viz bod ${row}.`,
+			})),
+			{ x: 20, y: 10, size: 8, text: `tel. 777 123 ${100 + i}` },
+		);
+	}
+	await gotoApp(page);
+	await openBytes(page, NAME, await doc.save());
+	await expectOpened(page, NAME, 150);
+	const status = page.locator("#hiding-status");
+	const cancel = button(panel(page), "Zrušit hledání");
+	await (await fromMenu(page, "Skrýt citlivé údaje…")).click();
+	// Right in the window, before the search can end.
+	await page.evaluate(() => {
+		document.getElementById("hiding-search")?.click();
+	});
+	await expect(status).toHaveText("Hledání je zrušené, seznam není úplný.");
+	await expect(cancel).toHaveCount(0);
+	await expect(suggested(page)).toHaveCount(0);
+	await expect(button(panel(page), "Uložit kopii…")).toBeDisabled();
+
+	await button(panel(page), "Prohledat dokument").click();
+	await expect(status).toBeEmpty();
+	await expect(page.locator("#hiding-search")).toBeHidden();
+	// A long list isn't shown all at once.
+	await expect(panel(page)).toContainText("Program našel 150 údajů.");
+	await expect(suggested(page)).toHaveCount(100);
+	await button(panel(page), "Zobrazit další návrhy").click();
+	await expect(suggested(page)).toHaveCount(150);
+	await expect(panel(page).getByLabel("Skrýt údaj 777 123 200")).toBeFocused();
+	await expect(button(panel(page), "Zobrazit další návrhy")).toHaveCount(0);
+});
+
+test("dvě stě stránek textu projde do 3 sekund a okno nezamrzne (027) @vykon", async ({
+	page,
+}) => {
+	const { doc, page: write } = await newDocument();
+	for (let i = 0; i < 200; i++) {
+		write(
+			...Array.from({ length: 45 }, (_, row) => ({
+				x: 15,
+				y: 385 - 8.4 * row,
+				size: 6,
+				text:
+					row % 15 === 7
+						? `Zástupce č. ${i}, tel. 777 ${100 + i} ${100 + row}, e-mail z${i}x${row}@example.com, účet 19-2000145399/0800, převzal`
+						: `${row}. Prodávající předá kupujícímu věc v ceně 125 000 Kč do 14 dnů od 25. 12. 2026 v místě plnění podle bodu ${i}.`,
+			})),
+		);
+	}
+	await gotoApp(page);
+	await openBytes(page, NAME, await doc.save());
+	await expectOpened(page, NAME, 200);
+	// The first pages are being drawn in the meantime.
+	await expect(page.locator(".textLayer span").first()).toBeVisible();
+	const entry = await fromMenu(page, "Skrýt citlivé údaje…");
+	const { total, longest } = await entry.evaluate(async (button) => {
+		const status = document.getElementById("hiding-status");
+		if (!(button instanceof HTMLElement) || status === null) {
+			throw new Error("Panel není.");
+		}
+		const start = performance.now();
+		let last = start;
+		let longest = 0;
+		button.click();
+		do {
+			await new Promise((resolve) => {
+				setTimeout(resolve, 0);
+			});
+			const now = performance.now();
+			longest = Math.max(longest, now - last);
+			last = now;
+		} while (status.textContent !== "");
+		return { total: last - start, longest };
+	});
+	console.log(
+		`Hledání ${Math.round(total)} ms, nejdelší pauza ${Math.round(longest)} ms`,
+	);
+	await expect(panel(page)).toContainText("Program našel 1201 údajů.");
+	expect(total).toBeLessThan(3000);
+	expect(longest).toBeLessThan(600);
 });
 
 test("štítek jde přejmenovat, stejný u dvou údajů se ohlásí a údaj v něm být nesmí", async ({
@@ -379,7 +553,7 @@ test("zkopírování textu: stránky s čísly a štítky, nic se neuloží", as
 			"--- Strana 2 ---",
 			"",
 			"Podpis: [JMÉNO 1]",
-			"Kontakt: [JMÉNO 1]",
+			"Kontakt: [E-MAIL 1]",
 			"",
 			"--- Strana 3 ---",
 			"",
@@ -437,7 +611,8 @@ test("zavření panelu, okna i dokumentu s rozdělaným označením se zeptá", 
 	const question = page.getByRole("dialog", {
 		name: "Zahodit označené údaje?",
 	});
-	// Nothing marked: nothing to ask about.
+	// Only what the program proposed: nothing to ask about.
+	await expect(suggested(page)).toHaveCount(1);
 	await button(panel(page), "Zavřít panel").click();
 	await expect(panel(page)).toBeHidden();
 	expect(await asksWhenClosing(page)).toBe(false);
@@ -467,7 +642,8 @@ test("úprava dokumentu při otevřeném panelu: místa se najdou znovu, údaje 
 	await open(page);
 	await openPanel(page);
 	await add(page, "Jan Novák");
-	await expect(items(page)).toContainText("5 míst");
+	await expect(items(page)).toContainText("4 místa");
+	await expect(suggested(page)).toHaveCount(1);
 	await page.locator('.thumb[data-index="1"]').click();
 	await page
 		.locator("#thumbnail-panel")
@@ -476,8 +652,11 @@ test("úprava dokumentu při otevřeném panelu: místa se najdou znovu, údaje 
 	await expect(page.locator("#page-count")).toHaveText("/ 1");
 	await expect(items(page)).toContainText("3 místa");
 	await expect(marks(page)).toHaveCount(3);
+	await expect(suggested(page)).toHaveCount(0);
+	await expect(panel(page)).toContainText("Program nenašel žádné rodné číslo");
 	await page.keyboard.press("Control+Z");
-	await expect(items(page)).toContainText("5 míst");
+	await expect(items(page)).toContainText("4 místa");
+	await expect(suggested(page)).toHaveCount(1);
 	expect(await textOf(await saveCopy(page))).toContain("Podpis: [JMÉNO 1]");
 });
 
@@ -497,8 +676,9 @@ test("vyplněné pole se přidá kliknutím a v kopii je z něj text", async ({
 		(box?.y ?? 0) + (400 - 212) * scale,
 	);
 	await expect(field(page)).toHaveValue("Eva Veselá");
+	const before = await marks(page).count();
 	await field(page).press("Enter");
-	await expect(marks(page)).toHaveCount(1);
+	await expect(marks(page)).toHaveCount(before + 1);
 	const copy = await saveCopy(page);
 	expect(await textOf(copy)).toContain("[JMÉNO 1]");
 	expect(await foundIn(copy, ["Veselá"])).toEqual([]);
@@ -539,7 +719,7 @@ test("celé jde ovládat klávesnicí", async ({ page }) => {
 		panel(page).getByRole("checkbox", { checked: false }),
 	).toHaveCount(1);
 	await keyboard.press("Space");
-	await tab(3);
+	await tab(2);
 	await keyboard.press("Enter");
 	const first = panel(page).getByLabel("Skrýt na straně 1: Jan Novák");
 	await expect(first).toBeVisible();
@@ -569,8 +749,13 @@ test.describe("anglicky", () => {
 		await page.locator("#hide-data-button").click();
 		await page.locator("#hiding-text").fill("Jan Novák");
 		await page.locator("#hiding-add").click();
-		await expect(page.locator(".hiding-label")).toHaveValue("[NAME 1]");
-		await page.locator(".hiding-item summary").click();
+		await expect(
+			page.locator(".hiding-label").and(page.locator("#hiding-list *")),
+		).toHaveValue("[NAME 1]");
+		await expect(page.locator("#hiding-suggested .hiding-label")).toHaveValue(
+			"[EMAIL 1]",
+		);
+		await page.locator("#hiding-list .hiding-item summary").click();
 		/** Texts, tooltips and names for screen readers, without the document's own. */
 		const written = (within: Locator): Promise<string> =>
 			within.evaluate((root) =>

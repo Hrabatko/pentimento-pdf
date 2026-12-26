@@ -1,27 +1,36 @@
-// The list of data to be hidden (spec 027): what the user marked, its labels
-// and what is left visible – whole data, similar forms or single places. Nothing
-// here is ever stored; it is gone with the closed document.
+// The list of data to be hidden (spec 027): what the program proposed and what
+// the user marked, the labels and what is left visible – whole data, similar
+// forms or single places. Nothing here is ever stored; it is gone with the closed
+// document.
 import type { Box } from "../text/geometry.ts";
 import type { PagePlan } from "./create-copy.ts";
+import { type Data, DataSearch, Dictionary } from "./data-search.ts";
 import { guessKind } from "./guess-kind.ts";
 import {
 	type HiddenItem,
+	isInside,
 	placesOfForms,
 	type SearchedDocument,
 	withoutVisible,
 } from "./hide-data.ts";
-import { cleanLabel, nextLabel, repeatedLabels } from "./labels.ts";
+import { notationsOf } from "./known-data.ts";
+import { cleanLabel, LabelNumbers, repeatedLabels } from "./labels.ts";
 import type { PageFlow } from "./page-flow.ts";
-import { type HiddenKind, type Pattern, patternOf } from "./patterns.ts";
+import {
+	type HiddenKind,
+	isKnownKind,
+	type MarkedKind,
+	patternOf,
+} from "./patterns.ts";
 import {
 	assignPlaces,
 	boxOfRange,
 	type Found,
-	findPlaces,
 	type Place,
 	textAround,
 } from "./places.ts";
 import { comparable } from "./search-text.ts";
+import { knownKindOf, type Suggestion } from "./suggest.ts";
 import { labelWithData } from "./text-cleaner.ts";
 
 /** A similar text (another case, the surname alone…). */
@@ -53,6 +62,8 @@ export interface ListedPlace {
 export interface ListedItem {
 	readonly id: string;
 	readonly kind: HiddenKind;
+	/** The program has proposed it, not the user. */
+	readonly isSuggested: boolean;
 	readonly text: string;
 	readonly label: string;
 	/** Another item has the same label. */
@@ -65,18 +76,19 @@ export interface ListedItem {
 
 export type AddError = "too-short" | "not-found";
 
-interface Item {
-	readonly id: string;
-	readonly kind: HiddenKind;
-	readonly text: string;
-	readonly pattern: Pattern;
+/** Places on the pages where there are any, also those of the forms left visible. */
+type FoundOnPages = ReadonlyMap<number, readonly Found[]>;
+
+interface Item extends Data {
+	readonly isSuggested: boolean;
+	/** The label the program gave it. */
+	readonly firstLabel: string;
 	label: string;
 	hidden: boolean;
 	readonly visibleForms: Set<string>;
 	/** Places left visible, by their keys. */
 	readonly visiblePlaces: Set<string>;
-	/** All places on each page, also those of the forms left visible. */
-	found: Found[][];
+	found: FoundOnPages;
 }
 
 /** The places of one item on one page to be shown. */
@@ -86,32 +98,62 @@ type Shown = Array<{ readonly place: Found; readonly isTaken: boolean }>;
 const AROUND = 32;
 
 export class HidingList {
+	/** The word for the label of the kind ("JMÉNO"), in the language of the program. */
+	readonly #wordOf: (kind: HiddenKind) => string;
 	#document: SearchedDocument;
 	#items: Item[] = [];
+	/** Proposed data the user doesn't want in the list, by their notations. */
+	readonly #refused = new Set<string>();
 	#lastId = 0;
 	/** Places that would be hidden, page by page. */
 	#assigned: Place<string>[][] = [];
+	/** E-mails left visible, although a hidden name is in them. */
+	#kept: Found[][] = [];
 	#listed: ListedItem[] | null = null;
 
-	constructor(document: SearchedDocument) {
+	constructor(
+		document: SearchedDocument,
+		wordOf: (kind: HiddenKind) => string,
+	) {
 		this.#document = document;
+		this.#wordOf = wordOf;
+		this.#addSuggestions();
+		this.#changed();
 	}
 
 	get document(): SearchedDocument {
 		return this.#document;
 	}
 
-	get isEmpty(): boolean {
-		return this.#items.length === 0;
+	/** Is there anything the user would have to do again? */
+	get hasUserWork(): boolean {
+		return (
+			this.#refused.size > 0 ||
+			this.#items.some(
+				({
+					isSuggested,
+					hidden,
+					label,
+					firstLabel,
+					visibleForms,
+					visiblePlaces,
+				}) =>
+					!isSuggested ||
+					!hidden ||
+					label !== firstLabel ||
+					visibleForms.size + visiblePlaces.size > 0,
+			)
+		);
 	}
 
 	/** The document has changed: everything is looked up again. */
 	setDocument(document: SearchedDocument): void {
 		this.#document = document;
+		const found = this.#find(this.#items);
 		for (const item of this.#items) {
-			item.found = this.#find(item.pattern);
+			item.found = found.get(item.id) ?? new Map();
 			const keys = new Set(
-				item.found.flatMap((places, page) =>
+				[...item.found].flatMap(([page, places]) =>
 					places.map((place) => this.#keyOf(page, place)),
 				),
 			);
@@ -122,15 +164,16 @@ export class HidingList {
 				}
 			}
 		}
+		this.#addSuggestions();
 		this.#changed();
 	}
 
 	/** What the text marked in the document most likely is. */
-	guess(text: string): HiddenKind {
-		const pattern = patternOf("other", text);
+	guess(text: string): MarkedKind {
+		const search = new DataSearch([{ id: "", kind: "other", text }]);
 		for (const { flow } of this.#document.pages) {
 			const [first] =
-				flow === null || pattern === null ? [] : findPlaces(flow, pattern);
+				flow === null ? [] : (search.placesOn(flow).get("") ?? []);
 			if (flow !== null && first !== undefined) {
 				return guessKind(text, textAround(flow, first.ranges, AROUND).after);
 			}
@@ -139,55 +182,56 @@ export class HidingList {
 	}
 
 	/**
-	 * Adds data to be hidden; `word` = the word for its label ("JMÉNO"). Gives
-	 * the id of the item, also when the same text is in the list already.
+	 * Adds data to be hidden. Gives the id of the item, also when the same data
+	 * are in the list already.
 	 */
 	add(
-		kind: HiddenKind,
+		marked: MarkedKind,
 		text: string,
-		word: string,
 	): { ok: true; id: string; isNew: boolean } | { ok: false; error: AddError } {
 		const wanted = text.replace(/\s+/g, " ").trim();
+		const compared = comparable(wanted);
 		const same = this.#items.find(
-			(item) => comparable(item.text) === comparable(wanted),
+			(item) =>
+				comparable(item.text) === compared ||
+				// A phone number written in another way.
+				(marked === "other" &&
+					isKnownKind(item.kind) &&
+					notationsOf(item.kind, item.text).includes(compared)),
 		);
-		if (same?.kind === kind) {
+		if (
+			same !== undefined &&
+			(same.kind === marked || (marked === "other" && isKnownKind(same.kind)))
+		) {
 			same.hidden = true;
 			this.#changed();
 			return { ok: true, id: same.id, isNew: false };
 		}
-		const pattern = patternOf(kind, wanted);
-		if (pattern === null) {
+		if (patternOf(marked, wanted) === null) {
 			return { ok: false, error: "too-short" };
 		}
-		const found = this.#find(pattern);
-		if (found.flat().length === 0) {
+		const kind = marked === "other" ? (knownKindOf(wanted) ?? marked) : marked;
+		const data = { id: `u${++this.#lastId}`, kind, text: wanted };
+		const found = this.#find([data]);
+		if (!found.has(data.id)) {
 			return { ok: false, error: "not-found" };
 		}
 		if (same !== undefined) {
 			// The user has changed their mind about what it is.
-			this.#items = this.#items.filter((item) => item !== same);
+			this.remove(same.id);
 		}
-		const id = `u${++this.#lastId}`;
-		this.#items.push({
-			id,
-			kind,
-			text: wanted,
-			pattern,
-			label: nextLabel(
-				word,
-				this.#items.map(({ label }) => label),
-			),
-			hidden: true,
-			visibleForms: new Set(),
-			visiblePlaces: new Set(),
-			found,
-		});
+		this.#items.push(...this.#newItems([data], found, false));
 		this.#changed();
-		return { ok: true, id, isNew: true };
+		return { ok: true, id: data.id, isNew: true };
 	}
 
 	remove(id: string): void {
+		const { kind, text, isSuggested } = this.#item(id);
+		if (isSuggested && isKnownKind(kind)) {
+			for (const written of notationsOf(kind, text)) {
+				this.#refused.add(written);
+			}
+		}
 		this.#items = this.#items.filter((item) => item.id !== id);
 		this.#changed();
 	}
@@ -225,7 +269,7 @@ export class HidingList {
 		this.#changed();
 	}
 
-	/** The items in the order they were added. */
+	/** The proposed items in the order on the pages, the others as they were added. */
 	get items(): readonly ListedItem[] {
 		this.#listed ??= this.#list();
 		return this.#listed;
@@ -238,34 +282,41 @@ export class HidingList {
 
 	/** What the copy is made with. */
 	get hiddenItems(): HiddenItem[] {
-		return this.#items
-			.filter(({ hidden }) => hidden)
-			.map(({ id, kind, text, label, visibleForms }) => ({
-				id,
-				kind,
-				text,
-				label,
-				visibleForms: new Set(visibleForms),
-			}));
+		return this.#hiddenItems.map(({ id, kind, text, label, visibleForms }) => ({
+			id,
+			kind,
+			text,
+			label,
+			visibleForms: new Set(visibleForms),
+		}));
 	}
 
 	get plans(): Map<number, PagePlan> {
 		const visible = new Map(
 			this.#items.map(({ id, visiblePlaces }) => [id, visiblePlaces]),
 		);
+		const visibleForms = Map.groupBy(
+			this.#hiddenItems.flatMap(({ found, visibleForms }) =>
+				[...found].flatMap(([page, places]) =>
+					placesOfForms(places, visibleForms).map((place) => ({ page, place })),
+				),
+			),
+			({ page }) => page,
+		);
 		return new Map(
 			this.#assigned.map((places, page): [number, PagePlan] => {
 				const isLeft = (place: Place<string>): boolean =>
 					visible.get(place.item)?.has(this.#keyOf(page, place)) === true;
 				const hide = places.filter((place) => !isLeft(place));
-				const forms = this.#items
-					.filter(({ hidden }) => hidden)
-					.flatMap(({ found, visibleForms }) =>
-						placesOfForms(found[page] ?? [], visibleForms),
-					)
+				const forms = (visibleForms.get(page) ?? [])
+					.map(({ place }) => place)
 					// Another item hides them.
 					.filter((place) => !hide.some((other) => overlap(place, other)));
-				return [page, { hide, leave: [...places.filter(isLeft), ...forms] }];
+				const kept = this.#kept[page] ?? [];
+				return [
+					page,
+					{ hide, leave: [...places.filter(isLeft), ...forms, ...kept] },
+				];
 			}),
 		);
 	}
@@ -282,10 +333,98 @@ export class HidingList {
 		return this.#document.pages[page]?.flow ?? null;
 	}
 
-	#find(pattern: Pattern): Found[][] {
-		return this.#document.pages.map(({ flow }) =>
-			flow === null ? [] : findPlaces(flow, pattern),
+	/**
+	 * Proposed data that aren't on any page any more (the page was deleted) wait
+	 * for Undo and are neither shown nor hidden.
+	 */
+	get #listedItems(): Item[] {
+		return this.#items.filter(
+			({ isSuggested, found }) => !isSuggested || found.size > 0,
 		);
+	}
+
+	get #hiddenItems(): Item[] {
+		return this.#listedItems.filter(({ hidden }) => hidden);
+	}
+
+	/** Items with labels for the data that are in the document. */
+	#newItems(
+		data: readonly Data[],
+		found: ReadonlyMap<string, FoundOnPages>,
+		isSuggested: boolean,
+	): Item[] {
+		const labels = new LabelNumbers(this.#items.map(({ label }) => label));
+		return data.flatMap((each): Item[] => {
+			const places = found.get(each.id);
+			if (places === undefined) {
+				return [];
+			}
+			const label = labels.next(this.#wordOf(each.kind));
+			return [
+				{
+					...each,
+					isSuggested,
+					firstLabel: label,
+					label,
+					hidden: true,
+					visibleForms: new Set(),
+					visiblePlaces: new Set(),
+					found: places,
+				},
+			];
+		});
+	}
+
+	/** Adds what the program proposes and isn't in the list yet. */
+	#addSuggestions(): void {
+		const known = new Dictionary<true>();
+		const learn = ({ kind, text }: Suggestion): void => {
+			for (const written of notationsOf(kind, text)) {
+				known.add(written, true);
+			}
+		};
+		for (const { kind, text } of this.#items) {
+			if (isKnownKind(kind)) {
+				learn({ kind, text });
+			} else {
+				known.add(comparable(text), true);
+			}
+		}
+		const suggestions = this.#document.pages.flatMap(
+			(page) => page.suggestions,
+		);
+		const proposed: Data[] = [];
+		// Those with more notations first: an account without the bank is a part of
+		// the whole one, even when it stands before it.
+		for (const suggestion of suggestions.toSorted(
+			(a, b) => Number(isPartial(a)) - Number(isPartial(b)),
+		)) {
+			const written = notationsOf(suggestion.kind, suggestion.text);
+			if (
+				!written.some(
+					(text) =>
+						known.ownerOf(text) !== undefined || this.#refused.has(text),
+				)
+			) {
+				learn(suggestion);
+				proposed.push({ id: `p${++this.#lastId}`, ...suggestion });
+			}
+		}
+		const found = this.#find(proposed);
+		proposed.sort((a, b) => comparePlaces(found.get(a.id), found.get(b.id)));
+		this.#items.push(...this.#newItems(proposed, found, true));
+	}
+
+	#find(data: readonly Data[]): Map<string, FoundOnPages> {
+		const search = new DataSearch(data);
+		const found = new Map<string, Map<number, readonly Found[]>>();
+		this.#document.pages.forEach(({ flow }, page) => {
+			for (const [id, places] of flow === null ? [] : search.placesOn(flow)) {
+				const own = found.get(id) ?? new Map();
+				found.set(id, own.set(page, places));
+			}
+		});
+		return found;
 	}
 
 	/** By the text and where it is, so that it lasts when the document is read again. */
@@ -301,53 +440,53 @@ export class HidingList {
 
 	#changed(): void {
 		this.#listed = null;
-		const items = this.#items.filter(({ hidden }) => hidden);
-		this.#assigned = this.#document.pages.map(({ flow }, page) =>
-			flow === null
-				? []
-				: assignPlaces(
-						flow,
-						new Map(
-							items.map(({ id, found, visibleForms }) => [
-								id,
-								withoutVisible(found[page] ?? [], visibleForms),
-							]),
-						),
-					),
+		const { pages } = this.#document;
+		const byPage = pages.map(() => new Map<string, readonly Found[]>());
+		const visible = pages.map((): Found[] => []);
+		for (const { kind, found } of this.#listedItems.filter(
+			({ hidden }) => !hidden,
+		)) {
+			for (const [page, places] of isKnownKind(kind) ? found : []) {
+				visible[page]?.push(...places);
+			}
+		}
+		const kept = pages.map(() => new Set<Found>());
+		for (const { id, found, visibleForms } of this.#hiddenItems) {
+			for (const [page, places] of found) {
+				// What the user wants to see isn't hidden only for being similar.
+				const hidden = withoutVisible(places, visibleForms).filter((place) => {
+					const around =
+						place.rank === "whole"
+							? undefined
+							: visible[page]?.find((other) => isInside(place, other));
+					if (around !== undefined) {
+						kept[page]?.add(around);
+					}
+					return around === undefined;
+				});
+				byPage[page]?.set(id, hidden);
+			}
+		}
+		this.#kept = kept.map((places) => [...places]);
+		this.#assigned = pages.map(({ flow }, page) =>
+			flow === null ? [] : assignPlaces(flow, byPage[page] ?? new Map()),
 		);
 	}
 
 	#list(): ListedItem[] {
-		const repeated = repeatedLabels(this.#items.map(({ label }) => label));
-		const places = new Map(
-			this.#items.map(({ id }): [string, ListedPlace[]] => [id, []]),
+		const items = this.#listedItems;
+		const repeated = repeatedLabels(items.map(({ label }) => label));
+		const assigned = this.#assigned.map((places) =>
+			Map.groupBy(places, ({ item }) => item),
 		);
-		this.#document.pages.forEach(({ flow }, page) => {
-			if (flow === null) {
-				return;
-			}
-			for (const item of this.#items) {
-				for (const { place, isTaken } of this.#placesOn(flow, page, item)) {
-					const key = this.#keyOf(page, place);
-					places.get(item.id)?.push({
-						key,
-						item: item.id,
-						page,
-						text: place.text,
-						...textAround(flow, place.ranges, AROUND),
-						isSimilar: place.rank !== "whole",
-						hidden: isTaken && !item.visiblePlaces.has(key),
-						canChange: isTaken,
-						boxes: place.ranges.map((range) => boxOfRange(flow, range)),
-					});
-				}
-			}
-		});
-		return this.#items.map((item) => {
-			const own = places.get(item.id) ?? [];
+		const listed = items.map((item) => {
+			const own = [...item.found.keys()].flatMap((page) =>
+				this.#placesOn(page, item, assigned[page]?.get(item.id) ?? []),
+			);
 			return {
 				id: item.id,
 				kind: item.kind,
+				isSuggested: item.isSuggested,
 				text: item.text,
 				label: item.label,
 				hasRepeatedLabel: repeated.has(item.label),
@@ -356,18 +495,27 @@ export class HidingList {
 				places: own,
 			};
 		});
+		// Proposed data may be only inside something the user has added.
+		return listed.filter(
+			({ isSuggested, places }) => !isSuggested || places.length > 0,
+		);
 	}
 
 	/** The assigned places of the item and the ones it leaves visible. */
-	#placesOn(flow: PageFlow, page: number, item: Item): Shown {
-		const assigned = (this.#assigned[page] ?? []).filter(
-			(place) => place.item === item.id,
-		);
-		const found = item.found[page] ?? [];
+	#placesOn(
+		page: number,
+		item: Item,
+		assigned: readonly Found[],
+	): ListedPlace[] {
+		const flow = this.#flow(page);
+		if (flow === null) {
+			return [];
+		}
+		const found = item.found.get(page) ?? [];
 		const visible = item.hidden
 			? placesOfForms(found, item.visibleForms)
 			: found;
-		const shown = [
+		const shown: Shown = [
 			...assigned.map((place) => ({ place, isTaken: true })),
 			// Without the doubles: "Novák" inside "Jan Novák".
 			...assignPlaces(flow, new Map([[item.id, visible]])).map((place) => ({
@@ -375,10 +523,45 @@ export class HidingList {
 				isTaken: false,
 			})),
 		];
-		return shown.sort(
+		shown.sort(
 			(a, b) => (a.place.ranges[0]?.from ?? 0) - (b.place.ranges[0]?.from ?? 0),
 		);
+		return shown.map(({ place, isTaken }) => {
+			const key = this.#keyOf(page, place);
+			return {
+				key,
+				item: item.id,
+				page,
+				text: place.text,
+				...textAround(flow, place.ranges, AROUND),
+				isSimilar: place.rank !== "whole",
+				hidden: isTaken && !item.visiblePlaces.has(key),
+				canChange: isTaken,
+				boxes: place.ranges.map((range) => boxOfRange(flow, range)),
+			};
+		});
 	}
+}
+
+/** An account written without the bank. */
+const isPartial = ({ kind, text }: Suggestion): boolean =>
+	kind === "account" && /^[\d -]+$/.test(text);
+
+/** By the first place in the document. */
+function comparePlaces(
+	a: FoundOnPages | undefined,
+	b: FoundOnPages | undefined,
+): number {
+	const first = (found: FoundOnPages | undefined): [number, number] => {
+		const [entry] = found ?? [];
+		return [
+			entry?.[0] ?? Infinity,
+			Math.min(...(entry?.[1] ?? []).map(({ ranges }) => ranges[0]?.from ?? 0)),
+		];
+	};
+	const [pageA, fromA] = first(a);
+	const [pageB, fromB] = first(b);
+	return pageA === pageB ? fromA - fromB : pageA - pageB;
 }
 
 const overlap = (a: Found, b: Found): boolean =>
