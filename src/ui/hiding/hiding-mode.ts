@@ -196,7 +196,13 @@ export class HidingMode {
 				event.preventDefault();
 			}
 		});
-		onLanguageChange(() => this.#panel.updateTexts());
+		onLanguageChange(() => {
+			if (this.#list !== null) {
+				this.#list.translateLabels();
+				this.#showList();
+			}
+			this.#panel.updateTexts();
+		});
 	}
 
 	/** Closing would lose the work of the user no copy was made of yet. */

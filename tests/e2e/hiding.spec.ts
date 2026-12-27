@@ -1282,6 +1282,46 @@ test.describe("jednoduchý panel (028)", () => {
 		expect(await scroll.evaluate(({ scrollTop }) => scrollTop)).toBe(before);
 	});
 
+	test("štítky jsou po změně jazyka v novém jazyce, přepsané zůstanou", async ({
+		page,
+	}) => {
+		await openAgreement(page);
+		await add(page, "Contoso s.r.o.", "Firma");
+		await panel(page).locator(".hiding-label").fill("[OBJEDNATEL]");
+		await panel(page).locator(".hiding-label").press("Tab");
+		await add(page, "Jana Nováková");
+		const label = panel(page).locator(".hiding-label");
+		await expect(label).toHaveValue("[JMÉNO 1]");
+		const language = async (name: string): Promise<void> => {
+			await page.locator("#more-button").click();
+			await page.getByRole("menuitemradio", { name }).click();
+			await page.keyboard.press("Escape");
+		};
+		await language("English");
+		await expect(label).toHaveValue("[NAME 1]");
+		await expect(about(items(page))).toHaveText([
+			"OBJEDNATEL · 3 places",
+			"NAME 1 · 4 places",
+		]);
+		await expect(about(suggested(page)).first()).toHaveText(
+			"COMPANY ID 1 · 1 place",
+		);
+		await language("Čeština");
+		await expect(label).toHaveValue("[JMÉNO 1]");
+		await language("English");
+
+		await setNextSave(page, "copy.pdf");
+		await page.locator("#hiding-save").click();
+		await page.locator("#hiding-confirm").click();
+		await expect(message(page)).toContainText("copy.pdf");
+		const copy = await readSimulatedFile(page, "copy.pdf");
+		const text = await textOf(copy ?? new Uint8Array());
+		expect(text).toContain("[NAME 1]");
+		expect(text).toContain("[OBJEDNATEL]");
+		expect(text).toContain("[COMPANY ID 1]");
+		expect(text).not.toMatch(/\[(JMÉNO|IČO|TELEFON)/);
+	});
+
 	test("oko obdélníku ho ukáže, i když je na jiné straně", async ({ page }) => {
 		await open(page);
 		await openPanel(page);

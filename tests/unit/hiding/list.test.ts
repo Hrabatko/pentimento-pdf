@@ -8,6 +8,7 @@ import {
 	copiedText,
 	copyFileName,
 	hidingErrorMessage,
+	LABEL_WORDS,
 	pagesWithoutText,
 	placesText,
 	scannedPages,
@@ -18,7 +19,11 @@ import type { MarkedKind } from "../../../src/core/hiding/patterns.ts";
 import { addedTextAt } from "../../../src/core/hiding/places.ts";
 import { comparable } from "../../../src/core/hiding/search-text.ts";
 import { toneOf } from "../../../src/core/hiding/tones.ts";
-import { type Message, translate } from "../../../src/core/i18n/index.ts";
+import {
+	type Message,
+	message,
+	translate,
+} from "../../../src/core/i18n/index.ts";
 import { addTextLayer } from "../../../src/core/ocr/text-layer.ts";
 import {
 	deletePages,
@@ -214,6 +219,44 @@ describe("údaje a štítky (027)", () => {
 		assert.equal(list.labelWithData, null);
 		list.rename(id, "[pan Novák]");
 		assert.equal(list.labelWithData, "[pan Novák]");
+	});
+
+	test("po změně jazyka jsou štítky v něm, čísla a přepsané štítky zůstanou", async () => {
+		let language: "cs" | "en" = "cs";
+		const list = new HidingList(
+			await searched(await pageWithRows(...CONTRACT, "tel. 777 123 456")),
+			(kind) => translate(language, message(LABEL_WORDS[kind])),
+		);
+		const labels = (): string[] => list.items.map(({ label }) => label);
+		const change = (to: "cs" | "en"): string[] => {
+			language = to;
+			list.translateLabels();
+			return labels();
+		};
+		assert.deepEqual(change("en"), ["[PHONE 1]"]);
+		// Only the program has worked on it so far.
+		assert.equal(list.hasUserWork, false);
+		change("cs");
+		const novak = add(list, "person", "Jan Novák");
+		const svoboda = add(list, "person", "Petr Svoboda");
+		const row = add(list, "other", "věc");
+		list.remove(novak);
+		list.rename(row, "[VĚC $&]");
+		assert.deepEqual(labels(), ["[TELEFON 1]", "[JMÉNO 2]", "[VĚC &]"]);
+		assert.deepEqual(change("en"), ["[PHONE 1]", "[NAME 2]", "[VĚC &]"]);
+		assert.deepEqual(change("en"), ["[PHONE 1]", "[NAME 2]", "[VĚC &]"]);
+		assert.deepEqual(
+			list.hiddenItems.map(({ label }) => label),
+			labels(),
+		);
+
+		// The user has written what would be the label of something else.
+		list.rename(row, "[jméno 2]");
+		assert.deepEqual(change("cs"), ["[TELEFON 1]", "[JMÉNO 1]", "[jméno 2]"]);
+		// A label the user has made the same on purpose stays the same.
+		list.rename(row, "[JMÉNO 1]");
+		assert.deepEqual(change("cs"), ["[TELEFON 1]", "[JMÉNO 1]", "[JMÉNO 1]"]);
+		assert.equal(list.items.find(({ id }) => id === svoboda)?.hidden, true);
 	});
 
 	test("číslo smazaného štítku se použije znovu, ostatní se nezmění", async () => {

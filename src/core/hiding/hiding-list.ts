@@ -14,7 +14,12 @@ import {
 	withoutVisible,
 } from "./hide-data.ts";
 import { notationsOf } from "./known-data.ts";
-import { cleanLabel, LabelNumbers, repeatedLabels } from "./labels.ts";
+import {
+	cleanLabel,
+	LabelNumbers,
+	repeatedLabels,
+	withWord,
+} from "./labels.ts";
 import type { PageFlow } from "./page-flow.ts";
 import {
 	type HiddenKind,
@@ -93,7 +98,7 @@ type FoundOnPages = ReadonlyMap<number, readonly Found[]>;
 interface Item extends Data {
 	readonly isSuggested: boolean;
 	/** The label the program gave it. */
-	readonly firstLabel: string;
+	firstLabel: string;
 	label: string;
 	hidden: boolean;
 	readonly visibleForms: Set<string>;
@@ -263,6 +268,38 @@ export class HidingList {
 		item.label = cleanLabel(label) || item.label;
 		this.#changed();
 		return item.label;
+	}
+
+	/**
+	 * The language of the program has changed: the labels it gave are in the new
+	 * one, with the same numbers. What the user has written stays.
+	 */
+	translateLabels(): void {
+		const own = this.#items.filter(
+			({ label, firstLabel }) => label === firstLabel,
+		);
+		const isTaken = new Set(
+			this.#items
+				.filter((item) => !own.includes(item))
+				.map(({ label }) => comparable(label)),
+		);
+		const clashing: Item[] = [];
+		for (const item of own) {
+			const label = withWord(item.label, this.#wordOf(item.kind));
+			if (label !== item.label && isTaken.has(comparable(label))) {
+				clashing.push(item);
+			} else {
+				item.firstLabel = label;
+				item.label = label;
+			}
+		}
+		// The user has written the same label for something else.
+		const labels = new LabelNumbers(this.#items.map(({ label }) => label));
+		for (const item of clashing) {
+			item.firstLabel = labels.next(this.#wordOf(item.kind));
+			item.label = item.firstLabel;
+		}
+		this.#changed();
 	}
 
 	/**

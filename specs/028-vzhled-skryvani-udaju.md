@@ -120,4 +120,5 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 - **Opraveno při stavbě:** když na stránce zůstal označený text a uživatel klikl vedle něj, panel text nabídl znovu. Teď se kliknutí a tažení rozlišuje.
 - **Opraveno po prvním ručním testu** (nahlásil vlastník 2026-12-27): kliknutí na šipku rozbaleného řádku ho nesbalilo. Test teď zkouší celou plochu všech řádků.
 - **Oko ukáže své místo** (rozhodnutí vlastníka 2026-12-27, z ručního testu): kliknutí na oko u místa na něj zároveň přejde, i když je na jiné straně. Stejně se chová oko obdélníku. U celého údaje a u podobného tvaru, které mívají míst víc, se dokument posune, jen když není vidět žádné z nich (doplnil Claude Code).
+- **Opraveno po ručním testu** (nahlásil vlastník 2026-12-27, chyba už od 1.3.0): po změně jazyka zůstaly štítky v seznamu v původním jazyce, i když 027 říká, že anglické rozhraní má anglické štítky. Teď se přeloží hned a čísla jim zůstanou. Štítek, který uživatel přepsal, se nemění.
 - Barvy na stránce jsou poloprůhledné, takže text pod nimi zůstává černý. V nákresu měl barvu druhu, to u hotové stránky PDF nejde.
