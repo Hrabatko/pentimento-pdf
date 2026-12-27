@@ -2,8 +2,8 @@
 // copy of the project. Checks a list of files:
 //   - tests/data/ may contain only test-data.ts (the owner's real documents
 //     must never be published; generated test PDFs are not versioned);
-//   - binary files only from an allowlist (app icons) — e.g. a photo of a
-//     signature must never get in;
+//   - binary files only from an allowlist (app icons, README screenshots) —
+//     e.g. a photo of a signature must never get in;
 //   - no private terms (name, e-mail, initials, user name) in file names or
 //     texts. The terms are NOT stored in the project: they come from a private
 //     file outside it (PENTIMENTO_PRIVATE_TERMS or %APPDATA%\pentimento-private-terms.txt,
@@ -36,6 +36,11 @@ const TEST_DATA_ALLOWED = "tests/data/test-data.ts";
 const BINARY_ALLOWED: ReadonlySet<string> = new Set([
 	"public/icons/icon-512.png",
 	"public/icons/icon.ico",
+	// Screenshots in the README: made-up documents (scripts/store-screenshots.ts).
+	...["hide-data", "hidden-copy", "edit-text", "images"].flatMap((name) => [
+		`docs/images/cs-${name}.png`,
+		`docs/images/en-${name}.png`,
+	]),
 ]);
 
 /** Store package tiles rendered from the app icon (scripts/generate-icons.ts). */

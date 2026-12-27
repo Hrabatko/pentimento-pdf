@@ -1,13 +1,14 @@
 // Microsoft Store screenshots (spec 016): creates a made-up but realistic demo
 // document (a quote from the fictional company Contoso for "Client A", Czech
 // and English) and takes screenshots of the real program with it at 1366×768
-// — rewriting text, adding text, images to PDF, viewing, splitting, dark mode,
-// hiding personal data (in a made-up agreement). No personal data: only
-// placeholder names (CLAUDE.md). Output: release/store/screenshots/.
+// — hiding personal data (in a made-up agreement) and the finished copy,
+// rewriting text, adding text, images to PDF, viewing, splitting, dark mode.
+// The numbers give the order in the Store. No personal data: only placeholder
+// names (CLAUDE.md). Output: release/store/screenshots/.
 // Usage: npm.cmd run store:screenshots (builds the app first).
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import fontkit from "@cantoo/fontkit";
 import { PDFDocument, type PDFFont, type PDFPage, rgb } from "@cantoo/pdf-lib";
 import { _electron as electron, type Page } from "@playwright/test";
@@ -208,6 +209,7 @@ interface Labels {
 	readonly hideKind: string;
 	readonly company: string;
 	readonly add: string;
+	readonly hideSave: string;
 }
 
 const LABELS: Record<Language, Labels> = {
@@ -226,6 +228,7 @@ const LABELS: Record<Language, Labels> = {
 		hideKind: "Co to je",
 		company: "Firma",
 		add: "Přidat",
+		hideSave: "Uložit kopii…",
 	},
 	en: {
 		more: "More options",
@@ -242,6 +245,7 @@ const LABELS: Record<Language, Labels> = {
 		hideKind: "What it is",
 		company: "Company",
 		add: "Add",
+		hideSave: "Save a copy…",
 	},
 };
 
@@ -457,8 +461,11 @@ async function dropReceipts(page: Page, text: DemoText): Promise<void> {
 	);
 }
 
-/** Hiding personal data (027): what the program suggests, a name and a company added. */
-async function hidingShot(language: Language, folder: string): Promise<void> {
+/**
+ * Hiding personal data (027): what the program suggests, a name and a company
+ * added; then the saved copy with labels, opened in the program.
+ */
+async function hidingShots(language: Language, folder: string): Promise<void> {
 	const label = LABELS[language];
 	const { file, name, company } = DEMO[language].agreement;
 	const path = join(folder, file);
@@ -479,11 +486,43 @@ async function hidingShot(language: Language, folder: string): Promise<void> {
 	}
 	await page.locator("#hiding-list .hiding-item").nth(1).waitFor();
 	await page.waitForTimeout(800);
-	await shot(page, language, "7-hide-data");
+	await shot(page, language, "1-hide-data");
+	const copy = join(folder, `${language}-copy`, file);
+	await mkdir(dirname(copy), { recursive: true });
+	await app.evaluate(({ dialog }, filePath) => {
+		dialog.showSaveDialog = async () => ({ canceled: false, filePath });
+	}, copy);
+	await panel.getByRole("button", { name: label.hideSave }).click();
+	await page
+		.locator("#hiding-dialog")
+		.getByRole("button", { name: label.hideSave })
+		.click();
+	await page
+		.locator("#hiding-dialog")
+		.waitFor({ state: "hidden", timeout: 30_000 });
+	await waitForFile(copy);
 	// The marked data aren't saved: end without the question about them.
 	await app
 		.evaluate(({ app: program }) => program.exit(0))
 		.catch(() => undefined);
+	const opened = await launch(language, copy);
+	await shot(opened.page, language, "2-hidden-copy");
+	await opened.app.close();
+}
+
+/** The copy is written a moment after the dialog closes. */
+async function waitForFile(path: string): Promise<void> {
+	for (let attempt = 0; attempt < 100; attempt++) {
+		const size = await stat(path).then(
+			(info) => info.size,
+			() => 0,
+		);
+		if (size > 0) {
+			return;
+		}
+		await new Promise((resolve) => setTimeout(resolve, 100));
+	}
+	throw new Error(`The copy without personal data wasn't saved: ${path}`);
 }
 
 await mkdir(OUT, { recursive: true });
@@ -495,7 +534,7 @@ for (const language of ["cs", "en"] as const) {
 	await writeFile(file, await demoDocument(language));
 
 	const { app, page } = await launch(language, file);
-	await shot(page, language, "4-viewing");
+	await shot(page, language, "6-viewing");
 	await page.getByRole("button", { name: label.editText }).click();
 	await page
 		.locator('.page[data-page-number="1"] .textLayer span')
@@ -505,7 +544,7 @@ for (const language of ["cs", "en"] as const) {
 	const field = page.getByLabel(label.editor);
 	await field.fill(text.totalEdited);
 	await page.waitForTimeout(400);
-	await shot(page, language, "1-edit-text");
+	await shot(page, language, "3-edit-text");
 	await page.keyboard.press("Escape");
 	// Adding text (020): a name written next to a form line.
 	await page.getByRole("button", { name: label.addText }).click();
@@ -525,7 +564,7 @@ for (const language of ["cs", "en"] as const) {
 	);
 	await page.keyboard.type(text.signName);
 	await page.waitForTimeout(400);
-	await shot(page, language, "2-add-text");
+	await shot(page, language, "4-add-text");
 	// Esc cancels the field, then Add text; the edit mode is turned off below.
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
@@ -534,13 +573,13 @@ for (const language of ["cs", "en"] as const) {
 	await page.getByRole("menuitem", { name: label.split, exact: true }).click();
 	await page.getByRole("dialog", { name: label.splitTitle }).waitFor();
 	await page.waitForTimeout(400);
-	await shot(page, language, "5-split");
+	await shot(page, language, "7-split");
 	await page.keyboard.press("Escape");
 	await page.getByRole("button", { name: label.more }).click();
 	await page.getByRole("menuitemradio", { name: label.dark }).click();
 	await page.keyboard.press("Escape");
 	await page.waitForTimeout(800);
-	await shot(page, language, "6-dark");
+	await shot(page, language, "8-dark");
 	// Images to PDF (019): the created document, whole pages, in light mode.
 	await page.getByRole("button", { name: label.more }).click();
 	await page.getByRole("menuitemradio", { name: label.light }).click();
@@ -552,11 +591,11 @@ for (const language of ["cs", "en"] as const) {
 	await page.waitForTimeout(1500);
 	await page.keyboard.press("Control+0");
 	await page.waitForTimeout(1200);
-	await shot(page, language, "3-images");
+	await shot(page, language, "5-images");
 	// The new document isn't saved: end without the question about changes.
 	await app
 		.evaluate(({ app: program }) => program.exit(0))
 		.catch(() => undefined);
-	await hidingShot(language, documents);
+	await hidingShots(language, documents);
 }
 console.log(`Snímky pro Microsoft Store: ${OUT}`);
