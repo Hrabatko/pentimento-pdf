@@ -206,7 +206,6 @@ interface Labels {
 	readonly createPdf: string;
 	readonly hide: string;
 	readonly hideText: string;
-	readonly hideKind: string;
 	readonly company: string;
 	readonly add: string;
 	readonly hideSave: string;
@@ -225,7 +224,6 @@ const LABELS: Record<Language, Labels> = {
 		createPdf: "Vytvořit PDF",
 		hide: "Skrýt citlivé údaje…",
 		hideText: "Text ke skrytí",
-		hideKind: "Co to je",
 		company: "Firma",
 		add: "Přidat",
 		hideSave: "Uložit kopii…",
@@ -242,7 +240,6 @@ const LABELS: Record<Language, Labels> = {
 		createPdf: "Create PDF",
 		hide: "Hide personal data…",
 		hideText: "Text to hide",
-		hideKind: "What it is",
 		company: "Company",
 		add: "Add",
 		hideSave: "Save a copy…",
@@ -480,7 +477,7 @@ async function hidingShots(language: Language, folder: string): Promise<void> {
 	] as const) {
 		await panel.getByLabel(label.hideText).fill(text);
 		if (kind !== undefined) {
-			await panel.getByLabel(label.hideKind).selectOption(kind);
+			await panel.getByRole("radio", { name: kind, exact: true }).check();
 		}
 		await panel.getByRole("button", { name: label.add, exact: true }).click();
 	}

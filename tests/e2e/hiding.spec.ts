@@ -1,9 +1,10 @@
-// Spec 027 – Hiding personal data: the panel, marking, the list, the copy.
+// Spec 027 and 028 – Hiding personal data: the panel, marking, the list, the copy.
 import { readFile } from "node:fs/promises";
 import { degrees, type PDFDocument } from "@cantoo/pdf-lib";
 import type { Locator } from "@playwright/test";
 import type { Pixels } from "../../src/core/hiding/pictures.ts";
 import { DATA_FILES } from "../data/test-data.ts";
+import { contrast, rgbOf } from "../support/contrast.ts";
 import { drawn, newDocument, readByPdfJs } from "../support/hiding.ts";
 import { foundIn } from "../support/whole-file.ts";
 import {
@@ -35,7 +36,8 @@ const SECOND = ["Podpis: JAN NOVÁK", "Kontakt: jan.novak@example.com"];
 
 const panel = (page: Page): Locator => page.locator("#hiding-panel");
 const field = (page: Page): Locator => panel(page).getByLabel("Text ke skrytí");
-const kind = (page: Page): Locator => panel(page).getByLabel("Co to je");
+const kind = (page: Page, name: string): Locator =>
+	panel(page).getByRole("radio", { name, exact: true });
 /** What the user has added. */
 const items = (page: Page): Locator =>
 	page.locator("#hiding-list .hiding-item");
@@ -81,10 +83,30 @@ async function openPanel(page: Page): Promise<void> {
 async function add(page: Page, text: string, what = "Jméno"): Promise<void> {
 	const before = await items(page).count();
 	await field(page).fill(text);
-	await kind(page).selectOption(what);
+	await kind(page, what).check();
 	await button(panel(page), "Přidat").click();
 	await expect(items(page)).toHaveCount(before + 1);
 }
+
+/** The row of the item; a click opens it and closes the one before. */
+const row = (page: Page, text: string): Locator =>
+	panel(page).locator(`.hiding-open[title="${text}"]`);
+
+async function openItem(page: Page, text: string): Promise<void> {
+	if ((await row(page, text).getAttribute("aria-expanded")) !== "true") {
+		await row(page, text).click();
+	}
+	await expect(row(page, text)).toHaveAttribute("aria-expanded", "true");
+}
+
+async function removeItem(page: Page, text: string): Promise<void> {
+	await openItem(page, text);
+	await button(panel(page), `Odebrat ze seznamu: ${text}`).click();
+	await expect(row(page, text)).toHaveCount(0);
+}
+
+/** What the rows say under the texts: "JMÉNO 1 · 4 místa". */
+const about = (list: Locator): Locator => list.locator(".hiding-open small");
 
 interface Box {
 	readonly x: number;
@@ -172,17 +194,11 @@ test("celá cesta: označit, zkontrolovat souhrn, uložit kopii; dokument se nez
 	await add(page, "Jan Novák");
 	await add(page, "Contoso Stavby", "Firma");
 	await add(page, "Dlouhá 12, Praha", "Adresa");
-	await expect(items(page).locator(".hiding-label")).toHaveCount(3);
-	expect(
-		await items(page)
-			.locator(".hiding-label")
-			.evaluateAll((labels) =>
-				labels.map((label) =>
-					label instanceof HTMLInputElement ? label.value : "",
-				),
-			),
-	).toEqual(["[JMÉNO 1]", "[FIRMA 1]", "[ADRESA 1]"]);
-	await expect(items(page).first()).toContainText("4 místa");
+	await expect(about(items(page))).toHaveText([
+		"JMÉNO 1 · 4 místa",
+		"FIRMA 1 · 1 místo",
+		"ADRESA 1 · 1 místo",
+	]);
 	await expect(page.locator("#hiding-empty")).toBeHidden();
 
 	await button(panel(page), "Uložit kopii…").click();
@@ -234,11 +250,11 @@ test("označení myší: celá slova, druh údaje a místa vidět na stránce", 
 		["n Nov", "Jan Novák", "Jméno"],
 		["Contoso Stavby", "Contoso Stavby", "Firma"],
 		["Dlouhá 12, Praha", "Dlouhá 12, Praha", "Adresa"],
-		["12345678", "12345678", "Jiný údaj"],
+		["12345678", "12345678", "Jiný"],
 	] as const) {
 		await markText(page, marked);
 		await expect(field(page)).toHaveValue(text);
-		await expect(kind(page).locator("option:checked")).toHaveText(what);
+		await expect(kind(page, what)).toBeChecked();
 	}
 	// Nothing is added before the user agrees; the e-mail on the next page is
 	// proposed by the program.
@@ -276,16 +292,15 @@ test("podobné tvary, jednotlivá místa a celý údaj jde nechat viditelné", a
 	await openPanel(page);
 	await add(page, "Jan Novák");
 	const similar = panel(page).getByRole("group", {
-		name: "Podobné – zkontrolujte",
+		name: "Podobné tvary – zkontrolujte",
 	});
 	await expect(similar.getByRole("checkbox")).toHaveCount(2);
 	await expect(similar.getByRole("checkbox", { checked: true })).toHaveCount(2);
-	const wife = similar.getByLabel("Novákové (1×)");
+	const wife = similar.getByLabel("Novákové");
 	await wife.uncheck();
 	await expect(wife).toBeFocused();
 	await expect(marks(page).and(page.locator(".is-visible"))).toHaveCount(1);
 
-	await panel(page).getByText("4 místa").click();
 	const place = panel(page).getByLabel("Skrýt na straně 2: JAN NOVÁK");
 	await place.uncheck();
 	await expect(place).toBeFocused();
@@ -294,9 +309,9 @@ test("podobné tvary, jednotlivá místa a celý údaj jde nechat viditelné", a
 	).toBeDisabled();
 
 	// A click on the place goes to it and shows which one it is.
-	await panel(page)
-		.getByRole("button", { name: /JAN NOVÁK/ })
-		.click();
+	const go = panel(page).getByRole("button", { name: /JAN NOVÁK/ });
+	await go.click();
+	await expect(go).toHaveAttribute("aria-current", "true");
 	await expect(page.locator("#page-input")).toHaveValue("2");
 	await expect(page.locator(".hiding-mark.is-current")).toBeInViewport();
 
@@ -337,31 +352,24 @@ test("návrhy programu: co pozná, co ne a co má zůstat vidět", async ({
 	await openBytes(page, NAME, await doc.save());
 	await expectOpened(page, NAME, 1);
 	await openPanel(page);
-	const labels = (): Promise<string[]> =>
-		suggested(page)
-			.locator(".hiding-label")
-			.evaluateAll((all) =>
-				all.map((one) => (one instanceof HTMLInputElement ? one.value : "")),
-			);
-	await expect(panel(page)).toContainText(
-		"Program našel 6 údajů. Co má zůstat vidět, odškrtněte.",
+	await expect(page.locator("#hiding-total")).toHaveText(
+		"Skryje se 6 údajů · 8 míst",
 	);
-	expect(await labels()).toEqual([
-		"[IČO 1]",
-		"[DIČ 1]",
-		"[RODNÉ ČÍSLO 1]",
-		"[TELEFON 1]",
-		"[ÚČET 1]",
-		"[E-MAIL 1]",
-	]);
 	// The phone is there three times, once divided by the end of a row.
-	await expect(suggested(page).nth(3)).toContainText("3 místa");
+	await expect(about(suggested(page))).toHaveText([
+		"IČO 1 · 1 místo",
+		"DIČ 1 · 1 místo",
+		"RODNÉ ČÍSLO 1 · 1 místo",
+		"TELEFON 1 · 3 místa",
+		"ÚČET 1 · 1 místo",
+		"E-MAIL 1 · 1 místo",
+	]);
 	await expect(marks(page)).toHaveCount(9);
 
 	// The amount can still be added by hand.
-	await add(page, "125 000 000 Kč", "Jiný údaj");
+	await add(page, "125 000 000 Kč", "Jiný");
 	await panel(page).getByLabel("Skrýt údaj CZ12345679").uncheck();
-	await button(panel(page), "Odebrat ze seznamu: eva@example.com").click();
+	await removeItem(page, "eva@example.com");
 	await expect(suggested(page)).toHaveCount(5);
 	await button(panel(page), "Uložit kopii…").click();
 	await expect(summary(page)).toContainText(
@@ -415,11 +423,13 @@ test("hledání jde zrušit a spustit znovu, okno mezitím reaguje", async ({
 	await expect(status).toBeEmpty();
 	await expect(page.locator("#hiding-search")).toBeHidden();
 	// A long list isn't shown all at once.
-	await expect(panel(page)).toContainText("Program našel 150 údajů.");
+	await expect(page.locator("#hiding-total")).toHaveText(
+		"Skryje se 150 údajů · 150 míst",
+	);
 	await expect(suggested(page)).toHaveCount(100);
 	await button(panel(page), "Zobrazit další návrhy").click();
 	await expect(suggested(page)).toHaveCount(150);
-	await expect(panel(page).getByLabel("Skrýt údaj 777 123 200")).toBeFocused();
+	await expect(row(page, "777 123 200")).toBeFocused();
 	await expect(button(panel(page), "Zobrazit další návrhy")).toHaveCount(0);
 });
 
@@ -468,7 +478,9 @@ test("dvě stě stránek textu projde do 3 sekund a okno nezamrzne (027) @vykon"
 	console.log(
 		`Hledání ${Math.round(total)} ms, nejdelší pauza ${Math.round(longest)} ms`,
 	);
-	await expect(panel(page)).toContainText("Program našel 1201 údajů.");
+	await expect(page.locator("#hiding-total")).toContainText(
+		"Skryje se 1201 údajů",
+	);
 	expect(total).toBeLessThan(3000);
 	expect(longest).toBeLessThan(600);
 });
@@ -480,14 +492,20 @@ test("štítek jde přejmenovat, stejný u dvou údajů se ohlásí a údaj v n�
 	await openPanel(page);
 	await add(page, "Jan Novák");
 	await add(page, "Contoso Stavby", "Firma");
-	const seller = panel(page).getByLabel("Štítek pro Jan Novák");
+	await openItem(page, "Jan Novák");
+	await panel(page).getByLabel("Štítek pro Jan Novák").fill("[STRANA]");
+	// A click right from the field: the label is renamed and the item opened.
+	await row(page, "Contoso Stavby").click();
+	await expect(about(items(page)).first()).toHaveText("STRANA · 4 místa");
 	const buyer = panel(page).getByLabel("Štítek pro Contoso Stavby");
-	await seller.fill("[STRANA]");
 	await buyer.fill("[strana]");
 	await buyer.press("Tab");
+	// Both rows say so, also the one that is closed.
 	await expect(
 		items(page).getByText("Stejný štítek má i jiný údaj."),
 	).toHaveCount(2);
+	await expect(buyer).toHaveAttribute("aria-invalid", "true");
+	await expect(about(items(page)).last()).toHaveText("strana · 1 místo");
 	await buyer.fill("[Novák a spol.]");
 	await buyer.press("Tab");
 	await expect(
@@ -503,8 +521,9 @@ test("štítek jde přejmenovat, stejný u dvou údajů se ohlásí a údaj v n�
 	expect(text).toContain("Prodávající [STRANA], bytem");
 	expect(text).toContain("Kupující [KUPUJÍCÍ], IČO");
 
-	await button(panel(page), "Odebrat ze seznamu: Jan Novák").click();
+	await removeItem(page, "Jan Novák");
 	await expect(items(page)).toHaveCount(1);
+	await expect(field(page)).toBeFocused();
 });
 
 test("krátký nebo neexistující text panel odmítne, text jde opravit", async ({
@@ -695,7 +714,7 @@ test("údaj připsaný při otevřeném panelu program navrhne, odebraný už ne
 	await expect(suggested(page).nth(0)).toContainText("2 místa");
 	await expect(suggested(page).nth(1)).toContainText("2 místa");
 
-	await button(panel(page), "Odebrat ze seznamu: 605 111 222").click();
+	await removeItem(page, "605 111 222");
 	await expect(suggested(page)).toHaveCount(2);
 	await page.locator("#undo-button").click();
 	await expect(suggested(page).nth(0)).toContainText("1 místo");
@@ -731,8 +750,7 @@ test("vyplněné pole se přidá kliknutím a v kopii je z něj text", async ({
 /** Rectangles to be black. */
 const areas = (page: Page): Locator =>
 	page.locator("#hiding-area-list .hiding-item");
-const areaButton = (page: Page): Locator =>
-	button(panel(page), "Označit obdélník");
+const areaButton = (page: Page): Locator => button(panel(page), "Obdélník");
 
 /** Drags over the place given in the coordinates of a page 400 × 400. */
 async function dragOver(
@@ -1021,29 +1039,55 @@ test("celé jde ovládat klávesnicí", async ({ page }) => {
 	await keyboard.press("Enter");
 	await expect(items(page)).toHaveCount(1);
 
-	// Text → kind → Add → rectangle → hidden → label → remove → the text itself → forms.
-	await tab(4);
-	await expect(panel(page).getByLabel("Skrýt údaj Jan Novák")).toBeFocused();
-	await tab();
-	await expect(panel(page).getByLabel("Štítek pro Jan Novák")).toBeFocused();
-	await keyboard.type("[PRODÁVAJÍCÍ]");
+	// What it is: with the arrows, once there is a text.
+	await keyboard.type("Contoso Stavby");
 	await tab(2);
-	await expect(button(panel(page), "Jan Novák")).toBeFocused();
+	await expect(kind(page, "Jméno")).toBeFocused();
+	await keyboard.press("ArrowRight");
+	await expect(kind(page, "Firma")).toBeChecked();
+	await tab();
+	await expect(button(panel(page), "Přidat")).toBeFocused();
 	await keyboard.press("Enter");
+	await expect(about(items(page)).last()).toHaveText("FIRMA 1 · 1 místo");
+	await expect(field(page)).toBeFocused();
+
+	// Text → rectangle → the row → its eye → similar forms → label → places.
+	await tab(2);
+	await expect(row(page, "Jan Novák")).toBeFocused();
+	await expect(row(page, "Jan Novák")).toHaveAttribute(
+		"aria-expanded",
+		"false",
+	);
+	await keyboard.press("Enter");
+	await expect(row(page, "Jan Novák")).toHaveAttribute("aria-expanded", "true");
+	await expect(row(page, "Jan Novák")).toBeFocused();
 	await expect(page.locator(".hiding-mark.is-current")).toHaveCount(1);
-	await expect(button(panel(page), "Jan Novák")).toBeFocused();
+	const eye = panel(page).getByLabel("Skrýt údaj Jan Novák");
+	await tab();
+	await expect(eye).toBeFocused();
+	await keyboard.press("Space");
+	await expect(eye).not.toBeChecked();
+	await expect(eye).toBeFocused();
+	await keyboard.press("Space");
 	await tab();
 	await keyboard.press("Space");
 	await expect(
 		panel(page).getByRole("checkbox", { checked: false }),
-	).toHaveCount(1);
+	).toHaveCount(2);
 	await keyboard.press("Space");
 	await tab(2);
-	await keyboard.press("Enter");
-	const first = panel(page).getByLabel("Skrýt na straně 1: Jan Novák");
-	await expect(first).toBeVisible();
+	await expect(panel(page).getByLabel("Štítek pro Jan Novák")).toBeFocused();
+	await keyboard.type("[PRODÁVAJÍCÍ]");
 	await tab();
+	await expect(about(items(page)).first()).toHaveText("PRODÁVAJÍCÍ · 4 místa");
+	const first = panel(page)
+		.getByRole("button", { name: /^Strana 1/ })
+		.first();
 	await expect(first).toBeFocused();
+	await tab();
+	await expect(
+		panel(page).getByLabel("Skrýt na straně 1: Jan Novák"),
+	).toBeFocused();
 
 	await setNextSave(page, "kopie.pdf");
 	await button(panel(page), "Uložit kopii…").focus();
@@ -1057,6 +1101,253 @@ test("celé jde ovládat klávesnicí", async ({ page }) => {
 	);
 });
 
+/** The agreement from the pictures in the Store: 7 items at 12 places. */
+async function openAgreement(page: Page): Promise<void> {
+	const { doc, page: write } = await newDocument();
+	write(
+		...[
+			"CONTOSO",
+			"Objednatel: Contoso s.r.o., IČO 12345679",
+			"Zhotovitelka: Jana Nováková, r. č. 855101/0006",
+			"Telefon: +420 777 123 456",
+			"E-mail: jana.novakova@example.com",
+			"Číslo účtu: 19-2000145399/0800",
+			"1. Jana Nováková připraví pro Contoso s.r.o. návrh.",
+			"2. Objednatel zaplatí Janě Novákové 18 000 Kč.",
+			"3. Změny musí Nováková předem odsouhlasit.",
+		].map((text, i) => ({ x: 20, y: 370 - 24 * i, text })),
+	);
+	await gotoApp(page);
+	await openBytes(page, NAME, await doc.save());
+	await expectOpened(page, NAME, 1);
+	await openPanel(page);
+}
+
+test.describe("jednoduchý panel (028)", () => {
+	const total = (page: Page): Locator => page.locator("#hiding-total");
+	const opened = (page: Page): Locator =>
+		page.locator('.hiding-open[aria-expanded="true"]');
+
+	test("sedm údajů je v okně vysokém 768 bodů vidět najednou", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1366, height: 768 });
+		await openAgreement(page);
+		await add(page, "Contoso s.r.o.", "Firma");
+		await add(page, "Jana Nováková");
+		await row(page, "Jana Nováková").click();
+		await expect(opened(page)).toHaveCount(0);
+		await expect(total(page)).toHaveText("Skryje se 7 údajů · 12 míst");
+		const rows = panel(page).locator(".hiding-row");
+		await expect(rows).toHaveCount(7);
+		for (const each of await rows.all()) {
+			await expect(each).toBeInViewport({ ratio: 1 });
+		}
+		// Nothing has to be scrolled for it, and nothing is cut off on the side.
+		const list = page.locator(".hiding-items");
+		expect(
+			await list.evaluate((each) => [
+				each.scrollHeight - each.clientHeight,
+				each.scrollWidth - each.clientWidth,
+			]),
+		).toEqual([0, 0]);
+		await expect(panel(page).locator(".hiding-check")).toHaveText([
+			"1 ke kontrole",
+			"2 ke kontrole",
+		]);
+	});
+
+	test("druh se vybírá, až když je co přidat; součet počítá i obdélníky", async ({
+		page,
+	}) => {
+		await openAgreement(page);
+		const kinds = page.locator("#hiding-kinds");
+		await expect(kinds).toBeHidden();
+		await expect(button(panel(page), "Přidat")).toBeHidden();
+		await field(page).fill("Contoso");
+		await expect(kinds).toBeVisible();
+		await field(page).fill(" ");
+		await expect(kinds).toBeHidden();
+		await markText(page, "Contoso s.r.o.");
+		await expect(kinds).toBeVisible();
+		await expect(kind(page, "Firma")).toBeChecked();
+		await field(page).press("Enter");
+		await expect(kinds).toBeHidden();
+		await expect(total(page)).toHaveText("Skryje se 6 údajů · 8 míst");
+
+		await areaButton(page).click();
+		await dragOver(page, [200, 60, 300, 100]);
+		await expect(total(page)).toHaveText(
+			"Skryje se 6 údajů · 8 míst · 1 obdélník",
+		);
+		for (const eye of await panel(page)
+			.locator("ul:not(#hiding-area-list) .hiding-row input")
+			.all()) {
+			await eye.uncheck();
+		}
+		await expect(total(page)).toHaveText("Začerní se 1 obdélník");
+		await areas(page).getByRole("checkbox").uncheck();
+		await expect(total(page)).toHaveText("Zatím se nic neskryje");
+		await expect(button(panel(page), "Uložit kopii…")).toBeDisabled();
+	});
+
+	test("rozbalený je jeden údaj; nový s podobnými tvary se rozbalí sám", async ({
+		page,
+	}) => {
+		await openAgreement(page);
+		await add(page, "Jana Nováková");
+		await expect(opened(page)).toHaveAttribute("title", "Jana Nováková");
+		const forms = panel(page).getByRole("group", {
+			name: "Podobné tvary – zkontrolujte",
+		});
+		await expect(forms).toBeInViewport({ ratio: 1 });
+		// Adding doesn't take the user to another place of the document.
+		await expect(page.locator(".hiding-mark.is-current")).toHaveCount(0);
+		await add(page, "18 000 Kč", "Jiný");
+		await expect(opened(page)).toHaveCount(0);
+
+		await row(page, "+420 777 123 456").click();
+		await expect(opened(page)).toHaveAttribute("title", "+420 777 123 456");
+		await expect(page.locator(".hiding-mark.is-current")).toHaveCount(1);
+		await row(page, "Jana Nováková").click();
+		await expect(opened(page)).toHaveCount(1);
+		await expect(opened(page)).toHaveAttribute("title", "Jana Nováková");
+		// The first place of the item is the one shown on the page.
+		const places = panel(page).locator(".hiding-go");
+		await expect(places).toHaveCount(4);
+		await expect(places.first()).toHaveAttribute("aria-current", "true");
+		await row(page, "Jana Nováková").click();
+		await expect(opened(page)).toHaveCount(0);
+		await expect(page.locator(".hiding-mark.is-current")).toHaveCount(0);
+	});
+
+	test("řádek řekne, že část míst zůstane vidět; oko skryje zase všechna", async ({
+		page,
+	}) => {
+		await openAgreement(page);
+		await add(page, "Contoso s.r.o.", "Firma");
+		const firm = panel(page).getByLabel("Skrýt údaj Contoso s.r.o.");
+		const places = panel(page).locator(".hiding-place input");
+		await expect(firm).toHaveAttribute(
+			"title",
+			"Skryje se. Kliknutím ho necháte vidět.",
+		);
+		await places.nth(1).uncheck();
+		await expect(about(items(page))).toHaveText("FIRMA 1 · 2 ze 3 míst");
+		await places.nth(0).uncheck();
+		await places.nth(2).uncheck();
+		// Nothing of it will be hidden, so the whole item says so.
+		await expect(firm).not.toBeChecked();
+		await expect(firm).toHaveAttribute(
+			"title",
+			"Zůstane vidět. Kliknutím ho skryjete.",
+		);
+		await expect(items(page)).toHaveClass(/is-visible/);
+		await expect(total(page)).toHaveText("Skryje se 5 údajů · 5 míst");
+		await firm.check();
+		await expect(about(items(page))).toHaveText("FIRMA 1 · 3 místa");
+		await expect(total(page)).toHaveText("Skryje se 6 údajů · 8 míst");
+	});
+
+	test("klik na vyznačené místo rozbalí jeho údaj, text jde označit i přes něj", async ({
+		page,
+	}) => {
+		await openAgreement(page);
+		await add(page, "Contoso s.r.o.", "Firma");
+		await add(page, "Jana Nováková");
+		const clickText = async (text: string): Promise<void> => {
+			const box = await page.evaluate(placeOfText, text);
+			await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+		};
+		await clickText("CONTOSO");
+		await expect(opened(page)).toHaveAttribute("title", "Contoso s.r.o.");
+		const current = panel(page).locator(".hiding-go[aria-current]");
+		await expect(current).toHaveText("Strana 1 · CONTOSO");
+		await expect(field(page)).toHaveValue("");
+		await clickText("Janě Novákové");
+		await expect(opened(page)).toHaveAttribute("title", "Jana Nováková");
+		await expect(current).toContainText("Janě Novákové");
+		await expect(current).toBeInViewport();
+		// Elsewhere nothing happens.
+		await clickText("předem");
+		await expect(current).toContainText("Janě Novákové");
+
+		await markText(page, "Janě Novákové 18 000 Kč");
+		await expect(field(page)).toHaveValue("Janě Novákové 18 000 Kč");
+
+		await areaButton(page).click();
+		await dragOver(page, [200, 60, 300, 100]);
+		await expect(areas(page)).toHaveCount(1);
+		const sheet = await page
+			.locator('.page[data-page-number="1"] canvas')
+			.boundingBox();
+		await page.mouse.click(
+			(sheet?.x ?? 0) + (250 / 400) * (sheet?.width ?? 0),
+			(sheet?.y ?? 0) + (320 / 400) * (sheet?.height ?? 0),
+		);
+		await expect(page.locator(".hiding-mark.is-black.is-current")).toHaveCount(
+			1,
+		);
+	});
+
+	test("údaj má na stránce barvu svého druhu a text pod ní jde přečíst", async ({
+		page,
+	}) => {
+		await openAgreement(page);
+		await add(page, "Contoso s.r.o.", "Firma");
+		await add(page, "Jana Nováková");
+		await panel(page).getByLabel("Skrýt údaj 12345679").uncheck();
+		for (const [look, count] of [
+			["tone-company:not(.is-similar)", 2],
+			["tone-person:not(.is-similar)", 2],
+			["is-similar", 3],
+			["tone-data.is-hidden", 4],
+			["tone-data.is-visible", 1],
+		] as const) {
+			await expect(page.locator(`.hiding-mark.${look}`)).toHaveCount(count);
+		}
+		const colours = await marks(page).evaluateAll((all) => [
+			...new Set(all.map((mark) => getComputedStyle(mark).backgroundColor)),
+		]);
+		// Three kinds, the similar ones and nothing over what stays visible.
+		expect(colours).toHaveLength(5);
+		for (const colour of colours) {
+			const [red = 0, green = 0, blue = 0, alpha = 1] = (
+				colour.match(/[\d.]+/g) ?? []
+			).map(Number);
+			// Black letters on a white page under the colour.
+			const light = [red, green, blue].map(
+				(part) => part * alpha + 255 * (1 - alpha),
+			);
+			const dark = [red, green, blue].map((part) => part * alpha);
+			expect(contrast(rgbOf(dark), rgbOf(light)), colour).toBeGreaterThan(7);
+		}
+	});
+
+	test("dlouhý údaj se v řádku zkrátí a celý je po najetí myší", async ({
+		page,
+	}) => {
+		const long =
+			"Společnost pro výrobu, prodej a opravy zahradní techniky Contoso";
+		const { doc, page: write } = await newDocument();
+		write({ x: 10, y: 350, size: 9, text: `Prodávající ${long}` });
+		await gotoApp(page);
+		await openBytes(page, NAME, await doc.save());
+		await expectOpened(page, NAME, 1);
+		await openPanel(page);
+		await add(page, long, "Firma");
+		const name = row(page, long).locator("b");
+		await expect(name).toHaveText(long);
+		const { width, whole, height } = await name.evaluate((each) => ({
+			width: each.clientWidth,
+			whole: each.scrollWidth,
+			height: each.clientHeight,
+		}));
+		expect(whole).toBeGreaterThan(width);
+		expect(height).toBeLessThan(30);
+	});
+});
+
 test.describe("anglicky", () => {
 	test.use({ locale: "en-US" });
 
@@ -1068,13 +1359,11 @@ test.describe("anglicky", () => {
 		await page.locator("#hide-data-button").click();
 		await page.locator("#hiding-text").fill("Jan Novák");
 		await page.locator("#hiding-add").click();
-		await expect(
-			page.locator(".hiding-label").and(page.locator("#hiding-list *")),
-		).toHaveValue("[NAME 1]");
-		await expect(page.locator("#hiding-suggested .hiding-label")).toHaveValue(
-			"[EMAIL 1]",
-		);
-		await page.locator("#hiding-list .hiding-item summary").click();
+		await expect(about(items(page))).toHaveText("NAME 1 · 4 places");
+		await expect(about(suggested(page))).toHaveText("EMAIL 1 · 1 place");
+		// Its similar forms have opened it.
+		await expect(page.locator(".hiding-label")).toHaveValue("[NAME 1]");
+		await page.locator("#hiding-text").fill("Contoso Stavby");
 		await page.locator("#hiding-area").press("Enter");
 		const frame = page.locator(".hiding-area-frame");
 		await expect(frame).toHaveAttribute("aria-label", /^A rectangle/);
@@ -1086,7 +1375,7 @@ test.describe("anglicky", () => {
 			within.evaluate((root) =>
 				[...root.querySelectorAll("*")]
 					.flatMap((part) => [
-						...(part.closest(".hiding-go, .hiding-forms label") === null
+						...(part.closest(".hiding-go, .hiding-form-chip") === null
 							? [...part.childNodes]
 									.filter((node) => node instanceof Text)
 									.map((node) => node.data)

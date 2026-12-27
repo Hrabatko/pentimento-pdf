@@ -1,6 +1,7 @@
 // Marks over the pages: what will be hidden, what is only similar and what the
 // user leaves visible (spec 027). In parts of the page, so that they fit at any
 // zoom; pdf.js removes them whenever it draws the page again.
+import type { Tone } from "../../core/hiding/tones.ts";
 import type { Box } from "../../core/text/geometry.ts";
 import { screenBox } from "../change-highlight.ts";
 import type { PdfView } from "../pdf-view.ts";
@@ -13,6 +14,8 @@ export interface PageMark {
 	/** One box for every row it is in, on the page. */
 	readonly boxes: readonly Box[];
 	readonly look: "hidden" | "similar" | "visible" | "black";
+	/** The colour of what will be hidden (028). */
+	readonly tone?: Tone;
 }
 
 const percent = (part: number, whole: number): string =>
@@ -57,11 +60,11 @@ export class PlaceMarks {
 		}
 		const layer = document.createElement("div");
 		layer.className = "hiding-marks";
-		for (const { id, boxes, look } of places) {
+		for (const { id, boxes, look, tone } of places) {
 			for (const box of boxes) {
 				const { left, top, width, height } = screenBox(viewport, box);
 				const mark = document.createElement("div");
-				mark.className = `hiding-mark is-${look}`;
+				mark.className = `hiding-mark is-${look} tone-${tone ?? "none"}`;
 				mark.classList.toggle("is-current", id === this.#current);
 				Object.assign(mark.style, {
 					left: percent(left, viewport.width),
@@ -75,12 +78,28 @@ export class PlaceMarks {
 		element.append(layer);
 	}
 
-	/** Goes to the place; the view moves only when the place isn't seen. */
-	goTo({ page, id }: Pick<PageMark, "page" | "id">): void {
-		this.#current = id;
+	/** The mark at the point of the page; what will be hidden goes first. */
+	at(page: number, x: number, y: number): PageMark | null {
+		const found = (this.#places.get(page) ?? []).filter(({ boxes }) =>
+			boxes.some(
+				([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1,
+			),
+		);
+		return found.find(({ look }) => look !== "visible") ?? found[0] ?? null;
+	}
+
+	/** No place is the current one any more. */
+	leave(): void {
+		this.#current = null;
 		for (const mark of document.querySelectorAll(".hiding-mark.is-current")) {
 			mark.classList.remove("is-current");
 		}
+	}
+
+	/** Goes to the place; the view moves only when the place isn't seen. */
+	goTo({ page, id }: Pick<PageMark, "page" | "id">): void {
+		this.leave();
+		this.#current = id;
 		this.drawPage(page);
 		const mark = this.#view
 			.pageElement(page)

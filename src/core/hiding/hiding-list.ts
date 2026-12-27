@@ -68,7 +68,7 @@ export interface ListedItem {
 	readonly label: string;
 	/** Another item has the same label. */
 	readonly hasRepeatedLabel: boolean;
-	/** false = the user leaves it visible. */
+	/** false = the user leaves all of it visible. */
 	readonly hidden: boolean;
 	readonly forms: readonly ListedForm[];
 	readonly places: readonly ListedPlace[];
@@ -265,8 +265,17 @@ export class HidingList {
 		return item.label;
 	}
 
+	/**
+	 * Hiding an item whose places are all left visible one by one hides them
+	 * again (028).
+	 */
 	setItemHidden(id: string, hidden: boolean): void {
-		this.#item(id).hidden = hidden;
+		const item = this.#item(id);
+		if (hidden && item.hidden) {
+			item.visibleForms.clear();
+			item.visiblePlaces.clear();
+		}
+		item.hidden = hidden;
 		this.#changed();
 	}
 
@@ -561,7 +570,8 @@ export class HidingList {
 				text: item.text,
 				label: item.label,
 				hasRepeatedLabel: repeated.has(item.label),
-				hidden: item.hidden,
+				hidden:
+					item.hidden && (own.length === 0 || own.some(({ hidden }) => hidden)),
 				forms: formsOf(own, item.visibleForms),
 				places: own,
 			};

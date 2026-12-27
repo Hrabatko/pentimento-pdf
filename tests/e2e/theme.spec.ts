@@ -1,6 +1,7 @@
 // Spec 010 – Appearance: colours, dark mode, contrast.
 
 import { DATA_FILES } from "../data/test-data.ts";
+import { contrast, luminance } from "../support/contrast.ts";
 import { pageWithRows } from "../support/hiding.ts";
 import {
 	expectOpened,
@@ -10,21 +11,6 @@ import {
 	openViaPicker,
 } from "./helpers.ts";
 import { expect, type Page, test } from "./test.ts";
-
-/** Relative luminance of the colour "rgb(r, g, b)" (WCAG 2). */
-function luminance(color: string): number {
-	const [r = 0, g = 0, b = 0] = (color.match(/[\d.]+/g) ?? []).map(Number);
-	const channel = (value: number): number => {
-		const c = value / 255;
-		return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-	};
-	return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-}
-
-function contrast(a: string, b: string): number {
-	const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-	return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
-}
 
 async function colors(
 	page: Page,
@@ -36,8 +22,14 @@ async function colors(
 		.evaluate((element) => {
 			// A semi-transparent background (dark mode) is composited with the background
 			// below it, as the eye sees it.
-			const parse = (value: string): number[] =>
-				(value.match(/[\d.]+/g) ?? []).map(Number);
+			const parse = (value: string): number[] => {
+				const [r = 0, g = 0, b = 0, a = 1] = (value.match(/[\d.]+/g) ?? []).map(
+					Number,
+				);
+				// A mixed colour is written with parts from 0 to 1.
+				const whole = value.startsWith("color(") ? 255 : 1;
+				return [r * whole, g * whole, b * whole, a];
+			};
 			const layers: number[][] = [];
 			for (
 				let node: Element | null = element;
@@ -240,7 +232,7 @@ for (const scheme of ["light", "dark"] as const) {
 }
 
 for (const scheme of ["light", "dark"] as const) {
-	test(`${scheme === "dark" ? "tmavý" : "světlý"} režim: panel pro skrytí údajů má dostatečný kontrast (027)`, async ({
+	test(`${scheme === "dark" ? "tmavý" : "světlý"} režim: panel pro skrytí údajů má dostatečný kontrast (027, 028)`, async ({
 		page,
 	}) => {
 		await page.emulateMedia({ colorScheme: scheme });
@@ -259,45 +251,66 @@ for (const scheme of ["light", "dark"] as const) {
 		};
 		await add("Jan Novák");
 		await add("Contoso");
-		// The same label twice, one item left visible, the list of places open.
-		await page.locator(".hiding-label").last().fill("[JMÉNO 1]");
-		await page.locator(".hiding-label").last().press("Tab");
+		// The same label twice, one item, form and place left visible.
+		const checks = async (...selectors: string[]): Promise<void> => {
+			for (const selector of selectors) {
+				const { color, background } = await colors(page, selector);
+				expect
+					.soft(
+						contrast(color, background),
+						`${selector}: ${color}, ${background}`,
+					)
+					.toBeGreaterThanOrEqual(4.5);
+			}
+		};
+		await page.locator("#hiding-open-u2").click();
+		await page.locator(".hiding-label").fill("[JMÉNO 1]");
+		await page.locator(".hiding-label").press("Tab");
 		await page.locator("#hiding-item-u2").uncheck();
-		await page.locator("#hiding-places-u1").click();
+		await page.mouse.move(0, 0);
+		await checks(
+			"#hiding-open-u1 .hiding-check",
+			"#hiding-open-u1 .hiding-tile",
+			"#hiding-open-u2 .hiding-tile",
+		);
+		await page.locator("#hiding-open-u1").click();
+		await checks(
+			".hiding-form-chip:has(:checked)",
+			"#hiding-go-u1-0 mark",
+			"#hiding-go-u1-1 mark",
+		);
+		await page.locator("#hiding-form-u1-0").uncheck();
+		await page.locator("#hiding-place-u1-0").uncheck();
 		await page.locator("#hiding-text").fill("Dvořák");
 		await page.locator("#hiding-text").press("Enter");
 		await expect(page.locator("#hiding-error")).not.toBeEmpty();
-		for (const selector of [
+		await checks(
 			"#hiding-title",
-			"#hiding-hint",
+			"#hiding-total",
 			"#hiding-error",
-			"#hiding-suggested-title",
-			"#hiding-suggested-hint",
+			"#hiding-list-title",
+			"#hiding-none",
 			"#hiding-text",
-			"#hiding-kind",
+			".hiding-kind:has(:checked)",
+			".hiding-kind:has(input:not(:checked))",
 			"#hiding-add",
+			"#hiding-area",
 			".hiding-label",
-			"#hiding-text-u1",
-			"#hiding-text-u2",
+			".hiding-caption",
+			"#hiding-open-u1 b",
+			"#hiding-about-u1",
+			"#hiding-open-u2 b",
+			"#hiding-about-u2",
 			"#hiding-repeated-u1",
-			".hiding-forms legend",
-			".hiding-forms label",
-			"#hiding-places-u1",
+			".hiding-form-chip:has(input:not(:checked))",
 			"#hiding-go-u1-0",
 			"#hiding-go-u1-0 small",
 			"#hiding-go-u1-0 mark",
-			"#hiding-go-u1-1 mark",
+			".hiding-remove",
 			"#hiding-save",
 			"#hiding-copy",
-		]) {
-			const { color, background } = await colors(page, selector);
-			expect
-				.soft(
-					contrast(color, background),
-					`${selector}: ${color}, ${background}`,
-				)
-				.toBeGreaterThanOrEqual(4.5);
-		}
+		);
+		await page.locator("#hiding-place-u1-0").check();
 		await page.locator("#hiding-save").click();
 		for (const selector of ["#hiding-summary", "#hiding-confirm"]) {
 			const { color, background } = await colors(page, selector);

@@ -359,7 +359,7 @@ export class Walk {
 					await click("#more-button")();
 					await click("#hide-data-button")();
 					await page.locator("#hiding-text").fill(HIDDEN_TITLE);
-					await page.locator("#hiding-kind").selectOption("other");
+					await page.locator('#hiding-kinds input[value="other"]').check();
 					await page.locator("#hiding-text").press("Enter");
 				},
 			],
@@ -472,7 +472,10 @@ export class Walk {
 			({ text }) => text.includes(HIDDEN_TITLE),
 		).length;
 		await expect(item).toHaveCount(1);
-		await expect(item.locator("details")).toHaveCount(places);
+		if ((await item.locator(".hiding-more").count()) === 0) {
+			await item.locator(".hiding-open").click();
+		}
+		await expect(item.locator(".hiding-place")).toHaveCount(places);
 		await expect(this.#page.locator("#hiding-status")).toBeEmpty();
 	}
 
@@ -1062,13 +1065,14 @@ export class Walk {
 					this.#editing = false;
 					const panel = page.locator("#hiding-panel");
 					await panel.locator("#hiding-text").fill(text);
-					await panel.locator("#hiding-kind").selectOption("other");
+					await panel.locator('#hiding-kinds input[value="other"]').check();
 					await panel.locator("#hiding-add").click();
 					await expect(panel.locator("#hiding-list .hiding-item")).toHaveCount(
 						1,
 					);
 					const black = random.whole(0, 1) === 1 && (await this.#blacken());
 					// In the language the walk has chosen.
+					await panel.locator("#hiding-list .hiding-open").click();
 					const label = await panel.locator(".hiding-label").inputValue();
 					expect(label).toMatch(/^\[(?:ÚDAJ|DATA) 1\]$/);
 					await setNextSave(page, HIDDEN_COPY);

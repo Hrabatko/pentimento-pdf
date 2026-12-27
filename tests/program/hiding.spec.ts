@@ -58,8 +58,8 @@ test("kopie se štítky vedle původního souboru a text ve schránce (027)", as
 	await window.locator("#hiding-text").fill("Jan Novák");
 	await window.locator("#hiding-text").press("Enter");
 	await expect(panel.locator("#hiding-list .hiding-item")).toHaveCount(1);
-	await expect(panel.locator("#hiding-suggested .hiding-label")).toHaveValue(
-		"[TELEFON 1]",
+	await expect(panel.locator("#hiding-suggested .hiding-item")).toContainText(
+		"TELEFON 1",
 	);
 
 	// Another way to the original file is still the original file.

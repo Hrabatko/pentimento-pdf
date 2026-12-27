@@ -1,15 +1,22 @@
-// The panel with the data to be hidden (spec 027): only shows the list and
-// passes on what the user wants; the list itself is in the core.
+// The panel with the data to be hidden (spec 027, its look 028): only shows the
+// list and passes on what the user wants; the list itself is in the core. Every
+// item is one row; at most one of them is open and shows everything about it.
 import type {
 	ListedArea,
 	ListedItem,
 	ListedPlace,
 } from "../../core/hiding/hiding-list.ts";
-import { MARKED_KINDS, type MarkedKind } from "../../core/hiding/patterns.ts";
+import { placesText, totalOf } from "../../core/hiding/hiding-texts.ts";
+import {
+	type HiddenKind,
+	MARKED_KINDS,
+	type MarkedKind,
+} from "../../core/hiding/patterns.ts";
+import { toneOf } from "../../core/hiding/tones.ts";
 import type { Message } from "../../core/i18n/index.ts";
 import { describePages } from "../../core/page-order.ts";
 import { element } from "../dialogs.ts";
-import { tp, tr, trm } from "../i18n.ts";
+import { tr, trm } from "../i18n.ts";
 import { insertIcons } from "../icons.ts";
 
 export interface PanelActions {
@@ -20,7 +27,8 @@ export interface PanelActions {
 	setItemHidden(id: string, hidden: boolean): void;
 	setFormHidden(id: string, form: string, hidden: boolean): void;
 	setPlaceHidden(id: string, place: string, hidden: boolean): void;
-	goTo(place: ListedPlace): void;
+	/** Goes to the place in the document; null = no place is marked any more. */
+	goTo(place: ListedPlace | null): void;
 	/** Turns marking a rectangle on, or off when it is on. */
 	markArea(byKeyboard: boolean): void;
 	removeArea(id: string): void;
@@ -39,6 +47,19 @@ export interface PanelActions {
 /** So many places of one item, or proposed items, are listed at once. */
 const PLACES_AT_ONCE = 100;
 const SUGGESTED_AT_ONCE = 100;
+
+const ICONS: Readonly<Record<HiddenKind, string>> = {
+	person: "user",
+	company: "building",
+	address: "map-pin",
+	other: "hash",
+	"birth-number": "id",
+	"company-id": "hash",
+	"tax-id": "hash",
+	account: "credit-card",
+	phone: "phone",
+	email: "mail",
+};
 
 export type SearchState = "reading" | "cancelled" | "done";
 
@@ -73,32 +94,72 @@ function create<K extends keyof HTMLElementTagNameMap>(
 	return created;
 }
 
+function createButton(className = "", text = ""): HTMLButtonElement {
+	const button = create("button", className, text);
+	button.type = "button";
+	return button;
+}
+
+/** An element that is only an icon. */
+function icon(name: string, className: string): HTMLSpanElement {
+	const created = create("span", className);
+	created.dataset["icon"] = name;
+	return created;
+}
+
 function checkbox(
 	id: string,
 	checked: boolean,
+	name: string,
 	onChange: (checked: boolean) => void,
 ): HTMLInputElement {
 	const box = create("input");
 	box.type = "checkbox";
 	box.id = id;
 	box.checked = checked;
+	if (name !== "") {
+		box.setAttribute("aria-label", name);
+	}
 	box.addEventListener("change", () => onChange(box.checked));
 	return box;
 }
 
+/** A checkbox that looks like an eye: crossed out = it will be hidden. */
+function eye(box: HTMLInputElement): HTMLSpanElement {
+	if (!box.disabled) {
+		box.title = tr(box.checked ? "hide.item.willHide" : "hide.item.willStay");
+	}
+	const shown = create("span", "hiding-eye");
+	shown.append(box, icon("eye-off", "is-hidden"), icon("eye", "is-seen"));
+	return shown;
+}
+
+/** "[JMÉNO 1]" → "JMÉNO 1": the row is short. */
+const withoutBrackets = (label: string): string =>
+	label.replace(/^\[(.+)\]$/, "$1");
+
+/** What the row says under the text. */
+const describe = (item: ListedItem): string =>
+	`${withoutBrackets(item.label)} · ${trm(placesText(item))}`;
+
+const goId = (item: string, index: number): string =>
+	`hiding-go-${item}-${index}`;
+
 export class HidingPanel {
 	readonly #actions: PanelActions;
 	readonly #panel = element("hiding-panel", HTMLElement);
+	readonly #total = element("hiding-total", HTMLElement);
 	readonly #text = element("hiding-text", HTMLInputElement);
-	readonly #kind = element("hiding-kind", HTMLSelectElement);
+	readonly #kinds = element("hiding-kinds", HTMLElement);
 	readonly #error = element("hiding-error", HTMLElement);
 	readonly #status = element("hiding-status", HTMLElement);
 	readonly #search = element("hiding-search", HTMLButtonElement);
 	readonly #empty = element("hiding-empty", HTMLElement);
+	readonly #added = element("hiding-added", HTMLElement);
 	readonly #list = element("hiding-list", HTMLUListElement);
 	readonly #suggested = element("hiding-suggested", HTMLElement);
-	readonly #suggestedHint = element("hiding-suggested-hint", HTMLElement);
 	readonly #suggestedList = element("hiding-suggested-list", HTMLUListElement);
+	readonly #none = element("hiding-none", HTMLElement);
 	readonly #area = element("hiding-area", HTMLButtonElement);
 	readonly #areaHint = element("hiding-area-hint", HTMLElement);
 	readonly #areas = element("hiding-areas", HTMLElement);
@@ -108,12 +169,13 @@ export class HidingPanel {
 	readonly #result = element("hiding-result", HTMLElement);
 	readonly #save = element("hiding-save", HTMLButtonElement);
 	readonly #copy = element("hiding-copy", HTMLButtonElement);
-	/** Items with the list of places open, and how many of them are listed. */
-	readonly #opened = new Map<string, number>();
-	/** Which place of the item the user was at. */
-	readonly #at = new Map<string, number>();
+	/** The item that is open. */
+	#open: string | null = null;
+	/** How many of its places are listed. */
+	#shownPlaces = PLACES_AT_ONCE;
+	/** The place the user went to. */
+	#at: Pick<ListedPlace, "item" | "key"> | null = null;
 	#content = NOTHING;
-	#items: readonly ListedItem[] = [];
 	#marking: AreaMarking = null;
 	#resultMessage: Message | null = null;
 	/** How many of the proposed items are listed. */
@@ -130,7 +192,10 @@ export class HidingPanel {
 				actions.add(this.#chosenKind(), this.#text.value);
 			},
 		);
-		this.#text.addEventListener("input", () => this.showError(""));
+		this.#text.addEventListener("input", () => {
+			this.showError("");
+			this.#showKinds();
+		});
 		this.#search.addEventListener("click", () => {
 			if (this.#state === "reading") {
 				actions.cancelSearch();
@@ -165,8 +230,8 @@ export class HidingPanel {
 			open,
 		);
 		if (!open) {
-			this.#opened.clear();
-			this.#at.clear();
+			this.#open = null;
+			this.#at = null;
 			this.#shownSuggested = SUGGESTED_AT_ONCE;
 			this.#state = null;
 			this.offer("", "person");
@@ -193,13 +258,10 @@ export class HidingPanel {
 	showMarking(marking: AreaMarking): void {
 		this.#marking = marking;
 		this.#area.setAttribute("aria-pressed", String(marking !== null));
-		this.#areaHint.textContent = tr(
+		this.#areaHint.textContent =
 			marking === null
-				? "hide.area.hint"
-				: marking === "mouse"
-					? "hide.area.mouse"
-					: "hide.area.keyboard",
-		);
+				? ""
+				: tr(marking === "mouse" ? "hide.area.mouse" : "hide.area.keyboard");
 	}
 
 	/** What to know about the saved copy; stays until the next change. */
@@ -212,8 +274,11 @@ export class HidingPanel {
 	/** Fills in the text the user marked on the page. */
 	offer(text: string, kind: MarkedKind): void {
 		this.#text.value = text;
-		this.#kind.value = kind;
+		for (const choice of this.#kindChoices) {
+			choice.checked = choice.value === kind;
+		}
 		this.showError("");
+		this.#showKinds();
 	}
 
 	showError(text: string): void {
@@ -230,13 +295,12 @@ export class HidingPanel {
 		this.showError("");
 		this.showMarking(this.#marking);
 		this.showResult(this.#resultMessage);
-		this.show({ ...this.#content, items: this.#items });
+		this.show(this.#content);
 	}
 
 	show(content: PanelContent): void {
 		const { items, areas, scans, hidesAnything } = content;
 		this.#content = content;
-		this.#items = items;
 		// The list is made anew, but the user stays where they were in it.
 		const { activeElement } = document;
 		const focused = [this.#list, this.#areaList, this.#suggestedList].some(
@@ -244,11 +308,10 @@ export class HidingPanel {
 		)
 			? (activeElement?.id ?? "")
 			: "";
-		this.#list.replaceChildren(
-			...items
-				.filter(({ isSuggested }) => !isSuggested)
-				.map((item) => this.#item(item)),
-		);
+		const added = items.filter(({ isSuggested }) => !isSuggested);
+		this.#added.hidden = added.length === 0;
+		this.#empty.hidden = added.length > 0;
+		this.#list.replaceChildren(...added.map((item) => this.#item(item)));
 		insertIcons(this.#list);
 		this.#areas.hidden = areas.length === 0;
 		this.#areaList.replaceChildren(...areas.map((area) => this.#areaRow(area)));
@@ -259,7 +322,6 @@ export class HidingPanel {
 				? ""
 				: tr("hide.scans", { pages: describePages(scans) });
 		this.#showSuggested();
-		this.showRepeatedLabels(items);
 		if (focused !== "") {
 			(document.getElementById(focused) ?? this.#text).focus();
 		}
@@ -268,48 +330,128 @@ export class HidingPanel {
 		this.#updateStatus();
 	}
 
-	/** Without making the list anew: the user may be clicking elsewhere in it. */
-	showRepeatedLabels(items: readonly ListedItem[]): void {
-		this.#items = items;
-		for (const { id, hasRepeatedLabel } of items) {
-			const label = document.getElementById(`hiding-label-${id}`);
+	/**
+	 * After renaming a label, without making the list anew: the user may be
+	 * clicking elsewhere in it.
+	 */
+	showLabels(items: readonly ListedItem[]): void {
+		this.#content = { ...this.#content, items };
+		for (const item of items) {
+			const { id, hasRepeatedLabel } = item;
+			const about = document.getElementById(`hiding-about-${id}`);
 			const note = document.getElementById(`hiding-repeated-${id}`);
-			label?.setAttribute("aria-invalid", String(hasRepeatedLabel));
+			if (about !== null) {
+				about.textContent = describe(item);
+			}
 			if (note !== null) {
 				note.textContent = hasRepeatedLabel ? tr("hide.item.repeated") : "";
 			}
+			document
+				.getElementById(`hiding-label-${id}`)
+				?.setAttribute("aria-invalid", String(hasRepeatedLabel));
 		}
+	}
+
+	/** Similar forms of what the user has just added must not be overlooked. */
+	showAdded(id: string): void {
+		const { forms = [] } = this.#itemOf(id) ?? {};
+		this.#leavePlace();
+		this.#setOpen(forms.length > 0 ? id : null);
+		this.#bringIntoView(id);
+	}
+
+	/** The user has clicked on the place in the document. */
+	showPlace(place: ListedPlace): void {
+		const suggested = this.#content.items.filter(
+			({ isSuggested }) => isSuggested,
+		);
+		const index = suggested.findIndex(({ id }) => id === place.item);
+		while (this.#shownSuggested <= index) {
+			this.#shownSuggested += SUGGESTED_AT_ONCE;
+		}
+		this.#setOpen(place.item);
+		const { places = [] } = this.#itemOf(place.item) ?? {};
+		const at = places.findIndex(({ key }) => key === place.key);
+		if (this.#shownPlaces <= at) {
+			this.#shownPlaces = at + 1;
+			this.show(this.#content);
+		}
+		this.#goTo(place);
+		this.#bringIntoView(place.item);
+		document
+			.getElementById(goId(place.item, at))
+			?.scrollIntoView({ block: "nearest" });
+	}
+
+	showArea(id: string): void {
+		document
+			.getElementById(`hiding-area-go-${id}`)
+			?.scrollIntoView({ block: "nearest" });
+	}
+
+	#itemOf(id: string): ListedItem | undefined {
+		return this.#content.items.find((item) => item.id === id);
+	}
+
+	#setOpen(id: string | null): void {
+		if (this.#open !== id) {
+			this.#open = id;
+			this.#shownPlaces = PLACES_AT_ONCE;
+			this.show(this.#content);
+		}
+	}
+
+	/** The whole item, or its beginning when it is longer than the list. */
+	#bringIntoView(id: string): void {
+		const row = document
+			.getElementById(`hiding-open-${id}`)
+			?.closest<HTMLElement>(".hiding-item");
+		const height = row?.closest<HTMLElement>(".hiding-items")?.clientHeight;
+		row?.scrollIntoView({
+			block: row.offsetHeight > (height ?? 0) ? "start" : "nearest",
+		});
 	}
 
 	/** What the program proposed, not all of a long list at once. */
 	#showSuggested(): void {
-		const suggested = this.#items.filter(({ isSuggested }) => isSuggested);
+		const suggested = this.#content.items.filter(
+			({ isSuggested }) => isSuggested,
+		);
 		const count = this.#shownSuggested;
 		const rows = suggested.slice(0, count).map((item) => this.#item(item));
 		if (count < suggested.length) {
-			const more = create("button", "", tr("hide.suggested.more"));
-			more.type = "button";
+			const more = createButton("", tr("hide.suggested.more"));
 			more.addEventListener("click", () => {
 				this.#shownSuggested += SUGGESTED_AT_ONCE;
 				this.#showSuggested();
-				this.showRepeatedLabels(this.#items);
-				const next = suggested[count];
-				document.getElementById(`hiding-item-${next?.id}`)?.focus();
+				document.getElementById(`hiding-open-${suggested[count]?.id}`)?.focus();
 			});
-			const row = create("li", "hiding-more");
+			const row = create("li", "hiding-next");
 			row.append(more);
 			rows.push(row);
 		}
+		this.#suggested.hidden = suggested.length === 0;
 		this.#suggestedList.replaceChildren(...rows);
 		insertIcons(this.#suggestedList);
 	}
 
+	get #kindChoices(): HTMLInputElement[] {
+		return [...this.#kinds.querySelectorAll("input")];
+	}
+
 	#chosenKind(): MarkedKind {
-		return MARKED_KINDS.find((kind) => kind === this.#kind.value) ?? "other";
+		const chosen = this.#kindChoices.find(({ checked }) => checked)?.value;
+		return MARKED_KINDS.find((kind) => kind === chosen) ?? "other";
+	}
+
+	/** What it is can be chosen only when there is something to add. */
+	#showKinds(): void {
+		this.#kinds.hidden = this.#text.value.trim() === "";
 	}
 
 	#updateStatus(): void {
 		const state = this.#state;
+		const { items, areas } = this.#content;
 		this.#status.textContent =
 			state === "reading"
 				? tr("hide.reading")
@@ -323,38 +465,32 @@ export class HidingPanel {
 				: state === "cancelled"
 					? tr("hide.reading.again")
 					: "";
-		const count = this.#items.filter(({ isSuggested }) => isSuggested).length;
-		this.#empty.hidden = this.#items.length > count;
-		this.#suggested.hidden = state !== "done" && count === 0;
-		this.#suggestedHint.textContent =
-			count > 0
-				? tp("hide.suggested.count", count)
-				: state === "done"
-					? tr("hide.suggested.none")
-					: "";
+		// Nothing is known before the end of the first search.
+		this.#total.textContent =
+			state === "done" || items.length + areas.length > 0
+				? trm(totalOf(items, areas))
+				: "";
+		this.#none.textContent =
+			state === "done" && !items.some(({ isSuggested }) => isSuggested)
+				? tr("hide.suggested.none")
+				: "";
 	}
 
 	#areaRow(area: ListedArea): HTMLLIElement {
 		const { id, number, page, hidden } = area;
-		const row = create("li", "hiding-item hiding-item-head");
-		row.classList.toggle("is-visible", !hidden);
-		const box = checkbox(`hiding-area-${id}`, hidden, (checked) =>
-			this.#actions.setAreaHidden(id, checked),
-		);
-		box.setAttribute(
-			"aria-label",
-			tr("hide.area.hidden", { number, page: page + 1 }),
-		);
-		const go = create("button", "hiding-go hiding-item-text");
-		go.type = "button";
-		go.id = `hiding-area-go-${id}`;
-		go.append(
+		const item = create("li", "hiding-item tone-area");
+		item.classList.toggle("is-visible", !hidden);
+		const go = this.#rowButton(
+			`hiding-area-go-${id}`,
+			"marquee",
 			tr("hide.area.name", { number }),
-			create("small", "", tr("hide.place.page", { page: page + 1 })),
+			tr("hide.place.page", { page: page + 1 }),
 		);
-		go.addEventListener("click", () => this.#actions.goToArea(area));
-		const remove = create("button", "icon-button");
-		remove.type = "button";
+		go.addEventListener("click", () => {
+			this.#forgetPlace();
+			this.#actions.goToArea(area);
+		});
+		const remove = createButton("icon-button");
 		remove.dataset["icon"] = "trash";
 		remove.title = tr("hide.item.remove.title");
 		remove.setAttribute("aria-label", tr("hide.area.remove", { number }));
@@ -362,19 +498,141 @@ export class HidingPanel {
 			this.#actions.removeArea(id);
 			this.focusMarking();
 		});
-		row.append(box, go, remove);
-		return row;
+		const row = create("div", "hiding-row");
+		row.append(
+			go,
+			eye(
+				checkbox(
+					`hiding-area-${id}`,
+					hidden,
+					tr("hide.area.hidden", { number, page: page + 1 }),
+					(checked) => this.#actions.setAreaHidden(id, checked),
+				),
+			),
+			remove,
+		);
+		item.append(row);
+		return item;
+	}
+
+	/** The part of a row with its icon and texts; it can be clicked anywhere. */
+	#rowButton(
+		id: string,
+		iconName: string,
+		text: string,
+		about: string,
+	): HTMLButtonElement {
+		const button = createButton("hiding-open");
+		button.id = id;
+		// A long text is cut off in the row.
+		button.title = text;
+		const texts = create("span", "hiding-texts");
+		texts.append(create("b", "", text), create("small", "", about));
+		button.append(icon(iconName, "hiding-tile"), texts);
+		return button;
 	}
 
 	#item(item: ListedItem): HTMLLIElement {
-		const { id, text, label, hidden, places } = item;
-		const row = create("li", "hiding-item");
-		row.classList.toggle("is-visible", !hidden);
-		const head = create("div", "hiding-item-head");
-		const box = checkbox(`hiding-item-${id}`, hidden, (checked) =>
-			this.#actions.setItemHidden(id, checked),
+		const { id, kind, text, hidden, forms, hasRepeatedLabel } = item;
+		const isOpen = this.#open === id;
+		const listed = create("li", `hiding-item tone-${toneOf(kind)}`);
+		listed.classList.toggle("is-visible", !hidden);
+		listed.classList.toggle("is-open", isOpen);
+		const open = this.#rowButton(
+			`hiding-open-${id}`,
+			ICONS[kind],
+			text,
+			describe(item),
 		);
-		box.setAttribute("aria-label", tr("hide.item.hidden", { text }));
+		const about = open.querySelector("small");
+		if (about !== null) {
+			about.id = `hiding-about-${id}`;
+		}
+		open.setAttribute("aria-expanded", String(isOpen));
+		if (forms.length > 0 && hidden && !isOpen) {
+			open.append(
+				create(
+					"span",
+					"hiding-check",
+					tr("hide.item.check", { count: forms.length }),
+				),
+			);
+		}
+		open.addEventListener("click", () => this.#toggle(id));
+		const row = create("div", "hiding-row");
+		row.append(
+			open,
+			eye(
+				checkbox(
+					`hiding-item-${id}`,
+					hidden,
+					tr("hide.item.hidden", { text }),
+					(checked) => this.#actions.setItemHidden(id, checked),
+				),
+			),
+			icon("chevron-down", "hiding-chevron"),
+		);
+		const repeated = create(
+			"p",
+			"hiding-repeated",
+			hasRepeatedLabel ? tr("hide.item.repeated") : "",
+		);
+		repeated.id = `hiding-repeated-${id}`;
+		listed.append(row, repeated);
+		if (isOpen) {
+			open.setAttribute("aria-controls", `hiding-more-${id}`);
+			listed.append(this.#details(item));
+		}
+		return listed;
+	}
+
+	#toggle(id: string): void {
+		if (this.#open === id) {
+			this.#setOpen(null);
+			this.#leavePlace();
+			return;
+		}
+		this.#setOpen(id);
+		const first = this.#itemOf(id)?.places[0];
+		if (first === undefined) {
+			this.#leavePlace();
+		} else {
+			this.#goTo(first);
+		}
+		this.#bringIntoView(id);
+	}
+
+	#goTo(place: ListedPlace): void {
+		this.#forgetPlace();
+		this.#at = { item: place.item, key: place.key };
+		const { places = [] } = this.#itemOf(place.item) ?? {};
+		const index = places.findIndex(({ key }) => key === place.key);
+		document
+			.getElementById(goId(place.item, index))
+			?.setAttribute("aria-current", "true");
+		this.#actions.goTo(place);
+	}
+
+	#leavePlace(): void {
+		this.#forgetPlace();
+		this.#actions.goTo(null);
+	}
+
+	#forgetPlace(): void {
+		this.#at = null;
+		this.#panel
+			.querySelector(".hiding-go[aria-current]")
+			?.removeAttribute("aria-current");
+	}
+
+	/** Everything about the open item. */
+	#details(item: ListedItem): HTMLElement {
+		const { id, text, label, hasRepeatedLabel, forms, places } = item;
+		const details = create("div", "hiding-more");
+		details.id = `hiding-more-${id}`;
+		if (forms.length > 0) {
+			details.append(this.#forms(item));
+		}
 		const name = create("input", "hiding-label");
 		name.type = "text";
 		name.id = `hiding-label-${id}`;
@@ -382,141 +640,99 @@ export class HidingPanel {
 		name.autocomplete = "off";
 		name.setAttribute("aria-label", tr("hide.item.label", { text }));
 		name.setAttribute("aria-describedby", `hiding-repeated-${id}`);
+		name.setAttribute("aria-invalid", String(hasRepeatedLabel));
 		name.addEventListener("change", () => {
 			name.value = this.#actions.rename(id, name.value);
 		});
-		const remove = create("button", "icon-button");
-		remove.type = "button";
+		details.append(
+			create("p", "hiding-caption", tr("hide.item.label.title")),
+			name,
+		);
+		if (places.length > 0) {
+			details.append(
+				create("p", "hiding-caption", tr("hide.item.places.title")),
+				this.#places(item),
+			);
+		}
+		const remove = createButton("hiding-remove", tr("hide.item.remove.title"));
 		remove.dataset["icon"] = "trash";
-		remove.title = tr("hide.item.remove.title");
 		remove.setAttribute("aria-label", tr("hide.item.remove", { text }));
 		remove.addEventListener("click", () => {
+			this.#open = null;
+			this.#leavePlace();
 			this.#actions.remove(id);
 			this.#text.focus();
 		});
-		head.append(box, name, remove);
-		const repeated = create("p", "hiding-repeated");
-		repeated.id = `hiding-repeated-${id}`;
-		row.append(head, repeated, this.#textOf(item));
-		if (item.forms.length > 0) {
-			row.append(this.#forms(item));
-		}
-		if (places.length > 0) {
-			row.append(this.#places(item));
-		}
-		return row;
-	}
-
-	/** The real text; a click goes to its next place in the document. */
-	#textOf({ id, text, places }: ListedItem): HTMLElement {
-		const button = create("button", "hiding-go hiding-item-text", text);
-		button.type = "button";
-		button.id = `hiding-text-${id}`;
-		button.title = tr("hide.item.next");
-		button.addEventListener("click", () => {
-			const next = ((this.#at.get(id) ?? -1) + 1) % Math.max(places.length, 1);
-			this.#goTo(places, next);
-		});
-		return button;
-	}
-
-	#goTo(places: readonly ListedPlace[], index: number): void {
-		const place = places[index];
-		if (place !== undefined) {
-			this.#at.set(place.item, index);
-			this.#actions.goTo(place);
-		}
+		details.append(remove);
+		return details;
 	}
 
 	#forms({ id, forms }: ListedItem): HTMLElement {
 		const group = create("fieldset", "hiding-forms");
-		group.append(create("legend", "", tr("hide.item.similar")));
+		group.append(create("legend", "hiding-caption", tr("hide.item.similar")));
 		forms.forEach(({ key, text, count, hidden }, i) => {
-			const label = create("label");
-			label.append(
-				checkbox(`hiding-form-${id}-${i}`, hidden, (checked) =>
+			const chip = create("label", "hiding-form-chip");
+			chip.append(
+				checkbox(`hiding-form-${id}-${i}`, hidden, "", (checked) =>
 					this.#actions.setFormHidden(id, key, checked),
 				),
-				create("span", "", tr("hide.form", { text, count })),
+				icon("check", "is-hidden"),
+				icon("x", "is-seen"),
+				create(
+					"span",
+					"",
+					count === 1 ? text : tr("hide.form", { text, count }),
+				),
 			);
-			group.append(label);
+			group.append(chip);
 		});
 		return group;
 	}
 
 	#places({ id, places }: ListedItem): HTMLElement {
-		const details = create("details");
-		const summary = create(
-			"summary",
-			"",
-			tp("hide.item.places", places.length),
+		const list = create("ul", "hiding-places");
+		const count = this.#shownPlaces;
+		list.append(
+			...places.slice(0, count).map((place, i) => this.#place(place, i)),
 		);
-		summary.id = `hiding-places-${id}`;
-		const list = create("ul");
-		const fill = (): void => {
-			const count = this.#opened.get(id) ?? PLACES_AT_ONCE;
-			this.#opened.set(id, count);
-			const rows = places
-				.slice(0, count)
-				.map((place, i) => this.#place(places, place, i));
-			if (count < places.length) {
-				const more = create("button", "", tr("hide.place.more"));
-				more.type = "button";
-				more.addEventListener("click", () => {
-					this.#opened.set(id, count + PLACES_AT_ONCE);
-					fill();
-					document.getElementById(`hiding-place-${id}-${count}`)?.focus();
-				});
-				const row = create("li");
-				row.append(more);
-				rows.push(row);
-			}
-			list.replaceChildren(...rows);
-		};
-		if (this.#opened.has(id)) {
-			details.open = true;
-			fill();
+		if (count < places.length) {
+			const more = createButton("", tr("hide.place.more"));
+			more.addEventListener("click", () => {
+				this.#shownPlaces += PLACES_AT_ONCE;
+				this.show(this.#content);
+				document.getElementById(`hiding-place-${id}-${count}`)?.focus();
+			});
+			const row = create("li", "hiding-next");
+			row.append(more);
+			list.append(row);
 		}
-		details.addEventListener("toggle", () => {
-			if (!details.open) {
-				this.#opened.delete(id);
-			} else if (!this.#opened.has(id)) {
-				fill();
-			}
-		});
-		details.append(summary, list);
-		return details;
+		return list;
 	}
 
-	#place(
-		places: readonly ListedPlace[],
-		place: ListedPlace,
-		index: number,
-	): HTMLLIElement {
-		const { item, key, page, text, before, after, isSimilar } = place;
+	#place(place: ListedPlace, index: number): HTMLLIElement {
+		const { item, key, page, text, before, after, isSimilar, hidden } = place;
 		const row = create("li", "hiding-place");
+		row.classList.toggle("is-visible", !hidden);
 		const box = checkbox(
 			`hiding-place-${item}-${index}`,
-			place.hidden,
+			hidden,
+			tr("hide.place.hidden", { page: page + 1, text }),
 			(checked) => this.#actions.setPlaceHidden(item, key, checked),
 		);
 		box.disabled = !place.canChange;
-		box.setAttribute(
-			"aria-label",
-			tr("hide.place.hidden", { page: page + 1, text }),
-		);
-		const button = create("button", "hiding-go");
-		button.type = "button";
-		button.id = `hiding-go-${item}-${index}`;
-		const mark = create("mark", isSimilar ? "is-similar" : "", text);
+		const button = createButton("hiding-go");
+		button.id = goId(item, index);
+		if (this.#at?.item === item && this.#at.key === key) {
+			button.setAttribute("aria-current", "true");
+		}
 		button.append(
-			create("small", "", tr("hide.place.page", { page: page + 1 })),
+			create("small", "", `${tr("hide.place.page", { page: page + 1 })} · `),
 			before,
-			mark,
+			create("mark", isSimilar ? "is-similar" : "", text),
 			after,
 		);
-		button.addEventListener("click", () => this.#goTo(places, index));
-		row.append(box, button);
+		button.addEventListener("click", () => this.#goTo(place));
+		row.append(button, eye(box));
 		return row;
 	}
 }

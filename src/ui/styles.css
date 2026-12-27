@@ -38,6 +38,14 @@
 	--danger-text: light-dark(#9a1f13, #ffc9cf);
 	--similar: light-dark(#b45309, #fbbf24);
 	--similar-text: light-dark(#8a3f06, #fcd34d);
+	--similar-soft: light-dark(#fdf0d9, #4a3610);
+	/* Hidden data by what they are (028). */
+	--person: light-dark(#4a36a8, #d5cbff);
+	--person-soft: light-dark(#efeafd, #3a3063);
+	--company: light-dark(#0b5c46, #a5e6d0);
+	--company-soft: light-dark(#dff4ec, #17443a);
+	--data: light-dark(#0c4f8c, #b4dbff);
+	--data-soft: light-dark(#e4f0fb, #1d3a55);
 	--info-soft: light-dark(#e6f1fb, #1d3346);
 	--info-text: light-dark(#003e73, #a8dcff);
 	--shadow-flyout: 0 8px 16px light-dark(rgb(0 0 0 / 14%), rgb(0 0 0 / 40%));
@@ -1290,7 +1298,7 @@ dialog h2 {
 	margin-right: auto;
 }
 
-/* --- Hiding personal data (027) --- */
+/* --- Hiding personal data (027, its look 028) --- */
 
 .hiding-panel {
 	position: absolute;
@@ -1303,27 +1311,29 @@ dialog h2 {
 	background: var(--bg-surface);
 }
 
+.hiding-panel p {
+	margin: 0;
+}
+
 .hiding-head {
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	justify-content: space-between;
-	padding: 0.5rem 0.5rem 0.25rem 1rem;
+	gap: 0.5rem;
+	padding: 0.75rem 0.5rem 0.6rem 1rem;
 }
 
 .hiding-panel h2 {
 	margin: 0;
-	font-size: 1.05rem;
+	font-size: 1.1rem;
 	font-weight: 600;
 }
 
 .hiding-panel h3 {
-	margin: 0 0 0.25rem;
-	font-size: 1rem;
+	margin: 0.6rem 0.5rem 0.25rem;
+	color: var(--text-secondary);
+	font-size: 0.85rem;
 	font-weight: 600;
-}
-
-.hiding-panel p {
-	margin: 0;
 }
 
 .hiding-panel .icon-button {
@@ -1331,54 +1341,108 @@ dialog h2 {
 	align-items: center;
 	border-color: transparent;
 	background: transparent;
+	color: var(--text-secondary);
 }
 
 .hiding-panel .icon-button:hover {
-	background: var(--control-hover);
+	background: var(--accent-soft);
+	color: var(--text);
 }
 
+.hiding-hint {
+	color: var(--text-secondary);
+	font-size: 0.875rem;
+}
+
+.hiding-note {
+	padding: 0.5rem;
+}
+
+.hiding-note:empty {
+	display: none;
+}
+
+/* Adding a text or a rectangle. */
 .hiding-form {
 	padding: 0 1rem 0.75rem;
 	border-bottom: 1px solid var(--border);
 }
 
-.hiding-panel .field {
-	margin-bottom: 0.5rem;
-}
-
-.hiding-add {
+.hiding-line {
 	display: flex;
-	align-items: flex-end;
 	gap: 0.5rem;
 }
 
-.hiding-add .field {
+.hiding-field {
+	position: relative;
 	flex: 1;
+	min-width: 0;
+}
+
+.hiding-field > .icon {
+	position: absolute;
+	top: 9px;
+	left: 9px;
+	color: var(--text-secondary);
+	pointer-events: none;
+}
+
+#hiding-text {
+	width: 100%;
+	height: 36px;
+	padding-left: 32px;
+	border-radius: var(--radius-large);
+}
+
+#hiding-text::placeholder {
+	color: var(--text-secondary);
+	opacity: 1;
+}
+
+.hiding-kinds:not([hidden]) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	margin-top: 0.5rem;
+}
+
+.hiding-kind {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	box-sizing: border-box;
+	min-height: 28px;
+	padding: 0 0.5rem;
+	border: 1px solid var(--border-strong);
+	border-radius: 14px;
+	font-size: 0.93rem;
+}
+
+.hiding-kind:has(:checked) {
+	border-color: var(--accent);
+	background: var(--accent-soft);
+	font-weight: 600;
+}
+
+/* The control covers the whole pill, eye or chip and only its look is ours. */
+.hiding-kind input,
+.hiding-eye input,
+.hiding-form-chip input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	border-radius: inherit;
+	appearance: none;
+	cursor: pointer;
 }
 
 #hiding-add {
-	margin-bottom: 0.5rem;
-}
-
-.hiding-panel select {
-	font: inherit;
-	min-height: 32px;
-	padding: 0.2rem 0.5rem;
-	border: 1px solid var(--border-strong);
-	border-bottom-color: var(--text-secondary);
-	border-radius: var(--radius);
-	background: var(--bg-raised);
-	color: var(--text);
-}
-
-.hiding-panel :is(select, summary, .hiding-list):focus-visible {
-	outline: 2px solid var(--text);
-	outline-offset: 1px;
-}
-
-.hiding-hint {
-	color: var(--text-secondary);
-	font-size: 0.85rem;
+	min-height: 28px;
+	margin-left: auto;
+	padding: 0 0.6rem;
 }
 
 .hiding-error {
@@ -1386,14 +1450,14 @@ dialog h2 {
 	font-weight: 600;
 }
 
-.hiding-error:not(:empty) {
-	margin-bottom: 0.5rem;
+:is(.hiding-error, .hiding-form .hiding-hint):not(:empty) {
+	margin-top: 0.5rem;
 }
 
 .hiding-items {
 	flex: 1;
 	overflow-y: auto;
-	padding: 0.75rem 1rem;
+	padding: 0.25rem 0.5rem 0.75rem;
 }
 
 /* The state of the search with the button that stops or repeats it. */
@@ -1402,149 +1466,401 @@ dialog h2 {
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.5rem;
+	padding: 0 0.5rem;
 }
 
 .hiding-search button:not([hidden]) {
-	margin-bottom: 0.5rem;
+	margin: 0.5rem 0;
 }
 
-#hiding-suggested {
-	margin-top: 1rem;
+/* Scans can be searched only when their text is recognised. */
+.hiding-scans:not([hidden]) {
+	margin: 0.5rem 0.5rem 0.25rem;
+	padding: 0.6rem 0.75rem;
+	border-radius: var(--radius-large);
+	background: var(--info-soft);
+	color: var(--info-text);
+	font-size: 0.93rem;
 }
 
-.hiding-more {
+#hiding-recognise {
 	margin-top: 0.5rem;
 }
 
-.hiding-list,
-.hiding-list ul {
+.hiding-panel ul {
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.hiding-item {
-	margin-top: 0.5rem;
+.hiding-next {
 	padding: 0.5rem;
-	border: 1px solid var(--border);
-	border-radius: var(--radius-large);
-	background: var(--bg-raised);
 }
 
-.hiding-item-head {
+/* One item: a row, and everything about it when it is open. */
+.hiding-item {
+	border-radius: var(--radius-large);
+}
+
+.hiding-item.is-open {
+	margin: 2px 0;
+	background: var(--bg-raised);
+	box-shadow: 0 0 0 1px var(--border);
+}
+
+.hiding-row {
+	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	padding-right: 0.25rem;
+	border-radius: inherit;
 }
 
-.hiding-label {
+.hiding-row:hover {
+	background: var(--accent-soft);
+}
+
+.hiding-open,
+.hiding-open:is(:hover, :active) {
+	display: flex;
 	flex: 1;
+	align-items: center;
+	gap: 0.7rem;
 	min-width: 0;
-}
-
-.hiding-item-head .hiding-label[aria-invalid="true"] {
-	border-color: var(--danger);
-}
-
-.hiding-repeated {
-	color: var(--danger);
-	font-size: 0.85rem;
-}
-
-/* Buttons that look like a text: they go to the place in the document. */
-.hiding-list .hiding-go {
-	flex: 1;
-	width: 100%;
-	min-width: 0;
-	min-height: 28px;
-	padding: 0.15rem 0.25rem;
-	border-color: transparent;
-	background: transparent;
+	min-height: 46px;
+	padding: 0.35rem 0.25rem 0.35rem 0.5rem;
+	border: 0;
+	border-radius: inherit;
+	background: none;
+	color: var(--text);
 	text-align: left;
-	white-space: normal;
-	overflow-wrap: anywhere;
-	flex-shrink: 1;
 }
 
-.hiding-list .hiding-go:hover {
-	background: var(--control-hover);
+/* The whole row can be clicked, not only its texts. */
+.hiding-open::after {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	content: "";
 }
 
-.hiding-item-text {
+.hiding-open:focus-visible {
+	outline: none;
+}
+
+.hiding-open:focus-visible::after {
+	outline: 2px solid var(--text);
+	outline-offset: -2px;
+}
+
+.hiding-row > :is(.hiding-eye, .icon-button) {
+	z-index: 1;
+}
+
+.hiding-row > :is(.hiding-chevron, .icon-button) {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 24px;
+	min-width: 0;
+	padding: 0;
+}
+
+/* What it is: the same colours as on the page and in the copy. */
+.tone-person {
+	--tone: var(--person);
+	--tone-soft: var(--person-soft);
+}
+
+.tone-company {
+	--tone: var(--company);
+	--tone-soft: var(--company-soft);
+}
+
+.tone-data {
+	--tone: var(--data);
+	--tone-soft: var(--data-soft);
+}
+
+.tone-area {
+	--tone: #fff;
+	--tone-soft: light-dark(#1b1b1b, #000);
+}
+
+.hiding-tile {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: var(--radius-large);
+	background: var(--tone-soft);
+	color: var(--tone);
+}
+
+.hiding-texts {
+	flex: 1;
+	min-width: 0;
+}
+
+.hiding-texts > * {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.hiding-texts b {
 	font-weight: 600;
 }
 
-.hiding-item.is-visible .hiding-item-text {
+.hiding-texts small {
 	color: var(--text-secondary);
+	font-size: 0.86rem;
+}
+
+.hiding-item.is-visible .hiding-tile {
+	background: var(--border);
+	color: var(--text-secondary);
+}
+
+.hiding-item.is-visible .hiding-texts b {
+	color: var(--text-secondary);
+	font-weight: 400;
 	text-decoration: line-through;
 }
 
 /* Similar texts must stand out: the user has to check them. */
-.hiding-forms {
-	margin: 0.25rem 0;
-	padding: 0.25rem 0.5rem 0.4rem;
-	border: 1px dashed var(--similar);
-	border-radius: var(--radius);
-}
-
-.hiding-forms legend {
-	padding: 0 0.25rem;
+.hiding-check {
+	flex: none;
+	padding: 0.1rem 0.5rem;
+	border-radius: 10px;
+	background: var(--similar-soft);
 	color: var(--similar-text);
-	font-size: 0.85rem;
+	font-size: 0.86rem;
 	font-weight: 600;
+	white-space: nowrap;
 }
 
-.hiding-forms label {
+.hiding-chevron {
+	color: var(--text-secondary);
+}
+
+.hiding-chevron .icon {
+	width: 16px;
+	height: 16px;
+}
+
+.is-open .hiding-chevron {
+	transform: rotate(180deg);
+}
+
+/* Crossed out = it will be hidden, open = it stays visible. */
+.hiding-eye {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 6px;
+	color: var(--text-secondary);
+}
+
+.hiding-eye:hover {
+	background: var(--accent-soft);
+	color: var(--text);
+}
+
+.hiding-eye:has(input:not(:checked)) {
+	color: var(--accent);
+}
+
+.hiding-eye:has(input:disabled) {
+	opacity: 0.45;
+}
+
+.hiding-eye input:disabled {
+	cursor: default;
+}
+
+:is(.hiding-eye, .hiding-form-chip) > span {
+	pointer-events: none;
+}
+
+:is(.hiding-eye, .hiding-form-chip) .icon {
+	display: block;
+}
+
+input:checked ~ .is-seen,
+input:not(:checked) ~ .is-hidden {
+	display: none;
+}
+
+.hiding-repeated {
+	padding: 0 0.5rem 0.35rem 51px;
+	color: var(--danger);
+	font-size: 0.86rem;
+}
+
+.hiding-repeated:empty {
+	display: none;
+}
+
+.hiding-more {
+	padding: 0 0.75rem 0.6rem 51px;
+	font-size: 0.93rem;
+}
+
+.hiding-more .hiding-caption {
+	margin: 0.5rem 0 0.2rem;
+	padding: 0;
+	color: var(--text-secondary);
+	font-size: 0.86rem;
+	font-weight: 400;
+}
+
+.hiding-more .hiding-label {
+	width: 100%;
+}
+
+.hiding-label[aria-invalid="true"] {
+	border-color: var(--danger);
+}
+
+.hiding-forms {
 	display: flex;
-	align-items: baseline;
-	gap: 0.4rem;
+	flex-flow: row wrap;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.hiding-form-chip {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	box-sizing: border-box;
+	max-width: 100%;
+	min-height: 26px;
+	padding: 0.1rem 0.6rem 0.1rem 0.45rem;
+	border: 1px solid transparent;
+	border-radius: 13px;
+	background: var(--similar-soft);
+	color: var(--similar-text);
 	overflow-wrap: anywhere;
 }
 
-.hiding-list summary {
-	padding: 0.15rem 0.25rem;
-	border-radius: var(--radius);
-	color: var(--text-secondary);
-	cursor: pointer;
+.hiding-form-chip:has(input:not(:checked)) {
+	border: 1px dashed var(--similar);
+	background: none;
+	text-decoration: line-through;
+}
+
+.hiding-form-chip .icon {
+	width: 14px;
+	height: 14px;
 }
 
 .hiding-place {
 	display: flex;
 	align-items: flex-start;
-	gap: 0.4rem;
+	margin: 0 -0.4rem 0 -0.4rem;
+	border-radius: 6px;
 }
 
-.hiding-place > input {
-	margin-top: 0.5rem;
+.hiding-place:hover {
+	background: var(--accent-soft);
+}
+
+/* Buttons that look like a text: they go to the place in the document. */
+.hiding-go,
+.hiding-go:is(:hover, :active) {
+	flex: 1;
+	min-width: 0;
+	min-height: 30px;
+	padding: 0.3rem 0.4rem;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--text);
+	text-align: left;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.hiding-place:has([aria-current]) {
+	background: var(--accent-soft);
+}
+
+.hiding-go small {
+	color: var(--text-secondary);
+	font-size: inherit;
 }
 
 .hiding-place mark {
-	border-radius: 2px;
-	background: color-mix(in srgb, var(--text) 16%, transparent);
-	color: inherit;
+	padding: 0 2px;
+	border-radius: 3px;
+	background: var(--tone-soft);
+	color: var(--tone);
 	font-weight: 600;
 }
 
 .hiding-place mark.is-similar {
-	background: color-mix(in srgb, var(--similar) 35%, transparent);
+	background: var(--similar-soft);
+	color: var(--similar-text);
 }
 
-.hiding-place small {
-	display: block;
+.hiding-place.is-visible mark {
+	background: none;
 	color: var(--text-secondary);
+	font-weight: 400;
+	text-decoration: line-through;
+}
+
+.hiding-remove,
+.hiding-remove:is(:hover, :active) {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0.4rem 0 0 -0.4rem;
+	padding: 0.2rem 0.4rem;
+	border: 0;
+	background: none;
+	color: var(--danger);
+}
+
+.hiding-remove:hover {
+	background: var(--danger-soft);
+}
+
+.hiding-remove .icon {
+	width: 16px;
+	height: 16px;
 }
 
 .hiding-buttons {
 	display: flex;
-	flex-wrap: wrap;
 	gap: 0.5rem;
 	padding: 0.75rem 1rem;
 	border-top: 1px solid var(--border);
 }
 
+.hiding-buttons > * {
+	flex: 1;
+	min-height: 36px;
+	border-radius: var(--radius-large);
+	white-space: nowrap;
+}
+
+.hiding-buttons > .primary {
+	font-weight: 600;
+}
+
 /* What to look at in the saved copy. */
 .hiding-result {
-	margin: 0;
 	padding: 0.75rem 1rem 0;
 	border-top: 1px solid var(--border);
 	font-size: 0.875rem;
@@ -1559,7 +1875,9 @@ dialog h2 {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.4rem;
-	margin: 0.5rem 0 0.25rem;
+	min-height: 36px;
+	border-radius: var(--radius-large);
+	white-space: nowrap;
 }
 
 .hiding-area-button[aria-pressed="true"] {
@@ -1598,30 +1916,10 @@ dialog h2 {
 	box-shadow: 0 0 0 4px #005fb8;
 }
 
-#hiding-areas {
-	margin-top: 1rem;
-}
-
-.hiding-item-text small {
-	margin-left: 0.5rem;
-	color: var(--text-secondary);
-	font-weight: 400;
-}
-
-/* Scans can be searched only when their text is recognised. */
-.hiding-scans:not([hidden]) {
-	margin-bottom: 0.75rem;
-	padding: 0.5rem;
-	border: 1px solid var(--border-strong);
-	border-radius: var(--radius-large);
-	background: var(--bg-raised);
-}
-
-#hiding-recognise {
-	margin-top: 0.5rem;
-}
-
-/* What will be hidden, shown over the page (white in both modes). */
+/*
+ * What will be hidden, shown over the page (white in both modes). The colours
+ * are transparent: the text under them must stay readable.
+ */
 .hiding-marks {
 	position: absolute;
 	inset: 0;
@@ -1632,16 +1930,31 @@ dialog h2 {
 .hiding-mark {
 	position: absolute;
 	box-sizing: border-box;
-	border: 1px solid #1b1b1b;
+	border-radius: 3px;
 	background: rgb(27 27 27 / 24%);
 }
 
+.hiding-mark.tone-person {
+	background: rgb(110 80 240 / 24%);
+}
+
+.hiding-mark.tone-company {
+	background: rgb(0 150 110 / 24%);
+}
+
+.hiding-mark.tone-data {
+	background: rgb(0 110 220 / 22%);
+}
+
 .hiding-mark.is-similar {
-	border: 1px dashed #b45309;
-	background: rgb(245 158 11 / 28%);
+	border-bottom: 2px dotted #b45309;
+	border-radius: 3px 3px 0 0;
+	background: rgb(245 158 11 / 30%);
 }
 
 .hiding-mark.is-black {
+	border: 1px solid #1b1b1b;
+	border-radius: 0;
 	background: rgb(27 27 27 / 45%);
 }
 
@@ -1651,7 +1964,7 @@ dialog h2 {
 }
 
 .hiding-mark.is-current {
-	outline: 3px solid #005fb8;
+	outline: 2px solid #005fb8;
 	outline-offset: 1px;
 }
 

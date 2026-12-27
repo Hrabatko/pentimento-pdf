@@ -9,12 +9,15 @@ import {
 	copyFileName,
 	hidingErrorMessage,
 	pagesWithoutText,
+	placesText,
 	scannedPages,
 	summaryOf,
+	totalOf,
 } from "../../../src/core/hiding/hiding-texts.ts";
 import type { MarkedKind } from "../../../src/core/hiding/patterns.ts";
 import { addedTextAt } from "../../../src/core/hiding/places.ts";
 import { comparable } from "../../../src/core/hiding/search-text.ts";
+import { toneOf } from "../../../src/core/hiding/tones.ts";
 import { type Message, translate } from "../../../src/core/i18n/index.ts";
 import { addTextLayer } from "../../../src/core/ocr/text-layer.ts";
 import {
@@ -52,6 +55,88 @@ const CONTRACT = [
 	"Novák bere na vědomí, že Jan Novák",
 	"předá věc paní Novákové.",
 ];
+
+describe("součet a řádek údaje (028)", () => {
+	const totals = (list: HidingList): string[] =>
+		(["cs", "en"] as const).map((language) =>
+			translate(language, totalOf(list.items, list.areas)),
+		);
+	const rowOf = (list: HidingList, id: string): string => {
+		const item = list.items.find((each) => each.id === id);
+		assert.ok(item);
+		return cs(placesText(item));
+	};
+
+	test("součet: údaje, místa a obdélníky, které se opravdu skryjí", async () => {
+		const list = await listOf(
+			await pageWithRows(...CONTRACT, "tel. 777 123 456"),
+		);
+		assert.deepEqual(totals(list), [
+			"Skryje se 1 údaj · 1 místo",
+			"1 item will be hidden · 1 place",
+		]);
+		const id = add(list, "person", "Jan Novák");
+		assert.equal(totals(list)[0], "Skryjí se 2 údaje · 5 míst");
+		list.addArea(0, [10, 10, 60, 60]);
+		assert.deepEqual(totals(list), [
+			"Skryjí se 2 údaje · 5 míst · 1 obdélník",
+			"2 items will be hidden · 5 places · 1 rectangle",
+		]);
+		list.setItemHidden(id, false);
+		list.setItemHidden(
+			list.items.find((item) => item.isSuggested)?.id ?? "",
+			false,
+		);
+		list.addArea(0, [100, 10, 160, 60]);
+		assert.deepEqual(totals(list), [
+			"Začerní se 2 obdélníky",
+			"2 rectangles will be blacked out",
+		]);
+		for (const { id: each } of list.areas) {
+			list.setAreaHidden(each, false);
+		}
+		assert.deepEqual(totals(list), [
+			"Zatím se nic neskryje",
+			"Nothing will be hidden yet",
+		]);
+	});
+
+	test("řádek řekne, kolik míst se skryje, když některá zůstanou vidět", async () => {
+		const list = await listOf(await pageWithRows(...CONTRACT));
+		const id = add(list, "person", "Jan Novák");
+		assert.equal(rowOf(list, id), "4 místa");
+		const [first, ...others] = list.items[0]?.places ?? [];
+		list.setPlaceHidden(id, first?.key ?? "", false);
+		assert.equal(rowOf(list, id), "3 ze 4 míst");
+		// A whole item left visible is crossed out in the list.
+		list.setItemHidden(id, false);
+		assert.equal(rowOf(list, id), "4 místa");
+		list.setItemHidden(id, true);
+		assert.equal(rowOf(list, id), "3 ze 4 míst");
+
+		for (const { key } of others) {
+			list.setPlaceHidden(id, key, false);
+		}
+		assert.equal(list.items[0]?.hidden, false);
+		assert.equal(rowOf(list, id), "4 místa");
+		// Nothing else can be meant by hiding it than to hide all of it.
+		list.setItemHidden(id, true);
+		assert.equal(list.items[0]?.hidden, true);
+		assert.deepEqual(placesOf(list, id), [
+			"Jan Novák",
+			"Novák",
+			"Jan Novák",
+			"Novákové",
+		]);
+	});
+
+	test("barva podle druhu: jména, firmy a všechno ostatní", () => {
+		assert.deepEqual(
+			(["person", "company", "address", "other", "phone"] as const).map(toneOf),
+			["person", "company", "data", "data", "data"],
+		);
+	});
+});
 
 describe("údaje a štítky (027)", () => {
 	test("stejný údaj má jeden štítek, různé mají různé", async () => {

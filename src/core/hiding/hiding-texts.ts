@@ -8,7 +8,7 @@ import {
 } from "../i18n/index.ts";
 import { describePages } from "../page-order.ts";
 import { shareArea } from "./drawings.ts";
-import type { HidingList, ListedArea } from "./hiding-list.ts";
+import type { HidingList, ListedArea, ListedItem } from "./hiding-list.ts";
 import type { HiddenKind } from "./patterns.ts";
 import type { HidingError } from "./read-pages.ts";
 import { TextCleaner } from "./text-cleaner.ts";
@@ -25,6 +25,47 @@ export const LABEL_WORDS: Readonly<Record<HiddenKind, MessageKey>> = {
 	phone: "hide.label.phone",
 	email: "hide.label.email",
 };
+
+/** What will be hidden, for the running total (028) and the summary. */
+function countHidden(
+	items: readonly ListedItem[],
+	areas: readonly ListedArea[],
+): { items: number; places: number; areas: number } {
+	const places = items.map((item) => item.places.filter((p) => p.hidden));
+	return {
+		items: places.filter(({ length }) => length > 0).length,
+		places: places.flat().length,
+		areas: areas.filter(({ hidden }) => hidden).length,
+	};
+}
+
+/** "Skryje se 7 údajů · 12 míst · 1 obdélník" (028). */
+export function totalOf(
+	items: readonly ListedItem[],
+	areas: readonly ListedArea[],
+): Message {
+	const count = countHidden(items, areas);
+	const black = pluralMessage("hide.total.areas", count.areas);
+	if (count.items === 0) {
+		return count.areas === 0
+			? message("hide.total.nothing")
+			: message("hide.total.onlyAreas", { areas: black });
+	}
+	const hidden = pluralMessage("hide.total", count.items, {
+		places: pluralMessage("hide.item.places", count.places),
+	});
+	return count.areas === 0
+		? hidden
+		: message("hide.total.withAreas", { items: hidden, areas: black });
+}
+
+/** "4 místa", or "3 ze 4 míst" when some of them stay visible (028). */
+export function placesText({ hidden, places }: ListedItem): Message {
+	const count = places.filter((place) => place.hidden).length;
+	return !hidden || count === places.length
+		? pluralMessage("hide.item.places", places.length)
+		: pluralMessage("hide.item.partly", places.length, { hidden: count });
+}
 
 export interface Summary {
 	/** How many data, places and rectangles will be hidden. */
@@ -88,9 +129,8 @@ function pagesWithSamePicture(
 export function summaryOf(list: HidingList, hasPassword: boolean): Summary {
 	const { items, document } = list;
 	const places = items.flatMap((item) => item.places);
-	const hidden = places.filter((place) => place.hidden);
 	const visible = places.filter((place) => !place.hidden);
-	const used = new Set(hidden.map(({ item }) => item));
+	const count = countHidden(items, list.areas);
 	const black = list.areas.filter((area) => area.hidden);
 	const warnings: Message[] = [];
 	if (visible.length > 0) {
@@ -141,15 +181,15 @@ export function summaryOf(list: HidingList, hasPassword: boolean): Summary {
 	leftOut.push(message("hide.summary.properties"));
 	return {
 		hidden: [
-			...(used.size > 0 || black.length === 0
+			...(count.items > 0 || count.areas === 0
 				? [
-						pluralMessage("hide.summary.items", used.size, {
-							places: pluralMessage("hide.summary.places", hidden.length),
+						pluralMessage("hide.summary.items", count.items, {
+							places: pluralMessage("hide.summary.places", count.places),
 						}),
 					]
 				: []),
-			...(black.length > 0
-				? [pluralMessage("hide.summary.areas", black.length)]
+			...(count.areas > 0
+				? [pluralMessage("hide.summary.areas", count.areas)]
 				: []),
 		],
 		warnings,

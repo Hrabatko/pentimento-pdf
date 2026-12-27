@@ -27,6 +27,7 @@ import {
 import type { MarkedKind } from "../../core/hiding/patterns.ts";
 import { addedTextAt } from "../../core/hiding/places.ts";
 import type { HidingError } from "../../core/hiding/read-pages.ts";
+import { type Tone, toneOf } from "../../core/hiding/tones.ts";
 import {
 	formatPercent,
 	joinMessages,
@@ -68,13 +69,17 @@ export interface HidingDeps {
 	showMessage(text: Message, kind: "error" | "info"): void;
 }
 
+/** A hand moves a little even when it only clicks (pixels). */
+const STILL = 4;
+
 /** The window may react after working for so long (ms). */
 const WORK_AT_ONCE = 12;
 
 const markId = ({ item, key }: ListedPlace): string => `${item} ${key}`;
 
-const placeMark = (place: ListedPlace): PageMark => ({
+const placeMark = (place: ListedPlace, tone: Tone): PageMark => ({
 	id: markId(place),
+	tone,
 	page: place.page,
 	boxes: place.boxes,
 	look: !place.hidden ? "visible" : place.isSimilar ? "similar" : "hidden",
@@ -116,6 +121,8 @@ export class HidingMode {
 	/** Counts the changes of the list; the last one a copy was made of. */
 	#changes = 0;
 	#copied = 0;
+	/** Where the button of the mouse went down and what was marked then. */
+	#pressed = { x: 0, y: 0, marked: "" };
 
 	constructor(deps: HidingDeps) {
 		this.#deps = deps;
@@ -153,8 +160,13 @@ export class HidingMode {
 				(list, id: string, place: string, hidden: boolean) =>
 					list.setPlaceHidden(id, place, hidden),
 			),
-			goTo: (place) =>
-				this.#marks.goTo({ page: place.page, id: markId(place) }),
+			goTo: (place) => {
+				if (place === null) {
+					this.#marks.leave();
+				} else {
+					this.#marks.goTo({ page: place.page, id: markId(place) });
+				}
+			},
 			markArea: (byKeyboard) => this.#markArea(byKeyboard),
 			removeArea: change((list, id: string) => list.removeArea(id)),
 			setAreaHidden: change((list, id: string, hidden: boolean) =>
@@ -171,6 +183,11 @@ export class HidingMode {
 			close: () => void this.#close(),
 		});
 		deps.button.addEventListener("click", () => void this.open());
+		document.addEventListener("pointerdown", ({ clientX: x, clientY: y }) => {
+			if (this.#panel.isOpen) {
+				this.#pressed = { x, y, marked: selectedText(deps.container) };
+			}
+		});
 		document.addEventListener("pointerup", (event) => this.#onPointer(event));
 		window.addEventListener("beforeunload", (event) => {
 			if (this.isUnfinished) {
@@ -336,7 +353,9 @@ export class HidingMode {
 		if (this.#listed === this.#deps.currentBytes()) {
 			this.#marks.show([
 				...areas.map(areaMark),
-				...items.flatMap(({ places }) => places.map(placeMark)),
+				...items.flatMap(({ kind, places }) =>
+					places.map((place) => placeMark(place, toneOf(kind))),
+				),
 			]);
 		}
 	}
@@ -379,6 +398,7 @@ export class HidingMode {
 		window.getSelection()?.empty();
 		this.#panel.offer("", kind);
 		this.#showChange();
+		this.#panel.showAdded(added.id);
 		this.#panel.focus();
 	}
 
@@ -391,11 +411,14 @@ export class HidingMode {
 		this.#changes++;
 		// The marks don't show labels; the panel keeps its fields (the user may be
 		// just clicking on something else in it).
-		this.#panel.showRepeatedLabels(list.items);
+		this.#panel.showLabels(list.items);
 		return renamed;
 	}
 
-	/** Offers what the user marked on the page, or the field they clicked on. */
+	/**
+	 * Offers what the user marked on the page, or the field they clicked on. A
+	 * click on a marked place opens its item in the panel (028).
+	 */
 	#onPointer(event: PointerEvent): void {
 		const { container, view } = this.#deps;
 		const { target } = event;
@@ -409,7 +432,12 @@ export class HidingMode {
 			return;
 		}
 		const marked = selectedText(container);
-		if (marked !== "") {
+		// A click beside the text leaves marked what was marked before.
+		const { x: fromX, y: fromY, marked: before } = this.#pressed;
+		const isClick =
+			marked === before &&
+			Math.hypot(event.clientX - fromX, event.clientY - fromY) < STILL;
+		if (marked !== "" && !isClick) {
 			this.#offer(marked);
 			return;
 		}
@@ -428,10 +456,32 @@ export class HidingMode {
 			event.clientX - box.left - page.clientLeft,
 			event.clientY - box.top - page.clientTop,
 		);
+		if (this.#openAt(pageIndex, Number(x), Number(y))) {
+			return;
+		}
 		const text = addedTextAt(flow, Number(x), Number(y));
 		if (text !== "") {
 			this.#offer(text);
 		}
+	}
+
+	/** false = there is no marked place at the point. */
+	#openAt(page: number, x: number, y: number): boolean {
+		const mark = this.#marks.at(page, x, y);
+		const list = this.#list;
+		if (mark === null || list === null) {
+			return false;
+		}
+		const place = list.items
+			.flatMap(({ places }) => places)
+			.find((each) => markId(each) === mark.id);
+		if (place === undefined) {
+			this.#marks.goTo(mark);
+			this.#panel.showArea(mark.id);
+		} else {
+			this.#panel.showPlace(place);
+		}
+		return true;
 	}
 
 	#offer(text: string): void {
