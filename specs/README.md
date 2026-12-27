@@ -53,6 +53,8 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 026 | [Vyplňování formulářů](026-vyplnovani-formularu.md)                        | napad                   | P2       |
 | 027 | [Skrytí citlivých údajů](027-skryti-citlivych-udaju.md)                    | hotovo                  | P1       |
 | 028 | [Hezčí skrývání citlivých údajů](028-vzhled-skryvani-udaju.md)             | napad                   | P2       |
+| 029 | [Návrhy jmen, firem a adres](029-navrhy-jmen-firem-a-adres.md)             | napad                   | P2       |
+| 030 | [Zmenšení PDF do e-mailu](030-zmenseni-pdf.md)                             | napad                   | P3       |
 
 ## Nevyřešená zjištění
 
@@ -250,3 +252,12 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-26: verze 1.3.0 je na GitHubu (větev `main` a značka `v1.3.0`) a vlastník ji odeslal do Microsoft Storu k certifikaci.
 
 2026-12-27: Microsoft Store verzi 1.3.0 schválil a vlastník ověřil, že aktualizace proběhla v pořádku (krok 16 v `docs/testovani/016-zverejneni.md`).
+
+2026-12-27 (návrh Claude Code, zapsaný na přání vlastníka; pořadí vlastník zatím nerozhodl): čím vzbudit zájem lidí a přitom program nepřeplácat. Hlavní odlišnost je bezpečné předání dokumentu AI, bez internetu a zdarma.
+
+1. Návrhy jmen, firem a adres (029) spolu s hezčím vzhledem skrývání (028).
+2. Vyplňování formulářů (026).
+3. Tisk (025).
+4. Zmenšení PDF (030), jen když o něj budou lidé stát; komprese je zatím mimo rozsah.
+
+Pravidlo pro novinky: každá patří k jedné ze tří věcí – opravit, vyplnit a podepsat, bezpečně předat. Nepřidávat převod do Wordu, psaní komentářů, podpis certifikátem, vestavěný chat s AI, cloud ani mobilní verzi. Úprava odstavce (018) až později. Je to odhad, údaje od uživatelů zatím nejsou.
