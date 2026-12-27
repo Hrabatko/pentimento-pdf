@@ -247,3 +247,5 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 2026-12-26 (rozhodnutí vlastníka): připravuje se verze 1.3.0 se zobrazením polí a komentářů (023, M20), vlastnostmi dokumentu (021, M19) a skrytím citlivých údajů (027, M21). Opravuje i chybu z verzí do 1.2.5, kdy v PDF z některých programů skončil přepsaný řádek na špatném místě; samostatná verze 1.2.6 proto není potřeba. Úprava odstavce (M5) a záložky (M16) dostanou číslo verze, až budou hotové. Vyplňování formulářů (026) se rozebere po vydání.
 
 2026-12-26: verze 1.3.0 je na GitHubu (větev `main` a značka `v1.3.0`) a vlastník ji odeslal do Microsoft Storu k certifikaci.
+
+2026-12-27: Microsoft Store verzi 1.3.0 schválil. Zbývá krátký test aktualizace (krok 16 v `docs/testovani/016-zverejneni.md`).
