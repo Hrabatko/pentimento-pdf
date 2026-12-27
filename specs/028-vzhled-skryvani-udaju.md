@@ -109,3 +109,13 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 - Ve skenu je údaj začerněný přímo v bodech obrázku. Přes černou by na okrajích světlého štítku mohla zůstat vidět tmavá linka, proto tam štítky zůstanou černé.
 - Barva v kopii prozradí jen druh údaje, který říká i štítek. U přejmenovaného štítku je druh poznat podle barvy.
 - Odhad: 2 dávky – (1) panel a vyznačení na stránce, (2) štítky v kopii. Potom se znovu vyfotí snímky do Storu a README.
+
+2026-12-27 (stavba, dávka 1, Claude Code) – panel a vyznačení na stránce:
+
+- **Oko** je pořád zaškrtávátko, jen jinak vypadá. Čtečka i klávesnice s ním proto pracují jako dřív.
+- **Přidání** dalšího údaje sbalí ten předchozí. Dokument se přitom neposune, uživatel zůstane u místa, které právě označil.
+- **„Ke kontrole“** se počítají různé tvary, ne místa. U údaje, který má zůstat vidět celý, se neukazuje. Počet míst je u tvaru, jen když je větší než jedno.
+- **Všechna místa nechaná vidět po jednom** jsou totéž jako vynechaný údaj: řádek se přeškrtne a další kliknutí na oko skryje zase všechna.
+- **Kliknutí na obdélník** na stránce ho zvýrazní a ukáže v panelu; rozbalit u něj není co.
+- **Opraveno při stavbě:** když na stránce zůstal označený text a uživatel klikl vedle něj, panel text nabídl znovu. Teď se kliknutí a tažení rozlišuje.
+- Barvy na stránce jsou poloprůhledné, takže text pod nimi zůstává černý. V nákresu měl barvu druhu, to u hotové stránky PDF nejde.

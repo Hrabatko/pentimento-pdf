@@ -4,7 +4,9 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
-Nothing yet.
+- The "Hide personal data" panel is simpler and clearer: every item has one row with an icon, its label and the number of places, and the top of the panel says how much will be hidden. Similar forms, renaming the label and the individual places appear after a click on the row.
+- Hidden data have a colour by what they are, in the panel and on the page: names purple, companies green, other data blue and similar forms to check orange.
+- A click on a marked place on the page shows its item in the panel.
 
 ### 1.3.0 – Hiding personal data, document properties, filled-in fields and comments (M19–M21)
 

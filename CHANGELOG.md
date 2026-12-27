@@ -4,7 +4,9 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
-Zatím nic.
+- Panel „Skrýt citlivé údaje“ je jednodušší a přehlednější: každý údaj má jeden řádek s ikonou, štítkem a počtem míst a nahoře je vidět, kolik se toho skryje. Podobné tvary, přejmenování štítku a jednotlivá místa se ukážou po kliknutí na řádek.
+- Skrývané údaje mají v panelu i na stránce barvu podle druhu: jména fialovou, firmy zelenou, ostatní modrou a podobné tvary ke kontrole oranžovou.
+- Kliknutí na vyznačené místo na stránce ukáže jeho údaj v panelu.
 
 ### 1.3.0 – Skrytí citlivých údajů, vlastnosti dokumentu, vyplněná pole a komentáře (M19–M21)
 
