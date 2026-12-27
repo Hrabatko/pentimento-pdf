@@ -122,3 +122,15 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 - **Oko ukáže své místo** (rozhodnutí vlastníka 2026-12-27, z ručního testu): kliknutí na oko u místa na něj zároveň přejde, i když je na jiné straně. Stejně se chová oko obdélníku. U celého údaje a u podobného tvaru, které mívají míst víc, se dokument posune, jen když není vidět žádné z nich (doplnil Claude Code).
 - **Opraveno po ručním testu** (nahlásil vlastník 2026-12-27, chyba už od 1.3.0): po změně jazyka zůstaly štítky v seznamu v původním jazyce, i když 027 říká, že anglické rozhraní má anglické štítky. Teď se přeloží hned a čísla jim zůstanou. Štítek, který uživatel přepsal, se nemění.
 - Barvy na stránce jsou poloprůhledné, takže text pod nimi zůstává černý. V nákresu měl barvu druhu, to u hotové stránky PDF nejde.
+
+2026-12-27 (vlastník): dávka 1 ručně otestovaná, prošla.
+
+2026-12-27 (stavba, dávka 2, Claude Code) – štítky v kopii:
+
+- **Barvy** jsou stejné jako ve schváleném srovnání (varianta B). Písmo proti poli má kontrast aspoň 6,7 : 1.
+- **Zaoblené rohy** jsou nakreslené jako obdélník s tlustým obrysem, ne křivkami. Kontrola kopie totiž bere křivku pod začerněným místem jako možný podpis a kopii by odmítla.
+- **Poloha a velikost štítků** se nezměnily, mění se jen barvy a rohy.
+- **Údaj přes dva řádky** má na druhém řádku prázdné světlé pole, stejně jako dřív prázdné černé.
+- **Stránka převedená na obrázek** (027) má štítky světlé, pokud nejde o sken. Kreslí se ještě před převodem.
+- Kopie z verze 1.3.0 s černými štítky se otevírají a prohledávají dál stejně.
+- Vzhled ověřený v pdf.js a ve čtečce PDF ve Windows; Adobe Reader je v ručním testu.

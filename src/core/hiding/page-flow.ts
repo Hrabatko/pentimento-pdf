@@ -255,21 +255,28 @@ function pieceOf(
 
 const LABEL_TAGS: ReadonlySet<string> = new Set([LABEL_TAG]);
 
-/** A label reaches as far as its black box: nothing is missing around it. */
+/** A label reaches as far as its box: nothing is missing around it. */
 function asWideAsBox(piece: Piece, mark: number): Piece {
-	const { unit } = piece.drawn;
-	const [x, , width] =
-		unit.operations.slice(mark).find(({ operator }) => operator === "re")
-			?.operands ?? [];
+	const operations = piece.drawn.unit.operations.slice(mark);
+	const at = operations.findIndex(({ operator }) => operator === "re");
+	const [x, , width] = operations[at]?.operands ?? [];
 	if (x?.kind !== "number" || width?.kind !== "number") {
 		return piece;
 	}
+	// A box with round corners is drawn with an outline around it (028).
+	const [line] =
+		operations.slice(0, at).find(({ operator }) => operator === "w")
+			?.operands ?? [];
+	const outline = line?.kind === "number" ? line.value / 2 : 0;
 	const along = (value: number): number => {
 		const [px, py] = apply(piece.record.ctm, value, 0);
 		const radians = (piece.angle * Math.PI) / 180;
 		return px * Math.cos(radians) + py * Math.sin(radians);
 	};
-	const sides = [along(x.value), along(x.value + width.value)];
+	const sides = [
+		along(x.value - outline),
+		along(x.value + width.value + outline),
+	];
 	const [start, end] = [Math.min(...sides), Math.max(...sides)];
 	return {
 		...piece,

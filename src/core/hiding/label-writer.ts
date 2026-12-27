@@ -1,7 +1,7 @@
 // Draws over the hidden places (spec 027): the characters are taken out of the
-// content and a black box with a white label is drawn instead of them. When the
-// letters are in a picture, the box goes over the finished page: the picture may
-// be drawn after the text.
+// content and a box with a label is drawn instead of them, light in the colour
+// of what was there (028). When the letters are in a picture, the box is black
+// and goes over the finished page: the picture may be drawn after the text.
 import { type PDFFont, PDFName, type PDFRef } from "@cantoo/pdf-lib";
 import type { Layers } from "../page-layers.ts";
 import { ADDED_TEXT_TAG } from "../text/add-text.ts";
@@ -29,6 +29,7 @@ import { type CharSource, charPlaces, type SourcedFlow } from "./page-flow.ts";
 import type { Range } from "./places.ts";
 import type { AddedResources, Overlay, UnitChange } from "./rebuild.ts";
 import { numbersText, showWithout } from "./show-text.ts";
+import { LABEL_COLORS, type Rgb, type Tone } from "./tones.ts";
 
 /** From the baseline down and up (in font sizes) the box covers the letters. */
 const BELOW = 0.22;
@@ -40,6 +41,8 @@ const LABEL_ABOVE = 0.95;
 const MAX_SHIFT = 0.1;
 /** Free space beside the label (in font sizes of the hidden text). */
 const PADDING = 0.1;
+/** How round the corners of the box are (parts of its shorter side). */
+const ROUND = 0.24;
 
 /** The font and state the labels are drawn with, in every content. */
 export interface LabelStyle {
@@ -47,6 +50,15 @@ export interface LabelStyle {
 	/** A graphics state without transparency. */
 	readonly opaque: PDFRef;
 }
+
+/** What stands in the copy instead of the hidden data. */
+export interface Label {
+	readonly text: string;
+	readonly tone: Tone;
+}
+
+const BLACK: Rgb = [0, 0, 0];
+const WHITE: Rgb = [255, 255, 255];
 
 const FONT_NAME = "LabelFont";
 const STATE_NAME = "LabelState";
@@ -87,20 +99,20 @@ export class LabelWriter {
 	}
 
 	/**
-	 * Covers the place with black boxes; the widest one gets the label.
-	 * `isOver` = they are drawn over the finished page.
+	 * Covers the place with boxes; the widest one gets the label. `isOver` =
+	 * they are black and drawn over the finished page.
 	 */
-	cover(ranges: readonly Range[], label: string, isOver: boolean): void {
+	cover(ranges: readonly Range[], label: Label, isOver: boolean): void {
 		const boxes = ranges.flatMap((range) => {
 			const box = this.#frameBox(range);
 			return box === null ? [] : [box];
 		});
 		const widest = boxes.toSorted((a, b) => b.length - a.length)[0];
 		for (const box of boxes) {
-			const text = box === widest ? label : "";
+			const text = box === widest ? label.text : "";
 			if (isOver) {
 				const { lineTm, ctm } = box.source.record;
-				const drawn = this.#draw(box, text, multiply(lineTm, ctm));
+				const drawn = this.#draw(box, text, null, multiply(lineTm, ctm));
 				this.#over.push(`/${ADDED_IN_COPY} BMC ${drawn} EMC`);
 				continue;
 			}
@@ -110,7 +122,7 @@ export class LabelWriter {
 			labels.set(operationIndex, inOperation);
 			inOperation.set(
 				this.#orderOf(box.source),
-				this.#draw(box, text, box.source.record.lineTm),
+				this.#draw(box, text, label.tone, box.source.record.lineTm),
 			);
 		}
 	}
@@ -194,21 +206,26 @@ export class LabelWriter {
 	}
 
 	/**
-	 * Operations drawing the box, with the label if there is one; `frame` = the
-	 * coordinates of the line.
+	 * Operations drawing the box, with the label if there is one; no tone =
+	 * black, `frame` = the coordinates of the line.
 	 */
 	#draw(
 		{ source: { record }, box }: FrameBox,
 		label: string,
+		tone: Tone | null,
 		frame: Matrix,
 	): string {
 		const [x0, y0, x1, y1] = box;
+		const { field, letters } =
+			tone === null ? { field: BLACK, letters: WHITE } : LABEL_COLORS[tone];
 		const { size, rise } = record.textState;
 		const { font } = this.#style;
 		const lines = [
-			`/${LABEL_TAG} BMC q /${STATE_NAME} gs 0 g`,
+			`/${LABEL_TAG} BMC q /${STATE_NAME} gs ${colorText(field)} rg`,
 			`${numbersText(...frame)} cm`,
-			`${numbersText(x0, y0, x1 - x0, y1 - y0)} re f`,
+			tone === null
+				? `${numbersText(x0, y0, x1 - x0, y1 - y0)} re f`
+				: roundedBox(box, field),
 		];
 		if (label !== "") {
 			const height = y1 - y0;
@@ -227,7 +244,7 @@ export class LabelWriter {
 			const x = (x0 + x1 - width * up * labelSize) / 2;
 			const y = rise + up * Math.min(middle, MAX_SHIFT * Math.abs(size));
 			lines.push(
-				`BT /${FONT_NAME} ${numbersText(up * labelSize)} Tf 0 Tr 0 Tc 0 Tw 100 Tz 0 Ts 1 g`,
+				`BT /${FONT_NAME} ${numbersText(up * labelSize)} Tf 0 Tr 0 Tc 0 Tw 100 Tz 0 Ts ${colorText(letters)} rg`,
 				`1 0 0 1 ${numbersText(x, y)} Tm ${font.encodeText(label)} Tj ET`,
 			);
 		}
@@ -294,6 +311,23 @@ export class LabelWriter {
 	}
 }
 
+const colorText = (color: Rgb): string =>
+	numbersText(...color.map((part) => Math.round((1000 * part) / 255) / 1000));
+
+/**
+ * The outline of a smaller box, so wide that it reaches where the box should,
+ * has round corners. Without curves: under a black place they could be a
+ * signature, and the check of the copy would refuse it.
+ */
+function roundedBox([x0, y0, x1, y1]: Box, color: Rgb): string {
+	const [width, height] = [x1 - x0, y1 - y0];
+	const round = ROUND * Math.min(width, height);
+	return [
+		`${colorText(color)} RG ${numbersText(2 * round)} w 1 j [] 0 d`,
+		`${numbersText(x0 + round, y0 + round, width - 2 * round, height - 2 * round)} re B`,
+	].join("\n");
+}
+
 const blackBoxes = (boxes: readonly Box[]): string[] =>
 	boxes.map(
 		([x0, y0, x1, y1]) =>
@@ -304,7 +338,7 @@ interface FrameBox {
 	/** The first character. */
 	readonly source: CharSource;
 	/** In the coordinates of its line. */
-	readonly box: readonly [number, number, number, number];
+	readonly box: Box;
 	/** How long it is on the page. */
 	readonly length: number;
 }

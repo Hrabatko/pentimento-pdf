@@ -6,6 +6,7 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 - Panel „Skrýt citlivé údaje“ je jednodušší a přehlednější: každý údaj má jeden řádek s ikonou, štítkem a počtem míst a nahoře je vidět, kolik se toho skryje. Podobné tvary, přejmenování štítku a jednotlivá místa se ukážou po kliknutí na řádek.
 - Skrývané údaje mají v panelu i na stránce barvu podle druhu: jména fialovou, firmy zelenou, ostatní modrou a podobné tvary ke kontrole oranžovou.
+- Štítky v uložené kopii jsou světlé se zaoblenými rohy a mají barvu podle druhu údaje místo bílého písma v černém poli. Obdélníky a štítky ve skenech zůstávají černé.
 - Kliknutí na vyznačené místo na stránce ukáže jeho údaj v panelu a kliknutí na oko v panelu ukáže dané místo v dokumentu.
 - Opraveno: po změně jazyka zůstaly štítky už přidaných údajů v původním jazyce (např. [JMÉNO 1] místo [NAME 1]).
 

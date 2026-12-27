@@ -75,7 +75,7 @@ describe("štítky v kopii (027)", () => {
 		);
 	});
 
-	test("údaj přes dva řádky má jeden štítek a dvě černá pole", async () => {
+	test("údaj přes dva řádky má jeden štítek a dvě pole", async () => {
 		const bytes = await pageWithRows(
 			"Smlouvu podepsal a převzal pan Jan",
 			"Novák v Praze.",

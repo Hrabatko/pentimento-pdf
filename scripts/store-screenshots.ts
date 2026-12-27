@@ -482,6 +482,8 @@ async function hidingShots(language: Language, folder: string): Promise<void> {
 		await panel.getByRole("button", { name: label.add, exact: true }).click();
 	}
 	await page.locator("#hiding-list .hiding-item").nth(1).waitFor();
+	// All the data at once: the last one added has opened itself.
+	await page.locator('.hiding-open[aria-expanded="true"]').click();
 	await page.waitForTimeout(800);
 	await shot(page, language, "1-hide-data");
 	const copy = join(folder, `${language}-copy`, file);
