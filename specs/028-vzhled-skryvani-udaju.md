@@ -1,6 +1,6 @@
 # 028 – Hezčí skrývání citlivých údajů
 
-- **Stav:** rozpracovano
+- **Stav:** hotovo
 - **Priorita:** P2
 - **Závisí na:** 027 (skrytí citlivých údajů), 010 (vzhled)
 
@@ -47,35 +47,35 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 
 ### Panel
 
-- [ ] Pod názvem panelu je průběžný součet údajů a míst, která se skryjí, a po přidání obdélníků i jejich počet. Změní se hned po každé úpravě seznamu. **(N)**
-- [ ] Přidání je jeden řádek s polem a tlačítkem „Obdélník“. Volba druhu a tlačítko „Přidat“ se ukážou, až když je v poli text, ať ho uživatel napsal, nebo označil na stránce; program přitom druh odhadne jako dnes.
-- [ ] Každý údaj má v seznamu jeden řádek: ikonu a barvu druhu, skutečný text, štítek a počet míst. Dlouhý text se zkrátí a celý se ukáže po najetí myší.
-- [ ] V okně vysokém 768 bodů je u ukázkové smlouvy vidět všech 7 údajů bez posouvání (dnes 2). **(N)**
-- [ ] Údaj s podobnými tvary má v řádku oranžově jejich počet „ke kontrole“.
-- [ ] Kliknutí na řádek údaj rozbalí a dokument přejde na jeho první místo. Rozbalený je nejvýš jeden údaj.
-- [ ] Nově přidaný údaj s podobnými tvary se rozbalí sám, aby je uživatel nepřehlédl.
-- [ ] V rozbaleném údaji jde nechat vidět jednotlivé podobné tvary a místa, přejít na kterékoli místo, přejmenovat štítek a odebrat údaj ze seznamu.
-- [ ] Místo zaškrtávátek je oko: přeškrtnuté znamená, že se údaj nebo místo skryje, otevřené, že zůstane vidět. Vynechaný údaj je v seznamu i jinak zřetelně odlišený.
-- [ ] Když má zůstat vidět jen část míst, řádek údaje to řekne, třeba „3 ze 4 míst“. **(N)**
-- [ ] Žádná funkce dnešního panelu nezmizí; platí tabulka výše. Zůstávají i upozornění na stejný štítek, krátký nebo nenalezený text, zrušené hledání, skeny bez textu a převedené stránky.
+- [x] Pod názvem panelu je průběžný součet údajů a míst, která se skryjí, a po přidání obdélníků i jejich počet. Změní se hned po každé úpravě seznamu. **(N)**
+- [x] Přidání je jeden řádek s polem a tlačítkem „Obdélník“. Volba druhu a tlačítko „Přidat“ se ukážou, až když je v poli text, ať ho uživatel napsal, nebo označil na stránce; program přitom druh odhadne jako dnes.
+- [x] Každý údaj má v seznamu jeden řádek: ikonu a barvu druhu, skutečný text, štítek a počet míst. Dlouhý text se zkrátí a celý se ukáže po najetí myší.
+- [x] V okně vysokém 768 bodů je u ukázkové smlouvy vidět všech 7 údajů bez posouvání (dnes 2). **(N)**
+- [x] Údaj s podobnými tvary má v řádku oranžově jejich počet „ke kontrole“.
+- [x] Kliknutí na řádek údaj rozbalí a dokument přejde na jeho první místo. Rozbalený je nejvýš jeden údaj.
+- [x] Nově přidaný údaj s podobnými tvary se rozbalí sám, aby je uživatel nepřehlédl.
+- [x] V rozbaleném údaji jde nechat vidět jednotlivé podobné tvary a místa, přejít na kterékoli místo, přejmenovat štítek a odebrat údaj ze seznamu.
+- [x] Místo zaškrtávátek je oko: přeškrtnuté znamená, že se údaj nebo místo skryje, otevřené, že zůstane vidět. Vynechaný údaj je v seznamu i jinak zřetelně odlišený.
+- [x] Když má zůstat vidět jen část míst, řádek údaje to řekne, třeba „3 ze 4 míst“. **(N)**
+- [x] Žádná funkce dnešního panelu nezmizí; platí tabulka výše. Zůstávají i upozornění na stejný štítek, krátký nebo nenalezený text, zrušené hledání, skeny bez textu a převedené stránky.
 
 ### Vyznačení na stránce
 
-- [ ] Údaje mají na stránce barvu svého druhu, stejnou jako v panelu, a text pod ní jde přečíst. Podobné tvary jsou oranžové s tečkovaným podtržením, vynechaná místa mají jen čárkovaný okraj.
-- [ ] Kliknutí na vyznačené místo rozbalí jeho údaj v panelu. Označování textu myší funguje dál i přes vyznačená místa. **(N)**
+- [x] Údaje mají na stránce barvu svého druhu, stejnou jako v panelu, a text pod ní jde přečíst. Podobné tvary jsou oranžové s tečkovaným podtržením, vynechaná místa mají jen čárkovaný okraj.
+- [x] Kliknutí na vyznačené místo rozbalí jeho údaj v panelu. Označování textu myší funguje dál i přes vyznačená místa. **(N)**
 
 ### Štítky v kopii
 
-- [ ] Štítek v kopii zůstane bílým písmem v černém poli jako v 027, stejně tak obdélníky a štítky ve skenech. (Změněno rozhodnutím vlastníka 2026-12-27; původně světlé pole v barvě druhu.)
-- [ ] Údaj rozdělený do víc řádků má v textu jen jedno pole se štítkem a po jeho zbytku nezůstane prázdné pole. (Přidáno 2026-12-27 z ručního testu vlastníka.)
-- [ ] Všechny kontroly kopie z 027 platí beze změny a jejich testy projdou.
+- [x] Štítek v kopii zůstane bílým písmem v černém poli jako v 027, stejně tak obdélníky a štítky ve skenech. (Změněno rozhodnutím vlastníka 2026-12-27; původně světlé pole v barvě druhu.)
+- [x] Údaj rozdělený do víc řádků má v textu jen jedno pole se štítkem a po jeho zbytku nezůstane prázdné pole. (Přidáno 2026-12-27 z ručního testu vlastníka.)
+- [x] Všechny kontroly kopie z 027 platí beze změny a jejich testy projdou.
 
 ### Návaznost
 
-- [ ] Celý panel jde ovládat klávesnicí a po každé úpravě zůstane uživatel tam, kde v seznamu byl. Tlačítka s ikonou mají popis pro čtečku i po najetí myší.
-- [ ] Nic nezáleží jen na barvě: druh poznáš i podle ikony a štítku. Text je dobře čitelný (kontrast aspoň 4,5 : 1) ve světlém i tmavém režimu. **(N)**
-- [ ] Funguje česky i anglicky (011).
-- [ ] Hledání není pomalejší než dnes: 200 stránek do 3 sekund (027). **(N)**
+- [x] Celý panel jde ovládat klávesnicí a po každé úpravě zůstane uživatel tam, kde v seznamu byl. Tlačítka s ikonou mají popis pro čtečku i po najetí myší.
+- [x] Nic nezáleží jen na barvě: druh poznáš i podle ikony a štítku. Text je dobře čitelný (kontrast aspoň 4,5 : 1) ve světlém i tmavém režimu. **(N)**
+- [x] Funguje česky i anglicky (011).
+- [x] Hledání není pomalejší než dnes: 200 stránek do 3 sekund (027). **(N)**
 
 ## Mimo rozsah
 
@@ -135,3 +135,5 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 - **Štítek je v posledním řádku údaje**, takže prázdné místo po začátku údaje je na konci řádku a není vidět. Kdyby tam měl být menší než 60 % velikosti v nejširším řádku, dostane ho poslední z řádků, kde se vejde dost velký; prázdné místo pak může zůstat i na začátku dalšího řádku.
 - **Ve skenech** zůstávají černá všechna pole, protože zakrývají písmena v obrázku.
 - Jinak je kopie stejná jako ve verzi 1.3.0; snímek ukázkové kopie pro Store se nezměnil ani o bod.
+
+2026-12-27 (vlastník): dávka 2 ručně otestovaná, prošla. Specifikace je hotová.

@@ -50,3 +50,7 @@ Světlé štítky v barvě druhu vlastník 2026-12-27 vyzkoušel a rozhodl, že 
 | 4   | Projít ostatní štítky                                                                        | Bílé písmo v černém poli jako ve verzi 1.3.0, okolní text je na svém místě | Kopie 1    |
 | 5   | Kopii otevřít v Adobe Readeru                                                                | Vypadá stejně a otevře se bez hlášky o chybě                               | Kopie 3    |
 | 6   | Vlastní sken nebo faktura, kopii projít i v Readeru                                          | Skryté údaje nejsou vidět a nejdou ani najít                               | Kopie 1, 3 |
+
+### Výsledek
+
+2026-12-27 (vlastník): prošlo.
