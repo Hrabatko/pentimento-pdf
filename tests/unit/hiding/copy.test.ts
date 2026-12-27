@@ -75,7 +75,7 @@ describe("štítky v kopii (027)", () => {
 		);
 	});
 
-	test("údaj přes dva řádky má jeden štítek a dvě černá pole", async () => {
+	test("údaj přes dva řádky má jeden štítek a jedno černé pole", async () => {
 		const bytes = await pageWithRows(
 			"Smlouvu podepsal a převzal pan Jan",
 			"Novák v Praze.",
@@ -83,7 +83,7 @@ describe("štítky v kopii (027)", () => {
 		const copy = value(await copyOf(bytes, [JAN]));
 		assert.equal(copy.texts[0]?.match(/\[JMÉNO 1\]/g)?.length, 1);
 		const { text } = await wholeFile(copy.bytes);
-		assert.equal(text.match(/\/label bmc/g)?.length, 2);
+		assert.equal(text.match(/\/label bmc/g)?.length, 1);
 	});
 
 	test("víc údajů v jednom řádku i v jedné operaci", async () => {

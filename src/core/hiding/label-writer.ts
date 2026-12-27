@@ -40,6 +40,8 @@ const LABEL_ABOVE = 0.95;
 const MAX_SHIFT = 0.1;
 /** Free space beside the label (in font sizes of the hidden text). */
 const PADDING = 0.1;
+/** How much smaller the label may be in the last row than in the widest one. */
+const SMALLER = 0.6;
 
 /** The font and state the labels are drawn with, in every content. */
 export interface LabelStyle {
@@ -87,21 +89,26 @@ export class LabelWriter {
 	}
 
 	/**
-	 * Covers the place with black boxes; the widest one gets the label.
-	 * `isOver` = they are drawn over the finished page.
+	 * Draws a black box with the label. `isOver` = it is drawn over the finished
+	 * page, where the other rows of the data are covered too: their letters are
+	 * in a picture. Elsewhere nothing is left there, so an empty box would only
+	 * look like a mistake (028).
 	 */
 	cover(ranges: readonly Range[], label: string, isOver: boolean): void {
 		const boxes = ranges.flatMap((range) => {
 			const box = this.#frameBox(range);
 			return box === null ? [] : [box];
 		});
-		const widest = boxes.toSorted((a, b) => b.length - a.length)[0];
+		const labelled = this.#boxForLabel(boxes, label);
 		for (const box of boxes) {
-			const text = box === widest ? label : "";
+			const text = box === labelled ? label : "";
 			if (isOver) {
 				const { lineTm, ctm } = box.source.record;
 				const drawn = this.#draw(box, text, multiply(lineTm, ctm));
 				this.#over.push(`/${ADDED_IN_COPY} BMC ${drawn} EMC`);
+				continue;
+			}
+			if (box !== labelled) {
 				continue;
 			}
 			const { labels } = this.#changesOf(box.source.drawn);
@@ -113,6 +120,25 @@ export class LabelWriter {
 				this.#draw(box, text, box.source.record.lineTm),
 			);
 		}
+	}
+
+	/**
+	 * The label goes to the last row of the data: the empty place is then at the
+	 * end of a row, where it can't be seen. Not when it would be too small there.
+	 */
+	#boxForLabel(boxes: readonly FrameBox[], label: string): FrameBox | null {
+		const onPage = (box: FrameBox): number =>
+			(this.#labelSize(box, label) * box.length) / (box.box[2] - box.box[0]);
+		const largest = Math.max(...boxes.map(onPage));
+		return boxes.findLast((box) => onPage(box) >= SMALLER * largest) ?? null;
+	}
+
+	/** The font size with which the label fits into the box. */
+	#labelSize({ box: [x0, y0, x1, y1] }: FrameBox, label: string): number {
+		const height = y1 - y0;
+		const free = x1 - x0 - 2 * PADDING * Math.min(height, x1 - x0);
+		const width = this.#style.font.widthOfTextAtSize(label, 1);
+		return Math.min(height / (LABEL_BELOW + LABEL_ABOVE), free / width);
 	}
 
 	/**
@@ -197,12 +223,9 @@ export class LabelWriter {
 	 * Operations drawing the box, with the label if there is one; `frame` = the
 	 * coordinates of the line.
 	 */
-	#draw(
-		{ source: { record }, box }: FrameBox,
-		label: string,
-		frame: Matrix,
-	): string {
-		const [x0, y0, x1, y1] = box;
+	#draw(place: FrameBox, label: string, frame: Matrix): string {
+		const { record } = place.source;
+		const [x0, y0, x1, y1] = place.box;
 		const { size, rise } = record.textState;
 		const { font } = this.#style;
 		const lines = [
@@ -212,12 +235,8 @@ export class LabelWriter {
 		];
 		if (label !== "") {
 			const height = y1 - y0;
-			const free = x1 - x0 - 2 * PADDING * Math.min(height, x1 - x0);
 			const width = font.widthOfTextAtSize(label, 1);
-			const labelSize = Math.min(
-				height / (LABEL_BELOW + LABEL_ABOVE),
-				free / width,
-			);
+			const labelSize = this.#labelSize(place, label);
 			// In the middle of the height, but not much higher than the row.
 			const middle =
 				(height + (LABEL_BELOW - LABEL_ABOVE) * labelSize) / 2 -

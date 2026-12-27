@@ -224,32 +224,34 @@
 			></div>
 		</aside>
 
-		<!-- Hiding personal data in a copy (027); the items are created by hiding-panel.ts. -->
+		<!-- Hiding personal data in a copy (027, 028); the items are created by hiding-panel.ts. -->
 		<aside id="hiding-panel" class="hiding-panel" aria-labelledby="hiding-title" hidden>
 			<header class="hiding-head">
-				<h2 id="hiding-title" data-i18n="hide.title">Skrýt citlivé údaje</h2>
+				<div>
+					<h2 id="hiding-title" data-i18n="hide.title">Skrýt citlivé údaje</h2>
+					<p id="hiding-total" class="hiding-hint" role="status"></p>
+				</div>
 				<button id="hiding-close" type="button" class="icon-button" data-icon="x" aria-label="Zavřít panel" title="Zavřít panel" data-i18n-label="hide.close" data-i18n-title="hide.close"></button>
 			</header>
 			<form id="hiding-form" class="hiding-form">
-				<label class="field"><span data-i18n="hide.text">Text ke skrytí</span> <input id="hiding-text" type="text" autocomplete="off" aria-describedby="hiding-hint hiding-error" /></label>
-				<div class="hiding-add">
-					<label class="field"><span data-i18n="hide.kind">Co to je</span>
-						<select id="hiding-kind">
-							<option value="person" data-i18n="hide.kind.person">Jméno</option>
-							<option value="company" data-i18n="hide.kind.company">Firma</option>
-							<option value="address" data-i18n="hide.kind.address">Adresa</option>
-							<option value="other" data-i18n="hide.kind.data">Jiný údaj</option>
-						</select>
-					</label>
-					<button id="hiding-add" type="submit" data-i18n="hide.add">Přidat</button>
+				<div class="hiding-line">
+					<div class="hiding-field" data-icon="plus">
+						<input id="hiding-text" type="text" autocomplete="off" placeholder="Přidat text" aria-label="Text ke skrytí" title="Označte text na stránce myší, nebo ho sem napište. Program najde i jeho další výskyty." aria-describedby="hiding-error" data-i18n-placeholder="hide.text.placeholder" data-i18n-label="hide.text" data-i18n-title="hide.hint" />
+					</div>
+					<button id="hiding-area" type="button" class="hiding-area-button" data-icon="marquee" aria-pressed="false" title="Označit na stránce obdélník: podpis, razítko, logo nebo část skenu" data-i18n-title="hide.area.hint"><span data-i18n="hide.area">Obdélník</span></button>
+				</div>
+				<!-- What the text is; only when there is any. -->
+				<div id="hiding-kinds" class="hiding-kinds" role="radiogroup" aria-label="Co to je" data-i18n-label="hide.kind" hidden>
+					<label class="hiding-kind"><input type="radio" name="hiding-kind" value="person" checked /><span data-i18n="hide.kind.person">Jméno</span></label>
+					<label class="hiding-kind"><input type="radio" name="hiding-kind" value="company" /><span data-i18n="hide.kind.company">Firma</span></label>
+					<label class="hiding-kind"><input type="radio" name="hiding-kind" value="address" /><span data-i18n="hide.kind.address">Adresa</span></label>
+					<label class="hiding-kind"><input type="radio" name="hiding-kind" value="other" /><span data-i18n="hide.kind.data">Jiný</span></label>
+					<button id="hiding-add" type="submit" class="primary" data-i18n="hide.add">Přidat</button>
 				</div>
 				<p id="hiding-error" class="hiding-error" role="alert"></p>
-				<p id="hiding-hint" class="hiding-hint" data-i18n="hide.hint">Označte text na stránce myší, nebo ho sem napište. Program najde i jeho další výskyty.</p>
-				<button id="hiding-area" type="button" class="hiding-area-button" data-icon="marquee" aria-pressed="false" aria-describedby="hiding-area-hint"><span data-i18n="hide.area">Označit obdélník</span></button>
 				<p id="hiding-area-hint" class="hiding-hint" role="status"></p>
 			</form>
-			<section class="hiding-items" aria-labelledby="hiding-list-title">
-				<h3 id="hiding-list-title" data-i18n="hide.list">Údaje ke skrytí</h3>
+			<div class="hiding-items">
 				<div class="hiding-search">
 					<p id="hiding-status" class="hiding-hint" role="status"></p>
 					<button id="hiding-search" type="button" hidden></button>
@@ -258,18 +260,21 @@
 					<p id="hiding-scans-text"></p>
 					<button id="hiding-recognise" type="button" data-i18n="hide.scans.recognize">Rozpoznat text</button>
 				</div>
-				<p id="hiding-empty" class="hiding-hint" data-i18n="hide.empty">Jména, firmy a adresy program sám nepozná. Přidejte je, třeba označením na stránce.</p>
-				<ul id="hiding-list" class="hiding-list"></ul>
+				<p id="hiding-empty" class="hiding-hint hiding-note" data-i18n="hide.empty">Jména, firmy a adresy program sám nepozná. Přidejte je, třeba označením na stránce.</p>
+				<section id="hiding-added" aria-labelledby="hiding-list-title" hidden>
+					<h3 id="hiding-list-title" data-i18n="hide.list">Přidané</h3>
+					<ul id="hiding-list" class="hiding-list"></ul>
+				</section>
 				<section id="hiding-areas" aria-labelledby="hiding-areas-title" hidden>
 					<h3 id="hiding-areas-title" data-i18n="hide.areas">Obdélníky</h3>
 					<ul id="hiding-area-list" class="hiding-list"></ul>
 				</section>
 				<section id="hiding-suggested" aria-labelledby="hiding-suggested-title" hidden>
-					<h3 id="hiding-suggested-title" data-i18n="hide.suggested">Návrhy programu</h3>
-					<p id="hiding-suggested-hint" class="hiding-hint" role="status"></p>
+					<h3 id="hiding-suggested-title" data-i18n="hide.suggested">Našel program</h3>
 					<ul id="hiding-suggested-list" class="hiding-list"></ul>
 				</section>
-			</section>
+				<p id="hiding-none" class="hiding-hint hiding-note" role="status"></p>
+			</div>
 			<p id="hiding-result" class="hiding-result" hidden></p>
 			<footer class="hiding-buttons">
 				<button id="hiding-save" type="button" class="primary" data-i18n="hide.save">Uložit kopii…</button>

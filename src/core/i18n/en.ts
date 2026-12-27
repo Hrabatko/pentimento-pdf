@@ -483,18 +483,28 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"A saved signature is damaged and can't be used; the other signatures work.",
 	"common.delete": "Delete",
 
-	// Skrytí citlivých údajů (027)
+	// Skrytí citlivých údajů (027, vzhled 028)
 	"menu.hide": "Hide personal data…",
 	"hide.title": "Hide personal data",
 	"hide.close": "Close the panel",
+	"hide.total.one": "{count} item will be hidden · {places}",
+	"hide.total.few": "{count} items will be hidden · {places}",
+	"hide.total.other": "{count} items will be hidden · {places}",
+	"hide.total.withAreas": "{items} · {areas}",
+	"hide.total.onlyAreas": "{areas} will be blacked out",
+	"hide.total.areas.one": "{count} rectangle",
+	"hide.total.areas.few": "{count} rectangles",
+	"hide.total.areas.other": "{count} rectangles",
+	"hide.total.nothing": "Nothing will be hidden yet",
 	"hide.text": "Text to hide",
+	"hide.text.placeholder": "Add text",
 	"hide.hint":
 		"Select text on the page with the mouse, or type it here. The program finds its other occurrences too.",
 	"hide.kind": "What it is",
 	"hide.kind.person": "Name",
 	"hide.kind.company": "Company",
 	"hide.kind.address": "Address",
-	"hide.kind.data": "Other data",
+	"hide.kind.data": "Other",
 	"hide.label.person": "NAME",
 	"hide.label.company": "COMPANY",
 	"hide.label.address": "ADDRESS",
@@ -506,8 +516,9 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"hide.label.phone": "PHONE",
 	"hide.label.email": "EMAIL",
 	"hide.add": "Add",
-	"hide.area": "Mark a rectangle",
-	"hide.area.hint": "A signature, stamp, logo or part of a scan.",
+	"hide.area": "Rectangle",
+	"hide.area.hint":
+		"Mark a rectangle on the page: a signature, stamp, logo or part of a scan",
 	"hide.area.mouse":
 		"Drag the mouse over the place that should be black. Esc cancels it.",
 	"hide.area.keyboard":
@@ -521,7 +532,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"hide.scans":
 		"Scans without text: {pages}. The program can find data in them once it recognizes the text. It adds the text to the document, which can be undone.",
 	"hide.scans.recognize": "Recognize text",
-	"hide.list": "Data to hide",
+	"hide.list": "Added",
 	"hide.empty":
 		"The program can't recognize names, companies and addresses by itself. Add them, for example by selecting them on the page.",
 	"hide.reading": "Searching the document…",
@@ -529,29 +540,30 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"hide.reading.cancelled":
 		"The search was cancelled; the list isn't complete.",
 	"hide.reading.again": "Search the document",
-	"hide.suggested": "Suggested by the program",
+	"hide.suggested": "Found by the program",
 	"hide.suggested.none":
 		"The program found no birth number, company ID, tax ID, account number, phone number or email.",
-	"hide.suggested.count.one":
-		"The program found {count} item. Untick it if it should stay visible.",
-	"hide.suggested.count.few":
-		"The program found {count} items. Untick what should stay visible.",
-	"hide.suggested.count.other":
-		"The program found {count} items. Untick what should stay visible.",
 	"hide.suggested.more": "Show more suggestions",
 	"hide.tooShort": "The text is too short.",
 	"hide.notFound":
 		"There is no such text in the document. Only whole words are searched for.",
 	"hide.item.hidden": "Hide {text}",
 	"hide.item.label": "Label for {text}",
-	"hide.item.next": "Go to the next place",
+	"hide.item.label.title": "Label in the copy",
+	"hide.item.willHide": "Will be hidden. Click to leave it visible.",
+	"hide.item.willStay": "Will stay visible. Click to hide it.",
+	"hide.item.check": "{count} to check",
 	"hide.item.remove": "Remove from the list: {text}",
 	"hide.item.remove.title": "Remove from the list",
 	"hide.item.repeated": "Another item has the same label.",
-	"hide.item.similar": "Similar – please check",
+	"hide.item.similar": "Similar forms – please check",
 	"hide.item.places.one": "{count} place",
 	"hide.item.places.few": "{count} places",
 	"hide.item.places.other": "{count} places",
+	"hide.item.places.title": "Places in the document",
+	"hide.item.partly.one": "{hidden} of {count} place",
+	"hide.item.partly.few": "{hidden} of {count} places",
+	"hide.item.partly.other": "{hidden} of {count} places",
 	"hide.form": "{text} ({count}×)",
 	"hide.place.page": "Page {page}",
 	"hide.place.hidden": "Hide on page {page}: {text}",

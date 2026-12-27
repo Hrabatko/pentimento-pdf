@@ -52,7 +52,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 025 | [Tisk](025-tisk.md)                                                        | navrh                   | P1       |
 | 026 | [Vyplňování formulářů](026-vyplnovani-formularu.md)                        | napad                   | P2       |
 | 027 | [Skrytí citlivých údajů](027-skryti-citlivych-udaju.md)                    | hotovo                  | P1       |
-| 028 | [Hezčí skrývání citlivých údajů](028-vzhled-skryvani-udaju.md)             | navrh                   | P2       |
+| 028 | [Hezčí skrývání citlivých údajů](028-vzhled-skryvani-udaju.md)             | hotovo                  | P2       |
 | 029 | [Návrhy jmen, firem a adres](029-navrhy-jmen-firem-a-adres.md)             | napad                   | P2       |
 | 030 | [Zmenšení PDF do e-mailu](030-zmenseni-pdf.md)                             | napad                   | P3       |
 
@@ -88,8 +88,9 @@ Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) ote
 | **M19 – Vlastnosti dokumentu**       | Vlastnosti dokumentu (Ctrl+D) s úpravou; odstranění skrytých údajů, příloh a skriptů.                                                                     | 021         |
 | **M20 – Zobrazení polí a komentářů** | Vyplněná pole formulářů, komentáře a poznámky vidět na stránce jako v Readeru, jen ke čtení.                                                              | 023         |
 | **M21 – Skrytí citlivých údajů**     | Kopie dokumentu se štítky místo jmen, rodných čísel a dalších údajů; zkopírování textu pro AI model.                                                      | 027         |
+| **M22 – Hezčí skrývání údajů**       | Jednodušší panel, barvy a ikony podle druhu údaje.                                                                                                        | 028         |
 
-Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) a 021 (M19) jsou hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Hotové je i skrytí citlivých údajů (M21, 027); další na řadě je vyplňování formulářů (026), které se nejdřív rozebere s vlastníkem.
+Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) a 021 (M19) jsou hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Hotové je i skrytí citlivých údajů (M21, 027), i jeho nová podoba (M22, 028); dál je na řadě vyplňování formulářů (026), které se nejdřív rozebere s vlastníkem.
 
 Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější milníky může vlastník přeřadit.
 
@@ -261,3 +262,7 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 4. Zmenšení PDF (030), jen když o něj budou lidé stát; komprese je zatím mimo rozsah.
 
 Pravidlo pro novinky: každá patří k jedné ze tří věcí – opravit, vyplnit a podepsat, bezpečně předat. Nepřidávat převod do Wordu, psaní komentářů, podpis certifikátem, vestavěný chat s AI, cloud ani mobilní verzi. Úprava odstavce (018) až později. Je to odhad, údaje od uživatelů zatím nejsou.
+
+2026-12-27 (rozhodnutí vlastníka): specifikace 028 schválena včetně kritérií (N) jako milník M22 a staví se hned; štítky v uložené kopii budou světlé v barvě druhu. Po ručním testu téhož dne (rozhodnutí vlastníka): štítky zůstanou černé jako ve verzi 1.3.0.
+
+2026-12-27: 028 (M22) je hotová, ručně otestovaná a sloučená do `main`; vyjde v příští verzi.

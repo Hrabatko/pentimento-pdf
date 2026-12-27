@@ -28,6 +28,10 @@ export function cleanLabel(text: string): string {
 		.slice(0, LONGEST);
 }
 
+/** "[JMÉNO 2]" given by LabelNumbers with another word: "[NAME 2]". */
+export const withWord = (label: string, word: string): string =>
+	label.replace(/^\[.* (?=\d+\]$)/, () => `[${word} `);
+
 /** Gives "[JMÉNO 1]", "[JMÉNO 2]"… – always the first one not used yet. */
 export class LabelNumbers {
 	readonly #taken: Set<string>;

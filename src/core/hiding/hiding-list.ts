@@ -14,7 +14,12 @@ import {
 	withoutVisible,
 } from "./hide-data.ts";
 import { notationsOf } from "./known-data.ts";
-import { cleanLabel, LabelNumbers, repeatedLabels } from "./labels.ts";
+import {
+	cleanLabel,
+	LabelNumbers,
+	repeatedLabels,
+	withWord,
+} from "./labels.ts";
 import type { PageFlow } from "./page-flow.ts";
 import {
 	type HiddenKind,
@@ -68,7 +73,7 @@ export interface ListedItem {
 	readonly label: string;
 	/** Another item has the same label. */
 	readonly hasRepeatedLabel: boolean;
-	/** false = the user leaves it visible. */
+	/** false = the user leaves all of it visible. */
 	readonly hidden: boolean;
 	readonly forms: readonly ListedForm[];
 	readonly places: readonly ListedPlace[];
@@ -93,7 +98,7 @@ type FoundOnPages = ReadonlyMap<number, readonly Found[]>;
 interface Item extends Data {
 	readonly isSuggested: boolean;
 	/** The label the program gave it. */
-	readonly firstLabel: string;
+	firstLabel: string;
 	label: string;
 	hidden: boolean;
 	readonly visibleForms: Set<string>;
@@ -265,8 +270,49 @@ export class HidingList {
 		return item.label;
 	}
 
+	/**
+	 * The language of the program has changed: the labels it gave are in the new
+	 * one, with the same numbers. What the user has written stays.
+	 */
+	translateLabels(): void {
+		const own = this.#items.filter(
+			({ label, firstLabel }) => label === firstLabel,
+		);
+		const isTaken = new Set(
+			this.#items
+				.filter((item) => !own.includes(item))
+				.map(({ label }) => comparable(label)),
+		);
+		const clashing: Item[] = [];
+		for (const item of own) {
+			const label = withWord(item.label, this.#wordOf(item.kind));
+			if (label !== item.label && isTaken.has(comparable(label))) {
+				clashing.push(item);
+			} else {
+				item.firstLabel = label;
+				item.label = label;
+			}
+		}
+		// The user has written the same label for something else.
+		const labels = new LabelNumbers(this.#items.map(({ label }) => label));
+		for (const item of clashing) {
+			item.firstLabel = labels.next(this.#wordOf(item.kind));
+			item.label = item.firstLabel;
+		}
+		this.#changed();
+	}
+
+	/**
+	 * Hiding an item whose places are all left visible one by one hides them
+	 * again (028).
+	 */
 	setItemHidden(id: string, hidden: boolean): void {
-		this.#item(id).hidden = hidden;
+		const item = this.#item(id);
+		if (hidden && item.hidden) {
+			item.visibleForms.clear();
+			item.visiblePlaces.clear();
+		}
+		item.hidden = hidden;
 		this.#changed();
 	}
 
@@ -561,7 +607,8 @@ export class HidingList {
 				text: item.text,
 				label: item.label,
 				hasRepeatedLabel: repeated.has(item.label),
-				hidden: item.hidden,
+				hidden:
+					item.hidden && (own.length === 0 || own.some(({ hidden }) => hidden)),
 				forms: formsOf(own, item.visibleForms),
 				places: own,
 			};
