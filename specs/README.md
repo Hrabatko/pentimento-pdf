@@ -88,7 +88,7 @@ Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) ote
 | **M19 – Vlastnosti dokumentu**       | Vlastnosti dokumentu (Ctrl+D) s úpravou; odstranění skrytých údajů, příloh a skriptů.                                                                     | 021         |
 | **M20 – Zobrazení polí a komentářů** | Vyplněná pole formulářů, komentáře a poznámky vidět na stránce jako v Readeru, jen ke čtení.                                                              | 023         |
 | **M21 – Skrytí citlivých údajů**     | Kopie dokumentu se štítky místo jmen, rodných čísel a dalších údajů; zkopírování textu pro AI model.                                                      | 027         |
-| **M22 – Hezčí skrývání údajů**       | Jednodušší panel, barvy a ikony podle druhu údaje, světlé štítky v uložené kopii.                                                                         | 028         |
+| **M22 – Hezčí skrývání údajů**       | Jednodušší panel, barvy a ikony podle druhu údaje.                                                                                                        | 028         |
 
 Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) a 021 (M19) jsou hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Hotové je i skrytí citlivých údajů (M21, 027), jeho nová podoba (M22, 028) se staví; po ní je na řadě vyplňování formulářů (026), které se nejdřív rozebere s vlastníkem.
 
@@ -263,4 +263,4 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 
 Pravidlo pro novinky: každá patří k jedné ze tří věcí – opravit, vyplnit a podepsat, bezpečně předat. Nepřidávat převod do Wordu, psaní komentářů, podpis certifikátem, vestavěný chat s AI, cloud ani mobilní verzi. Úprava odstavce (018) až později. Je to odhad, údaje od uživatelů zatím nejsou.
 
-2026-12-27 (rozhodnutí vlastníka): specifikace 028 schválena včetně kritérií (N) jako milník M22 a staví se hned; štítky v uložené kopii budou světlé v barvě druhu.
+2026-12-27 (rozhodnutí vlastníka): specifikace 028 schválena včetně kritérií (N) jako milník M22 a staví se hned; štítky v uložené kopii budou světlé v barvě druhu. Po ručním testu téhož dne (rozhodnutí vlastníka): štítky zůstanou černé jako ve verzi 1.3.0.

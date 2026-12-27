@@ -189,4 +189,4 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 
 2026-12-26 (ruční test vlastníka): dávka 3 prošla. Všechna kritéria splněna, stav `hotovo`.
 
-2026-12-27 (rozhodnutí vlastníka): panel a štítky dostanou novou podobu ve specifikaci [028](028-vzhled-skryvani-udaju.md). Mění se v ní kritérium „štítek v černém poli“: štítky v textu budou světlé v barvě druhu, ve skenech a u obdélníků zůstane černá.
+2026-12-27 (rozhodnutí vlastníka): panel dostane novou podobu ve specifikaci [028](028-vzhled-skryvani-udaju.md). Štítky v kopii měly být světlé v barvě druhu, po vyzkoušení ale zůstávají v černém poli; kritérium tedy platí beze změny.

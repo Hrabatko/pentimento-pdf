@@ -27,7 +27,7 @@ Specifikace: [`specs/028-vzhled-skryvani-udaju.md`](../../specs/028-vzhled-skryv
 | 12  | U rozbaleného údaje **Odebrat ze seznamu**                                       | Údaj zmizí z panelu i ze stránky                                                                                                                                   | Panel 8            |
 | 13  | **Obdélník** a na stránce ho myší nakreslit                                      | Přibude oddíl Obdélníky, součet má navíc „1 obdélník“; oko a koš jsou v řádku                                                                                      | Panel 1, 2         |
 | 14  | Do pole napsat `a` a Enter, potom `Dvořák` a Enter                               | „Text je moc krátký.“ a „Takový text v dokumentu není…“                                                                                                            | Panel 11           |
-| 15  | **Uložit kopii…**                                                                | Souhrn a kopie jako dřív; štítky v kopii jsou zatím černé (změní je dávka 2)                                                                                       | Kopie 3            |
+| 15  | **Uložit kopii…**                                                                | Souhrn a kopie jako dřív; štítky v kopii jsou bílým písmem v černém poli                                                                                           | Kopie 3            |
 | 16  | Jen klávesnicí: Tab přes pole, řádky a oči, Enter a mezerník                     | Je vidět, kde jste; po každé úpravě zůstanete na stejném místě                                                                                                     | Návaznost 1        |
 | 17  | Tmavý režim a angličtina (⋯ → Vzhled, Jazyk), když už jsou údaje v seznamu       | Všechno je čitelné, texty jsou anglicky a nic se neusekne. Štítky se přeloží také, `[JMÉNO 1]` je `[NAME 1]`; ty, které jste přepsali, zůstanou                    | Návaznost 2, 3     |
 | 18  | Vlastní smlouva nebo faktura                                                     | Chybí proti dřívějšku nějaká funkce, nebo něco není jasné? Napsat mi to (ne samotné údaje)                                                                         | Panel 11           |
@@ -38,20 +38,15 @@ Specifikace: [`specs/028-vzhled-skryvani-udaju.md`](../../specs/028-vzhled-skryv
 
 ## Dávka 2 – štítky v uložené kopii
 
-### Příprava
-
-Stejná jako u dávky 1. Hodí se i vlastní dokument s barevným nebo tmavým pozadím a sken; do složky projektu je neukládat.
+Světlé štítky v barvě druhu vlastník 2026-12-27 vyzkoušel a rozhodl, že zůstanou černé jako ve verzi 1.3.0. Nově se testuje jen údaj rozdělený do dvou řádků.
 
 ### Kroky
 
-| #   | Krok                                                                                                               | Očekávaný výsledek                                                                                              | Kritérium   |
-| --- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ----------- |
-| 1   | Ve smlouvě přidat „Janem Novákem“ (Jméno), „Contoso Stavby“ (Firma) a „Dlouhá 12“ (Adresa) a dát **Uložit kopii…** | Kopie se uloží, otevřený dokument se nezmění                                                                    | Kopie 3     |
-| 2   | Kopii otevřít v Pentimentu                                                                                         | Štítky jsou světlé se zaoblenými rohy: jména fialová, firmy zelená, ostatní modrá. Okolní text je na svém místě | Kopie 1     |
-| 3   | Kopii otevřít v Adobe Readeru                                                                                      | Vypadá stejně a otevře se bez hlášky o chybě                                                                    | Kopie 1, 3  |
-| 4   | V Readeru najít „JMÉNO 1“ (Ctrl+F), štítek označit a zkopírovat                                                    | Jde to; „Novák“ v kopii není                                                                                    | Kopie 3     |
-| 5   | V bodech 2 a 3 smlouvy se podívat na údaj rozdělený na dva řádky a na samotné „Novák“                              | Na druhém řádku je jen prázdné světlé pole; krátké místo má menší štítek                                        | Kopie 1     |
-| 6   | Kopii vytisknout, stačí náhled tisku i černobíle                                                                   | Štítky jdou dobře přečíst                                                                                       | Návaznost 2 |
-| 7   | Nakreslit obdélník přes podpis a uložit další kopii                                                                | Místo obdélníku je černé jako dřív                                                                              | Kopie 2     |
-| 8   | Vlastní sken: rozpoznat text, skrýt jméno a uložit kopii                                                           | Štítek ve skenu je bíle v černém poli jako dřív                                                                 | Kopie 2     |
-| 9   | Vlastní faktura nebo smlouva, kopii projít i v Readeru                                                             | Štítky ladí s dokumentem, nic nepřekrývají a nic ze skrytých údajů v textu není                                 | Kopie 1, 3  |
+| #   | Krok                                                                                         | Očekávaný výsledek                                                         | Kritérium  |
+| --- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------- |
+| 1   | Ve smlouvě přidat „Janem Novákem“ (Jméno) a „Contoso Stavby“ (Firma) a dát **Uložit kopii…** | Kopie se uloží, otevřený dokument se nezmění                               | Kopie 3    |
+| 2   | V kopii najít bod 2, konec řádku za slovem „nepřítomnosti“                                   | Nic tam není; štítek [JMÉNO 1] je na začátku dalšího řádku                 | Kopie 2    |
+| 3   | Totéž v bodě 3 za slovem „společnost“                                                        | Nic tam není; štítek [FIRMA 1] je na začátku dalšího řádku, o něco menší   | Kopie 2    |
+| 4   | Projít ostatní štítky                                                                        | Bílé písmo v černém poli jako ve verzi 1.3.0, okolní text je na svém místě | Kopie 1    |
+| 5   | Kopii otevřít v Adobe Readeru                                                                | Vypadá stejně a otevře se bez hlášky o chybě                               | Kopie 3    |
+| 6   | Vlastní sken nebo faktura, kopii projít i v Readeru                                          | Skryté údaje nejsou vidět a nejdou ani najít                               | Kopie 1, 3 |

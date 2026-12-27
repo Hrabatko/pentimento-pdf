@@ -16,7 +16,7 @@ import {
 import { cleanDocument } from "./clean-document.ts";
 import { DataSearch } from "./data-search.ts";
 import { type HiddenItem, placesOfItems } from "./hide-data.ts";
-import { type Label, type LabelStyle, LabelWriter } from "./label-writer.ts";
+import { type LabelStyle, LabelWriter } from "./label-writer.ts";
 import { LABEL_FONT } from "./labels.ts";
 import type { PageFlow } from "./page-flow.ts";
 import {
@@ -42,7 +42,6 @@ import {
 } from "./read-pages.ts";
 import { Rebuilder } from "./rebuild.ts";
 import { labelWithData, TextCleaner } from "./text-cleaner.ts";
-import { toneOf } from "./tones.ts";
 import { letterBoxes, rangesUnder } from "./under-black.ts";
 
 /** What to do on one page. */
@@ -127,7 +126,7 @@ class CopyWriter {
 	readonly #items: readonly HiddenItem[];
 	readonly #plans: ReadonlyMap<number, PagePlan>;
 	readonly #options: CopyOptions;
-	readonly #labels: ReadonlyMap<string, Label>;
+	readonly #labels: ReadonlyMap<string, string>;
 	readonly #layers: Layers;
 	readonly #rebuilder: Rebuilder;
 	readonly #pages: CheckedPage[] = [];
@@ -145,12 +144,7 @@ class CopyWriter {
 		this.#items = items;
 		this.#plans = plans;
 		this.#options = options;
-		this.#labels = new Map(
-			items.map(({ id, kind, label }) => [
-				id,
-				{ text: label, tone: toneOf(kind) },
-			]),
-		);
+		this.#labels = new Map(items.map(({ id, label }) => [id, label]));
 		this.#layers = new Layers(doc);
 		this.#rebuilder = new Rebuilder(doc);
 	}
@@ -246,11 +240,7 @@ class CopyWriter {
 			writer.remove(all);
 			const scanned = all.filter((range) => isScanned(flow, range));
 			inPicture.push(...scanned);
-			writer.cover(
-				ranges,
-				this.#labels.get(item) ?? NO_LABEL,
-				scanned.length > 0,
-			);
+			writer.cover(ranges, this.#labels.get(item) ?? "", scanned.length > 0);
 		}
 		const letters = letterBoxes(flow, inPicture);
 		const black = [...letters, ...areas];
@@ -285,7 +275,6 @@ class CopyWriter {
 }
 
 const NOTHING: PagePlan = { hide: [], leave: [], areas: [] };
-const NO_LABEL: Label = { text: "", tone: "data" };
 
 /** Is nothing left of the text? */
 const areUnder = (ranges: readonly Range[], under: readonly Range[]): boolean =>

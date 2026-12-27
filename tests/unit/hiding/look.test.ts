@@ -1,4 +1,4 @@
-// Vzhled kopie bez údajů (027): mimo štítky se stránka nesmí změnit ani
+// Vzhled kopie bez údajů (027): mimo černá pole se stránka nesmí změnit ani
 // o bod. Stránky kreslí pdf.js do obrázku přímo v Node.js.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";

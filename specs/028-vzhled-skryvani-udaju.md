@@ -21,9 +21,9 @@ Jde jen o vzhled a ovládání panelu, vyznačení na stránce a podobu štítk�
 - **Dole** zůstávají „Uložit kopii…“ a „Zkopírovat text“.
 - **Na stránce** mají údaje stejnou barvu jako v seznamu, podobné tvary navíc tečkované podtržení.
 
-### Štítky v uložené kopii (podobu schválil vlastník 2026-12-27)
+### Štítky v uložené kopii (rozhodnutí vlastníka 2026-12-27 po vyzkoušení)
 
-Štítek má zaoblené rohy, světlé pole v barvě druhu a tmavé písmo stejné barvy, tedy stejně jako v panelu a na stránce. Obdélníky přes podpisy, razítka a loga zůstanou černé, stejně tak štítky ve skenech, protože tam je černá přímo v obrázku.
+Štítky zůstanou bílým písmem v černém poli jako v 027. Barvy podle druhu jsou jen v panelu a na stránce, kde pomáhají při vybírání; příjemci kopie by nic neřekly. Údaj rozdělený do víc řádků má v kopii jen jedno pole se štítkem, bez prázdných polí navíc.
 
 ### Kam se přesunou dnešní funkce
 
@@ -66,8 +66,8 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 
 ### Štítky v kopii
 
-- [ ] Štítek v kopii má zaoblené rohy, světlé pole v barvě druhu a tmavé písmo stejné barvy. Mění „štítek v černém poli“ z 027; okolní text se dál neposune a delší štítek se zmenší. **(N)**
-- [ ] Obdélníky a štítky ve skenech zůstanou černé. **(N)**
+- [ ] Štítek v kopii zůstane bílým písmem v černém poli jako v 027, stejně tak obdélníky a štítky ve skenech. (Změněno rozhodnutím vlastníka 2026-12-27; původně světlé pole v barvě druhu.)
+- [ ] Údaj rozdělený do víc řádků má v textu jen jedno pole se štítkem a po jeho zbytku nezůstane prázdné pole. (Přidáno 2026-12-27 z ručního testu vlastníka.)
 - [ ] Všechny kontroly kopie z 027 platí beze změny a jejich testy projdou.
 
 ### Návaznost
@@ -125,12 +125,13 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 
 2026-12-27 (vlastník): dávka 1 ručně otestovaná, prošla.
 
-2026-12-27 (stavba, dávka 2, Claude Code) – štítky v kopii:
+2026-12-27 (stavba, dávka 2, Claude Code): světlé štítky v barvě druhu byly postavené a otestované, vlastník si je vyzkoušel.
 
-- **Barvy** jsou stejné jako ve schváleném srovnání (varianta B). Písmo proti poli má kontrast aspoň 6,7 : 1.
-- **Zaoblené rohy** jsou nakreslené jako obdélník s tlustým obrysem, ne křivkami. Kontrola kopie totiž bere křivku pod začerněným místem jako možný podpis a kopii by odmítla.
-- **Poloha a velikost štítků** se nezměnily, mění se jen barvy a rohy.
-- **Údaj přes dva řádky** má na druhém řádku prázdné světlé pole, stejně jako dřív prázdné černé.
-- **Stránka převedená na obrázek** (027) má štítky světlé, pokud nejde o sken. Kreslí se ještě před převodem.
-- Kopie z verze 1.3.0 s černými štítky se otevírají a prohledávají dál stejně.
-- Vzhled ověřený v pdf.js a ve čtečce PDF ve Windows; Adobe Reader je v ručním testu.
+2026-12-27 (rozhodnutí vlastníka, z ručního testu dávky 2): štítky v kopii budou **zpátky černé**. Barva příjemci nic neřekne, protože neví, co znamená. Vybíral ze tří podob: barevné, jednotně šedé, černé. Světlé štítky zůstaly jen v historii gitu (commit 16579b3).
+
+2026-12-27 (stavba, dávka 2, Claude Code) – údaj rozdělený do víc řádků:
+
+- **Nahlásil vlastník:** za slovem „nepřítomnosti“ zůstal prázdný pruh. Bylo to tak už ve verzi 1.3.0, jen černé.
+- **Štítek je v posledním řádku údaje**, takže prázdné místo po začátku údaje je na konci řádku a není vidět. Kdyby tam měl být menší než 60 % velikosti v nejširším řádku, dostane ho poslední z řádků, kde se vejde dost velký; prázdné místo pak může zůstat i na začátku dalšího řádku.
+- **Ve skenech** zůstávají černá všechna pole, protože zakrývají písmena v obrázku.
+- Jinak je kopie stejná jako ve verzi 1.3.0; snímek ukázkové kopie pro Store se nezměnil ani o bod.
