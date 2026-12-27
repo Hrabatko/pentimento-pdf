@@ -1,6 +1,6 @@
 # 028 – Hezčí skrývání citlivých údajů
 
-- **Stav:** navrh
+- **Stav:** rozpracovano
 - **Priorita:** P2
 - **Závisí na:** 027 (skrytí citlivých údajů), 010 (vzhled)
 
@@ -21,7 +21,7 @@ Jde jen o vzhled a ovládání panelu, vyznačení na stránce a podobu štítk�
 - **Dole** zůstávají „Uložit kopii…“ a „Zkopírovat text“.
 - **Na stránce** mají údaje stejnou barvu jako v seznamu, podobné tvary navíc tečkované podtržení.
 
-### Štítky v uložené kopii (návrh, vlastník zatím nerozhodl)
+### Štítky v uložené kopii (podobu schválil vlastník 2026-12-27)
 
 Štítek má zaoblené rohy, světlé pole v barvě druhu a tmavé písmo stejné barvy, tedy stejně jako v panelu a na stránce. Obdélníky přes podpisy, razítka a loga zůstanou černé, stejně tak štítky ve skenech, protože tam je černá přímo v obrázku.
 
@@ -89,7 +89,7 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 
 ## Otevřené otázky
 
-1. Štítky v uložené kopii: světlé v barvě druhu (doporučení Claude Code, tak jsou napsaná kritéria), nebo nechat černé jako dnes? U světlých se upraví i kritérium v 027.
+Žádné.
 
 ## Poznámky
 
@@ -100,6 +100,8 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 2026-12-27 (zjištění Claude Code): v okně vysokém 768 bodů jsou v dnešním panelu vidět 2 údaje ze 7, protože formulář nahoře je pořád otevřený a každý údaj ukazuje všechno najednou. V nakresleném návrhu se vejde všech 7. Ikony jsou z už používané sady Tabler, nová knihovna není potřeba.
 
 2026-12-27 (rozhodnutí vlastníka): podoba panelu z nákresu schválena („Ano, takhle“).
+
+2026-12-27 (rozhodnutí vlastníka): specifikace včetně kritérií (N) schválena jako milník M22, štítky v kopii budou světlé v barvě druhu.
 
 2026-12-27 (zjištění Claude Code, ověřeno pokusem mimo projekt):
 
