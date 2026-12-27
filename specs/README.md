@@ -248,4 +248,4 @@ Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější 
 
 2026-12-26: verze 1.3.0 je na GitHubu (větev `main` a značka `v1.3.0`) a vlastník ji odeslal do Microsoft Storu k certifikaci.
 
-2026-12-27: Microsoft Store verzi 1.3.0 schválil. Zbývá krátký test aktualizace (krok 16 v `docs/testovani/016-zverejneni.md`).
+2026-12-27: Microsoft Store verzi 1.3.0 schválil a vlastník ověřil, že aktualizace proběhla v pořádku (krok 16 v `docs/testovani/016-zverejneni.md`).

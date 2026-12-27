@@ -54,3 +54,4 @@ Specifikace se staví po dávkách; kroky označené **(dávka N)** půjdou otes
 | 2026-11-19 | 1.0.0 z Microsoft Storu                       | 13–15 | Funguje (vlastník). Krok 16 čeká na schválení 1.0.1.                               |
 | 2026-11-19 | 1.0.1 z Microsoft Storu (aktualizace)         | 16    | Prošlo (vlastník): verze bez „(rozpracovaná)“.                                     |
 | 2026-12-24 | 1.2.5 z Microsoft Storu (aktualizace z 1.2.2) | 16    | Prošlo (vlastník): program ukazuje 1.2.5, uložené podpisy, vzhled i jazyk zůstaly. |
+| 2026-12-27 | 1.3.0 z Microsoft Storu (aktualizace z 1.2.5) | 16    | Prošlo (vlastník).                                                                 |
