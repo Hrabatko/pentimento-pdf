@@ -1642,8 +1642,10 @@ dialog h2 {
 	white-space: nowrap;
 }
 
+/* Turned around it lies over the row: the click still belongs to the row. */
 .hiding-chevron {
 	color: var(--text-secondary);
+	pointer-events: none;
 }
 
 .hiding-chevron .icon {

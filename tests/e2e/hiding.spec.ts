@@ -1221,6 +1221,55 @@ test.describe("jednoduchý panel (028)", () => {
 		await expect(page.locator(".hiding-mark.is-current")).toHaveCount(0);
 	});
 
+	test("řádek jde rozbalit i sbalit kliknutím kamkoli, i na šipku", async ({
+		page,
+	}) => {
+		await openAgreement(page);
+		await add(page, "Jana Nováková");
+		await row(page, "Jana Nováková").click();
+		for (const text of ["Jana Nováková", "+420 777 123 456"]) {
+			const box = await row(page, text)
+				.locator("xpath=..")
+				.locator(".hiding-chevron")
+				.boundingBox();
+			const [x, y] = [
+				(box?.x ?? 0) + (box?.width ?? 0) / 2,
+				(box?.y ?? 0) + (box?.height ?? 0) / 2,
+			];
+			await page.mouse.click(x, y);
+			await expect(opened(page)).toHaveAttribute("title", text);
+			await page.mouse.click(x, y);
+			await expect(opened(page)).toHaveCount(0);
+		}
+
+		// Nothing in a row may cover the place that is clicked, whatever its state.
+		await areaButton(page).click();
+		await dragOver(page, [200, 60, 300, 100]);
+		await expect(areas(page)).toHaveCount(1);
+		await panel(page).getByLabel("Skrýt údaj 12345679").uncheck();
+		await row(page, "Jana Nováková").click();
+		await expect(opened(page)).toHaveCount(1);
+		const dead = await panel(page)
+			.locator(".hiding-row")
+			.evaluateAll((rows) =>
+				rows.flatMap((each) => {
+					each.scrollIntoView({ block: "center" });
+					const { left, top, width, height } = each.getBoundingClientRect();
+					const found = new Set<string>();
+					for (let x = 2; x < width - 2; x += 3) {
+						for (let y = 2; y < height - 2; y += 3) {
+							const at = document.elementFromPoint(left + x, top + y);
+							if (at?.closest("button, label, input") === null) {
+								found.add(`${each.textContent}: ${at.outerHTML.slice(0, 60)}`);
+							}
+						}
+					}
+					return [...found];
+				}),
+			);
+		expect(dead).toEqual([]);
+	});
+
 	test("řádek řekne, že část míst zůstane vidět; oko skryje zase všechna", async ({
 		page,
 	}) => {

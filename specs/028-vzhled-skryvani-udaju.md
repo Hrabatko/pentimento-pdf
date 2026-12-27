@@ -118,4 +118,5 @@ Kritéria označená **(N)** jsou návrh Claude Code, ne odpověď vlastníka; v
 - **Všechna místa nechaná vidět po jednom** jsou totéž jako vynechaný údaj: řádek se přeškrtne a další kliknutí na oko skryje zase všechna.
 - **Kliknutí na obdélník** na stránce ho zvýrazní a ukáže v panelu; rozbalit u něj není co.
 - **Opraveno při stavbě:** když na stránce zůstal označený text a uživatel klikl vedle něj, panel text nabídl znovu. Teď se kliknutí a tažení rozlišuje.
+- **Opraveno po prvním ručním testu** (nahlásil vlastník 2026-12-27): kliknutí na šipku rozbaleného řádku ho nesbalilo. Test teď zkouší celou plochu všech řádků.
 - Barvy na stránce jsou poloprůhledné, takže text pod nimi zůstává černý. V nákresu měl barvu druhu, to u hotové stránky PDF nejde.
