@@ -66,6 +66,7 @@ export class PlaceMarks {
 				const mark = document.createElement("div");
 				mark.className = `hiding-mark is-${look} tone-${tone ?? "none"}`;
 				mark.classList.toggle("is-current", id === this.#current);
+				mark.dataset["place"] = id;
 				Object.assign(mark.style, {
 					left: percent(left, viewport.width),
 					top: percent(top, viewport.height),
@@ -104,19 +105,31 @@ export class PlaceMarks {
 		const mark = this.#view
 			.pageElement(page)
 			?.querySelector(".hiding-mark.is-current");
-		if (mark == null) {
-			return;
-		}
-		const box = mark.getBoundingClientRect();
-		const seen = this.#view.scrollContainer.getBoundingClientRect();
-		if (
-			box.top < seen.top ||
-			box.bottom > seen.bottom ||
-			box.left < seen.left ||
-			box.right > seen.right
-		) {
+		if (mark != null && !this.#isInView(mark)) {
 			mark.scrollIntoView({ block: "center", inline: "nearest" });
 		}
+	}
+
+	/** Does the user see the place, or at least a row of it? */
+	isSeen({ page, id }: Pick<PageMark, "page" | "id">): boolean {
+		const marks =
+			this.#view
+				.pageElement(page)
+				?.querySelectorAll<HTMLElement>(".hiding-mark") ?? [];
+		return [...marks].some(
+			(mark) => mark.dataset["place"] === id && this.#isInView(mark),
+		);
+	}
+
+	#isInView(mark: Element): boolean {
+		const box = mark.getBoundingClientRect();
+		const seen = this.#view.scrollContainer.getBoundingClientRect();
+		return (
+			box.top >= seen.top &&
+			box.bottom <= seen.bottom &&
+			box.left >= seen.left &&
+			box.right <= seen.right
+		);
 	}
 
 	#layers(): NodeListOf<Element> {

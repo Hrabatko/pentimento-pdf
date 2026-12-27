@@ -167,6 +167,8 @@ export class HidingMode {
 					this.#marks.goTo({ page: place.page, id: markId(place) });
 				}
 			},
+			isSeen: (place) =>
+				this.#marks.isSeen({ page: place.page, id: markId(place) }),
 			markArea: (byKeyboard) => this.#markArea(byKeyboard),
 			removeArea: change((list, id: string) => list.removeArea(id)),
 			setAreaHidden: change((list, id: string, hidden: boolean) =>

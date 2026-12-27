@@ -1221,6 +1221,84 @@ test.describe("jednoduchý panel (028)", () => {
 		await expect(page.locator(".hiding-mark.is-current")).toHaveCount(0);
 	});
 
+	test("oko ukáže místo, i když je na jiné straně", async ({ page }) => {
+		const { doc, page: write } = await newDocument();
+		write({ x: 20, y: 370, text: "Prodávající Jan Novák, tel. 777 123 456" });
+		write(
+			{ x: 20, y: 370, text: "Podpis: Jan Novák" },
+			{ x: 20, y: 340, text: "Zapsal J. Novák, jan@example.com" },
+		);
+		await gotoApp(page);
+		await openBytes(page, NAME, await doc.save());
+		await expectOpened(page, NAME, 2);
+		await openPanel(page);
+		await add(page, "Jan Novák");
+		const shown = page.locator("#page-input");
+		const current = page.locator(".hiding-mark.is-current");
+		await expect(shown).toHaveValue("1");
+
+		// The eye of a place always shows which place it is.
+		for (const [number, look] of [
+			["2", "is-visible"],
+			["1", "is-visible"],
+			["2", "is-hidden"],
+		] as const) {
+			const eye = panel(page).getByLabel(
+				`Skrýt na straně ${number}: Jan Novák`,
+			);
+			await eye.click();
+			await expect(shown).toHaveValue(number);
+			await expect(current).toHaveCount(1);
+			await expect(current).toHaveClass(new RegExp(look));
+			await expect(current).toBeInViewport({ ratio: 1 });
+			await expect(eye).toBeFocused();
+			await expect(
+				panel(page).locator(".hiding-go[aria-current]"),
+			).toContainText(`Strana ${number}`);
+		}
+
+		// So does a similar form or a whole item that isn't seen at all.
+		const phone = panel(page).getByLabel("Skrýt údaj 777 123 456");
+		await phone.uncheck();
+		await expect(shown).toHaveValue("1");
+		await expect(current).toBeInViewport({ ratio: 1 });
+		await expect(phone).toBeFocused();
+		await expect(opened(page)).toHaveAttribute("title", "Jan Novák");
+		await expect(panel(page).locator(".hiding-go[aria-current]")).toHaveCount(
+			0,
+		);
+		const form = panel(page).getByRole("checkbox", { name: "J. Novák" });
+		await form.first().uncheck();
+		await expect(shown).toHaveValue("2");
+		await expect(current).toBeInViewport({ ratio: 1 });
+		await expect(form.first()).toBeFocused();
+
+		// What is seen already doesn't move the document.
+		const scroll = page.locator("#viewer-container");
+		const before = await scroll.evaluate(({ scrollTop }) => scrollTop);
+		await panel(page).getByLabel("Skrýt údaj Jan Novák").uncheck();
+		await panel(page).getByLabel("Skrýt údaj jan@example.com").uncheck();
+		await expect(suggested(page).last()).toHaveClass(/is-visible/);
+		expect(await scroll.evaluate(({ scrollTop }) => scrollTop)).toBe(before);
+	});
+
+	test("oko obdélníku ho ukáže, i když je na jiné straně", async ({ page }) => {
+		await open(page);
+		await openPanel(page);
+		await areaButton(page).click();
+		await dragOver(page, [200, 60, 300, 100]);
+		await expect(areas(page)).toHaveCount(1);
+		const shown = page.locator("#page-input");
+		await shown.fill("2");
+		await shown.press("Enter");
+		await expect(shown).toHaveValue("2");
+		await areas(page).getByRole("checkbox").uncheck();
+		await expect(shown).toHaveValue("1");
+		await expect(page.locator(".hiding-mark.is-current")).toBeInViewport({
+			ratio: 1,
+		});
+	});
+
 	test("řádek jde rozbalit i sbalit kliknutím kamkoli, i na šipku", async ({
 		page,
 	}) => {

@@ -29,6 +29,8 @@ export interface PanelActions {
 	setPlaceHidden(id: string, place: string, hidden: boolean): void;
 	/** Goes to the place in the document; null = no place is marked any more. */
 	goTo(place: ListedPlace | null): void;
+	/** Is the place in the part of the document the user sees? */
+	isSeen(place: ListedPlace): boolean;
 	/** Turns marking a rectangle on, or off when it is on. */
 	markArea(byKeyboard: boolean): void;
 	removeArea(id: string): void;
@@ -486,10 +488,7 @@ export class HidingPanel {
 			tr("hide.area.name", { number }),
 			tr("hide.place.page", { page: page + 1 }),
 		);
-		go.addEventListener("click", () => {
-			this.#forgetPlace();
-			this.#actions.goToArea(area);
-		});
+		go.addEventListener("click", () => this.#goToArea(area));
 		const remove = createButton("icon-button");
 		remove.dataset["icon"] = "trash";
 		remove.title = tr("hide.item.remove.title");
@@ -506,7 +505,10 @@ export class HidingPanel {
 					`hiding-area-${id}`,
 					hidden,
 					tr("hide.area.hidden", { number, page: page + 1 }),
-					(checked) => this.#actions.setAreaHidden(id, checked),
+					(checked) => {
+						this.#actions.setAreaHidden(id, checked);
+						this.#goToArea(area);
+					},
 				),
 			),
 			remove,
@@ -567,7 +569,8 @@ export class HidingPanel {
 					`hiding-item-${id}`,
 					hidden,
 					tr("hide.item.hidden", { text }),
-					(checked) => this.#actions.setItemHidden(id, checked),
+					(checked) =>
+						this.#change(id, () => this.#actions.setItemHidden(id, checked)),
 				),
 			),
 			icon("chevron-down", "hiding-chevron"),
@@ -611,6 +614,32 @@ export class HidingPanel {
 			.getElementById(goId(place.item, index))
 			?.setAttribute("aria-current", "true");
 		this.#actions.goTo(place);
+	}
+
+	#goToArea(area: ListedArea): void {
+		this.#forgetPlace();
+		this.#actions.goToArea(area);
+	}
+
+	/**
+	 * Hides or leaves visible more places at once. When the user sees none of
+	 * them, the document goes to the first one.
+	 */
+	#change(id: string, run: () => void): void {
+		const placesNow = (): readonly ListedPlace[] =>
+			this.#itemOf(id)?.places ?? [];
+		const before = new Map(placesNow().map(({ key, hidden }) => [key, hidden]));
+		run();
+		const changed = placesNow().filter(
+			({ key, hidden }) => before.get(key) !== hidden,
+		);
+		const [first] = changed;
+		if (
+			first !== undefined &&
+			!changed.some((place) => this.#actions.isSeen(place))
+		) {
+			this.#goTo(first);
+		}
 	}
 
 	#leavePlace(): void {
@@ -674,7 +703,7 @@ export class HidingPanel {
 			const chip = create("label", "hiding-form-chip");
 			chip.append(
 				checkbox(`hiding-form-${id}-${i}`, hidden, "", (checked) =>
-					this.#actions.setFormHidden(id, key, checked),
+					this.#change(id, () => this.#actions.setFormHidden(id, key, checked)),
 				),
 				icon("check", "is-hidden"),
 				icon("x", "is-seen"),
@@ -717,7 +746,10 @@ export class HidingPanel {
 			`hiding-place-${item}-${index}`,
 			hidden,
 			tr("hide.place.hidden", { page: page + 1, text }),
-			(checked) => this.#actions.setPlaceHidden(item, key, checked),
+			(checked) => {
+				this.#actions.setPlaceHidden(item, key, checked);
+				this.#goTo(place);
+			},
 		);
 		box.disabled = !place.canChange;
 		const button = createButton("hiding-go");
