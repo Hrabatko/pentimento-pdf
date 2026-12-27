@@ -52,7 +52,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 025 | [Tisk](025-tisk.md)                                                        | navrh                   | P1       |
 | 026 | [Vyplňování formulářů](026-vyplnovani-formularu.md)                        | napad                   | P2       |
 | 027 | [Skrytí citlivých údajů](027-skryti-citlivych-udaju.md)                    | hotovo                  | P1       |
-| 028 | [Hezčí skrývání citlivých údajů](028-vzhled-skryvani-udaju.md)             | napad                   | P2       |
+| 028 | [Hezčí skrývání citlivých údajů](028-vzhled-skryvani-udaju.md)             | navrh                   | P2       |
 | 029 | [Návrhy jmen, firem a adres](029-navrhy-jmen-firem-a-adres.md)             | napad                   | P2       |
 | 030 | [Zmenšení PDF do e-mailu](030-zmenseni-pdf.md)                             | napad                   | P3       |
 
