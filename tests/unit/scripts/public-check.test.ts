@@ -50,6 +50,19 @@ describe("kontrola před zveřejněním", () => {
 		assert.match(violations[0]?.reason ?? "", /binární/);
 	});
 
+	it("ve složce s obrázky do README projdou jen vyjmenované snímky", () => {
+		const picture = (name: string): PublicFile => ({
+			path: `docs/images/${name}`,
+			bytes: new Uint8Array([137, 80]),
+		});
+		const shots = ["hide-data", "hidden-copy", "edit-text", "images"].flatMap(
+			(name) => [picture(`cs-${name}.png`), picture(`en-${name}.png`)],
+		);
+		assert.deepEqual(checkPublicFiles(shots, TERMS), []);
+		const other = checkPublicFiles([picture("cs-podpis.png")], TERMS);
+		assert.match(other[0]?.reason ?? "", /binární/);
+	});
+
 	it("soukromý výraz v textu i v názvu souboru neprojde (bez ohledu na velikost písmen)", () => {
 		const violations = checkPublicFiles(
 			[

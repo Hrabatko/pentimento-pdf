@@ -172,6 +172,7 @@ electron-builder.yml  nastavení sestavení programu a instalátoru (014); elect
 installer/            doplněk instalátoru MSI (msi-project.ts, open-with.ts: Otevřít v programu bez změny výchozího programu); appx/ = dlaždice balíčku pro Store
 specs/                požadavky (viz výše); zjisteni.md = nevyřešená zjištění
 docs/                 dokumentace pro vývoj: spuštění, závislosti, ruční testy; DEVELOPMENT.md = anglický přehled pro vývojáře (016)
+docs/images/          snímky programu v README (smyšlené dokumenty)
 docs/testovani/       ruční testovací checklisty
 index.html            vstupní stránka aplikace (Vite)
 public/               statické soubory (ikona); public/pdfjs/ se generuje (data pdf.js), needitovat

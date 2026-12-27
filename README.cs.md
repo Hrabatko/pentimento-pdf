@@ -4,10 +4,21 @@
 
 _Pentimento_ je v malířství místo, kde malíř obraz přemaloval — jako tenhle program přepisuje text v PDF.
 
-Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader neumí: přepsání a doplnění textu, skrytí citlivých údajů, PDF z obrázků, práce se stránkami, sloučení a rozdělení souborů, heslo k souboru. Běží offline — **vaše soubory nikdy neopustí počítač.**
+Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader neumí: skrýt citlivé údaje, než dokument pošlete dál nebo dáte AI, přepsat a doplnit text, udělat PDF z obrázků, pracovat se stránkami, sloučit a rozdělit soubory, zamknout soubor heslem. Běží offline — **vaše soubory nikdy neopustí počítač.**
+
+**[Nainstalovat z Microsoft Storu](https://apps.microsoft.com/detail/9NP5BND7MLFS)** — zdarma a bez reklam.
+
+| Označíte, co se má skrýt                                                                               | V kopii jsou místo údajů štítky                                                                                  |
+| ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| ![Smlouva s vyznačenými údaji a panel „Skrýt citlivé údaje“ se seznamem](docs/images/cs-hide-data.png) | ![Kopie smlouvy, ve které jsou místo jmen, čísel a kontaktů štítky jako JMÉNO 1](docs/images/cs-hidden-copy.png) |
+| **Přepíšete text přímo v PDF**                                                                         | **Z fotek uděláte PDF**                                                                                          |
+| ![Nabídka, ve které se přepisuje celková cena](docs/images/cs-edit-text.png)                           | ![PDF vytvořené ze tří vyfocených účtenek](docs/images/cs-images.png)                                            |
+
+Dokumenty na obrázcích jsou smyšlené.
 
 ## Co umí
 
+- **Skrýt citlivé údaje:** uložit kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky (např. [JMÉNO 1]), nebo zkopírovat text se štítky, třeba pro AI model. Rodná čísla, IČO, účty, telefony a e-maily navrhne program; jména, firmy a adresy označíte vy a program k nim najde další výskyty. Podpis, logo nebo část skenu začerníte obdélníkem.
 - **Přepsat existující text** v PDF po řádcích — starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou. Funguje i uvnitř vnořených objektů (např. PDF z PowerPointu).
 - **Doplnit nový text**, třeba jméno a adresu do formuláře — s volbou písma, velikosti a barvy; text jde přesunout tažením nebo smazat.
 - **Obrázky do PDF:** z fotek a skenů (JPG, PNG) udělat nové PDF, nebo je vložit do otevřeného dokumentu.
@@ -15,7 +26,6 @@ Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader ne
 - **Sloučit a rozdělit** soubory (po každé stránce, po N stránkách nebo podle rozsahů).
 - **Heslo:** zamknout dokument heslem (AES-256), heslo změnit nebo odstranit.
 - **Vlastnosti dokumentu:** změnit název, autora a klíčová slova; jedním tlačítkem odstranit popisné údaje, přílohy a skripty.
-- **Skrýt citlivé údaje:** uložit kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky (např. [JMÉNO 1]), nebo zkopírovat text se štítky, třeba pro AI model. Rodná čísla, IČO, účty, telefony a e-maily navrhne program; jména, firmy a adresy označíte vy a program k nim najde další výskyty. Podpis, logo nebo část skenu začerníte obdélníkem.
 - **Obrázek podpisu:** z fotky podpisu připravit podpis bez pozadí papíru a vložit ho na stránku.
 - **Skeny:** rozpoznat text (čeština a angličtina, bez internetu), aby šlo ve skenech hledat a kopírovat.
 - Zpět a Znovu ukážou, kde se co změnilo; světlý a tmavý režim podle Windows; rozhraní česky i anglicky.

@@ -34,36 +34,39 @@ Jak dostat Pentimento PDF do Microsoft Storu (specifikace [016](../specs/016-zve
 
 Snímky vytvoří `npm.cmd run store:screenshots` (`scripts/store-screenshots.ts`): sestaví program, vytvoří smyšlený ukázkový dokument (nabídka firmy Contoso pro „Klienta A“, česky i anglicky — žádné osobní údaje) a vyfotí skutečný program v rozlišení 1366 × 768 do `release\store\screenshots\`:
 
-| Soubor                                      | Co ukazuje                                                              |
-| ------------------------------------------- | ----------------------------------------------------------------------- |
-| `cs-1-edit-text.png` / `en-1-edit-text.png` | režim „Upravit text“ — přepis celkové ceny                              |
-| `cs-2-add-text.png` / `en-2-add-text.png`   | „Přidat text“ — jméno vepsané do řádku formuláře                        |
-| `cs-3-images.png` / `en-3-images.png`       | PDF z obrázků — tři vyfocené účtenky (smyšlené)                         |
-| `cs-4-viewing.png` / `en-4-viewing.png`     | otevřený dokument s náhledy stránek                                     |
-| `cs-5-split.png` / `en-5-split.png`         | dialog „Rozdělit dokument“                                              |
-| `cs-6-dark.png` / `en-6-dark.png`           | tmavý režim                                                             |
-| `cs-7-hide-data.png` / `en-7-hide-data.png` | „Skrýt citlivé údaje“ — smyšlená smlouva s vyznačenými údaji (od 1.3.0) |
+| Soubor                                          | Co ukazuje                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| `cs-1-hide-data.png` / `en-1-hide-data.png`     | „Skrýt citlivé údaje“ — smyšlená smlouva s vyznačenými údaji |
+| `cs-2-hidden-copy.png` / `en-2-hidden-copy.png` | hotová kopie téže smlouvy se štítky místo údajů              |
+| `cs-3-edit-text.png` / `en-3-edit-text.png`     | režim „Upravit text“ — přepis celkové ceny                   |
+| `cs-4-add-text.png` / `en-4-add-text.png`       | „Přidat text“ — jméno vepsané do řádku formuláře             |
+| `cs-5-images.png` / `en-5-images.png`           | PDF z obrázků — tři vyfocené účtenky (smyšlené)              |
+| `cs-6-viewing.png` / `en-6-viewing.png`         | otevřený dokument s náhledy stránek                          |
+| `cs-7-split.png` / `en-7-split.png`             | dialog „Rozdělit dokument“                                   |
+| `cs-8-dark.png` / `en-8-dark.png`               | tmavý režim                                                  |
 
-Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí). U příští verze stačí příkaz spustit znovu.
+Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí). U příští verze stačí příkaz spustit znovu. Pořadí a texty se skrytím údajů na prvním místě jsou od 2026-12-27 (dřív byl první přepis textu).
+
+Čtyři z těchto snímků (česky i anglicky) jsou i v README, ve složce `docs/images/` pod jmény bez čísla. Když se vzhled programu znatelně změní, zkopírovat je tam znovu. Jiné obrázky kontrola před zveřejněním (`scripts/public-check.ts`) nepustí.
 
 ## Texty do Storu — čeština
 
 **Název:** Pentimento PDF
 
 **Krátký popis** (do 200 znaků):
-Přepište text v PDF, doplňte formulář, skryjte citlivé údaje, vložte podpis nebo udělejte PDF z fotek. Zdarma, bez účtu a bez internetu: soubory neopustí váš počítač.
+Skryjte citlivé údaje, než PDF pošlete dál nebo dáte AI. Přepište text, doplňte formulář, vložte podpis. Zdarma, bez účtu a bez internetu: soubory neopustí váš počítač.
 
 **Popis:**
 
-> Pentimento PDF je bezplatný program pro úpravy PDF, které bezplatný Adobe Reader neumí. Pracuje úplně offline: nic neodesílá, nesbírá žádná data a vaše dokumenty nikdy neopustí počítač.
+> Chcete dát smlouvu umělé inteligenci nebo ji poslat dál, ale bez jmen, rodných čísel a účtů? Nebo jen opravit chybu v hotovém PDF? Pentimento PDF je bezplatný program na úpravy PDF, které bezplatný Adobe Reader neumí. Pracuje úplně offline: nic neodesílá, nesbírá žádná data a vaše dokumenty nikdy neopustí počítač.
 >
+> • Skrytí citlivých údajů (anonymizace, začernění): uloží kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky, třeba [JMÉNO 1]. Text zůstane srozumitelný i pro AI a jde se štítky rovnou zkopírovat. Rodná čísla, IČO, účty, telefony a e-maily navrhne program, ostatní označíte vy; podpis, logo nebo část skenu začerníte obdélníkem. Program nemusí najít všechno, kopii si před předáním projděte.
 > • Přepsání existujícího textu po řádcích — starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou.
 > • Doplnění nového textu: vepište jméno, adresu nebo datum třeba do formuláře. Zvolíte písmo, velikost i barvu a text můžete přesunout nebo smazat.
 > • PDF z obrázků: z fotek a skenů (JPG, PNG) vznikne nové PDF, nebo je vložíte do otevřeného dokumentu. Velké fotky se zmenší.
 > • Stránky: otočit, smazat, přeřadit přetažením, vložit z jiného PDF, vyjmout do nového souboru.
 > • Sloučení a rozdělení souborů (po stránkách, po N stránkách nebo podle rozsahů).
 > • Heslo k souboru (AES-256): nastavit, změnit, odstranit.
-> • Skrytí citlivých údajů: uloží kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky, třeba pro předání AI modelu. Rodná čísla, IČO, účty, telefony a e-maily navrhne program, ostatní označíte vy; podpis, logo nebo část skenu začerníte obdélníkem. Program nemusí najít všechno, kopii si před předáním projděte.
 > • Vlastnosti dokumentu: název, autor a klíčová slova; odstranění skrytých údajů, příloh a skriptů.
 > • Obrázek podpisu: z fotky podpisu připraví podpis bez pozadí papíru a vloží ho na stránku.
 > • Rozpoznání textu ve skenech (čeština, angličtina, bez internetu) pro hledání a kopírování.
@@ -73,19 +76,19 @@ Přepište text v PDF, doplňte formulář, skryjte citlivé údaje, vložte pod
 
 **Funkce** (seznam, každá do 200 znaků):
 
+- Skrytí citlivých údajů: kopie se štítky místo jmen, čísel účtů a dalších údajů
 - Přepsání existujícího textu v PDF
 - Doplnění nového textu, třeba do formuláře
 - PDF z fotek a obrázků (JPG, PNG)
 - Otočení, smazání, přeřazení, vložení a vyjmutí stránek
 - Sloučení a rozdělení PDF
 - Heslo k souboru (AES-256)
-- Skrytí citlivých údajů: kopie se štítky místo jmen, čísel účtů a dalších údajů
 - Vlastnosti dokumentu a odstranění skrytých údajů
 - Vložení obrázku podpisu
 - Rozpoznání textu ve skenech (OCR) bez internetu
 - Úplně offline, bez účtů a telemetrie
 
-**Klíčová slova** (nejvýš 7): PDF, upravit PDF, přepsat text, vyplnit PDF, obrázky do PDF, sloučit PDF, podpis
+**Klíčová slova** (nejvýš 7, každé do 30 znaků): upravit PDF, přepsat text v PDF, začernit PDF, anonymizace PDF, skrýt osobní údaje, vyplnit PDF, sloučit PDF
 
 **Novinky ve verzi 1.3.0:** Nové „Skrýt citlivé údaje“ uloží kopii PDF, ve které jsou místo jmen, rodných čísel, účtů, telefonů a dalších údajů štítky, třeba pro předání AI modelu. Část údajů navrhne program sám, ostatní označíte vy; podpis, logo nebo část skenu začerníte obdélníkem. Text se štítky jde také zkopírovat. Nové „Vlastnosti dokumentu“: název, autora a klíčová slova jde přepsat a skryté údaje, přílohy a skripty odstranit, i datum a místo pořízení uvnitř fotek. Vyplněná pole formulářů a komentáře jsou vidět přímo na stránce. Opraveno: v PDF z některých programů skončil přepsaný řádek na špatném místě nebo Adobe Reader hlásil chybu na stránce. K tomu další drobné opravy.
 
@@ -114,19 +117,19 @@ Přepište text v PDF, doplňte formulář, skryjte citlivé údaje, vložte pod
 **Name:** Pentimento PDF
 
 **Short description:**
-Rewrite text in a PDF, fill in a form, hide personal data, place your signature or make a PDF from photos. Free, no account, no internet: your files never leave your computer.
+Hide personal data before you share a PDF or give it to an AI. Rewrite text, fill in a form, place your signature. Free, no account, no internet: your files never leave your computer.
 
 **Description:**
 
-> Pentimento PDF is a free program for the PDF edits that the free Adobe Reader can't do. It works completely offline: it sends nothing, collects no data, and your documents never leave your computer.
+> Want to give a contract to an AI or send it on, but without names, phone numbers and accounts? Or just fix a mistake in a finished PDF? Pentimento PDF is a free program for the PDF edits that the free Adobe Reader can't do. It works completely offline: it sends nothing, collects no data, and your documents never leave your computer.
 >
+> • Hide personal data (redact, anonymize): saves a copy with labels instead of names, account numbers, phone numbers and other data, for example [NAME 1]. The text still makes sense, also to an AI, and can be copied with the labels right away. The program suggests birth numbers, company IDs, accounts, phone numbers and emails, you mark the rest; a signature, a logo or part of a scan can be blacked out with a rectangle. The program may not find everything, so check the copy before you hand it over.
 > • Rewrite existing text line by line — the old text is really removed and the new one is written in the same font, size and colour.
 > • Add new text: write your name, address or date, for example into a form. Choose the font, size and colour, and move or delete the text.
 > • Images to PDF: turn photos and scans (JPG, PNG) into a new PDF, or insert them into an open document. Large photos are scaled down.
 > • Pages: rotate, delete, reorder by drag and drop, insert from another PDF, extract to a new file.
 > • Merge and split files (after every page, every N pages or by page ranges).
 > • Password protection (AES-256): set, change, remove.
-> • Hide personal data: saves a copy with labels instead of names, account numbers, phone numbers and other data, for example to give it to an AI model. The program suggests birth numbers, company IDs, accounts, phone numbers and emails, you mark the rest; a signature, a logo or part of a scan can be blacked out with a rectangle. The program may not find everything, so check the copy before you hand it over.
 > • Document properties: title, author and keywords; removal of hidden data, attachments and scripts.
 > • Signature image: turns a photo of your signature into a signature without the paper background and places it on a page.
 > • Text recognition in scans (Czech, English, offline) for search and copy.
@@ -136,19 +139,19 @@ Rewrite text in a PDF, fill in a form, hide personal data, place your signature 
 
 **Features:**
 
+- Hide personal data: a copy with labels instead of names, account numbers and other data
 - Rewrite existing text in a PDF
 - Add new text, for example to a form
 - Make a PDF from photos and images (JPG, PNG)
 - Rotate, delete, reorder, insert and extract pages
 - Merge and split PDFs
 - Password protection (AES-256)
-- Hide personal data: a copy with labels instead of names, account numbers and other data
 - Document properties and removal of hidden data
 - Place a signature image
 - Offline text recognition in scans (OCR)
 - Fully offline, no accounts, no telemetry
 
-**Keywords:** PDF, edit PDF, rewrite text, fill PDF, images to PDF, merge PDF, signature
+**Keywords:** edit PDF text, redact PDF, anonymize PDF, hide personal data, offline PDF editor, fill PDF, merge PDF
 
 **What's new in 1.3.0:** New “Hide personal data” saves a copy of the PDF with labels instead of names, birth numbers, accounts, phone numbers and other data, for example to give it to an AI model. The program suggests some of the data itself, you mark the rest; a signature, a logo or part of a scan can be blacked out with a rectangle. The text with the labels can also be copied. New “Document properties”: change the title, author and keywords, and remove hidden data, attachments and scripts, including when and where photos were taken. Filled-in form fields and comments are shown right on the page. Fixed: in PDFs from some programs a rewritten line ended up in the wrong place or Adobe Reader reported an error on the page. Plus other small fixes.
 

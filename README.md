@@ -4,10 +4,21 @@
 
 _Pentimento_ is a painting term for a place where the artist painted over the picture — just as this program rewrites text in a PDF.
 
-A free Windows program for the PDF edits that the free Adobe Reader can't do: rewriting and adding text, hiding personal data, making PDFs from images, working with pages, merging and splitting files, password protection. It works offline — **your files never leave your computer.**
+A free Windows program for the PDF edits that the free Adobe Reader can't do: hide personal data before you share a document or give it to an AI, rewrite and add text, make PDFs from images, work with pages, merge and split files, lock a file with a password. It works offline — **your files never leave your computer.**
+
+**[Install from the Microsoft Store](https://apps.microsoft.com/detail/9NP5BND7MLFS)** — free, no ads.
+
+| Mark what to hide                                                                                           | The copy has labels instead of the data                                                                                      |
+| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| ![An agreement with marked data and the Hide personal data panel with a list](docs/images/en-hide-data.png) | ![A copy of the agreement with labels such as NAME 1 instead of names, numbers and contacts](docs/images/en-hidden-copy.png) |
+| **Rewrite text right in the PDF**                                                                           | **Turn photos into a PDF**                                                                                                   |
+| ![A quote with its total price being rewritten](docs/images/en-edit-text.png)                               | ![A PDF made from three photographed receipts](docs/images/en-images.png)                                                    |
+
+The documents in the pictures are made up.
 
 ## What it can do
 
+- **Hide personal data:** save a copy with labels (e.g. [NAME 1]) instead of names, account numbers, phone numbers and other data, or copy the text with the labels, for example for an AI model. The program suggests birth numbers, company IDs, accounts, phone numbers and emails; you mark names, companies and addresses and the program finds their other places. Black out a signature, a logo or part of a scan with a rectangle.
 - **Rewrite existing text** in a PDF, line by line — the old text is really removed and the new one is written in the same font, size and colour. It also works inside embedded objects (e.g. PDFs exported from PowerPoint).
 - **Add new text**, for example your name and address in a form — choose the font, size and colour, move it by dragging or delete it.
 - **Images to PDF:** turn photos and scans (JPG, PNG) into a new PDF, or insert them into an open document.
@@ -15,7 +26,6 @@ A free Windows program for the PDF edits that the free Adobe Reader can't do: re
 - **Merge and split** files (after every page, every N pages or by page ranges).
 - **Password:** lock a document with a password (AES-256), change or remove it.
 - **Document properties:** change the title, author and keywords; remove descriptive data, attachments and scripts with one button.
-- **Hide personal data:** save a copy with labels (e.g. [NAME 1]) instead of names, account numbers, phone numbers and other data, or copy the text with the labels, for example for an AI model. The program suggests birth numbers, company IDs, accounts, phone numbers and emails; you mark names, companies and addresses and the program finds their other places. Black out a signature, a logo or part of a scan with a rectangle.
 - **Signature image:** turn a photo of your signature into a signature without the paper background and place it on a page.
 - **Scanned documents:** recognise text (Czech and English, offline) so you can search and copy text in scans.
 - Undo and redo show where the change happened; light and dark mode following Windows; Czech and English interface.
