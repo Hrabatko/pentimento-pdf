@@ -168,3 +168,18 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (s
 - **Texty** o vyplňování a skriptech jsou v „O programu“, v README a v popisu pro Store česky i anglicky. Do Storu patří až k verzi 1.4.0.
 - **Neověřeno:** chování v Adobe Readeru a Acrobatu (ruční test vlastníka), hlavně jestli Reader ukáže spočítaný součet a jde v něm dál počítat.
 - **Zbývá na dávku 3:** uzamčená kopie, návaznost na ostatní funkce a zmínka o formulářích na úvodní obrazovce.
+
+2026-12-28 (vlastník): dávka 2 prošla ručním testem.
+
+2026-12-28 (stavba, dávka 3, Claude Code) – uzamčená kopie, návaznost na ostatní funkce, úvodní obrazovka:
+
+- **Uzamčená kopie** převádí pole stejně jako skrývání údajů (027); převod je teď v `src/core/forms/flat-fields.ts`. Hodnoty bez obrázku v souboru kreslí stejný kód jako při vyplňování, takže kopie vypadá jako formulář na obrazovce. Chybí v ní jen podbarvení a červený okraj povinných polí.
+- **Co v kopii zůstane:** komentáře, odkazy, záložky, přílohy a vlastnosti dokumentu; rámečky prázdných polí a tlačítek jako na obrazovce. **Co ne:** skrytá pole, hesla napsaná do polí a skripty, i ty mimo formulář. **(N)**
+- **Heslo:** kopie dostane stejné heslo jako otevřený dokument, jako u „Uložit jako“. **(N)**
+- **Elektronický podpis** do kopie přejít nemůže, zůstane z něj jen obrázek; program to po uložení řekne. **(N)**
+- **Nabídka:** položka je vidět jen u dokumentu s poli; u dokumentu, který nejde upravit, je neaktivní. **(N)**
+- **Úvodní obrazovka:** jeden společný řádek „Vyplnění formulářů a doplnění textu“, aby seznam nenarostl. **(N)**
+- **Nalezená chyba 027 (i ve verzi 1.3.0), opraveno:** u formulářů, které kreslení hodnot nechávají na čtečce, skrývání údajů vyplněnou hodnotu nevidělo. Nic neuniklo, hodnota ale nešla skrýt a v kopii chyběla. Test v `tests/unit/hiding/fields.test.ts`.
+- **Rychlost:** kopie formuláře s 200 stránkami a 4 000 poli trvá asi 3 až 6 sekund, běžný formulář je hned.
+- **Testy:** `tests/unit/forms/locked-copy.test.ts`, oddíl „uzamčená kopie“ v `tests/e2e/forms.spec.ts` včetně porovnání se čtečkou PDF ve Windows a nový krok náhodného klikání.
+- **Neověřeno:** jak kopii ukáže Adobe Reader (ruční test vlastníka).

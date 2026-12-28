@@ -146,6 +146,8 @@
 			<button id="save-as-button" type="button" role="menuitem" data-icon="file-export" data-needs-document hidden>
 				<span data-i18n="menu.saveAs">Uložit jako…</span><span class="shortcut" aria-hidden="true">Ctrl+Shift+S</span>
 			</button>
+			<!-- Only for a document with form fields (026). -->
+			<button id="locked-copy-button" type="button" role="menuitem" data-icon="file-lock" hidden><span data-i18n="menu.lockedCopy">Uložit uzamčenou kopii…</span></button>
 			<button id="split-button" type="button" role="menuitem" data-icon="arrows-split" data-needs-document hidden><span data-i18n="menu.split">Rozdělit</span></button>
 			<button id="password-button" type="button" role="menuitem" data-icon="key" data-needs-document hidden><span data-i18n="menu.password">Heslo…</span></button>
 			<button id="properties-button" type="button" role="menuitem" data-icon="file-info" data-needs-document hidden>
@@ -298,7 +300,7 @@
 					</button>
 					<ul class="welcome-features">
 						<li data-i18n="welcome.feature.editText">Přepsání textu přímo v PDF</li>
-						<li data-i18n="welcome.feature.addText">Doplnění textu, třeba do formuláře</li>
+						<li data-i18n="welcome.feature.addText">Vyplnění formulářů a doplnění textu</li>
 						<li data-i18n="welcome.feature.images">PDF z fotek a obrázků</li>
 						<li data-i18n="welcome.feature.signature">Vložení podpisu</li>
 						<li data-i18n="welcome.feature.hide">Skrytí citlivých údajů</li>

@@ -64,7 +64,7 @@ Skryjte citlivé údaje, než PDF pošlete dál nebo dáte AI. Přepište text, 
 >
 > • Skrytí citlivých údajů (anonymizace, začernění): uloží kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky, třeba [JMÉNO 1]. Text zůstane srozumitelný i pro AI a jde se štítky rovnou zkopírovat. Rodná čísla, IČO, účty, telefony a e-maily navrhne program, ostatní označíte vy; podpis, logo nebo část skenu začerníte obdélníkem. Program nemusí najít všechno, kopii si před předáním projděte.
 > • Přepsání existujícího textu po řádcích — starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou.
-> • Vyplnění formulářů: klikněte do pole a pište, zaškrtněte políčko nebo vyberte ze seznamu. Součty a další běžné výpočty spočítá program sám.
+> • Vyplnění formulářů: klikněte do pole a pište, zaškrtněte políčko nebo vyberte ze seznamu. Součty a další běžné výpočty spočítá program sám. Hotový formulář uložíte i jako uzamčenou kopii bez polí.
 > • Doplnění nového textu: vepište jméno, adresu nebo datum i tam, kde formulář vyplňovací pole nemá. Zvolíte písmo, velikost i barvu a text můžete přesunout nebo smazat.
 > • PDF z obrázků: z fotek a skenů (JPG, PNG) vznikne nové PDF, nebo je vložíte do otevřeného dokumentu. Velké fotky se zmenší.
 > • Stránky: otočit, smazat, přeřadit přetažením, vložit z jiného PDF, vyjmout do nového souboru.
@@ -129,7 +129,7 @@ Hide personal data before you share a PDF or give it to an AI. Rewrite text, fil
 >
 > • Hide personal data (redact, anonymize): saves a copy with labels instead of names, account numbers, phone numbers and other data, for example [NAME 1]. The text still makes sense, also to an AI, and can be copied with the labels right away. The program suggests birth numbers, company IDs, accounts, phone numbers and emails, you mark the rest; a signature, a logo or part of a scan can be blacked out with a rectangle. The program may not find everything, so check the copy before you hand it over.
 > • Rewrite existing text line by line — the old text is really removed and the new one is written in the same font, size and colour.
-> • Fill in forms: click a field and type, tick a box or choose from a list. Totals and other usual calculations are done by the program itself.
+> • Fill in forms: click a field and type, tick a box or choose from a list. Totals and other usual calculations are done by the program itself. A finished form can also be saved as a locked copy without fields.
 > • Add new text: write your name, address or date also where a form has no fields. Choose the font, size and colour, and move or delete the text.
 > • Images to PDF: turn photos and scans (JPG, PNG) into a new PDF, or insert them into an open document. Large photos are scaled down.
 > • Pages: rotate, delete, reorder by drag and drop, insert from another PDF, extract to a new file.

@@ -49,6 +49,7 @@ export const CS = {
 
 	// Nabídka „⋯“
 	"menu.saveAs": "Uložit jako…",
+	"menu.lockedCopy": "Uložit uzamčenou kopii…",
 	"menu.split": "Rozdělit",
 	"menu.password": "Heslo…",
 	"menu.properties": "Vlastnosti dokumentu…",
@@ -117,7 +118,7 @@ export const CS = {
 	"welcome.text": "Přetáhněte je sem, nebo je vyberte tlačítkem.",
 	"welcome.open": "Otevřít soubor…",
 	"welcome.feature.editText": "Přepsání textu přímo v PDF",
-	"welcome.feature.addText": "Doplnění textu, třeba do formuláře",
+	"welcome.feature.addText": "Vyplnění formulářů a doplnění textu",
 	"welcome.feature.images": "PDF z fotek a obrázků",
 	"welcome.feature.signature": "Vložení podpisu",
 	"welcome.feature.hide": "Skrytí citlivých údajů",
@@ -620,10 +621,10 @@ export const CS = {
 	"hide.close.text":
 		"Z označených údajů ještě nevznikla kopie. Po zavření je program zapomene; dokument zůstane beze změny.",
 	"hide.close.discard": "Zahodit",
-	"hide.original.title": "Původní soubor nejde přepsat",
+	"copy.original.title": "Původní soubor nejde přepsat",
 	"hide.original.text":
 		"„{file}“ je otevřený dokument se skutečnými údaji. Kopii uložte pod jiným názvem.",
-	"hide.original.again": "Vybrat jiný název",
+	"copy.original.again": "Vybrat jiný název",
 	"hide.error.load":
 		"Dokument se nepodařilo pro skrytí údajů přečíst. Kopie nevznikla.",
 	"hide.error.save":
@@ -655,6 +656,13 @@ export const CS = {
 		"Tlačítka ve formuláři tu nic neudělají: neodešlou ho ani nevymažou. Vyplněný formulář uložte a pošlete sami, třeba e-mailem.",
 	"form.signature":
 		"Podepsat certifikátem jde v bezplatném Adobe Readeru. Obrázek svého podpisu vložíte tlačítkem „Podepsat“.",
+	"form.locked.fileName": "uzamčeno",
+	"form.locked.original":
+		"„{file}“ je otevřený formulář, který jde dál vyplňovat. Uzamčenou kopii uložte pod jiným názvem.",
+	"form.locked.saved":
+		"Uzamčená kopie „{file}“ je uložená: údaje v ní jsou obyčejný text. Otevřený dokument se nezměnil.",
+	"form.locked.signed":
+		"Elektronický podpis do kopie přejít nemůže, zůstává jen v původním dokumentu.",
 	"form.needsAdobe":
 		"Tenhle formulář umí ukázat a vyplnit jen Adobe Reader. V dokumentu je místo něj jen stránka s výzvou, aby se v něm otevřel.",
 } as const;

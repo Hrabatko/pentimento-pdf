@@ -40,7 +40,8 @@ import { copyToClipboard } from "../clipboard.ts";
 import { choose, showProgress } from "../dialogs.ts";
 import type { CurrentDocument } from "../editor.ts";
 import { loadFallbackFont } from "../fallback-fonts.ts";
-import { type FileRef, files } from "../files/index.ts";
+import { files } from "../files/index.ts";
+import { pickCopyTarget } from "../files/pick-copy.ts";
 import { currentLanguage, onLanguageChange, tr } from "../i18n.ts";
 import { loadPdf, type PdfView } from "../pdf-view.ts";
 import { AreaTool } from "./area-tool.ts";
@@ -586,7 +587,11 @@ export class HidingMode {
 		suggested: string,
 		{ handle }: CurrentDocument,
 	): Promise<boolean> {
-		const target = await this.#pickTarget(suggested, handle);
+		const target = await pickCopyTarget(
+			suggested,
+			handle,
+			"hide.original.text",
+		);
 		if (target === null) {
 			return false;
 		}
@@ -610,34 +615,6 @@ export class HidingMode {
 		// The message disappears in a while, and the pages should be looked at.
 		this.#panel.showResult(asPictures);
 		return true;
-	}
-
-	/** Never the file of the open document: the real data would be lost. */
-	async #pickTarget(
-		suggested: string,
-		original: FileRef | null,
-	): Promise<FileRef | null> {
-		for (;;) {
-			const target = await files.pickSaveTarget(suggested);
-			if (
-				target === null ||
-				original === null ||
-				!(await files.isSame(target, original))
-			) {
-				return target;
-			}
-			const answer = await choose(
-				tr("hide.original.title"),
-				tr("hide.original.text", { file: original.name }),
-				[
-					{ value: "again", label: tr("hide.original.again"), primary: true },
-					{ value: "cancel", label: tr("common.cancel") },
-				],
-			);
-			if (answer !== "again") {
-				return null;
-			}
-		}
 	}
 
 	async #copyText(

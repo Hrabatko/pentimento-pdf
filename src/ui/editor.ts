@@ -25,6 +25,7 @@ import {
 import { windowTitle } from "../core/file-choice.ts";
 import type { FieldValues } from "../core/forms/field-values.ts";
 import type { FormFacts } from "../core/forms/form-facts.ts";
+import { lockedCopy, lockedFileName } from "../core/forms/locked-copy.ts";
 import { writeFields } from "../core/forms/write-fields.ts";
 import {
 	formatPercent,
@@ -131,6 +132,7 @@ import {
 } from "./dialogs.ts";
 import { loadFallbackFont } from "./fallback-fonts.ts";
 import { type FileRef, files } from "./files/index.ts";
+import { pickCopyTarget } from "./files/pick-copy.ts";
 import type { FilledField } from "./forms/form-mode.ts";
 import { currentLanguage, onLanguageChange, tr, trm } from "./i18n.ts";
 import { askImageOptions, prepareImages, sortByName } from "./image-import.ts";
@@ -171,6 +173,8 @@ export interface EditorDeps {
 		readonly redo: HTMLButtonElement;
 		readonly save: HTMLButtonElement;
 		readonly saveAs: HTMLButtonElement;
+		/** "⋯ → Save locked copy…" (026). */
+		readonly lockedCopy: HTMLButtonElement;
 		readonly split: HTMLButtonElement;
 		readonly password: HTMLButtonElement;
 		/** "⋯ → Document properties…" (021). */
@@ -1125,6 +1129,57 @@ export class Editor {
 		);
 	}
 
+	/** A copy with the values as ordinary text; the open document stays as it is. */
+	private async saveLockedCopy(): Promise<void> {
+		this.deps.typing.finish();
+		await this.enqueue(() => this.saveLockedCopyNow(), undefined);
+	}
+
+	private async saveLockedCopyNow(): Promise<void> {
+		const session = this.session;
+		if (session === null) {
+			return;
+		}
+		// The signatures (012) first: the fields are drawn over them.
+		const frozen = await freezeSignatures(session.current.bytes);
+		const locked = frozen.ok
+			? await lockedCopy(frozen.value, loadFallbackFont)
+			: frozen;
+		if (!locked.ok) {
+			this.deps.showMessage(editErrorMessage(locked.error), "error");
+			return;
+		}
+		const bytes = await this.protect(locked.value);
+		if (bytes === null) {
+			return;
+		}
+		const target = await this.answer(
+			pickCopyTarget(
+				lockedFileName(session.fileName, tr("form.locked.fileName")),
+				this.handle,
+				"form.locked.original",
+			),
+		);
+		if (target === null) {
+			return;
+		}
+		const written = await files.write(target, bytes);
+		if (!written.ok) {
+			this.deps.showMessage(
+				writeErrorMessage(written.error, target.name),
+				"error",
+			);
+			return;
+		}
+		const saved = message("form.locked.saved", { file: target.name });
+		this.deps.showMessage(
+			session.signed
+				? joinMessages([saved, message("form.locked.signed")])
+				: saved,
+			"info",
+		);
+	}
+
 	/** The fields of the pages look different now. */
 	fieldsFilled(pages: readonly number[]): void {
 		this.thumbnails.redrawSoon(pages);
@@ -1794,6 +1849,7 @@ export class Editor {
 		save.classList.toggle("primary", saveState.highlighted);
 		save.title = tr(saveState.title);
 		saveAs.disabled = !editable;
+		this.deps.elements.lockedCopy.disabled = !editable;
 		split.disabled = !editable;
 		password.disabled = !editable;
 		this.deps.elements.properties.disabled = !editable;
@@ -1859,6 +1915,10 @@ export class Editor {
 		// Whether there is anything to save is decided in the queue, as for Ctrl+S.
 		save.addEventListener("click", () => void this.save());
 		saveAs.addEventListener("click", () => void this.saveAs());
+		this.deps.elements.lockedCopy.addEventListener(
+			"click",
+			() => void this.saveLockedCopy(),
+		);
 		split.addEventListener("click", () => void this.split());
 		panelToggle.addEventListener("click", () => this.togglePanel());
 		const { insertButton, insertMenu } = this.deps.elements;

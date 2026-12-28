@@ -19,6 +19,7 @@ import {
 	fillableForm,
 	RAN,
 } from "../support/fillable-form.ts";
+import { foundIn } from "../support/whole-file.ts";
 import { expectSameInWindows } from "../support/windows-reader.ts";
 import {
 	fsState,
@@ -1143,7 +1144,171 @@ test.describe("Zpět a uložení (026)", () => {
 	});
 });
 
+/** ⋯ → Uložit uzamčenou kopii… under the name; returns the message. */
+async function saveLocked(page: Page, name: string): Promise<string> {
+	await setNextSave(page, name);
+	await page.getByRole("button", { name: "Další možnosti" }).click();
+	await page.getByRole("menuitem", { name: "Uložit uzamčenou kopii…" }).click();
+	await expect(message(page)).toContainText(`„${name}“ je uložená`);
+	return (await message(page).textContent()) ?? "";
+}
+
+test.describe("uzamčená kopie (026)", () => {
+	test("vypadá jako vyplněný formulář, údaje jsou text a otevřený dokument se nezmění", async ({
+		page,
+	}) => {
+		await openForm(page, { scripts: true });
+		await field(page, FILLABLE.name).fill(CZECH);
+		await field(page, FILLABLE.number).fill("8551010006");
+		await field(page, FILLABLE.city).selectOption("Ostrava");
+		await field(page, FILLABLE.days).selectOption(["ut", "ct"]);
+		await box(page, FILLABLE.consent).click();
+		await radio(page, "osobne").click();
+		await field(page, FILLABLE.quantity).fill("3");
+		// Still being typed when the copy is made.
+		await field(page, FILLABLE.price).fill("1 234,5");
+		await page.locator("#message-close").click();
+		expect(await saveLocked(page, "kopie.pdf")).not.toContain("podpis");
+		expect(await fsState(page, "lastSuggestedName")).toBe(
+			FILE.replace(".pdf", " – uzamčeno.pdf"),
+		);
+		expect(await fsState(page, "writes")).toEqual(["kopie.pdf"]);
+		// The form is as it was: not saved, still to be filled in and to go back.
+		await expect(page).toHaveTitle(`*${FILE} – Pentimento PDF`);
+		await expect(field(page, FILLABLE.name)).toHaveValue(CZECH);
+		await expect(field(page, FILLABLE.price)).toBeEnabled();
+		await expect(undo(page)).toBeEnabled();
+		const copy = (await readSimulatedFile(page, "kopie.pdf")) ?? undefined;
+		expect(copy).toBeDefined();
+		const bytes = copy ?? new Uint8Array();
+		expect(await foundIn(bytes, ["/Widget", "/AcroForm", "/JS", RAN])).toEqual(
+			[],
+		);
+		await expectSameInWindows(page, bytes, { isLocked: true });
+
+		await openBytes(page, "kopie.pdf", bytes);
+		await page.getByRole("button", { name: "Neukládat" }).click();
+		await expectOpened(page, "kopie.pdf", 2);
+		await expect(page.locator(".form-field")).toHaveCount(0);
+		const written = page.locator(
+			'#viewer .page[data-page-number="1"] .textLayer',
+		);
+		for (const text of [CZECH, "Ostrava", "Čtvrtek", "3.703,50 Kč"]) {
+			await expect(written).toContainText(text);
+		}
+		await expectSameInWindows(page, bytes);
+	});
+
+	test("původní soubor nejde přepsat", async ({ page }) => {
+		await openForm(page);
+		await field(page, FILLABLE.name).fill("Jan");
+		await setNextSave(page, FILE);
+		await page.getByRole("button", { name: "Další možnosti" }).click();
+		await page
+			.getByRole("menuitem", { name: "Uložit uzamčenou kopii…" })
+			.click();
+		const dialog = page.getByRole("dialog", {
+			name: "Původní soubor nejde přepsat",
+		});
+		await expect(dialog).toContainText("jde dál vyplňovat");
+		await setNextSave(page, "kopie.pdf");
+		await dialog.getByRole("button", { name: "Vybrat jiný název" }).click();
+		await expect(message(page)).toContainText("„kopie.pdf“ je uložená");
+		expect(await fsState(page, "writes")).toEqual(["kopie.pdf"]);
+	});
+
+	test("dokument bez polí položku v nabídce nemá", async ({ page }) => {
+		await gotoApp(page);
+		const doc = await PDFDocument.create();
+		doc.addPage();
+		await openBytes(page, "bez-poli.pdf", await doc.save());
+		await expectOpened(page, "bez-poli.pdf", 1);
+		await page.getByRole("button", { name: "Další možnosti" }).click();
+		await expect(
+			page.getByRole("menuitem", { name: "Uložit jako…" }),
+		).toBeVisible();
+		await expect(page.locator("#locked-copy-button")).toBeHidden();
+	});
+
+	test("kopie zaheslovaného dokumentu má stejné heslo; u podepsaného program řekne, že podpis v ní není", async ({
+		page,
+	}) => {
+		const doc = await fillableForm({ filled: true });
+		const signature = doc
+			.getPage(0)
+			.node.lookup(PDFName.of("Annots"), PDFArray)
+			.asArray()
+			.map((ref) => doc.context.lookup(ref, PDFDict))
+			.find((widget) => fieldName(widget) === "podpis");
+		signature?.set(
+			PDFName.of("V"),
+			doc.context.obj({ Type: "Sig", ByteRange: [0, 0, 0, 0] }),
+		);
+		doc.encrypt({ userPassword: TEST_PASSWORD, ownerPassword: TEST_PASSWORD });
+		await gotoApp(page);
+		await openBytes(page, "heslo.pdf", await doc.save(AS_IS));
+		await page.getByRole("dialog").getByRole("textbox").fill(TEST_PASSWORD);
+		await page.keyboard.press("Enter");
+		await expectOpened(page, "heslo.pdf", 2);
+		await expect(field(page, FILLABLE.name)).toBeEnabled();
+		expect(await saveLocked(page, "kopie.pdf")).toContain(
+			"Elektronický podpis do kopie přejít nemůže",
+		);
+		const saved = await readSimulatedFile(page, "kopie.pdf");
+		const opened = await prepareForEditing(
+			saved ?? new Uint8Array(),
+			TEST_PASSWORD,
+		);
+		expect(opened.ok && opened.value.wasEncrypted).toBe(true);
+		expect(opened.ok && opened.value.signed).toBe(false);
+	});
+
+	test("vložený podpis je v kopii na svém místě", async ({ page }) => {
+		await openForm(page);
+		await addSignature(page, "Jan");
+		await page.getByRole("button", { name: "Podepsat" }).click();
+		await page.getByRole("menuitem", { name: "Jan", exact: true }).click();
+		const at = await box(page, FILLABLE.amount).boundingBox();
+		await page.mouse.move((at?.x ?? 0) + 60, (at?.y ?? 0) + 10);
+		await page.mouse.click((at?.x ?? 0) + 60, (at?.y ?? 0) + 10);
+		await expect(page.locator(".signature-frame")).toBeVisible();
+		await page.keyboard.press("Escape");
+		await saveLocked(page, "kopie.pdf");
+		const saved = await readSimulatedFile(page, "kopie.pdf");
+		await expectSameInWindows(page, saved ?? new Uint8Array(), {
+			isLocked: true,
+		});
+	});
+});
+
 test.describe("spolu s ostatními funkcemi (026)", () => {
+	test("po přesunutí stránek jdou pole dál vyplnit a hodnoty zůstanou", async ({
+		page,
+	}) => {
+		await openForm(page);
+		await field(page, FILLABLE.name).fill("Jan");
+		const thumb = (index: number) =>
+			page.locator(`.thumb[data-index="${index}"]`);
+		const last = await thumb(1).boundingBox();
+		await thumb(0).dragTo(thumb(1), {
+			targetPosition: { x: 40, y: (last?.height ?? 0) - 4 },
+		});
+		await expect(page.locator("#page-input")).toHaveValue("2");
+		await expect(field(page, FILLABLE.name)).toHaveValue("Jan");
+		await field(page, FILLABLE.amount).fill("100");
+		await page.keyboard.press("Enter");
+		await page.locator("#page-input").fill("1");
+		await page.locator("#page-input").press("Enter");
+		const client = page.locator(".form-layer").getByLabel("klient").first();
+		await client.fill("Klient B");
+		await page.keyboard.press("Enter");
+		expect(await savedValues(page)).toMatchObject({
+			jmeno: "Jan",
+			castka: "100",
+			klient: "Klient B",
+		});
+	});
+
 	test("po otočení a smazání stránky hodnoty zůstanou a jdou dál měnit", async ({
 		page,
 	}) => {
@@ -1295,6 +1460,12 @@ test.describe("anglicky (026)", () => {
 		await expect(
 			page.getByRole("menuitemcheckbox", { name: "Highlight form fields" }),
 		).toBeVisible();
+		await setNextSave(page, "copy.pdf");
+		await page.getByRole("menuitem", { name: "Save locked copy…" }).click();
+		await expect(message(page)).toContainText("The locked copy “copy.pdf”");
+		expect(await fsState(page, "lastSuggestedName")).toBe(
+			FILE.replace(".pdf", " – locked.pdf"),
+		);
 	});
 });
 

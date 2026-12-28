@@ -75,9 +75,11 @@ class Cleaning {
 		removeUnusedObjects(this.doc);
 		this.removeProperties();
 		this.removeAttachments();
-		this.removeScriptNames();
 		this.removeFromForm();
-		this.sweep();
+		this.removeScripts();
+		for (const dict of this.dicts()) {
+			this.removeOwnData(dict);
+		}
 		this.removeFromPhotos();
 		removeUnusedObjects(this.doc);
 		return {
@@ -238,6 +240,12 @@ class Cleaning {
 
 	// --- Scripts ---------------------------------------------------------------
 
+	/** Not those in the older description of a form. */
+	removeScripts(): void {
+		this.removeScriptNames();
+		this.removeScriptActions();
+	}
+
 	private removeScriptNames(): void {
 		const names = dictIn(this.doc.catalog, "Names");
 		const tree = dictIn(names, "JavaScript");
@@ -306,13 +314,12 @@ class Cleaning {
 		}
 	}
 
-	private sweep(): void {
+	private removeScriptActions(): void {
 		for (const dict of this.dicts()) {
 			if (this.isScript(dict)) {
 				// Goes away whole; what follows it is found from where it is run.
 				continue;
 			}
-			this.removeOwnData(dict);
 			for (const [key, value] of dict.entries()) {
 				const object = this.lookup(value);
 				if (object instanceof PDFArray) {
@@ -493,6 +500,11 @@ export function withoutElements(xml: string, element: string): string {
 		opening.lastIndex = end;
 	}
 	return result + xml.slice(copied);
+}
+
+/** Removes the scripts, but nothing else, from a document without XFA. */
+export function removeScripts(doc: PDFDocument): void {
+	new Cleaning(doc).removeScripts();
 }
 
 /** Removes the hidden data from the document; tells what there was. */

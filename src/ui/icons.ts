@@ -19,6 +19,7 @@ import eye from "@tabler/icons/outline/eye.svg?raw";
 import eyeOff from "@tabler/icons/outline/eye-off.svg?raw";
 import fileExport from "@tabler/icons/outline/file-export.svg?raw";
 import fileInfo from "@tabler/icons/outline/file-info.svg?raw";
+import fileLock from "@tabler/icons/outline/file-lock.svg?raw";
 import filePlus from "@tabler/icons/outline/file-plus.svg?raw";
 import fileText from "@tabler/icons/outline/file-text.svg?raw";
 import folderOpen from "@tabler/icons/outline/folder-open.svg?raw";
@@ -71,6 +72,7 @@ const ICONS: Readonly<Record<string, string>> = {
 	"eye-off": eyeOff,
 	"file-export": fileExport,
 	"file-info": fileInfo,
+	"file-lock": fileLock,
 	"file-plus": filePlus,
 	"file-text": fileText,
 	"folder-open": folderOpen,

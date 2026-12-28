@@ -47,9 +47,11 @@ export async function drawInWindows(bytes: Uint8Array): Promise<Buffer[]> {
 async function pageDifference({
 	number,
 	png,
+	pictures,
 }: {
 	number: number;
 	png: string;
+	pictures: string;
 }): Promise<number> {
 	const sheet = document.querySelector(
 		`#viewer .page[data-page-number="${number}"]`,
@@ -72,7 +74,7 @@ async function pageDifference({
 	const place = drawn.getBoundingClientRect();
 	const scale = drawn.width / place.width;
 	for (const field of document.querySelectorAll<HTMLCanvasElement>(
-		".annotationLayer canvas, .form-picture:not(.is-bare)",
+		`.annotationLayer canvas, ${pictures}`,
 	)) {
 		const { left, top, width, height } = field.getBoundingClientRect();
 		if (
@@ -171,13 +173,23 @@ async function pageDifference({
  */
 export const ALLOWED_DIFFERENCE = 12;
 
+export interface WindowsOptions {
+	/** The file is a locked copy of the form: its empty fields are drawn too. */
+	readonly isLocked?: boolean;
+}
+
 /** The biggest difference (0–255) of a page in the app from its picture. */
 export const differenceInWindows = (
 	page: Page,
 	number: number,
 	picture: Buffer,
+	{ isLocked = false }: WindowsOptions = {},
 ): Promise<number> =>
-	page.evaluate(pageDifference, { number, png: picture.toString("base64") });
+	page.evaluate(pageDifference, {
+		number,
+		png: picture.toString("base64"),
+		pictures: isLocked ? ".form-picture" : ".form-picture:not(.is-bare)",
+	});
 
 /**
  * The saved file opens in the Windows reader and its pages look the same as in
@@ -186,6 +198,7 @@ export const differenceInWindows = (
 export async function expectSameInWindows(
 	page: Page,
 	bytes: Uint8Array,
+	options: WindowsOptions = {},
 ): Promise<void> {
 	const pictures = await drawInWindows(bytes);
 	await expect(page.locator("#page-count")).toHaveText(`/ ${pictures.length}`);
@@ -198,7 +211,7 @@ export async function expectSameInWindows(
 		await page.locator("#page-input").fill(String(number));
 		await page.locator("#page-input").press("Enter");
 		await expect
-			.poll(() => differenceInWindows(page, number, picture), {
+			.poll(() => differenceInWindows(page, number, picture, options), {
 				message: `strana ${number} vypadá v čtečce Windows stejně jako v programu`,
 			})
 			.toBeLessThan(ALLOWED_DIFFERENCE);

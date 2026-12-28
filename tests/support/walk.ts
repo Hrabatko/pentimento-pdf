@@ -22,6 +22,7 @@ import {
 	type ModelPage,
 	type ModelPages,
 	type ModelSignature,
+	type ModelText,
 	PHOTO_SIZES,
 	pdfOf,
 	photoPage,
@@ -45,6 +46,8 @@ const PASSWORDS = ["Heslo-1234", "Řeřicha 2026"] as const;
 const SPLIT_FOLDER = "vystup";
 /** The copy without personal data (027). */
 const HIDDEN_COPY = "bez-udaju.pdf";
+/** The filled-in form as ordinary pages (026). */
+const LOCKED_COPY = "uzamceno.pdf";
 /** What the hurried walk hides; it is only on the second page. */
 const HIDDEN_TITLE = "Nadpis strany 2";
 
@@ -486,6 +489,16 @@ export class Walk {
 		await page.mouse.up();
 		await expect(page.locator("#hiding-area-list .hiding-item")).toHaveCount(1);
 		return true;
+	}
+
+	/** Values of the fields as ordinary text of the page in a copy (026, 027). */
+	#valuesOf({ fields = [] }: ModelPage): ModelText[] {
+		return fields
+			.filter(({ kind }) => kind === "text")
+			.map(({ name }) => ({
+				added: false,
+				lines: [this.#model.values[name] ?? ""],
+			}));
 	}
 
 	/** The fields on the screen have the values that are in the file (026). */
@@ -1145,16 +1158,7 @@ export class Walk {
 									),
 								})),
 								// The values become an ordinary text (027).
-								...(item.fields ?? []).flatMap(({ name, kind }) =>
-									kind === "text"
-										? [
-												{
-													added: false,
-													lines: [this.#model.values[name] ?? ""],
-												},
-											]
-										: [],
-								),
+								...this.#valuesOf(item),
 							],
 							fields: [],
 						})),
@@ -1315,6 +1319,33 @@ export class Walk {
 						this.#model.fill(field.name, value);
 					}
 					return `${field.name}: „${value}“ ${way}`;
+				},
+			},
+			{
+				name: "uzamčená kopie",
+				weight: 3,
+				possible: () => pagesWith(hasFields).length > 0,
+				run: async () => {
+					await setNextSave(page, LOCKED_COPY);
+					await click("#more-button");
+					await click("#locked-copy-button");
+					await expect(page.locator("#message-text")).toContainText(
+						LOCKED_COPY,
+						{ timeout: 30_000 },
+					);
+					await click("#message-close");
+					await expectFile(
+						(await readSimulatedFile(page, LOCKED_COPY)) ?? new Uint8Array(),
+						this.#model.pages.map((item) => ({
+							...item,
+							texts: [...item.texts, ...this.#valuesOf(item)],
+							fields: [],
+						})),
+						this.#model.password,
+						this.#model.properties,
+						{},
+					);
+					return LOCKED_COPY;
 				},
 			},
 			// Text.
@@ -1808,19 +1839,25 @@ export class Walk {
 		const span = this.#lineSpan(index, line);
 		// Into the middle of the document view (at the edge it could be half under
 		// the toolbar). The view itself is moved: scrollIntoView doesn't move it
-		// sideways for a line of the text layer.
-		await span.evaluate((element) => {
-			const view = document.getElementById("viewer-container");
-			if (view === null) {
-				return;
-			}
-			const line = element.getBoundingClientRect();
-			const area = view.getBoundingClientRect();
-			view.scrollLeft +=
-				line.left + line.width / 2 - (area.left + area.width / 2);
-			view.scrollTop +=
-				line.top + line.height / 2 - (area.top + area.height / 2);
-		});
+		// sideways for a line of the text layer. For a moment after a change of the
+		// zoom the texts have no size (walk 105, 2026-12-28).
+		await expect
+			.poll(() =>
+				span.evaluate((element) => {
+					const view = document.getElementById("viewer-container");
+					const line = element.getBoundingClientRect();
+					if (view === null || line.width === 0) {
+						return false;
+					}
+					const area = view.getBoundingClientRect();
+					view.scrollLeft +=
+						line.left + line.width / 2 - (area.left + area.width / 2);
+					view.scrollTop +=
+						line.top + line.height / 2 - (area.top + area.height / 2);
+					return true;
+				}),
+			)
+			.toBe(true);
 		// A notice in the corner may cover the line; a user would close it.
 		await this.#closeMessage();
 		const box = await span.boundingBox();

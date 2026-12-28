@@ -1,48 +1,33 @@
 // Writes the values the user has filled in into the document (spec 026): the
-// value itself and its picture in every box of the field. The picture is drawn
-// here, because pdf-lib cuts text off and readers without the font of the form
-// would show nothing for Czech letters. The font and the look the form sets
-// (/DA) stay as they are, so that a value can be changed in Adobe Reader.
-import fontkit from "@cantoo/fontkit";
+// value itself and its picture in every box of the field. The font and the look
+// the form sets (/DA) stay as they are, so that a value can be changed in Adobe
+// Reader.
 import {
-	PDFArray,
 	PDFDict,
 	PDFDocument,
-	type PDFFont,
 	PDFHexString,
 	PDFName,
-	PDFNumber,
 	type PDFObject,
 	type PDFRef,
 } from "@cantoo/pdf-lib";
 import { annotationRefs, removeXfa } from "../form-fields.ts";
 import { fail, ok, type Result } from "../result.ts";
-import { formatNumber } from "../text/content-stream.ts";
-import { dictIn, type FontStyle } from "../text/fonts.ts";
+import { dictIn } from "../text/fonts.ts";
 import type { FallbackFontLoader } from "../text/text-edit.ts";
-import { numberFormatOf } from "./field-actions.ts";
 import {
 	fieldName,
 	fieldValue,
 	isWidget,
 	numberOf,
 	pdfJsId,
-	textIn,
 } from "./field-dicts.ts";
-import { fieldFont } from "./field-font.ts";
-import { lookOf, turnOf } from "./field-look.ts";
 import {
-	BAND_COLOR,
-	type FieldContent,
-	type FieldPicture,
-	firstItem,
-	markPicture,
-	type Point,
-	pictureOf,
-	type Rgb,
-	textContent,
-	turnedInto,
-} from "./field-picture.ts";
+	drawMark,
+	FieldDrawing,
+	namedState,
+	OFF,
+	optionsOf,
+} from "./field-drawing.ts";
 import {
 	FIELD_FLAGS,
 	type FieldValue,
@@ -50,7 +35,6 @@ import {
 } from "./field-values.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
-const OFF = name("Off");
 
 interface Widget {
 	readonly ref: PDFRef;
@@ -97,170 +81,22 @@ function setValue(widgets: readonly Widget[], value: PDFObject): void {
 	}
 }
 
-// --- Drawing -----------------------------------------------------------------
-
-const numbers = (values: readonly number[]): string =>
-	values.map(formatNumber).join(" ");
-
-const path = (points: readonly Point[]): string =>
-	points
-		.map((point, i) => `${numbers(point)} ${i === 0 ? "m" : "l"}`)
-		.join(" ");
-
-/** Font of the picture: its name in the resources and the coding of text. */
-interface PictureFont {
-	readonly font: PDFFont;
-}
-
-function contentOf(picture: FieldPicture, use: PictureFont | null): string {
-	const { clip, rows, bands } = picture;
-	const fill = (color: Rgb): string => `${numbers(color)} rg`;
-	const parts = [
-		"q",
-		...picture.areas.map(
-			({ color, points }) => `${fill(color)} ${path(points)} h f`,
-		),
-		...picture.lines.map(
-			({ color, width, dash, points, closed }) =>
-				`${numbers(color)} RG ${formatNumber(width)} w [${numbers(dash)}] 0 d ${path(points)} ${closed ? "s" : "S"}`,
-		),
-		"Q",
-	];
-	const box = numbers([clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]]);
-	// Readers look for the value between these marks (12.7.3.3).
-	parts.push("/Tx BMC", "q", `${box} re W n`);
-	for (const [x0, y0, x1, y1] of bands) {
-		parts.push(
-			`${fill(BAND_COLOR)} ${numbers([x0, y0, x1 - x0, y1 - y0])} re f`,
-		);
-	}
-	if (use !== null && rows.length > 0) {
-		parts.push(
-			"BT",
-			fill(picture.color),
-			`/F ${formatNumber(picture.size)} Tf`,
-			...rows.map(
-				({ text, x, y }) =>
-					`1 0 0 1 ${numbers([x, y])} Tm ${use.font.encodeText(text)} Tj`,
-			),
-			"ET",
-		);
-	}
-	parts.push("Q", "EMC");
-	return parts.join("\n");
-}
-
-function register(
-	widget: PDFDict,
-	picture: FieldPicture,
-	use: PictureFont | null,
-): PDFRef {
-	const { context } = widget;
-	const { width: w, height: h } = picture;
-	const turn = turnOf(widget);
-	return context.register(
-		context.flateStream(contentOf(picture, use), {
-			Type: "XObject",
-			Subtype: "Form",
-			BBox: [0, 0, w, h],
-			...(turn === 0
-				? {}
-				: { Matrix: [...turnedInto(turn, picture, [0, 0, 0, 0])] }),
-			Resources: use === null ? {} : { Font: { F: use.font.ref } },
-		}),
-	);
-}
-
-/** Bundled fonts for the pictures, each embedded once and only when needed. */
-class Fonts {
-	readonly #doc: PDFDocument;
-	readonly #load: FallbackFontLoader;
-	readonly #embedded = new Map<string, Promise<PDFFont>>();
-
-	constructor(doc: PDFDocument, load: FallbackFontLoader) {
-		this.#doc = doc;
-		this.#load = load;
-		doc.registerFontkit(fontkit);
-	}
-
-	metrics = async (style: FontStyle) => fieldFont(await this.#load(style));
-
-	embedded(style: FontStyle): Promise<PDFFont> {
-		const key = JSON.stringify([style.serif, style.bold, style.italic]);
-		const known = this.#embedded.get(key);
-		if (known !== undefined) {
-			return known;
-		}
-		const pending = this.#load(style).then((file) =>
-			this.#doc.embedFont(file, {
-				subset: true,
-				// One character, one glyph: the widths are counted like that.
-				features: { liga: false },
-			}),
-		);
-		this.#embedded.set(key, pending);
-		return pending;
-	}
-}
-
-async function drawValue(
-	{ dict }: Widget,
-	form: PDFDict | undefined,
-	content: FieldContent,
-	fonts: Fonts,
-): Promise<void> {
-	const look = lookOf(dict, form);
-	if (look === null) {
-		return;
-	}
-	const picture = pictureOf(look, content, await fonts.metrics(look.style));
-	const font = await fonts.embedded(look.style);
-	const ref = register(dict, picture, { font });
-	dict.set(name("AP"), dict.context.obj({ N: ref }));
-	if (content.kind === "items") {
-		dict.set(
-			name("TI"),
-			PDFNumber.of(firstItem(look, picture.size, content.items)),
-		);
-	}
-}
-
-// --- Kinds of fields -----------------------------------------------------------
-
-/** Items of a list: what is saved and what is shown (12.7.4.4). */
-function optionsOf(widget: PDFDict): { value: string; label: string }[] {
-	const list = fieldValue(widget, "Opt");
-	return list instanceof PDFArray
-		? list.asArray().map((entry) => {
-				const item = widget.context.lookup(entry);
-				const [value, label] =
-					item instanceof PDFArray
-						? [item.lookup(0), item.lookup(1)]
-						: [item, item];
-				return { value: textIn(value), label: textIn(label) };
-			})
-		: [];
-}
-
-async function writeChoice(
+function writeChoice(
 	widgets: readonly Widget[],
-	form: PDFDict | undefined,
 	values: readonly string[],
-	fonts: Fonts,
-): Promise<void> {
+): void {
 	const [first] = widgets;
 	if (first === undefined) {
 		return;
 	}
 	const { context } = first.dict;
-	const options = optionsOf(first.dict);
 	const strings = values.map((value) => PDFHexString.fromText(value));
 	const [only] = strings;
 	setValue(
 		widgets,
 		strings.length === 1 && only !== undefined ? only : context.obj(strings),
 	);
-	const chosen = options.flatMap(({ value }, i) =>
+	const chosen = optionsOf(first.dict).flatMap(({ value }, i) =>
 		values.includes(value) ? [i] : [],
 	);
 	for (const { dict } of widgets) {
@@ -272,35 +108,7 @@ async function writeChoice(
 			field.delete(name("I"));
 		}
 	}
-	const isList =
-		(numberOf(fieldValue(first.dict, "Ff")) & FIELD_FLAGS.combo) === 0;
-	const labels = values.map(
-		(value) => options.find((option) => option.value === value)?.label ?? value,
-	);
-	const content: FieldContent = isList
-		? {
-				kind: "items",
-				items: options.map(({ value, label }) => ({
-					text: label,
-					chosen: values.includes(value),
-				})),
-			}
-		: { kind: "text", text: labels.join(", ") };
-	for (const widget of widgets) {
-		await drawValue(widget, form, content, fonts);
-	}
 }
-
-const states = (widget: PDFDict): PDFDict | undefined => {
-	const normal = dictIn(widget, "AP")?.lookup(name("N"));
-	return normal instanceof PDFDict ? normal : undefined;
-};
-
-/** The name of the state "on", if the file has a picture of it. */
-const namedState = (widget: PDFDict): PDFName | undefined =>
-	states(widget)
-		?.keys()
-		.find((key) => key !== OFF);
 
 function writeButton(
 	widgets: readonly Widget[],
@@ -327,15 +135,8 @@ function writeButton(
 		const isOn =
 			box !== undefined && (ref === box.ref || (together && own === state));
 		dict.set(name("AS"), isOn ? own : OFF);
-		if (isOn && states(dict)?.has(own) !== true) {
-			const look = lookOf(dict, form);
-			if (look !== null) {
-				const mark = isRadio ? "dot" : "tick";
-				const normal = dict.context.obj({});
-				normal.set(own, register(dict, markPicture(look, mark, true), null));
-				normal.set(OFF, register(dict, markPicture(look, mark, false), null));
-				dict.set(name("AP"), dict.context.obj({ N: normal }));
-			}
+		if (isOn) {
+			drawMark(dict, form, own);
 		}
 	}
 }
@@ -344,22 +145,20 @@ async function writeValue(
 	widgets: readonly Widget[],
 	form: PDFDict | undefined,
 	value: FieldValue,
-	fonts: Fonts,
+	drawing: FieldDrawing,
 ): Promise<void> {
-	switch (value.kind) {
-		case "text": {
-			const text = value.text.normalize("NFC").replace(/\r\n?|\n/gu, "\r");
-			setValue(widgets, PDFHexString.fromText(text));
-			for (const widget of widgets) {
-				const format = numberFormatOf(widget.dict);
-				await drawValue(widget, form, textContent(text, format), fonts);
-			}
-			return;
-		}
-		case "choice":
-			return writeChoice(widgets, form, value.values, fonts);
-		case "button":
-			return writeButton(widgets, form, value.chosen?.id ?? null);
+	if (value.kind === "button") {
+		writeButton(widgets, form, value.chosen?.id ?? null);
+		return;
+	}
+	if (value.kind === "text") {
+		const text = value.text.normalize("NFC").replace(/\r\n?|\n/gu, "\r");
+		setValue(widgets, PDFHexString.fromText(text));
+	} else {
+		writeChoice(widgets, value.values);
+	}
+	for (const { dict } of widgets) {
+		await drawing.drawValue(dict);
 	}
 }
 
@@ -382,10 +181,10 @@ export async function writeFields(
 		// The older description holds the values too and Reader would prefer it.
 		removeXfa(doc);
 		const form = dictIn(doc.catalog, "AcroForm");
-		const fonts = new Fonts(doc, loadFont);
+		const drawing = new FieldDrawing(doc, loadFont);
 		const widgets = widgetsByName(doc, values);
 		for (const [key, value] of values) {
-			await writeValue(widgets.get(key) ?? [], form, value, fonts);
+			await writeValue(widgets.get(key) ?? [], form, value, drawing);
 		}
 		return ok(await doc.save({ updateFieldAppearances: false }));
 	} catch {

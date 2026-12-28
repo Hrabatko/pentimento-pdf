@@ -21,7 +21,7 @@ The documents in the pictures are made up.
 - **Hide personal data:** save a copy with labels (e.g. [NAME 1]) instead of names, account numbers, phone numbers and other data, or copy the text with the labels, for example for an AI model. The program suggests birth numbers, company IDs, accounts, phone numbers and emails; you mark names, companies and addresses and the program finds their other places. Black out a signature, a logo or part of a scan with a rectangle.
 - **Rewrite existing text** in a PDF, line by line — the old text is really removed and the new one is written in the same font, size and colour. It also works inside embedded objects (e.g. PDFs exported from PowerPoint).
 - **Add new text**, for example your name and address in a form without fields — choose the font, size and colour, move it by dragging or delete it.
-- **Fill in forms:** click a field and type, tick a box or choose from a list. The program does the usual calculations (sum, product, average) itself, and the saved form can still be changed in Adobe Reader.
+- **Fill in forms:** click a field and type, tick a box or choose from a list. The program does the usual calculations (sum, product, average) itself, and the saved form can still be changed in Adobe Reader. A finished form can also be saved as a locked copy, where the data are ordinary text.
 - **Images to PDF:** turn photos and scans (JPG, PNG) into a new PDF, or insert them into an open document.
 - **Pages:** rotate, delete, reorder by drag and drop, insert pages from another PDF, extract pages to a new file.
 - **Merge and split** files (after every page, every N pages or by page ranges).

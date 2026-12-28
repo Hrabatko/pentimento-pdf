@@ -12,10 +12,13 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - For your security the program deliberately never runs scripts inside documents. When a form needs them for a calculation or a check, the program tells you and the result can be filled in by hand.
 - After a click on a button in a form or on a place for a digital signature, the program says what to do with it.
 - When only Adobe Reader can show a form, the program says so right after opening it.
+- A filled-in form can be saved as a locked copy ("⋯ → Save locked copy…"): the data in it are ordinary text of the page and it has no fields or scripts. The open form stays as it was and can still be filled in.
+- The welcome screen also mentions filling in forms.
 - The "Hide personal data" panel is simpler and clearer: every item has one row with an icon, its label and the number of places, and the top of the panel says how much will be hidden. Similar forms, renaming the label and the individual places appear after a click on the row.
 - Hidden data have a colour by what they are, in the panel and on the page: names purple, companies green, other data blue and similar forms to check orange.
 - Data divided into two lines have just one black box with the label in the saved copy; no empty black box is left in the other line.
 - A click on a marked place on the page shows its item in the panel, and a click on an eye in the panel shows the place in the document.
+- Fixed: "Hide personal data" didn't see filled-in values in forms that leave drawing them to the reader; they couldn't be hidden and were missing in the copy.
 - Fixed: when an added text lay over a placed signature, the Delete key deleted the signature instead of the selected text.
 - Fixed: after changing the language, the labels of data already in the list stayed in the previous one (e.g. [JMÉNO 1] instead of [NAME 1]).
 

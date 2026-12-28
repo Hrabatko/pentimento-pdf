@@ -60,6 +60,27 @@ Dávka 1 prošla ručním testem vlastníka 2026-12-28.
 | 12  | ⋯ → **O programu**                                                             | Je tam věta, že program skripty uvnitř dokumentů záměrně nespouští                                                 | Skripty 2     |
 | 13  | Vlastní formulář s výpočty nebo datem: vyplnit první pole                      | Když formulář potřebuje skript, program na to jednou upozorní; výsledek, který by počítal skript, jde napsat ručně | Výpočty 3     |
 
-### Co v této dávce ještě není
+Dávka 2 prošla ručním testem vlastníka 2026-12-28.
 
-- Uzamčená kopie a návaznost na ostatní funkce – dávka 3.
+## Dávka 3 – uzamčená kopie a návaznost na ostatní funkce
+
+### Příprava
+
+1. Zavřít program, pokud běží, a znovu spustit `spustit.cmd`.
+2. Zkopírovat `tests/data/formular-k-vyplneni.pdf` na plochu pod názvem `Formulář.pdf` (stejný jako v dávce 2).
+
+### Kroky
+
+| #   | Krok                                                                           | Očekávaný výsledek                                                                                            | Kritérium   |
+| --- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ----------- |
+| 1   | Spustit program bez dokumentu                                                  | Na úvodní obrazovce je „Vyplnění formulářů a doplnění textu“                                                  | –           |
+| 2   | Otevřít `Formulář.pdf` a vyplnit několik polí včetně políčka, přepínače a ceny | Jako v dávkách 1 a 2                                                                                          | –           |
+| 3   | ⋯ → **Uložit uzamčenou kopii…**                                                | Program nabídne název „Formulář – uzamčeno.pdf“                                                               | Kopie 1, 3  |
+| 4   | V dialogu vybrat původní `Formulář.pdf` a potvrdit přepsání                    | Program řekne, že původní soubor nejde přepsat, a nabídne jiný název; `Formulář.pdf` se nezmění               | Kopie 3     |
+| 5   | Uložit kopii pod nabídnutým názvem                                             | Zpráva o uložení; otevřený formulář jde dál vyplňovat a jeho změny jsou pořád neuložené                       | Kopie 1     |
+| 6   | Otevřít kopii v Adobe Readeru                                                  | Vypadá stejně jako vyplněný formulář, jen bez podbarvení a červeného okraje; do polí se nedá psát             | Kopie 1, 2  |
+| 7   | V Readeru vybrat myší vyplněné jméno a zkopírovat ho                           | Jde to jako u každého jiného textu, i s háčky                                                                 | Kopie 1     |
+| 8   | Otevřít kopii v Pentimentu a podívat se do nabídky ⋯                           | „Uložit uzamčenou kopii…“ ani „Zvýraznit pole formuláře“ v ní nejsou; jméno jde přepsat přes **Upravit text** | Kopie 1     |
+| 9   | Ve formuláři přesunout stranu 2 na začátek, otočit ji a vyplnit na ní „Klient“ | Pole sedí na svém místě, dřív vyplněné hodnoty zůstaly                                                        | Návaznost 4 |
+| 10  | Nastavit formuláři heslo, uložit uzamčenou kopii a otevřít ji                  | Kopie chce stejné heslo                                                                                       | Návaznost 6 |
+| 11  | Vlastní vyplněný formulář: uložit uzamčenou kopii a otevřít ji v Readeru       | Všechny údaje jsou vidět a na svém místě                                                                      | Kopie 2     |

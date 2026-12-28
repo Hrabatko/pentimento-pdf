@@ -105,6 +105,7 @@ const ui = {
 	redo: element("redo-button", HTMLButtonElement),
 	save: element("save-button", HTMLButtonElement),
 	saveAs: element("save-as-button", HTMLButtonElement),
+	lockedCopy: element("locked-copy-button", HTMLButtonElement),
 	split: element("split-button", HTMLButtonElement),
 	password: element("password-button", HTMLButtonElement),
 	properties: element("properties-button", HTMLButtonElement),
@@ -191,6 +192,7 @@ const editor = new Editor({
 		redo: ui.redo,
 		save: ui.save,
 		saveAs: ui.saveAs,
+		lockedCopy: ui.lockedCopy,
 		split: ui.split,
 		password: ui.password,
 		properties: ui.properties,
@@ -222,6 +224,7 @@ const formMode = new FormMode({
 	onFilled: (pages) => editor.fieldsFilled(pages),
 	onForm: (hasFields) => {
 		ui.highlightFields.hidden = !hasFields;
+		ui.lockedCopy.hidden = !hasFields;
 	},
 	showMessage,
 });

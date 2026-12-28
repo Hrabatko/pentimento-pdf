@@ -2,6 +2,7 @@
 // same way, so that what the search found is found in the copy again. Only one
 // page at a time is held in memory.
 import { PDFDocument, type PDFPage } from "@cantoo/pdf-lib";
+import { flattenFields } from "../forms/flat-fields.ts";
 import { fail, ok, type Result } from "../result.ts";
 import {
 	type PageUnits,
@@ -9,7 +10,6 @@ import {
 	readPageUnits,
 } from "../text/content-units.ts";
 import type { FallbackFontLoader } from "../text/text-edit.ts";
-import { flattenFields } from "./flat-fields.ts";
 import { readFlow, type SourcedFlow } from "./page-flow.ts";
 
 export type HidingError =
@@ -41,7 +41,7 @@ export async function openForHiding(
 ): Promise<Result<PDFDocument, HidingError>> {
 	try {
 		const doc = await PDFDocument.load(bytes, { updateMetadata: false });
-		await flattenFields(doc, loadFont);
+		await flattenFields(doc, loadFont, { signatures: false });
 		return ok(doc);
 	} catch {
 		return fail({ kind: "load-failed" });
