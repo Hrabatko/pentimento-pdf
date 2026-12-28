@@ -43,7 +43,7 @@ Kritéria označená **(A)** jsou podle chování Adobe Readeru/Acrobatu (pravid
 
 ### Skripty se záměrně nespouští
 
-Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti, ne chybějící funkce, a uživatel se to má dozvědět (požadavek vlastníka 2026-12-28). Místa navrhl Claude Code **(N)**:
+Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (skript je častá cesta, kterou PDF nese malware), ne chybějící funkce, a uživatel se to má dozvědět (požadavek vlastníka 2026-12-28). Texty nesmí slibovat ochranu před viry: program není antivirus. Místa navrhl Claude Code **(N)**:
 
 - [ ] Hláška u výpočtu, kontroly nebo tlačítka, které skript potřebuje, řekne i důvod: skripty z dokumentů program kvůli bezpečnosti nespouští.
 - [ ] „⋯ → O programu“ má větu, že program skripty v dokumentech záměrně nespouští.
@@ -64,6 +64,7 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti, n
 - [ ] „⋯ → Uložit uzamčenou kopii…“ uloží nový soubor, kde jsou vyplněné údaje běžný text stránky a pole v něm nejsou. Otevřený dokument se nezmění.
 - [ ] Kopie vypadá na obrazovce i ve čtečce PDF ve Windows stejně jako vyplněný formulář, jen bez podbarvení. **(N)**
 - [ ] Název kopie program nabídne se slovem „uzamčeno“ a původní soubor jí nepřepíše. **(N)**
+- [ ] V uzamčené kopii nejsou žádné skripty, takže je nespustí ani jiný program, ve kterém ji příjemce otevře. **(N)**
 
 ### Zvláštní formuláře
 
