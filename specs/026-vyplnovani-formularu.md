@@ -50,6 +50,7 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti, n
 - [ ] README (česky i anglicky) to uvádí v oddílu „Soukromí a bezpečnost“ (dnes „Soukromí“) a v „Co neumí“ u formulářů.
 - [ ] Popis v Microsoft Storu to uvádí vedle věty, že soubory neopustí počítač.
 - [ ] Automatický test otevře dokument se skripty (při otevření, v poli, na tlačítku) a ověří, že se žádný nespustil.
+- [ ] Část pdf.js, která umí skripty spouštět, není ani v sestaveném programu; hlídá to test.
 
 ### Uložení a Zpět
 
@@ -118,7 +119,8 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti, n
 
 - Je to dynamický XFA. Obyčejná stránka v souboru je jediná a obsahuje jen výzvu „Please wait…“; vyplňovacích polí, která tahle specifikace řeší, je v něm nula.
 - Skutečný formulář má 11 stránek, asi 500 polí a 889 skriptů, z toho 95 výpočtů a 124 kontrol. pdf.js ho umí rozložit na stránky, ale bez skriptů by nepočítal ani nehlídal správnost. Vyplněný úřední formulář s chybným součtem je horší než žádný, proto návrh nechává tyto formuláře na Readeru.
-- Dnes program skripty nespouští: část pdf.js, která to umí, v něm vůbec není a okno programu cizí kód zakazuje. Nová kritéria to hlídají testem a říkají to uživateli.
+- Dnes program skripty nespouští: spouštění v pdf.js není zapnuté a okno programu cizí kód zakazuje. Soubory motoru na skripty (`quickjs-eval`, asi 0,5 MB) se ale do programu kopírují s ostatními daty pdf.js, i když je nic nepoužívá; při stavbě se vynechají. Nová kritéria to hlídají testem a říkají to uživateli.
+- Ani se zapnutými skripty by pdf.js tenhle typ formuláře nepočítal: skripty XFA jen přečte, ale nespouští.
 - Ke stavbě: některé formuláře mají zvláštní povolení pro Reader (`/Perms`), které po změně souboru přestane platit. Co na to Reader řekne, se musí ověřit ručně.
 
 2026-12-28 (odhad Claude Code): 3 dávky.
