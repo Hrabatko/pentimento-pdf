@@ -58,5 +58,9 @@
 		"typescript": "7.0.2",
 		"vite": "8.4.2"
 	},
+	"overrides": {
+		"tar": "8.1.8",
+		"semver@~7.7.3": "7.8.6"
+	},
 	"main": "dist-electron/main.cjs"
 }

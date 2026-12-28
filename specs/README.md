@@ -271,3 +271,5 @@ Pravidlo pro novinky: každá patří k jedné ze tří věcí – opravit, vypl
 2026-12-28 (rozhodnutí vlastníka): před vydáním 1.4.0 se staví ještě další funkce. Na řadě je vyplňování formulářů (026); vlastník ho téhož dne schválil jako milník M23, bez spouštění skriptů.
 
 2026-12-28: 026 (M23) je hotová, ručně otestovaná a sloučená do `main`; vyjde spolu s 028 ve verzi 1.4.0.
+
+2026-12-28 (rozhodnutí vlastníka): před vydáním 1.4.0 se aktualizuje Electron na 45.8.2 a vývojové nástroje (větev `udrzba-2026-12-28`). Oprava zápisu z 2026-12-21: novější Electron vyjmenované bezpečnostní opravy má, jen je uvádí Google u Chromu, ne Electron ([`docs/zavislosti.md`](../docs/zavislosti.md)).

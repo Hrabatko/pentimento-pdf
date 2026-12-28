@@ -18,6 +18,7 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Skrývané údaje mají v panelu i na stránce barvu podle druhu: jména fialovou, firmy zelenou, ostatní modrou a podobné tvary ke kontrole oranžovou.
 - Údaj rozdělený do dvou řádků má v uložené kopii jen černé pole se štítkem; prázdné černé pole ve druhém řádku už nezůstane.
 - Kliknutí na vyznačené místo na stránce ukáže jeho údaj v panelu a kliknutí na oko v panelu ukáže dané místo v dokumentu.
+- Program běží na aktualizovaném Electronu 45.8.2 s bezpečnostními opravami zabudovaného prohlížeče; aktualizované jsou i nástroje pro sestavení a testy.
 - Opraveno: „Skrýt citlivé údaje“ nevidělo vyplněné hodnoty ve formulářích, které jejich kreslení nechávají na čtečce; nešly skrýt a v kopii chyběly.
 - Opraveno: když přidaný text ležel přes vložený podpis, klávesa Delete smazala podpis místo vybraného textu.
 - Opraveno: po změně jazyka zůstaly štítky už přidaných údajů v původním jazyce (např. [JMÉNO 1] místo [NAME 1]).
