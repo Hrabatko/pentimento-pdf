@@ -231,16 +231,20 @@ function rowsOf(
 		.filter(({ text: char }) => char.trim() !== "");
 }
 
+/** How many items a list shows at once. */
+export function itemsSeen(look: FieldLook, size: number): number {
+	// The letters of the last one must fit in, not the gap below them.
+	const room = look.height - 2 * padding(look) - size;
+	return 1 + Math.max(0, Math.floor(room / (LINE_HEIGHT * size)));
+}
+
 /** The first item a list shows: the chosen one must be seen. */
 export function firstItem(
 	look: FieldLook,
 	size: number,
 	items: readonly { chosen: boolean }[],
 ): number {
-	const seen = Math.max(
-		1,
-		Math.floor((look.height - 2 * padding(look)) / (LINE_HEIGHT * size)),
-	);
+	const seen = itemsSeen(look, size);
 	const chosen = items.findIndex((item) => item.chosen);
 	return clamp(chosen - seen + 1, 0, Math.max(0, items.length - seen));
 }

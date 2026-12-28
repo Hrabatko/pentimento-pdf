@@ -2106,6 +2106,30 @@ select.form-control option {
 	color: #1b1b1b;
 }
 
+/* Its rows are the same as on the page (field-picture.ts). Seen already under
+   the mouse: in a list from another program they may lie elsewhere, and the
+   click must hit the item the user sees. */
+.form-list.form-control:hover {
+	opacity: 1;
+}
+
+.form-field:has(.form-list:hover:not(:focus)) {
+	outline: 1px solid #005fb8;
+}
+
+.form-list.form-control option {
+	height: var(--row);
+	min-height: 0;
+	padding: 0 var(--side);
+	background: none;
+	/* The browser would write a chosen one in white. */
+	-webkit-text-fill-color: var(--ink);
+}
+
+.form-list.form-control option:checked {
+	background: linear-gradient(rgb(153 193 218), rgb(153 193 218));
+}
+
 .form-control > .form-combo {
 	box-sizing: border-box;
 	flex: 1;

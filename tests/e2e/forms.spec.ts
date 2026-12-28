@@ -114,6 +114,30 @@ async function valuesIn(bytes: Uint8Array): Promise<Record<string, unknown>> {
 	return values;
 }
 
+/** The middle of the blue band of the chosen item, from the top of the box. */
+async function chosenRow(page: Page, of: { label: string }): Promise<number> {
+	const image = await box(page, of).screenshot();
+	return page.evaluate(async (png) => {
+		const loaded = new Image();
+		loaded.src = `data:image/png;base64,${png}`;
+		await loaded.decode();
+		const canvas = new OffscreenCanvas(loaded.width, loaded.height);
+		const context = canvas.getContext("2d");
+		context?.drawImage(loaded, 0, 0);
+		// On the right, where there are no letters; without the frame.
+		const x = loaded.width - 20;
+		const found: number[] = [];
+		for (let y = 3; y < loaded.height - 3; y++) {
+			const [red = 0, , blue = 0] =
+				context?.getImageData(x, y, 1, 1).data ?? [];
+			if (blue - red > 60) {
+				found.push(y);
+			}
+		}
+		return ((found.at(0) ?? -99) + (found.at(-1) ?? -99) + 1) / 2;
+	}, image.toString("base64"));
+}
+
 /** The share of the box that isn't white, in the page and over it. */
 async function ink(page: Page, of: { label: string }): Promise<number> {
 	const image = await box(page, of).screenshot();
@@ -243,6 +267,81 @@ test.describe("vyplnění (026)", () => {
 			barva: "žlutozelená",
 			dny: ["ut", "ct"],
 		});
+	});
+
+	test("seznam: řádky jsou při vybírání tam, kde na stránce, a klikne se na ten, který je vidět", async ({
+		page,
+	}) => {
+		await openForm(page);
+		const list = field(page, FILLABLE.days);
+		const leave = () => field(page, FILLABLE.name).focus();
+		const at = await list.boundingBox();
+		const [left, top] = [at?.x ?? 0, at?.y ?? 0];
+		const rows = new Map<string, number>();
+		for (const [value] of FILLABLE.days.options) {
+			await list.selectOption(value);
+			await list.focus();
+			const chosen = await chosenRow(page, FILLABLE.days);
+			await leave();
+			await expect(picture(page, FILLABLE.days)).toBeVisible();
+			await page.mouse.move(left - 50, top);
+			await expect
+				.poll(async () =>
+					Math.abs((await chosenRow(page, FILLABLE.days)) - chosen),
+				)
+				.toBeLessThan(1.5);
+			rows.set(value, await chosenRow(page, FILLABLE.days));
+		}
+		// All four fit in, so each has a place of its own.
+		expect([...rows.values()]).toEqual(
+			[...new Set(rows.values())].sort((a, b) => a - b),
+		);
+		for (const [value, y] of [...rows].reverse()) {
+			await page.mouse.click(left + 40, top + y);
+			await expect(list).toHaveValues([value]);
+			expect(Math.abs((await chosenRow(page, FILLABLE.days)) - y)).toBeLessThan(
+				1.5,
+			);
+			await leave();
+		}
+	});
+
+	test("dlouhý seznam: kolečkem dolů, kliknutí vybere položku pod myší a zůstane vidět", async ({
+		page,
+	}) => {
+		const doc = await fillableForm();
+		const list = annotationRefs(doc.getPage(0))
+			.map((ref) => doc.context.lookup(ref, PDFDict))
+			.find((widget) => fieldName(widget) === "dny");
+		const items = Array.from({ length: 12 }, (_, i) => `Položka ${i + 1}`);
+		list?.set(
+			PDFName.of("Opt"),
+			doc.context.obj(items.map((item) => PDFHexString.fromText(item))),
+		);
+		await gotoApp(page);
+		await openBytes(page, "dlouhy-seznam.pdf", await doc.save(AS_IS));
+		await expectOpened(page, "dlouhy-seznam.pdf", 2);
+		const days = field(page, FILLABLE.days);
+		await expect(days).toBeEnabled();
+		const at = await days.boundingBox();
+		const [left, top, height] = [at?.x ?? 0, at?.y ?? 0, at?.height ?? 0];
+		await page.mouse.move(left + 40, top + height / 2);
+		await page.mouse.wheel(0, 2000);
+		const scrolled = () => days.evaluate((element) => element.scrollTop);
+		await expect.poll(scrolled).toBeGreaterThan(100);
+		await page.mouse.click(left + 40, top + height - 8);
+		await expect(days).toHaveValues(["Položka 12"]);
+
+		await field(page, FILLABLE.name).focus();
+		await page.mouse.move(left - 50, top);
+		const row = () => chosenRow(page, FILLABLE.days);
+		await expect.poll(row).toBeGreaterThan(height / 2);
+		// The mouse over it doesn't move the rows, so the click hits the same one.
+		const y = await row();
+		await page.mouse.move(left + 40, top + y);
+		expect(Math.abs((await row()) - y)).toBeLessThan(2);
+		await page.mouse.click(left + 40, top + y - 18);
+		await expect(days).toHaveValues(["Položka 11"]);
 	});
 
 	test("omezení polí: délka, políčka po znaku, heslo, jen ke čtení", async ({

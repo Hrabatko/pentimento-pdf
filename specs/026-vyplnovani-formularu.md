@@ -144,3 +144,5 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (s
 - **Formulář s oběma popisy (pole i XFA):** při zápisu se starší popis XFA odstraní, aby Reader neukázal staré hodnoty. Samostatně se to ověří v dávce 2.
 - **Rychlost:** dokument s 200 stránkami a 4 000 poli se otevře do 2 s a potvrzení pole trvá do půl sekundy (hlídá test).
 - **Zbývá na dávku 2:** Tab v pořadí polí i přes hranici stránky, výpočty a tvar čísel, hlášky u tlačítek, podpisu a skriptů, formuláře jen pro Reader. **Na dávku 3:** uzamčená kopie.
+
+2026-12-28 (zjištění vlastníka při ručním testu dávky 1): seznam „Dny“ se choval divně. Během vybírání měl vyšší řádky než na stránce, takže po kliknutí poskočil a dole šel vybrat jiný den; po výběru posledního dne zmizel první. Opraveno: řádky i barva výběru jsou stejné jako na stránce a řádek, který se vejde až na mezeru pod písmem, seznam neposune. Velikost seznamu určuje formulář; dočasně roztáhnout při vybírání by šel, zatím se to nedělá.

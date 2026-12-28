@@ -3,6 +3,8 @@
 // user is in it; otherwise the page shows the value.
 import {
 	type FieldFont,
+	firstItem,
+	itemsSeen,
 	LINE_HEIGHT,
 	padding,
 	textSize,
@@ -209,8 +211,17 @@ function selectControl(
 	if (field.isList) {
 		// At least two rows: one would make a drop-down box of it.
 		element.size = Math.max(2, field.options.length);
+		element.classList.add("form-list");
 	}
 	dress(element, field, String(LINE_HEIGHT));
+	if (field.isList) {
+		// The colour of a chosen item reaches from side to side.
+		const side = `calc(var(--unit) * ${padding(field.look)}px)`;
+		element.style.setProperty("--side", side);
+		element.style.setProperty("--row", `${LINE_HEIGHT}em`);
+		element.style.setProperty("--ink", element.style.color);
+		element.style.padding = `${side} 0`;
+	}
 	const values = new Set(field.values);
 	const add = (value: string, label: string): void => {
 		const option = document.createElement("option");
@@ -240,6 +251,33 @@ function selectControl(
 		}
 	};
 	show(field.values);
+	let size = 0;
+	/** Shows the items the page shows, so that a click hits the one seen. */
+	const align = (): void => {
+		if (field.isList && size > 0) {
+			const items = [...element.options].map((o) => ({ chosen: o.selected }));
+			const pixels = Number.parseFloat(getComputedStyle(element).fontSize);
+			element.scrollTop =
+				firstItem(field.look, size, items) * LINE_HEIGHT * pixels;
+		}
+	};
+	element.addEventListener("pointerenter", () => {
+		if (document.activeElement !== element) {
+			align();
+		}
+	});
+	element.addEventListener("focus", () => {
+		// The mouse may have scrolled it before the click.
+		if (!element.matches(":hover")) {
+			align();
+		}
+	});
+	element.addEventListener("scroll", () => {
+		if (size > 0 && element.length <= itemsSeen(field.look, size)) {
+			// The browser would move the list to show the gap below the last item.
+			element.scrollTop = 0;
+		}
+	});
 	let isAgain = false;
 	element.addEventListener("change", () => {
 		const chosen = [...element.selectedOptions]
@@ -268,7 +306,10 @@ function selectControl(
 				show(value.values);
 			}
 		},
-		useFont: (font) => setSize(element, textSize(field.look, "", font)),
+		useFont: (font) => {
+			size = textSize(field.look, "", font);
+			setSize(element, size);
+		},
 		hasChange: () => false,
 		confirm: () => undefined,
 	};
