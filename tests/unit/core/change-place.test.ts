@@ -16,6 +16,7 @@ import {
 	stepPlace,
 } from "../../../src/core/document-session.ts";
 import { NO_VALUES } from "../../../src/core/forms/field-values.ts";
+import { NO_FORM } from "../../../src/core/forms/form-facts.ts";
 import { deletePages, rotatePages } from "../../../src/core/pdf-editing.ts";
 import { cs } from "../czech.ts";
 
@@ -30,6 +31,7 @@ async function session(): Promise<DocumentSession> {
 			bytes: await doc.save(),
 			pageCount: 5,
 			signed: false,
+			form: NO_FORM,
 			wasEncrypted: false,
 		},
 		null,
@@ -159,6 +161,7 @@ describe("mění úprava místa stránek (Z-025)", () => {
 		bytes: new Uint8Array(),
 		pageCount,
 		values: NO_VALUES,
+		form: NO_FORM,
 		password: null,
 		change: null,
 	});

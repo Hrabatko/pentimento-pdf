@@ -84,6 +84,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"about.publisher": "Publisher: {publisher}",
 	"about.description":
 		"A free Windows program for editing PDFs. Your files never leave your computer: the program sends nothing and collects no data.",
+	"about.scripts":
+		"The program deliberately never runs scripts inside documents, for your security.",
 	"about.license":
 		"Free software under the GNU GPL version 3 or later ({license}). It comes with absolutely no warranty.",
 	"about.showLicense": "Program license",
@@ -647,4 +649,16 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"Anyone could read a password in the file, so the app doesn't write it into the form.",
 	"form.missingCharacters":
 		"The app can't write these characters into the field: {characters}. The field keeps its previous value.",
+	"form.notNumber":
+		"This field takes a number. The field keeps its previous value.",
+	"form.scripts":
+		"Some calculations or checks in this form are done by a script. For your security the app doesn't run scripts from documents, so please fill in or check the results yourself.",
+	"form.scriptButton":
+		"This button runs a script. For your security the app doesn't run scripts from documents.",
+	"form.button":
+		"Buttons in the form do nothing here: they don't send or clear it. Save the filled-in form and send it yourself, for example by e-mail.",
+	"form.signature":
+		"To sign with a certificate, use the free Adobe Reader. To add a picture of your signature, use the “Sign” button.",
+	"form.needsAdobe":
+		"Only Adobe Reader can show and fill in this form. The document has just a page asking you to open it there.",
 };

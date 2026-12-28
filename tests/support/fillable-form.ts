@@ -71,6 +71,15 @@ export const FILLABLE = {
 		box: [200, 185, 400, 207],
 		turnedBox: [200, 300, 222, 500],
 	},
+	quantity: { label: "Počet kusů", box: [200, 150, 300, 172] },
+	/** A number with two decimals and a currency. */
+	price: { label: "Cena za kus", box: [200, 118, 300, 140] },
+	/** The quantity times the price, calculated by the form. */
+	total: { label: "Celkem", box: [200, 86, 300, 108] },
+	/** To sign with a certificate. */
+	signature: { label: "Podpis", box: [200, 40, 400, 76] },
+	/** Only with `scripts`: calculated by a script no app but Adobe's knows. */
+	discount: { label: "Sleva", box: [440, 118, 520, 140] },
 } as const;
 
 export const READ_ONLY_VALUE = "2026-001";
@@ -93,7 +102,24 @@ function circle(middle: number, radius: number): string {
 	].join(" ");
 }
 
-async function build(filled: boolean): Promise<PDFDocument> {
+export interface FillableOptions {
+	/** The client's name is there already, without a picture. */
+	readonly filled?: boolean;
+	/** Also scripts the app doesn't know; each would show that it has run. */
+	readonly scripts?: boolean;
+	/** Also the older description of the form (XFA). */
+	readonly xfa?: boolean;
+}
+
+/** What a script would do if it ran. */
+export const RAN = "SPUŠTĚNO";
+const SCRIPT = `app.alert("${RAN}"); this.getField("jmeno").value = "${RAN}";`;
+
+async function build({
+	filled = false,
+	scripts = false,
+	xfa = false,
+}: FillableOptions): Promise<PDFDocument> {
 	const doc = await PDFDocument.create();
 	doc.registerFontkit(fontkit);
 	const { context } = doc;
@@ -156,6 +182,7 @@ async function build(filled: boolean): Promise<PDFDocument> {
 		return ref;
 	};
 	const text = (value: string) => PDFHexString.fromText(value);
+	const script = (code: string) => ({ S: "JavaScript", JS: text(code) });
 
 	field("jmeno", FILLABLE.name, { FT: "Tx" });
 	field("castka", FILLABLE.amount, { FT: "Tx", Ff: 1 << 1, Q: 2 });
@@ -256,7 +283,7 @@ async function build(filled: boolean): Promise<PDFDocument> {
 		FT: "Btn",
 		Ff: 1 << 16,
 		MK: { BC: GREY, CA: text(FILLABLE.button.label) },
-		A: { S: "JavaScript", JS: PDFString.of('app.alert("Skript formuláře")') },
+		A: script(SCRIPT),
 	});
 
 	const client = context.register(
@@ -286,6 +313,53 @@ async function build(filled: boolean): Promise<PDFDocument> {
 		font: label,
 	});
 
+	// Written the way Acrobat writes them.
+	const money = '2, 2, 0, 0, " K\\u010d", false';
+	const number = {
+		FT: "Tx",
+		Q: 2,
+	};
+	const moneyEvents = {
+		F: script(`AFNumber_Format(${money});`),
+		K: script(`AFNumber_Keystroke(${money});`),
+	};
+	field("pocet", FILLABLE.quantity, number);
+	field("cena", FILLABLE.price, { ...number, AA: moneyEvents });
+	const total = field("celkem", FILLABLE.total, {
+		...number,
+		Ff: 1,
+		AA: {
+			...moneyEvents,
+			C: script('AFSimple_Calculate("PRD", new Array ("pocet", "cena"));'),
+		},
+	});
+	field("podpis", FILLABLE.signature, { FT: "Sig" });
+	if (scripts) {
+		field("sleva", FILLABLE.discount, {
+			...number,
+			Ff: 1,
+			AA: {
+				C: script(`${SCRIPT} event.value = 5;`),
+				F: script(SCRIPT),
+				K: script(SCRIPT),
+				V: script(SCRIPT),
+				Fo: script(SCRIPT),
+				Bl: script(SCRIPT),
+				E: script(SCRIPT),
+			},
+		});
+		doc.catalog.set(PDFName.of("OpenAction"), context.obj(script(SCRIPT)));
+		doc.catalog.set(
+			PDFName.of("Names"),
+			context.obj({
+				JavaScript: { Names: [PDFString.of("start"), script(SCRIPT)] },
+			}),
+		);
+		first.node.set(PDFName.of("AA"), context.obj({ O: script(SCRIPT) }));
+	}
+
+	// The fields beside each other follow one another, whatever their order is.
+	first.node.set(PDFName.of("Tabs"), PDFName.of("R"));
 	for (const [page, refs] of boxes) {
 		page.node.set(PDFName.of("Annots"), context.obj(refs));
 	}
@@ -295,11 +369,15 @@ async function build(filled: boolean): Promise<PDFDocument> {
 			Fields: fields,
 			DA: PDFString.of("/Helv 0 Tf 0 g"),
 			DR: { Font: { Helv: helvetica.ref, HeBo: bold.ref } },
+			CO: [total],
+			...(xfa
+				? { XFA: context.register(context.flateStream("<xdp:xdp/>")) }
+				: {}),
 		}),
 	);
 	return doc;
 }
 
-/** `filled` = the client's name is there already, without a picture. */
-export const fillableForm = ({ filled = false } = {}): Promise<PDFDocument> =>
-	build(filled);
+export const fillableForm = (
+	options: FillableOptions = {},
+): Promise<PDFDocument> => build(options);

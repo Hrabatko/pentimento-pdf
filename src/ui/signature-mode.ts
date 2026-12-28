@@ -388,20 +388,32 @@ export class SignatureMode {
 			this.deselect();
 			return;
 		}
+		const hit = await this.signatureAt(target);
+		if (hit === undefined) {
+			this.deselect();
+			return;
+		}
+		this.select(hit);
+	}
+
+	private async signatureAt(
+		target: PagePoint,
+	): Promise<PlacedSignature | undefined> {
 		const list = await this.signatures();
 		// The last placed one is on top: when overlapping, a click selects it first.
-		const hit = [...list]
+		return [...list]
 			.reverse()
 			.find(
 				(signature) =>
 					signature.pageIndex === target.pageIndex &&
 					inside(signature.box, target.pdfX, target.pdfY),
 			);
-		if (hit === undefined) {
-			this.deselect();
-			return;
-		}
-		this.select(hit);
+	}
+
+	/** Does the click belong to a signature, not to the form under it (026)? */
+	async takesClick(event: ClickPoint): Promise<boolean> {
+		const target = pagePoint(this.deps.view, event);
+		return target !== null && (await this.signatureAt(target)) !== undefined;
 	}
 
 	private select(signature: PlacedSignature): void {

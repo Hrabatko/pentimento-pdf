@@ -5,12 +5,14 @@ import {
 	PDFArray,
 	PDFContentStream,
 	PDFDict,
+	PDFHexString,
 	PDFName,
 	PDFNumber,
 	type PDFObject,
 	type PDFPage,
 	PDFRawStream,
 	PDFRef,
+	PDFString,
 } from "@cantoo/pdf-lib";
 import { dictIn } from "../text/fonts.ts";
 import { type Box, boxAround } from "../text/geometry.ts";
@@ -45,6 +47,34 @@ export function fieldValue(field: PDFDict, key: string): PDFObject | undefined {
 	}
 	return undefined;
 }
+
+/** The text of a string; empty when it isn't one. */
+export const textIn = (value: PDFObject | undefined): string =>
+	value instanceof PDFString || value instanceof PDFHexString
+		? value.decodeText()
+		: "";
+
+/** The full name of a field: names from the top one joined by dots (12.7.3.2). */
+export function fieldName(widget: PDFDict): string {
+	const parts: string[] = [];
+	const visited = new Set<PDFDict>();
+	let current: PDFObject | undefined = widget;
+	while (current instanceof PDFDict && !visited.has(current)) {
+		const part = current.lookup(name("T"));
+		if (part instanceof PDFString || part instanceof PDFHexString) {
+			parts.unshift(part.decodeText());
+		}
+		visited.add(current);
+		current = current.lookup(name("Parent"));
+	}
+	return parts.join(".");
+}
+
+/** How pdf.js names the object. */
+export const pdfJsId = (ref: PDFRef): string =>
+	ref.generationNumber === 0
+		? `${ref.objectNumber}R`
+		: `${ref.objectNumber}R${ref.generationNumber}`;
 
 export const numberOf = (value: PDFObject | undefined): number =>
 	value instanceof PDFNumber ? value.asNumber() : 0;

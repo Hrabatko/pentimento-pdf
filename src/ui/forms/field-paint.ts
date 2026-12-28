@@ -4,6 +4,7 @@ import type { PageViewport, PDFDocumentProxy } from "pdfjs-dist";
 import { fieldFont } from "../../core/forms/field-font.ts";
 import {
 	BAND_COLOR,
+	type FieldContent,
 	type FieldFont,
 	type FieldPicture,
 	type Point,
@@ -11,8 +12,12 @@ import {
 	type Rgb,
 	turnedInto,
 } from "../../core/forms/field-picture.ts";
-import type { FieldValue } from "../../core/forms/field-values.ts";
-import { contentWith, type ShownField } from "../../core/forms/shown-field.ts";
+import {
+	contentWith,
+	isAction,
+	type ShownAction,
+	type ShownField,
+} from "../../core/forms/shown-field.ts";
 import type { FontStyle } from "../../core/text/fonts.ts";
 import {
 	type Box,
@@ -21,7 +26,7 @@ import {
 	toMatrix,
 } from "../../core/text/geometry.ts";
 import { loadFallbackFont } from "../fallback-fonts.ts";
-import { fieldsOn, paintedValue } from "./filled-fields.ts";
+import { formOn, paintedCaption, paintedValue } from "./filled-fields.ts";
 
 const familyOf = ({ serif }: FontStyle): string =>
 	serif ? "Pentimento Noto Serif" : "Pentimento Noto Sans";
@@ -110,14 +115,13 @@ export function paintField(
 	canvas: HTMLCanvasElement,
 	viewport: PageViewport,
 	ratio: number,
-	field: ShownField,
-	value: FieldValue,
+	field: ShownField | ShownAction,
+	content: FieldContent,
 	font: FieldFont,
 	[left, top]: Point = [0, 0],
 ): void {
-	const content = contentWith(field, value);
 	const context = canvas.getContext("2d");
-	if (content === null || context === null) {
+	if (context === null) {
 		return;
 	}
 	const picture = pictureOf(field.look, content, font);
@@ -137,6 +141,19 @@ export function paintField(
 	context.restore();
 }
 
+/** What the app paints in the field; null = pdf.js draws it from the file. */
+export function paintedContent(
+	pdf: PDFDocumentProxy,
+	field: ShownField | ShownAction,
+): FieldContent | null {
+	if (isAction(field)) {
+		const text = paintedCaption(pdf, field);
+		return text === null ? null : { kind: "text", text };
+	}
+	const value = paintedValue(pdf, field);
+	return value === undefined ? null : contentWith(field, value);
+}
+
 /** The fields of a page the app paints, over its picture in a canvas. */
 export async function paintFields(
 	pdf: PDFDocumentProxy,
@@ -145,11 +162,12 @@ export async function paintFields(
 	viewport: PageViewport,
 	ratio: number,
 ): Promise<void> {
-	for (const field of await fieldsOn(pdf, pageIndex)) {
-		const value = paintedValue(pdf, field);
-		if (value !== undefined) {
+	const { fields, actions } = await formOn(pdf, pageIndex);
+	for (const field of [...fields, ...actions]) {
+		const content = paintedContent(pdf, field);
+		if (content !== null) {
 			const font = await screenFont(field.look.style);
-			paintField(canvas, viewport, ratio, field, value, font);
+			paintField(canvas, viewport, ratio, field, content, font);
 		}
 	}
 }

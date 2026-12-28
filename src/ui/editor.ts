@@ -23,6 +23,8 @@ import {
 	writeErrorMessage,
 } from "../core/edit-messages.ts";
 import { windowTitle } from "../core/file-choice.ts";
+import type { FieldValues } from "../core/forms/field-values.ts";
+import type { FormFacts } from "../core/forms/form-facts.ts";
 import { writeFields } from "../core/forms/write-fields.ts";
 import {
 	formatPercent,
@@ -117,6 +119,7 @@ import {
 	type TextFormat,
 } from "../core/text/text-format.ts";
 import { withoutUnusedObjects } from "../core/unused-objects.ts";
+import { needsAdobe } from "./annotation-data.ts";
 import { ChangeHighlighter } from "./change-highlight.ts";
 import {
 	askInsertPosition,
@@ -138,9 +141,15 @@ import { ThumbnailPanel } from "./thumbnails.ts";
 
 export interface EditorDeps {
 	readonly view: PdfView;
-	readonly showMessage: (text: Message, kind: "error" | "info") => void;
+	/** A notice stays until the user closes it. */
+	readonly showMessage: (
+		text: Message,
+		kind: "error" | "info" | "notice",
+	) => void;
 	/** The document is shown again after a change. */
 	readonly onChangeShown: () => void;
+	/** What the app has found out about the form of the opened document (026). */
+	readonly onFormKnown: (form: FormFacts) => void;
 	/** The shown document can be edited, or only viewed. */
 	readonly onEditable: (isEditable: boolean) => void;
 	/** Signatures became baked in (saving, opening): they can no longer be edited (012). */
@@ -426,7 +435,12 @@ export class Editor {
 			: null;
 		this.frozenSignatures = new Set();
 		await this.freezeShownSignatures();
-		if (!prepared.ok) {
+		if (prepared.ok) {
+			this.deps.onFormKnown(prepared.value.form);
+		}
+		if (await this.needsAdobe()) {
+			this.deps.showMessage(message("form.needsAdobe"), "notice");
+		} else if (!prepared.ok) {
 			this.deps.showMessage(VIEW_ONLY_MESSAGE, "info");
 		}
 		this.deps.elements.panel.hidden = false;
@@ -434,6 +448,19 @@ export class Editor {
 		await this.refreshThumbnails();
 		this.updateState();
 		this.findingScans = this.refreshScanPages();
+	}
+
+	private async needsAdobe(): Promise<boolean> {
+		const pdf = this.deps.view.pdfDocument;
+		try {
+			return pdf !== null && (await needsAdobe(pdf));
+		} catch (error) {
+			if (pdf !== this.deps.view.pdfDocument) {
+				// Closed meanwhile.
+				return false;
+			}
+			throw error;
+		}
 	}
 
 	/** Asks about unsaved changes; true = it may continue (open another file). */
@@ -851,7 +878,7 @@ export class Editor {
 		if (session === null) {
 			return;
 		}
-		const { bytes, values, pageCount } = session.current;
+		const { bytes, values, form, pageCount } = session.current;
 		const shown = await this.deps.view.open(
 			bytes,
 			() => Promise.resolve(null),
@@ -859,6 +886,7 @@ export class Editor {
 				page: Math.min(Math.max(page, 0), pageCount - 1) + 1,
 				samePlace,
 				values,
+				form,
 			},
 		);
 		this.shownPageOrder = this.pageOrderNumber;
@@ -1063,23 +1091,36 @@ export class Editor {
 
 	// --- Forms (026) -------------------------------------------------------------
 
+	/** Of the current state; null = the document can't be edited. */
+	get form(): FormFacts | null {
+		return this.session?.current.form ?? null;
+	}
+
 	/**
 	 * A value filled into a field, already seen on the page (can be undone).
-	 * false = it wasn't accepted.
+	 * Returns the values calculated from it; null = it wasn't accepted.
 	 */
-	fillField(field: FilledField): Promise<boolean> {
-		return this.enqueue(
+	fillField(field: FilledField): Promise<FieldValues | null> {
+		return this.enqueue<FieldValues | null>(
 			async () => {
 				const { session } = this;
 				if (session === null || !(await field.accept())) {
-					return false;
+					return null;
 				}
 				const { name, value, pageIndex, box, again } = field;
-				session.fillField(name, value, textChange(pageIndex, box, box), again);
+				const change = textChange(pageIndex, box, box);
+				const calculated = session.fillField(name, value, change, again);
 				this.updateState();
-				return true;
+				if (
+					session.current.form.hasOtherScripts &&
+					!session.knowsAboutScripts
+				) {
+					session.knowsAboutScripts = true;
+					this.deps.showMessage(message("form.scripts"), "notice");
+				}
+				return calculated;
 			},
-			false,
+			null,
 			{ keepsValues: true },
 		);
 	}
@@ -1609,7 +1650,8 @@ export class Editor {
 					? removeHiddenData(current)
 					: changeProperties(current, answer.changes),
 			() => propertiesChange(answer.action),
-			{ samePageCount: true },
+			// Without its scripts the form calculates nothing any more.
+			{ samePageCount: answer.action !== "clean" },
 		);
 		if (!result.ok) {
 			this.deps.showMessage(editErrorMessage(result.error), "error");

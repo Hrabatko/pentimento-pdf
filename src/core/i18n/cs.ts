@@ -84,6 +84,8 @@ export const CS = {
 	"about.publisher": "Vydavatel: {publisher}",
 	"about.description":
 		"Bezplatný program pro Windows na úpravy PDF. Soubory neopustí váš počítač: program nic neodesílá a nesbírá žádná data.",
+	"about.scripts":
+		"Skripty uvnitř dokumentů program záměrně nikdy nespouští, kvůli bezpečnosti.",
 	"about.license":
 		"Svobodný software pod licencí GNU GPL verze 3 nebo novější ({license}). Poskytuje se bez jakékoli záruky.",
 	"about.showLicense": "Licence programu",
@@ -643,6 +645,18 @@ export const CS = {
 		"Heslo by v souboru mohl přečíst kdokoli, proto ho program do formuláře nezapisuje.",
 	"form.missingCharacters":
 		"Tyto znaky program do pole zapsat neumí: {characters}. V poli zůstala původní hodnota.",
+	"form.notNumber":
+		"Do tohoto pole patří číslo. V poli zůstala původní hodnota.",
+	"form.scripts":
+		"Některé výpočty nebo kontroly v tomhle formuláři dělá skript. Skripty z dokumentů program kvůli bezpečnosti nespouští, proto výsledky doplňte nebo zkontrolujte sami.",
+	"form.scriptButton":
+		"Tohle tlačítko spouští skript. Skripty z dokumentů program kvůli bezpečnosti nespouští.",
+	"form.button":
+		"Tlačítka ve formuláři tu nic neudělají: neodešlou ho ani nevymažou. Vyplněný formulář uložte a pošlete sami, třeba e-mailem.",
+	"form.signature":
+		"Podepsat certifikátem jde v bezplatném Adobe Readeru. Obrázek svého podpisu vložíte tlačítkem „Podepsat“.",
+	"form.needsAdobe":
+		"Tenhle formulář umí ukázat a vyplnit jen Adobe Reader. V dokumentu je místo něj jen stránka s výzvou, aby se v něm otevřel.",
 } as const;
 
 export type MessageKey = keyof typeof CS;

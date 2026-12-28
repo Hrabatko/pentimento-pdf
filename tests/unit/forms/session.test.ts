@@ -7,12 +7,13 @@ import type {
 	FieldValue,
 	FieldValues,
 } from "../../../src/core/forms/field-values.ts";
+import { type FormFacts, NO_FORM } from "../../../src/core/forms/form-facts.ts";
 import { fail, ok } from "../../../src/core/result.ts";
 
 const CHANGE = textChange(0, [0, 0, 100, 20], [0, 0, 100, 20]);
 const text = (value: string): FieldValue => ({ kind: "text", text: value });
 
-function session(): DocumentSession {
+function session(form: FormFacts = NO_FORM): DocumentSession {
 	return new DocumentSession(
 		"formular.pdf",
 		{
@@ -20,6 +21,7 @@ function session(): DocumentSession {
 			pageCount: 1,
 			wasEncrypted: false,
 			signed: false,
+			form,
 		},
 		null,
 	);
@@ -58,6 +60,28 @@ describe("vyplněné hodnoty v dokumentu (026)", () => {
 		assert.deepEqual(document.current.values.get("dny"), text("po, ut"));
 		assert.equal(document.undo()?.values.size, 0);
 		assert.ok(!document.canUndo);
+	});
+
+	it("přepočítaný součet patří do stejného kroku a Zpět ho vrátí", async () => {
+		const document = session({
+			...NO_FORM,
+			calculations: [{ name: "celkem", operation: "SUM", sources: ["a", "b"] }],
+			values: new Map([["b", "1"]]),
+		});
+		assert.deepEqual(
+			[...document.fillField("a", text("2"), CHANGE, false)],
+			[["celkem", text("3")]],
+		);
+		document.fillField("a", text("5"), CHANGE, true);
+		assert.deepEqual(document.current.values.get("celkem"), text("6"));
+		// The values are in the file now, the sum goes on from them.
+		await document.writeValues(write);
+		document.fillField("b", text("10"), CHANGE, false);
+		assert.deepEqual(document.current.values.get("celkem"), text("15"));
+		assert.equal(document.undo()?.values.size, 0);
+		assert.equal(document.current.form.values.get("celkem"), "6");
+		document.undo();
+		assert.ok(!document.isDirty);
 	});
 
 	it("změna uloženého stavu je vždy nový krok", async () => {

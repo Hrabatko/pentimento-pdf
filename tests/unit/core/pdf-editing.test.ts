@@ -5,12 +5,12 @@ import { describe, it } from "node:test";
 import { PDFDocument, PDFName, PDFString } from "@cantoo/pdf-lib";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import {
-	countPages,
 	deletePages,
 	extractPages,
 	insertPages,
 	movePages,
 	prepareForEditing,
+	readPages,
 	rotatePages,
 } from "../../../src/core/pdf-editing.ts";
 import { withoutUnusedObjects } from "../../../src/core/unused-objects.ts";
@@ -175,7 +175,7 @@ describe("příprava k úpravám", () => {
 		const bytes = await dataFile(DATA_FILES.password);
 		const prepared = value(await prepareForEditing(bytes, TEST_PASSWORD));
 		assert.equal(prepared.wasEncrypted, true);
-		assert.equal(value(await countPages(prepared.bytes)), 1);
+		assert.equal(value(await readPages(prepared.bytes)).pageCount, 1);
 		const task = getDocument({ data: new Uint8Array(prepared.bytes) });
 		try {
 			// Opens without a password.

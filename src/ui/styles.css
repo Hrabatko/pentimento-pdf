@@ -2034,10 +2034,16 @@ input:not(:checked) ~ .is-hidden {
 	background: #fff;
 }
 
+/* Radio buttons; the outline goes around too. */
+.form-field.is-round {
+	border-radius: 50%;
+}
+
 /* Over the value, so that it is seen also on fields with a colour. */
 .is-editable.is-highlighted .can-fill::after {
 	position: absolute;
 	inset: 0;
+	border-radius: inherit;
 	background: rgb(0 110 230 / 14%);
 	content: "";
 }
@@ -2063,6 +2069,11 @@ input:not(:checked) ~ .is-hidden {
 	pointer-events: auto;
 }
 
+/* The outline of the field is enough. */
+.form-control:focus-visible {
+	outline: none;
+}
+
 /* The page shows the value; the control is seen while the user is in it. */
 .form-control:not(:focus, :focus-within) {
 	opacity: 0;
@@ -2083,9 +2094,12 @@ input:not(:checked) ~ .is-hidden {
 	visibility: hidden;
 }
 
-/* A check box is changed at once, so the box on the page is enough. */
-.form-control:is([type="checkbox"], [type="radio"]) {
+/* A check box is changed at once, so the box on the page is enough; a button is
+   drawn by the page. */
+.form-control:is([type="checkbox"], [type="radio"], [type="button"]) {
 	appearance: none;
+	min-height: 0;
+	padding: 0;
 	background: none;
 	cursor: pointer;
 	opacity: 1;

@@ -419,7 +419,7 @@ test.describe("poznámky (023)", () => {
 });
 
 test.describe("nic se nemění (023)", () => {
-	test("kliknutí na pole jen pro čtení, na tlačítko se skriptem, komentář ani odkaz nic neudělá", async ({
+	test("kliknutí na pole jen pro čtení, na tlačítko se skriptem, komentář ani odkaz nic nezmění", async ({
 		page,
 		context,
 	}) => {
@@ -434,9 +434,12 @@ test.describe("nic se nemění (023)", () => {
 			await page.mouse.dblclick(x, y);
 		};
 		// The other fields can be filled in since 026 (forms.spec.ts).
-		for (const { box } of [FORM.readOnly, FORM.button]) {
-			await click(1, box);
-		}
+		await click(1, FORM.readOnly.box);
+		await expect(message(page)).toBeHidden();
+		// Since 026 a button at least says why it does nothing.
+		await click(1, FORM.button.box);
+		await expect(message(page)).toContainText("spouští skript");
+		await page.locator("#message-close").click();
 		await page.keyboard.type("x");
 		await goTo(page, 2);
 		for (const area of [

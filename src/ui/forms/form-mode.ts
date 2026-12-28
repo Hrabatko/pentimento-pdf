@@ -4,22 +4,34 @@
 // The controls lie in a layer of their own above the viewer, not in the pages:
 // pdf.js empties a page whenever it draws it again, and the field the user is
 // just typing into would lose the focus.
+//
+// Scripts of the form never run: the ordinary calculations are done by the core
+// (calculations.ts), a button only says why it does nothing.
 import type { PageViewport, PDFDocumentProxy } from "pdfjs-dist";
 import { missingCharacters } from "../../core/forms/field-font.ts";
-import type { FieldValue } from "../../core/forms/field-values.ts";
+import type { FieldValue, FieldValues } from "../../core/forms/field-values.ts";
+import type { FormFacts } from "../../core/forms/form-facts.ts";
+import { readNumber } from "../../core/forms/number-format.ts";
 import {
 	contentWith,
+	isAction,
 	originalValue,
+	type ShownAction,
 	type ShownField,
 } from "../../core/forms/shown-field.ts";
 import { type Message, message } from "../../core/i18n/index.ts";
 import type { Box } from "../../core/text/geometry.ts";
 import { hasForm } from "../annotation-data.ts";
 import { screenBox } from "../change-highlight.ts";
+import type { ClickPoint } from "../page-point.ts";
 import type { PdfView } from "../pdf-view.ts";
-import { type FieldControl, fieldControl } from "./field-control.ts";
-import { paintField, screenFont } from "./field-paint.ts";
-import { fieldsOn, fill, filledValue, paintedValue } from "./filled-fields.ts";
+import {
+	actionControl,
+	type FieldControl,
+	fieldControl,
+} from "./field-control.ts";
+import { paintedContent, paintField, screenFont } from "./field-paint.ts";
+import { fill, filledValue, formOn, setCaptions } from "./filled-fields.ts";
 
 /** A value for the document. */
 export interface FilledField {
@@ -36,8 +48,15 @@ export interface FilledField {
 export interface FormDeps {
 	readonly view: PdfView;
 	readonly container: HTMLElement;
-	/** Puts the value into the document; false = it wasn't accepted. */
-	fill(field: FilledField): Promise<boolean>;
+	/** Of the document as it is now; null = it can't be edited. */
+	form(): FormFacts | null;
+	/**
+	 * Puts the value into the document and returns the values calculated from
+	 * it; null = it wasn't accepted.
+	 */
+	fill(field: FilledField): Promise<FieldValues | null>;
+	/** Does the click belong to something placed over the form? */
+	isTaken(event: ClickPoint): Promise<boolean>;
 	/** The pages look different now. */
 	onFilled(pages: readonly number[]): void;
 	/** The shown document has fields, or not. */
@@ -45,22 +64,32 @@ export interface FormDeps {
 	showMessage(text: Message, kind: "error" | "info"): void;
 }
 
-interface PlacedField {
+interface Placed<Field extends ShownField | ShownAction> {
 	readonly pageIndex: number;
-	readonly field: ShownField;
+	readonly field: Field;
 	readonly box: HTMLElement;
-	/** Null = only for reading. */
+	/** Null = nothing can be filled in. */
 	readonly control: FieldControl | null;
+	/** Where the Tab key stops; null = it doesn't. */
+	readonly stop: HTMLElement | null;
 	/** The value painted over the page; null = the page shows it. */
 	picture: HTMLCanvasElement | null;
 	/** The page still shows the old value under the new one. */
 	isCovering: boolean;
 }
 
+type PlacedField = Placed<ShownField>;
+type PlacedAny = Placed<ShownField | ShownAction>;
+
 interface PageFields {
 	readonly element: HTMLElement;
-	readonly placed: readonly PlacedField[];
+	readonly fields: readonly PlacedField[];
+	/** Also buttons and places to sign. */
+	readonly all: readonly PlacedAny[];
 }
+
+/** Boxes to tick; there is no text in them to select. */
+const MARKS = '[type="checkbox"], [type="radio"]';
 
 /** Larger pictures of fields aren't worth the memory (px). */
 const MAX_PICTURE = 4096;
@@ -75,16 +104,34 @@ const isSeen = (field: ShownField): boolean =>
 		? field.text !== ""
 		: field.kind === "choice" && (field.isList || field.values.length > 0);
 
-const textIn = (value: FieldValue): string =>
-	value.kind === "text"
-		? value.text
+const isFilled = (
+	pdf: PDFDocumentProxy,
+	field: ShownField | ShownAction,
+): boolean => !isAction(field) && filledValue(pdf, field) !== undefined;
+
+/** A number the way the file holds it; null = the field takes only numbers. */
+function plainValue(field: ShownField, value: FieldValue): FieldValue | null {
+	if (field.kind !== "text" || field.format === null || value.kind !== "text") {
+		return value;
+	}
+	const text =
+		value.text.trim() === "" ? "" : readNumber(value.text, field.format);
+	return text === null ? null : { kind: "text", text };
+}
+
+/** What must be possible to write with the font of the field. */
+function textIn(field: ShownField, value: FieldValue): string {
+	const content = contentWith(field, value);
+	return content?.kind === "text"
+		? content.text
 		: value.kind === "choice"
 			? value.values.join("")
 			: "";
+}
 
 /** Lays the box over the field; the sizes follow the zoom by themselves. */
 function placeField(
-	{ box: area, turn }: ShownField,
+	{ box: area, turn }: ShownField | ShownAction,
 	box: HTMLElement,
 	viewport: PageViewport,
 ): void {
@@ -121,6 +168,23 @@ export class FormMode {
 		for (const element of [deps.container, ...deps.container.children]) {
 			observer.observe(element);
 		}
+		this.#layer.addEventListener("keydown", (event) => {
+			const from = this.#placedAt(event.target);
+			if (
+				event.key === "Tab" &&
+				!(event.ctrlKey || event.altKey || event.metaKey) &&
+				from !== null
+			) {
+				event.preventDefault();
+				void this.#goOn(from, event.shiftKey ? -1 : 1);
+			}
+		});
+		this.#layer.addEventListener("focusin", (event) => {
+			const from = this.#placedAt(event.target);
+			if (from !== null) {
+				this.#readAround(from.pageIndex);
+			}
+		});
 		deps.container.append(this.#layer);
 		this.setEditable(false);
 	}
@@ -157,6 +221,20 @@ export class FormMode {
 		this.#layer.classList.toggle("is-editable", isEditable);
 	}
 
+	/** The texts of the buttons are known only after the page is drawn. */
+	formKnown({ captions }: FormFacts): void {
+		if (this.#pdf !== null) {
+			setCaptions(this.#pdf, captions);
+		}
+		for (const { all } of this.#pages.values()) {
+			for (const placed of all) {
+				if (placed.field.kind === "push") {
+					void this.#paint(placed);
+				}
+			}
+		}
+	}
+
 	/** Another document, or another state of it, is in the viewer. */
 	documentLoaded(): void {
 		const hadFocus = this.#layer.contains(document.activeElement);
@@ -185,44 +263,49 @@ export class FormMode {
 		if (pdf === null || pdf !== this.#deps.view.pdfDocument) {
 			return;
 		}
-		if (!this.#pages.has(pageIndex)) {
-			const fields = await this.#fieldsOn(pdf, pageIndex);
-			const viewport = this.#deps.view.pageViewport(pageIndex);
-			if (
-				fields.length === 0 ||
-				viewport === null ||
-				pdf !== this.#pdf ||
-				this.#pages.has(pageIndex)
-			) {
-				return;
-			}
-			this.#build(pdf, pageIndex, fields, viewport);
+		const page = await this.#pageFields(pdf, pageIndex);
+		const viewport = this.#deps.view.pageViewport(pageIndex);
+		if (page === null || viewport === null) {
+			return;
 		}
-		this.#placePages([pageIndex]);
-		for (const placed of this.#pages.get(pageIndex)?.placed ?? []) {
+		for (const placed of page.all) {
+			// The size of the page may have been only guessed until now.
+			placeField(placed.field, placed.box, viewport);
 			placed.isCovering = false;
 			void this.#paint(placed);
 		}
+		this.#placePages([pageIndex]);
 	}
 
-	async #fieldsOn(
+	/** Null = none on the page, or it was closed meanwhile. */
+	async #pageFields(
 		pdf: PDFDocumentProxy,
 		pageIndex: number,
-	): Promise<readonly ShownField[]> {
+	): Promise<PageFields | null> {
 		try {
-			return (await hasForm(pdf)) ? await fieldsOn(pdf, pageIndex) : [];
-		} catch (error) {
-			if (pdf !== this.#pdf) {
-				// Closed meanwhile.
-				return [];
+			if (!this.#pages.has(pageIndex) && (await hasForm(pdf))) {
+				const { fields, actions } = await formOn(pdf, pageIndex);
+				const viewport = this.#deps.view.pageViewport(pageIndex);
+				if (
+					fields.length + actions.length > 0 &&
+					viewport !== null &&
+					pdf === this.#pdf &&
+					!this.#pages.has(pageIndex)
+				) {
+					this.#build(pdf, pageIndex, fields, actions, viewport);
+				}
 			}
-			throw error;
+		} catch (error) {
+			if (pdf === this.#pdf) {
+				throw error;
+			}
 		}
+		return pdf === this.#pdf ? (this.#pages.get(pageIndex) ?? null) : null;
 	}
 
 	#controls(): FieldControl[] {
-		return [...this.#pages.values()].flatMap(({ placed }) =>
-			placed
+		return [...this.#pages.values()].flatMap(({ fields }) =>
+			fields
 				.map(({ control }) => control)
 				.filter((control) => control !== null),
 		);
@@ -232,20 +315,98 @@ export class FormMode {
 		this.#deps.container.focus({ preventScroll: true });
 	}
 
+	// --- The Tab key -------------------------------------------------------------
+
+	#placedAt(target: EventTarget | null): PlacedAny | null {
+		for (const { element, all } of this.#pages.values()) {
+			if (target instanceof Node && element.contains(target)) {
+				return all.find(({ box }) => box.contains(target)) ?? null;
+			}
+		}
+		return null;
+	}
+
+	/** Where the Tab key stops on the page, in the order the form gives. */
+	#stops(pageIndex: number): PlacedAny[] {
+		const order = this.#deps.form()?.order[pageIndex] ?? [];
+		const place = new Map(order.map((id, i) => [id, i]));
+		const placeOf = ({ field }: PlacedAny): number =>
+			place.get(field.id) ?? order.length;
+		return (this.#pages.get(pageIndex)?.all ?? [])
+			.filter(({ stop }) => stop !== null)
+			.sort((a, b) => placeOf(a) - placeOf(b));
+	}
+
+	/** Pages with fields from the given one on, the nearest first. */
+	#pagesFrom(pageIndex: number, step: 1 | -1): number[] {
+		const pages = (this.#deps.form()?.order ?? []).flatMap((ids, index) =>
+			ids.length > 0 && (index - pageIndex) * step > 0 ? [index] : [],
+		);
+		return step === 1 ? pages : pages.reverse();
+	}
+
+	/** So that the Tab key needn't wait at the end of the page. */
+	#readAround(pageIndex: number): void {
+		const pdf = this.#pdf;
+		for (const step of [1, -1] as const) {
+			const [nearest] = this.#pagesFrom(pageIndex, step);
+			if (pdf !== null && nearest !== undefined) {
+				// A failure is reported when the page is needed.
+				formOn(pdf, nearest).catch(() => undefined);
+			}
+		}
+	}
+
+	/** To the next field, also on another page; after the last one out of them. */
+	async #goOn(from: PlacedAny, step: 1 | -1): Promise<void> {
+		const here = this.#stops(from.pageIndex);
+		let next = here[here.indexOf(from) + step];
+		for (const pageIndex of this.#pagesFrom(from.pageIndex, step)) {
+			const pdf = this.#pdf;
+			if (next !== undefined || pdf === null) {
+				break;
+			}
+			await this.#pageFields(pdf, pageIndex);
+			if (!from.box.contains(document.activeElement)) {
+				// The user has gone elsewhere meanwhile.
+				return;
+			}
+			this.#placePages([pageIndex]);
+			next = this.#stops(pageIndex).at(step === 1 ? 0 : -1);
+		}
+		const stop = next?.stop;
+		if (stop === undefined || stop === null) {
+			this.#leave();
+			return;
+		}
+		stop.focus();
+		if (stop instanceof HTMLInputElement && !stop.matches(MARKS)) {
+			// What is typed replaces the old value, as in Acrobat.
+			stop.select();
+		}
+	}
+
 	// --- Building and placing ----------------------------------------------------
 
 	#build(
 		pdf: PDFDocumentProxy,
 		pageIndex: number,
 		fields: readonly ShownField[],
+		actions: readonly ShownAction[],
 		viewport: PageViewport,
 	): void {
 		const element = document.createElement("div");
 		element.className = "form-page";
 		const placed = fields.map((field) => this.#buildField(pageIndex, field));
-		for (const { field, box, control } of placed) {
+		const all: PlacedAny[] = [
+			...placed,
+			...actions.map((action) => this.#buildAction(pageIndex, action)),
+		];
+		for (const { field, box } of all) {
 			placeField(field, box, viewport);
 			element.append(box);
+		}
+		for (const { field, control } of placed) {
 			const value = filledValue(pdf, field);
 			if (value !== undefined) {
 				control?.show(value);
@@ -257,7 +418,46 @@ export class FormMode {
 			.sort(([a], [b]) => a - b)
 			.at(0);
 		this.#layer.insertBefore(element, next?.[1].element ?? null);
-		this.#pages.set(pageIndex, { element, placed });
+		this.#pages.set(pageIndex, { element, fields: placed, all });
+	}
+
+	#buildAction(pageIndex: number, field: ShownAction): Placed<ShownAction> {
+		const box = document.createElement("div");
+		box.className = "form-field";
+		const stop = field.isReadOnly
+			? null
+			: actionControl(field, (event) => void this.#explain(field, event));
+		if (stop !== null) {
+			stop.title = field.hint;
+			box.append(stop);
+		}
+		return {
+			pageIndex,
+			field,
+			box,
+			control: null,
+			stop,
+			picture: null,
+			isCovering: false,
+		};
+	}
+
+	/** Why a button does nothing, or how to sign. */
+	async #explain(field: ShownAction, event: MouseEvent): Promise<void> {
+		// Pressed by a key, it has no place on the page.
+		if (event.detail > 0 && (await this.#deps.isTaken(event))) {
+			return;
+		}
+		this.#deps.showMessage(
+			message(
+				field.kind === "signature"
+					? "form.signature"
+					: field.hasScript
+						? "form.scriptButton"
+						: "form.button",
+			),
+			"info",
+		);
 	}
 
 	#buildField(pageIndex: number, field: ShownField): PlacedField {
@@ -270,11 +470,13 @@ export class FormMode {
 						void this.#fill(pageIndex, field, value, again),
 					onLeave: () => this.#leave(),
 				});
-		if (control !== null) {
+		const input =
+			control?.element.querySelector("input") ?? control?.element ?? null;
+		if (control !== null && input !== null) {
 			box.classList.add("can-fill");
+			box.classList.toggle("is-round", field.kind === "radio");
 			box.classList.toggle("is-required", field.isRequired);
 			control.element.classList.add("form-control");
-			const input = control.element.querySelector("input") ?? control.element;
 			input.setAttribute("aria-label", field.label);
 			if (field.isRequired) {
 				input.setAttribute("aria-required", "true");
@@ -283,7 +485,15 @@ export class FormMode {
 			box.append(control.element);
 			void screenFont(field.look.style).then((font) => control.useFont(font));
 		}
-		return { pageIndex, field, box, control, picture: null, isCovering: false };
+		return {
+			pageIndex,
+			field,
+			box,
+			control,
+			stop: input,
+			picture: null,
+			isCovering: false,
+		};
 	}
 
 	#placeSoon(): void {
@@ -323,22 +533,17 @@ export class FormMode {
 	// --- Values --------------------------------------------------------------------
 
 	/** Paints the field, if pdf.js doesn't draw it. */
-	async #paint(placed: PlacedField): Promise<void> {
+	async #paint(placed: PlacedAny): Promise<void> {
 		const pdf = this.#pdf;
 		const { pageIndex, field, box } = placed;
-		if (pdf === null || paintedValue(pdf, field) === undefined) {
+		if (pdf === null || paintedContent(pdf, field) === null) {
 			return;
 		}
 		const font = await screenFont(field.look.style);
 		const viewport = this.#deps.view.pageViewport(pageIndex);
 		// The latest one: loading the font may have taken a while.
-		const value = paintedValue(pdf, field);
-		if (
-			pdf !== this.#pdf ||
-			viewport === null ||
-			value === undefined ||
-			contentWith(field, value) === null
-		) {
+		const content = paintedContent(pdf, field);
+		if (pdf !== this.#pdf || viewport === null || content === null) {
 			return;
 		}
 		const { left, top, width, height } = screenBox(viewport, field.box);
@@ -359,17 +564,21 @@ export class FormMode {
 			`calc(var(--unit) * ${pixels / ratio / unitOf(viewport)}px)`;
 		picture.style.width = size(picture.width);
 		picture.style.height = size(picture.height);
-		paintField(picture, viewport, ratio, field, value, font, [left, top]);
+		paintField(picture, viewport, ratio, field, content, font, [left, top]);
 		picture.classList.toggle("covers", placed.isCovering);
 		// Not in the file: other readers may show nothing there.
-		picture.classList.toggle("is-bare", filledValue(pdf, field) === undefined);
+		picture.classList.toggle("is-bare", !isFilled(pdf, field));
+	}
+
+	#fieldsOf(name: string): PlacedField[] {
+		return [...this.#pages.values()]
+			.flatMap(({ fields }) => fields)
+			.filter(({ field }) => field.name === name);
 	}
 
 	/** Shows the value in all fields of the name. */
 	#show(pdf: PDFDocumentProxy, name: string, value: FieldValue): void {
-		const same = [...this.#pages.values()]
-			.flatMap(({ placed }) => placed)
-			.filter(({ field }) => field.name === name);
+		const same = this.#fieldsOf(name);
 		const mustDraw = new Set<number>();
 		for (const placed of same) {
 			const { pageIndex, field } = placed;
@@ -391,10 +600,17 @@ export class FormMode {
 		this.#deps.onFilled(pages);
 	}
 
+	/** Only what the user has typed changes back, not the document. */
+	#return(field: ShownField, value: FieldValue): void {
+		for (const { control } of this.#fieldsOf(field.name)) {
+			control?.show(value);
+		}
+	}
+
 	async #fill(
 		pageIndex: number,
 		field: ShownField,
-		value: FieldValue,
+		typed: FieldValue,
 		again: boolean,
 	): Promise<void> {
 		const pdf = this.#pdf;
@@ -402,6 +618,21 @@ export class FormMode {
 			return;
 		}
 		const before = filledValue(pdf, field) ?? originalValue(field);
+		const value = plainValue(field, typed);
+		if (value === null) {
+			this.#return(field, before);
+			this.#deps.showMessage(message("form.notNumber"), "error");
+			return;
+		}
+		if (
+			value.kind === "text" &&
+			before.kind === "text" &&
+			value.text === before.text
+		) {
+			// The same number, only written in another way.
+			this.#return(field, before);
+			return;
+		}
 		if (field.kind === "text" && field.isPassword) {
 			// A password doesn't belong into the file (12.7.4.3).
 			this.#show(pdf, field.name, before);
@@ -409,7 +640,7 @@ export class FormMode {
 			return;
 		}
 		this.#show(pdf, field.name, value);
-		const accepted = await this.#deps.fill({
+		const calculated = await this.#deps.fill({
 			pageIndex,
 			box: field.box,
 			name: field.name,
@@ -417,7 +648,7 @@ export class FormMode {
 			again,
 			accept: async () => {
 				const font = await screenFont(field.look.style);
-				const missing = missingCharacters(textIn(value), font);
+				const missing = missingCharacters(textIn(field, value), font);
 				if (missing.length > 0) {
 					this.#deps.showMessage(
 						message("form.missingCharacters", {
@@ -429,8 +660,15 @@ export class FormMode {
 				return missing.length === 0;
 			},
 		});
-		if (!accepted && pdf === this.#pdf) {
+		if (pdf !== this.#pdf) {
+			return;
+		}
+		if (calculated === null) {
 			this.#show(pdf, field.name, before);
+			return;
+		}
+		for (const [name, result] of calculated) {
+			this.#show(pdf, name, result);
 		}
 	}
 }

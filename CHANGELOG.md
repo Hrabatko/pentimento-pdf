@@ -7,6 +7,11 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Formulář s vyplňovacími poli jde vyplnit přímo v programu: stačí kliknout do pole a psát, zaškrtnout políčko nebo vybrat ze seznamu. Česká písmena se zapíšou správně a po uložení jsou údaje vidět i v jiných programech.
 - Pole k vyplnění jsou na obrazovce světle podbarvená a povinná mají červený okraj; podbarvení jde vypnout v nabídce „⋯ → Zvýraznit pole formuláře“.
 - Zpět a Znovu vrací vyplněná pole jedno po druhém a ukážou, kde se to stalo.
+- Klávesa Tab přejde na další pole formuláře a Shift+Tab na předchozí, i na jiné stránce; mezerník zaškrtne políčko.
+- Součty a další běžné výpočty ve formuláři (součin, průměr, nejmenší a nejvyšší hodnota) spočítá program sám a čísla ukáže s měnou a desetinnými místy, jak to formulář předepisuje.
+- Skripty uvnitř dokumentů program kvůli bezpečnosti záměrně nikdy nespouští. Když je formulář potřebuje k výpočtu nebo kontrole, program na to upozorní a výsledek jde doplnit ručně.
+- Po kliknutí na tlačítko ve formuláři nebo na místo pro elektronický podpis program řekne, co s ním.
+- U formuláře, který umí ukázat jen Adobe Reader, to program řekne hned po otevření.
 - Panel „Skrýt citlivé údaje“ je jednodušší a přehlednější: každý údaj má jeden řádek s ikonou, štítkem a počtem míst a nahoře je vidět, kolik se toho skryje. Podobné tvary, přejmenování štítku a jednotlivá místa se ukážou po kliknutí na řádek.
 - Skrývané údaje mají v panelu i na stránce barvu podle druhu: jména fialovou, firmy zelenou, ostatní modrou a podobné tvary ke kontrole oranžovou.
 - Údaj rozdělený do dvou řádků má v uložené kopii jen černé pole se štítkem; prázdné černé pole ve druhém řádku už nezůstane.

@@ -7,6 +7,11 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - Forms with fillable fields can be filled in right in the program: just click a field and type, tick a box or choose from a list. After saving, the data are also seen in other programs.
 - Fields to fill in have a light colour on the screen and the required ones a red border; the colour can be turned off in "⋯ → Highlight form fields".
 - Undo and Redo go through the filled-in fields one by one and show where it happened.
+- The Tab key goes to the next field of the form and Shift+Tab to the previous one, also on another page; the space bar ticks a box.
+- Totals and other usual calculations in a form (product, average, lowest and highest value) are done by the program itself, and numbers are shown with the currency and decimals the form asks for.
+- For your security the program deliberately never runs scripts inside documents. When a form needs them for a calculation or a check, the program tells you and the result can be filled in by hand.
+- After a click on a button in a form or on a place for a digital signature, the program says what to do with it.
+- When only Adobe Reader can show a form, the program says so right after opening it.
 - The "Hide personal data" panel is simpler and clearer: every item has one row with an icon, its label and the number of places, and the top of the panel says how much will be hidden. Similar forms, renaming the label and the individual places appear after a click on the row.
 - Hidden data have a colour by what they are, in the panel and on the page: names purple, companies green, other data blue and similar forms to check orange.
 - Data divided into two lines have just one black box with the label in the saved copy; no empty black box is left in the other line.

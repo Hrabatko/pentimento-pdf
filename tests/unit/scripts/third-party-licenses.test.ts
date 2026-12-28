@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { before, describe, it } from "node:test";
+import { isScriptEngine } from "../../../scripts/script-engine.ts";
 import {
 	collectLicenses,
 	formatLicenses,
@@ -37,6 +38,16 @@ describe("licence knihoven v programu", () => {
 		for (const name of Object.keys(dependencies)) {
 			assert.ok(byName.has(name), name);
 		}
+	});
+
+	it("nástroj pdf.js na spouštění skriptů v přehledu není, v programu také ne (026)", () => {
+		const files = packages.flatMap(({ texts }) =>
+			texts.map(({ file }) => file),
+		);
+		assert.deepEqual(files.filter(isScriptEngine), []);
+		assert.ok(isScriptEngine("quickjs-eval.wasm"));
+		assert.ok(isScriptEngine("wasm/LICENSE_PDFJS_QUICKJS"));
+		assert.ok(!isScriptEngine("openjpeg.wasm"));
 	});
 
 	it("vývojové nástroje (Electron, Vite, testy) v přehledu nejsou", () => {

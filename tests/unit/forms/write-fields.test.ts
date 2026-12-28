@@ -15,19 +15,18 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import {
 	annotationsOf,
 	appearanceOf,
+	fieldName,
 	isWidget,
 } from "../../../src/core/forms/field-dicts.ts";
 import { lookOf } from "../../../src/core/forms/field-look.ts";
 import type { FieldLook } from "../../../src/core/forms/field-picture.ts";
 import type { FieldValue } from "../../../src/core/forms/field-values.ts";
 import {
+	contentWith,
 	type ShownField,
 	shownField,
 } from "../../../src/core/forms/shown-field.ts";
-import {
-	fieldName,
-	writeFields,
-} from "../../../src/core/forms/write-fields.ts";
+import { writeFields } from "../../../src/core/forms/write-fields.ts";
 import { dictIn } from "../../../src/core/text/fonts.ts";
 import { fillableForm, READ_ONLY_VALUE } from "../../support/fillable-form.ts";
 import { loadFallback, value } from "../text/helpers.ts";
@@ -94,6 +93,40 @@ function widgets(doc: PDFDocument, name: string): PDFDict[] {
 		.filter((dict) => isWidget(dict) && fieldName(dict) === name);
 }
 
+/** Texts in the pictures of the fields on the first page, as pdf.js reads them. */
+async function drawnTexts(bytes: Uint8Array): Promise<string[]> {
+	const doc = await PDFDocument.load(bytes);
+	// The pictures become pages of their own, whose text can be read.
+	const texts: string[] = [];
+	for (const name of ["cena", "celkem"]) {
+		const [widget] = widgets(doc, name);
+		const ref = widget === undefined ? null : appearanceOf(widget);
+		assert.ok(ref);
+		const alone = doc.addPage([200, 50]);
+		alone.node.set(
+			PDFName.of("Resources"),
+			doc.context.obj({ XObject: { P: ref } }),
+		);
+		alone.node.set(
+			PDFName.of("Contents"),
+			doc.context.register(doc.context.stream("/P Do")),
+		);
+	}
+	const task = getDocument({ data: await doc.save(), verbosity: 0 });
+	try {
+		const pdf = await task.promise;
+		for (const number of [pdf.numPages - 1, pdf.numPages]) {
+			const content = await (await pdf.getPage(number)).getTextContent();
+			texts.push(
+				content.items.map((item) => ("str" in item ? item.str : "")).join(""),
+			);
+		}
+		return texts;
+	} finally {
+		await task.destroy();
+	}
+}
+
 /** The picture of the value: what the reader draws. */
 function picture(doc: PDFDocument, widget: PDFDict): string {
 	const ref = appearanceOf(widget);
@@ -131,8 +164,27 @@ describe("zápis hodnot polí (026)", () => {
 				}
 			}
 		}
-		// All but the button.
-		assert.equal(compared, 17);
+		// All but the button and the place to sign.
+		assert.equal(compared, 20);
+	});
+
+	test("číslo s předepsaným tvarem: v souboru čisté, na obrázku s měnou", async () => {
+		const { bytes, fields, doc } = await filled({
+			cena: text("1234.5"),
+			celkem: text("-3703.5"),
+		});
+		const price = named(fields, "cena");
+		assert.ok(price.kind === "text");
+		assert.equal(price.text, "1234.5");
+		assert.deepEqual(contentWith(price, text(price.text)), {
+			kind: "text",
+			text: "1.234,50 Kč",
+		});
+		const [widget] = widgets(doc, "cena");
+		assert.ok(widget);
+		// Nothing of the form is lost, so Adobe Reader goes on with it.
+		assert.ok(widget.has(PDFName.of("AA")));
+		assert.deepEqual(await drawnTexts(bytes), ["1.234,50 Kč", "-3.703,50 Kč"]);
 	});
 
 	test("textová pole, víceřádkové pole a políčka po znaku", async () => {

@@ -10,7 +10,12 @@ import {
 	textSize,
 } from "../../core/forms/field-picture.ts";
 import type { FieldValue } from "../../core/forms/field-values.ts";
-import { isOnWith, type ShownField } from "../../core/forms/shown-field.ts";
+import { editedNumber } from "../../core/forms/number-format.ts";
+import {
+	isOnWith,
+	type ShownAction,
+	type ShownField,
+} from "../../core/forms/shown-field.ts";
 import { createCombo } from "../combo.ts";
 import { tr } from "../i18n.ts";
 import { cssFont } from "./field-paint.ts";
@@ -153,7 +158,10 @@ function textControl(
 			spread(element, field, size, font);
 		}
 	};
-	let confirmed = field.text;
+	/** A number is typed with the decimal mark the form shows. */
+	const typed = (text: string): string =>
+		field.format === null ? text : editedNumber(text, field.format);
+	let confirmed = typed(field.text);
 	let isAgain = false;
 	element.value = confirmed;
 	const confirm = (): void => {
@@ -187,8 +195,8 @@ function textControl(
 		element,
 		show: (value) => {
 			if (value.kind === "text") {
-				confirmed = value.text;
-				element.value = value.text;
+				confirmed = typed(value.text);
+				element.value = confirmed;
 				fit();
 			}
 		},
@@ -403,6 +411,10 @@ function buttonControl(
 ): FieldControl {
 	const element = document.createElement("input");
 	element.type = field.kind === "check" ? "checkbox" : "radio";
+	if (!field.isShared) {
+		// The arrow keys go through the buttons of one group.
+		element.name = `form-field ${field.name}`;
+	}
 	let isOn = field.isOn;
 	element.checked = isOn;
 	element.addEventListener("click", () => {
@@ -436,6 +448,19 @@ function buttonControl(
 		hasChange: () => false,
 		confirm: () => undefined,
 	};
+}
+
+/** A button of the form, or a place to sign; a click only says why not. */
+export function actionControl(
+	{ label }: ShownAction,
+	onPress: (event: MouseEvent) => void,
+): HTMLButtonElement {
+	const element = document.createElement("button");
+	element.type = "button";
+	element.className = "form-control";
+	element.setAttribute("aria-label", label);
+	element.addEventListener("click", onPress);
+	return element;
 }
 
 export function fieldControl(

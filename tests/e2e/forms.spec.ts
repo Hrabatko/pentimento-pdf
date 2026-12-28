@@ -10,10 +10,15 @@ import {
 	PDFString,
 } from "@cantoo/pdf-lib";
 import { annotationRefs } from "../../src/core/form-fields.ts";
-import { fieldName } from "../../src/core/forms/write-fields.ts";
+import { fieldName } from "../../src/core/forms/field-dicts.ts";
 import { prepareForEditing } from "../../src/core/pdf-editing.ts";
 import { DATA_FILES, TEST_PASSWORD } from "../data/test-data.ts";
-import { FILLABLE, fillableForm } from "../support/fillable-form.ts";
+import {
+	FILLABLE,
+	type FillableOptions,
+	fillableForm,
+	RAN,
+} from "../support/fillable-form.ts";
 import { expectSameInWindows } from "../support/windows-reader.ts";
 import {
 	fsState,
@@ -72,11 +77,14 @@ async function addSignature(page: Page, name: string): Promise<void> {
 	await expect(dialog).toBeHidden();
 }
 
-async function openForm(page: Page): Promise<void> {
+async function openForm(
+	page: Page,
+	options: FillableOptions = {},
+): Promise<void> {
 	await gotoApp(page);
 	// Made here: the file in tests/data is for trying it by hand, so it may be
 	// filled in or open in another program.
-	await openBytes(page, FILE, await (await fillableForm()).save(AS_IS));
+	await openBytes(page, FILE, await (await fillableForm(options)).save(AS_IS));
 	await expectOpened(page, FILE, 2);
 	await expect(field(page, FILLABLE.name)).toBeEnabled();
 }
@@ -258,6 +266,8 @@ test.describe("vyplnění (026)", () => {
 			novinky: "Yes",
 			doprava: "osobne",
 			smlouva: "2026-001",
+			// Calculated after every change, as in Acrobat.
+			celkem: "0",
 		});
 		await box(page, FILLABLE.consent).click();
 		await expect(field(page, FILLABLE.consent)).not.toBeChecked();
@@ -487,6 +497,7 @@ test.describe("vyplnění (026)", () => {
 			zkratka: "ABCD",
 			rodneCislo: "8551010006",
 			smlouva: "2026-001",
+			celkem: "0",
 		});
 	});
 
@@ -580,6 +591,355 @@ test.describe("kam psát (026)", () => {
 		await expectOpened(page, DATA_FILES.textEdit, 5);
 		await expect(await menuItem(page)).toHaveCount(0);
 		await expect(page.locator(".form-field")).toHaveCount(0);
+	});
+});
+
+/** The label of the field the user is in; "" = none. */
+const current = (page: Page): Promise<string> =>
+	page.evaluate(
+		() =>
+			document.activeElement
+				?.closest(".form-layer [aria-label]")
+				?.getAttribute("aria-label") ?? "",
+	);
+
+test.describe("klávesa Tab (026)", () => {
+	/** The first page by rows; the field only for reading is left out. */
+	const FIRST_PAGE = [
+		FILLABLE.name.label,
+		FILLABLE.amount.label,
+		FILLABLE.number.label,
+		FILLABLE.postcode.label,
+		FILLABLE.note.label,
+		FILLABLE.fitted.label,
+		FILLABLE.city.label,
+		FILLABLE.colour.label,
+		FILLABLE.days.label,
+		FILLABLE.consent.label,
+		FILLABLE.plainCheck.label,
+		"doprava: posta",
+		"doprava: osobne",
+		FILLABLE.password.label,
+		FILLABLE.button.label,
+		"klient",
+		FILLABLE.quantity.label,
+		FILLABLE.price.label,
+		FILLABLE.signature.label,
+	];
+
+	test("jde po polích, jak jsou na stránce, i na stránku, která ještě není vidět, a zpátky", async ({
+		page,
+	}) => {
+		const doc = await fillableForm();
+		for (let i = 0; i < 8; i++) {
+			doc.insertPage(1);
+		}
+		await gotoApp(page);
+		await openBytes(page, "dlouhy.pdf", await doc.save(AS_IS));
+		await expectOpened(page, "dlouhy.pdf", 10);
+		await expect(field(page, FILLABLE.name)).toBeEnabled();
+		await field(page, FILLABLE.name).focus();
+		const passed = [await current(page)];
+		for (let i = 1; i < FIRST_PAGE.length; i++) {
+			await page.keyboard.press("Tab");
+			passed.push(await current(page));
+		}
+		expect(passed.map((label) => label.toLowerCase())).toEqual(
+			FIRST_PAGE.map((label) => label.toLowerCase()),
+		);
+
+		const last = page.locator('.page[data-page-number="10"]');
+		await expect(last.locator("canvas")).toHaveCount(0);
+		await page.keyboard.press("Tab");
+		const turned = page.locator(".form-layer").getByLabel("klient").nth(1);
+		await expect(turned).toBeFocused();
+		await expect(turned).toBeInViewport();
+		await page.keyboard.type("Klient A");
+		await expect(last.locator("canvas").first()).toBeVisible();
+		await expect(turned).toHaveValue("Klient A");
+
+		await page.keyboard.press("Shift+Tab");
+		await expect(field(page, FILLABLE.signature)).toBeFocused();
+		await expect(field(page, FILLABLE.signature)).toBeInViewport();
+		for (let i = 0; i < 3; i++) {
+			await page.keyboard.press("Shift+Tab");
+		}
+		const client = page.locator(".form-layer").getByLabel("klient").first();
+		await expect(client).toBeFocused();
+		await expect(client).toHaveValue("Klient A");
+
+		// After the last field out of the form, not back to the first one.
+		await turned.focus();
+		await page.keyboard.press("Tab");
+		await expect(page.locator("#viewer-container")).toBeFocused();
+	});
+
+	test("potvrdí hodnotu, další pole nahradí psaním a mezerník zaškrtne políčko", async ({
+		page,
+	}) => {
+		await openForm(page);
+		await field(page, FILLABLE.amount).fill("staré");
+		await box(page, FILLABLE.name).click();
+		await page.keyboard.type("Jan");
+		await page.keyboard.press("Tab");
+		await page.keyboard.type("100");
+		await page.keyboard.press("Tab");
+		await expect(field(page, FILLABLE.amount)).toHaveValue("100");
+		await field(page, FILLABLE.days).focus();
+		await page.keyboard.press("Tab");
+		await expect(field(page, FILLABLE.consent)).toBeFocused();
+		await page.keyboard.press("Space");
+		await expect(field(page, FILLABLE.consent)).toBeChecked();
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Tab");
+		await page.keyboard.press("Space");
+		await expect(radio(page, "posta")).toBeChecked();
+		await page.keyboard.press("ArrowDown");
+		await expect(radio(page, "osobne")).toBeChecked();
+		await expect(radio(page, "osobne")).toBeFocused();
+		expect(await savedValues(page)).toMatchObject({
+			jmeno: "Jan",
+			castka: "100",
+			souhlas: "Ano",
+			doprava: "osobne",
+		});
+	});
+
+	test("přepínač je podbarvený do kulata a má jen jeden rámeček", async ({
+		page,
+	}) => {
+		await openForm(page);
+		const post = page.locator(".form-field", {
+			has: page.getByLabel("doprava: posta"),
+		});
+		const roundness = (pseudo?: string) =>
+			post.evaluate(
+				(element, of) => getComputedStyle(element, of).borderTopLeftRadius,
+				pseudo,
+			);
+		expect(await roundness()).toBe("50%");
+		expect(await roundness("::after")).toBe("50%");
+		await field(page, FILLABLE.plainCheck).focus();
+		await page.keyboard.press("Tab");
+		await expect(radio(page, "posta")).toBeFocused();
+		await expect(radio(page, "posta")).toHaveCSS("outline-style", "none");
+		await expect(post).toHaveCSS("outline-style", "solid");
+		// A box to tick stays square.
+		await expect(box(page, FILLABLE.consent)).toHaveCSS(
+			"border-top-left-radius",
+			"0px",
+		);
+	});
+});
+
+test.describe("výpočty a čísla (026)", () => {
+	test("součin se přepočítá po každé změně a Zpět ho vrátí", async ({
+		page,
+	}) => {
+		await openForm(page);
+		await field(page, FILLABLE.quantity).fill("2");
+		await field(page, FILLABLE.price).fill("1 250,50");
+		await page.keyboard.press("Enter");
+		// While typing, the number is without thousands and the currency.
+		await expect(field(page, FILLABLE.price)).toHaveValue("1250,50");
+		expect(await savedValues(page)).toMatchObject({ celkem: "2501" });
+		await field(page, FILLABLE.quantity).fill("4");
+		await page.keyboard.press("Enter");
+		expect(await savedValues(page)).toMatchObject({ celkem: "5002" });
+		await undo(page).click();
+		await expect(field(page, FILLABLE.quantity)).toHaveValue("2");
+		expect(await savedValues(page)).toMatchObject({
+			pocet: "2",
+			celkem: "2501",
+		});
+	});
+
+	test("do pole na číslo nejde napsat něco jiného; stejné číslo není změna", async ({
+		page,
+	}) => {
+		await openForm(page);
+		await field(page, FILLABLE.price).fill("12,5");
+		await page.keyboard.press("Enter");
+		await field(page, FILLABLE.price).fill("dvanáct");
+		await page.keyboard.press("Enter");
+		await expect(message(page)).toContainText("patří číslo");
+		await expect(field(page, FILLABLE.price)).toHaveValue("12,5");
+		await field(page, FILLABLE.price).fill("12,5 Kč");
+		await page.keyboard.press("Enter");
+		await expect(field(page, FILLABLE.price)).toHaveValue("12,5");
+		await undo(page).click();
+		await expect(field(page, FILLABLE.price)).toHaveValue("");
+		await expect(undo(page)).toBeDisabled();
+	});
+});
+
+test.describe("skripty se nespouští (026)", () => {
+	test("výpočet, který program nezná: upozorní jednou, zpráva počká na zavření a výsledek jde doplnit", async ({
+		page,
+	}) => {
+		await page.clock.install();
+		const dialogs: string[] = [];
+		const requests: string[] = [];
+		page.on("dialog", (dialog) => {
+			dialogs.push(dialog.message());
+			void dialog.dismiss();
+		});
+		page.on("request", (request) => requests.push(request.url()));
+		await openForm(page, { scripts: true });
+		await expect(message(page)).toBeHidden();
+		await field(page, FILLABLE.name).fill("Jan");
+		await page.keyboard.press("Enter");
+		await expect(message(page)).toContainText("kvůli bezpečnosti nespouští");
+		await page.clock.fastForward(60_000);
+		await expect(message(page)).toBeVisible();
+		await page.locator("#message-close").click();
+		await expect(message(page)).toBeHidden();
+
+		await field(page, FILLABLE.quantity).fill("2");
+		await field(page, FILLABLE.price).fill("10");
+		// Only for reading in the form, but nobody else would fill it in.
+		await field(page, FILLABLE.discount).fill("5");
+		await page.keyboard.press("Enter");
+		await field(page, FILLABLE.button).click();
+		await expect(message(page)).toContainText("spouští skript");
+		const saved = await savedValues(page);
+		expect(saved).toMatchObject({ jmeno: "Jan", celkem: "20", sleva: "5" });
+		expect(JSON.stringify(saved)).not.toContain(RAN);
+		expect(dialogs).toEqual([]);
+		expect(requests.filter((url) => /quickjs|sandbox/i.test(url))).toEqual([]);
+	});
+
+	test("formulář jen s běžnými výpočty neupozorňuje", async ({ page }) => {
+		await openForm(page);
+		await field(page, FILLABLE.quantity).fill("2");
+		await page.keyboard.press("Enter");
+		await expect(picture(page, FILLABLE.quantity)).toBeVisible();
+		await expect(message(page)).toBeHidden();
+	});
+});
+
+test.describe("tlačítka a místo pro podpis (026)", () => {
+	/** The same form with a button that sends it, without a script. */
+	async function openWithSending(page: Page): Promise<void> {
+		const doc = await fillableForm();
+		for (const ref of annotationRefs(doc.getPage(0))) {
+			const widget = doc.context.lookup(ref, PDFDict);
+			if (fieldName(widget) === "odeslat") {
+				widget.set(
+					PDFName.of("A"),
+					doc.context.obj({
+						S: "SubmitForm",
+						F: PDFString.of("https://example.com/formular"),
+					}),
+				);
+			}
+		}
+		await gotoApp(page);
+		await openBytes(page, FILE, await doc.save(AS_IS));
+		await expectOpened(page, FILE, 2);
+	}
+
+	test("tlačítko nic neudělá a řekne proč, myší i klávesou", async ({
+		page,
+	}) => {
+		const requests: string[] = [];
+		page.on("request", (request) => requests.push(request.url()));
+		await openWithSending(page);
+		await field(page, FILLABLE.button).click();
+		await expect(message(page)).toContainText("neodešlou ho ani nevymažou");
+		await page.locator("#message-close").click();
+		await field(page, FILLABLE.button).focus();
+		await page.keyboard.press("Enter");
+		await expect(message(page)).toContainText("neodešlou ho ani nevymažou");
+		await expect(undo(page)).toBeDisabled();
+		expect(requests.filter((url) => url.includes("example.com"))).toEqual([]);
+	});
+
+	test("tlačítko i místo pro podpis bez obrázku v souboru jsou vidět", async ({
+		page,
+	}) => {
+		await openForm(page);
+		await expect(picture(page, FILLABLE.button)).toBeVisible();
+		await page.mouse.move(0, 0);
+		const dark = async (of: { label: string }) =>
+			darkness(page, await box(page, of).screenshot());
+		// The frame and the caption; the place to sign has just the frame.
+		await expect.poll(() => ink(page, FILLABLE.button)).toBeGreaterThan(0.01);
+		await expect.poll(() => dark(FILLABLE.signature)).toBeGreaterThan(0.01);
+	});
+
+	test("místo pro podpis pošle do Readeru a nabídne obrázek podpisu", async ({
+		page,
+	}) => {
+		await openForm(page);
+		await field(page, FILLABLE.signature).click();
+		await expect(message(page)).toContainText("Adobe Readeru");
+		await expect(message(page)).toContainText("tlačítkem „Podepsat“");
+		await page.locator("#message-close").click();
+
+		// The picture lies over the place then, so the click belongs to it.
+		await addSignature(page, "Jan");
+		await page.locator("#message-close").click();
+		await page.getByRole("button", { name: "Podepsat" }).click();
+		await page.getByRole("menuitem", { name: "Jan", exact: true }).click();
+		const at = await box(page, FILLABLE.signature).boundingBox();
+		// Low enough not to reach the field above.
+		const [x, y] = [(at?.x ?? 0) + 60, (at?.y ?? 0) + (at?.height ?? 0) - 4];
+		await page.mouse.move(x, y);
+		await page.mouse.click(x, y);
+		const frame = page.locator(".signature-frame");
+		await expect(frame).toBeVisible();
+		await expect(message(page)).toBeHidden();
+		await expect(field(page, FILLABLE.signature)).toBeEnabled();
+		await page.keyboard.press("Escape");
+		await expect(frame).toBeHidden();
+		await page.mouse.click(x, y);
+		await expect(frame).toBeVisible();
+		await expect(message(page)).toBeHidden();
+	});
+});
+
+test.describe("formuláře XFA (026)", () => {
+	// Official forms are often protected against changes, so the app only shows
+	// them; the reason to go to Adobe Reader is the same.
+	for (const isProtected of [false, true]) {
+		test(`formulář jen pro Adobe Reader${isProtected ? " chráněný proti úpravám" : ""}: po otevření to program řekne`, async ({
+			page,
+		}) => {
+			const doc = await PDFDocument.create();
+			doc.addPage().drawText("Please wait...", { x: 50, y: 700 });
+			const { context } = doc;
+			doc.catalog.set(
+				PDFName.of("AcroForm"),
+				context.obj({
+					Fields: [],
+					XFA: context.register(context.flateStream("<xdp:xdp/>")),
+				}),
+			);
+			if (isProtected) {
+				doc.encrypt({ ownerPassword: TEST_PASSWORD, permissions: {} });
+			}
+			await gotoApp(page);
+			await openBytes(page, "xfa.pdf", await doc.save());
+			await expectOpened(page, "xfa.pdf", 1);
+			await expect(message(page)).toContainText("jen Adobe Reader");
+			await expect(message(page)).toHaveClass(/stays/);
+		});
+	}
+
+	test("formulář s oběma popisy jde vyplnit a starší popis se odstraní", async ({
+		page,
+	}) => {
+		await openForm(page, { xfa: true });
+		await expect(message(page)).toBeHidden();
+		await field(page, FILLABLE.name).fill("Jan");
+		expect(await savedValues(page)).toMatchObject({ jmeno: "Jan" });
+		const saved = (await readSimulatedFile(page, FILE)) ?? new Uint8Array();
+		const form = (await PDFDocument.load(saved)).catalog.lookup(
+			PDFName.of("AcroForm"),
+			PDFDict,
+		);
+		expect(form.has(PDFName.of("XFA"))).toBe(false);
 	});
 });
 
@@ -720,7 +1080,13 @@ test.describe("Zpět a uložení (026)", () => {
 		await box(page, FILLABLE.plainCheck).click();
 		await radio(page, "osobne").click();
 		await page.locator(".form-layer").getByLabel("klient").first().fill("Ž");
-		await savedValues(page);
+		// The total has the currency; the file holds the bare numbers.
+		await field(page, FILLABLE.quantity).fill("3");
+		await field(page, FILLABLE.price).fill("1 234,5");
+		expect(await savedValues(page)).toMatchObject({
+			cena: "1234.5",
+			celkem: "3703.5",
+		});
 		const bytes = (await readSimulatedFile(page, FILE)) ?? new Uint8Array();
 		await expectSameInWindows(page, bytes);
 
@@ -729,7 +1095,7 @@ test.describe("Zpět a uložení (026)", () => {
 		await expect(field(page, FILLABLE.name)).toHaveValue(CZECH);
 		// Now the pictures are in the file; the app paints just the empty fields.
 		await expect(page.locator(".form-picture:not(.is-bare)")).toHaveCount(0);
-		await expect(page.locator(".form-picture")).toHaveCount(3);
+		await expect(page.locator(".form-picture")).toHaveCount(5);
 		await expectSameInWindows(page, bytes);
 	});
 
@@ -851,6 +1217,29 @@ test.describe("spolu s ostatními funkcemi (026)", () => {
 		await expect(field(page, FILLABLE.amount)).toBeFocused();
 	});
 
+	test("po odstranění skriptů formulář už nic nepočítá a na skripty neupozorňuje", async ({
+		page,
+	}) => {
+		await openForm(page, { scripts: true });
+		await page.keyboard.press("Control+D");
+		const dialog = page.getByRole("dialog");
+		await dialog
+			.getByRole("button", { name: "Odstranit skryté údaje…" })
+			.click();
+		await dialog
+			.getByRole("button", { name: "Odstranit", exact: true })
+			.click();
+		await expect(dialog).toBeHidden();
+		await expect(undo(page)).toBeEnabled();
+		await page.locator("#message-close").click();
+		await field(page, FILLABLE.quantity).fill("2");
+		await field(page, FILLABLE.price).fill("10");
+		await page.keyboard.press("Enter");
+		await expect(picture(page, FILLABLE.price)).toBeVisible();
+		await expect(message(page)).toBeHidden();
+		expect(await savedValues(page)).not.toHaveProperty("celkem");
+	});
+
 	test("Skrýt citlivé údaje najde i právě vyplněnou hodnotu", async ({
 		page,
 	}) => {
@@ -898,6 +1287,10 @@ test.describe("anglicky (026)", () => {
 		await field(page, FILLABLE.password).fill("secret");
 		await page.keyboard.press("Enter");
 		await expect(message(page)).toContainText("Anyone could read a password");
+		await field(page, FILLABLE.signature).click();
+		await expect(message(page)).toContainText("use the “Sign” button");
+		await field(page, FILLABLE.button).click();
+		await expect(message(page)).toContainText("doesn't run scripts");
 		await page.getByRole("button", { name: "More options" }).click();
 		await expect(
 			page.getByRole("menuitemcheckbox", { name: "Highlight form fields" }),

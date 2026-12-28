@@ -22,10 +22,11 @@ import {
 } from "pdfjs-dist/web/pdf_viewer.mjs";
 import { pageAtScroll } from "../core/current-page.ts";
 import type { FieldValues } from "../core/forms/field-values.ts";
+import type { FormFacts } from "../core/forms/form-facts.ts";
 import { classifyLoadError, type LoadErrorKind } from "../core/load-error.ts";
 import { clampZoom } from "../core/zoom.ts";
 import { prepareValues } from "./annotation-data.ts";
-import { startWith } from "./forms/filled-fields.ts";
+import { setCaptions, startWith } from "./forms/filled-fields.ts";
 import { NOTE_ICON_URL } from "./note-icon.ts";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -522,12 +523,17 @@ export class PdfView {
 	 * `samePlace` = additionally at exactly the same place of the page (text
 	 * edit, Undo/Redo) if the page count didn't change; otherwise at the top of
 	 * the page.
-	 * `values` = filled into its fields, but not in the data yet (026).
+	 * `values` = filled into its `form`, but not in the data yet (026).
 	 */
 	async open(
 		data: Uint8Array,
 		askPassword: PasswordPrompt,
-		keepView?: { page: number; samePlace?: boolean; values?: FieldValues },
+		keepView?: {
+			page: number;
+			samePlace?: boolean;
+			values: FieldValues;
+			form: FormFacts;
+		},
 	): Promise<OpenResult> {
 		const task = loadPdf(data);
 		let cancelled = false;
@@ -560,8 +566,9 @@ export class PdfView {
 			};
 		}
 
-		if (keepView?.values !== undefined) {
+		if (keepView !== undefined) {
 			startWith(document, keepView.values);
+			setCaptions(document, keepView.form.captions);
 		}
 		// So that the page seen first is drawn only once.
 		const valuesReady = new Set<number>();

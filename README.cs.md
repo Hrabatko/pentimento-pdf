@@ -20,7 +20,8 @@ Dokumenty na obrázcích jsou smyšlené.
 
 - **Skrýt citlivé údaje:** uložit kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky (např. [JMÉNO 1]), nebo zkopírovat text se štítky, třeba pro AI model. Rodná čísla, IČO, účty, telefony a e-maily navrhne program; jména, firmy a adresy označíte vy a program k nim najde další výskyty. Podpis, logo nebo část skenu začerníte obdélníkem.
 - **Přepsat existující text** v PDF po řádcích — starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou. Funguje i uvnitř vnořených objektů (např. PDF z PowerPointu).
-- **Doplnit nový text**, třeba jméno a adresu do formuláře — s volbou písma, velikosti a barvy; text jde přesunout tažením nebo smazat.
+- **Doplnit nový text**, třeba jméno a adresu do formuláře bez vyplňovacích polí — s volbou písma, velikosti a barvy; text jde přesunout tažením nebo smazat.
+- **Vyplnit formulář:** kliknout do pole a psát, zaškrtnout políčko nebo vybrat ze seznamu. Běžné výpočty (součet, součin, průměr) spočítá program sám a uložený formulář jde dál měnit i v Adobe Readeru.
 - **Obrázky do PDF:** z fotek a skenů (JPG, PNG) udělat nové PDF, nebo je vložit do otevřeného dokumentu.
 - **Stránky:** otočit, smazat, přeřadit přetažením, vložit stránky z jiného PDF, vyjmout stránky do nového souboru.
 - **Sloučit a rozdělit** soubory (po každé stránce, po N stránkách nebo podle rozsahů).
@@ -34,7 +35,9 @@ Dokumenty na obrázcích jsou smyšlené.
 
 - Text ve skenu nejde přepsat (sken je obrázek; rozpoznaný text slouží jen k hledání a kopírování).
 - Otočený nebo šikmý text a úprava celých odstavců s přelitím textu.
-- Psaní komentářů, vyplňování formulářových polí a elektronické podpisy certifikátem — na ty je bezplatný Adobe Reader. Pole a komentáře, které v dokumentu už jsou, program ukáže.
+- Psaní komentářů a elektronické podpisy certifikátem — na ty je bezplatný Adobe Reader. Komentáře, které v dokumentu už jsou, program ukáže.
+- Skripty ve formulářích: program je záměrně nikdy nespouští, kvůli bezpečnosti. Když formulář nějaký potřebuje k výpočtu nebo kontrole, program to řekne a výsledek doplníte nebo zkontrolujete sami.
+- Formuláře, které umí ukázat jen Adobe Reader (dynamické XFA, většinou velké úřední formuláře) — program to řekne hned po otevření.
 
 ## Instalace
 
@@ -42,9 +45,11 @@ Pentimento PDF nainstalujete z **Microsoft Storu**: <https://apps.microsoft.com/
 
 Po instalaci jde PDF otevřít z Průzkumníku přes **pravé tlačítko → Otevřít v programu → Pentimento PDF**. Výchozí program pro PDF se nemění.
 
-## Soukromí
+## Soukromí a bezpečnost
 
 Program nic nikam neposílá a nesbírá žádná data: žádné účty, žádná telemetrie, žádné síťové spojení. Dokumenty, nastavení i uložené podpisy zůstávají ve vašem počítači. Podrobnosti: [PRIVACY.md](PRIVACY.md).
+
+Skripty uvnitř dokumentů program nikdy nespouští. Je to záměr: skript je častá cesta, jak může PDF udělat něco, o čem nevíte. Antivirus to nenahrazuje.
 
 ## Nahlášení chyby
 

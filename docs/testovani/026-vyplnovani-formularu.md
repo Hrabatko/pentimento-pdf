@@ -33,8 +33,33 @@ Specifikace: [`specs/026-vyplnovani-formularu.md`](../../specs/026-vyplnovani-fo
 | 17  | ⋯ → **Skrýt citlivé údaje…**, přidat vyplněné jméno a uložit kopii                                         | V kopii je místo jména štítek                                                                              | Návaznost 3         |
 | 18  | Vlastní formulář: vyplnit, uložit, otevřít v Adobe Readeru                                                 | Text má v polích rozumnou velikost a je ve správném místě                                                  | Vyplnění, Uložení 3 |
 
+Dávka 1 prošla ručním testem vlastníka 2026-12-28.
+
+## Dávka 2 – klávesnice, výpočty, tlačítka a skripty
+
+### Příprava
+
+1. Zavřít program, pokud běží, a znovu spustit `spustit.cmd`.
+2. Zkopírovat nový `tests/data/formular-k-vyplneni.pdf` na plochu pod názvem `Formulář.pdf`. Přibyly v něm „Počet kusů“, „Cena za kus“, „Celkem“ a „Podpis“.
+
+### Kroky
+
+| #   | Krok                                                                           | Očekávaný výsledek                                                                                                 | Kritérium     |
+| --- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------- |
+| 1   | Otevřít `Formulář.pdf` a podívat se na dva přepínače pod „Souhlas“             | Jsou kulaté i s modrým podbarvením; tlačítko „Odeslat“ a místo „Podpis“ mají rámeček                               | Vyplnění 3    |
+| 2   | Kliknout do „Jméno a příjmení“, napsat jméno a dál už jen Tab a psát           | Tab jde po řádcích shora dolů, „Zkratka“ je hned za „Rodné číslo“; „Číslo smlouvy“ přeskočí                        | Vyplnění 5    |
+| 3   | Na „Souhlas“ stisknout mezerník, na přepínačích mezerník a šipky               | Políčko se zaškrtne, šipky vybírají z přepínačů; kolem vybraného je jen jeden modrý rámeček                        | Vyplnění 3, 5 |
+| 4   | Tabem dojít až za „Podpis“ a potom Shift+Tab                                   | Program přejde na „Klient“ na druhé stránce a zase zpátky                                                          | Vyplnění 5    |
+| 5   | „Počet kusů“ 3, „Cena za kus“ 1234,5 a Enter                                   | Cena se ukáže jako 1.234,50 Kč a „Celkem“ jako 3.703,50 Kč                                                         | Výpočty 1, 2  |
+| 6   | Změnit počet na 4 a potom dát **Zpět**                                         | Celkem se přepočítá na 4.938,00 Kč a Zpět vrátí počet i součet najednou                                            | Výpočty 1     |
+| 7   | Do „Cena za kus“ napsat „nevím“ a Enter                                        | Program řekne, že do pole patří číslo, a cena zůstane původní                                                      | Výpočty 2     |
+| 8   | Kliknout na tlačítko „Odeslat“                                                 | Nic se neodešle; program řekne, že skripty kvůli bezpečnosti nespouští                                             | Zvláštní 3    |
+| 9   | Kliknout do místa „Podpis“, potom tam přes **Podepsat** vložit obrázek podpisu | Zpráva pošle na Adobe Reader a na tlačítko „Podepsat“; vložený podpis jde chytit a přesunout                       | Zvláštní 4    |
+| 10  | Uložit a otevřít v Adobe Readeru; změnit tam počet kusů                        | Hodnoty i měna vypadají stejně a Reader součet přepočítá                                                           | Uložení 3     |
+| 11  | Otevřít úřední formulář, který umí jen Adobe Reader                            | Program to po otevření řekne česky a zpráva zůstane, dokud ji nezavřete                                            | Zvláštní 1    |
+| 12  | ⋯ → **O programu**                                                             | Je tam věta, že program skripty uvnitř dokumentů záměrně nespouští                                                 | Skripty 2     |
+| 13  | Vlastní formulář s výpočty nebo datem: vyplnit první pole                      | Když formulář potřebuje skript, program na to jednou upozorní; výsledek, který by počítal skript, jde napsat ručně | Výpočty 3     |
+
 ### Co v této dávce ještě není
 
-- Tab přejde na další pole jen na stránkách, které jsou už zobrazené, a v pořadí zápisu v souboru; pořadí podle formuláře a přes hranici stránky je dávka 2.
-- Součty a tvar čísel (měna, tisíce), hlášky u tlačítek a pole pro podpis, formuláře jen pro Adobe Reader – dávka 2.
-- Uzamčená kopie – dávka 3.
+- Uzamčená kopie a návaznost na ostatní funkce – dávka 3.

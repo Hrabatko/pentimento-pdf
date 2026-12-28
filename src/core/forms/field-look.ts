@@ -3,10 +3,16 @@
 // (src/ui/forms/shown-fields.ts).
 
 import type { PDFDict, PDFObject } from "@cantoo/pdf-lib";
-import { PDFArray, PDFHexString, PDFName, PDFString } from "@cantoo/pdf-lib";
+import { PDFArray, PDFName } from "@cantoo/pdf-lib";
 import { parseContentStream } from "../text/content-stream.ts";
 import { dictIn } from "../text/fonts.ts";
-import { boxIn, fieldValue, numberOf, numbersIn } from "./field-dicts.ts";
+import {
+	boxIn,
+	fieldValue,
+	numberOf,
+	numbersIn,
+	textIn,
+} from "./field-dicts.ts";
 import {
 	type FieldBorder,
 	type FieldLayout,
@@ -65,11 +71,6 @@ export function defaultAppearance(text: string): {
 	}
 	return found;
 }
-
-const textIn = (value: PDFObject | undefined): string =>
-	value instanceof PDFString || value instanceof PDFHexString
-		? value.decodeText()
-		: "";
 
 /** The turn of the field on the page: 0, 90, 180 or 270 (anticlockwise). */
 export const turnOf = (widget: PDFDict): number =>

@@ -9,8 +9,11 @@ import {
 	type FieldLook,
 	type Rgb,
 	styleByName,
+	textContent,
 } from "./field-picture.ts";
+import { calculationIn, numberFormatIn } from "./field-script.ts";
 import { FIELD_FLAGS, type FieldValue, isComb } from "./field-values.ts";
+import type { NumberFormat } from "./number-format.ts";
 
 export interface FieldOption {
 	/** What the file holds. */
@@ -44,6 +47,8 @@ export type ShownField = ShownBase &
 				/** 0 = no limit. */
 				readonly maxLength: number;
 				readonly isPassword: boolean;
+				/** The shape of its number; null = any text. */
+				readonly format: NumberFormat | null;
 		  }
 		| {
 				readonly kind: "choice";
@@ -64,6 +69,16 @@ export type ShownField = ShownBase &
 				readonly canTurnOff: boolean;
 		  }
 	);
+
+/** A part of the form nothing is filled into: a button, a place to sign. */
+export interface ShownAction extends ShownBase {
+	readonly kind: "push" | "signature";
+	readonly hasScript: boolean;
+}
+
+export const isAction = (
+	field: ShownField | ShownAction,
+): field is ShownAction => field.kind === "push" || field.kind === "signature";
 
 /** Hidden and NoView (12.5.3), and a value nobody may change. */
 const HIDDEN_FLAGS = 0x02 | 0x20;
@@ -155,12 +170,34 @@ function optionsIn(value: unknown): FieldOption[] {
 	}));
 }
 
-/** Null = not a field with a value, or one nobody is meant to see. */
-export function shownField(data: unknown): ShownField | null {
-	if (!isRecord(data)) {
-		return null;
-	}
-	const { id, fieldName, fieldType, alternativeText } = data;
+/** Scripts of the field by the names pdf.js gives to their events. */
+function scriptsIn(data: Record<string, unknown>, event: string): string[] {
+	const { actions } = data;
+	const scripts: unknown = actions instanceof Map ? actions.get(event) : null;
+	return Array.isArray(scripts)
+		? scripts.filter((script) => typeof script === "string")
+		: [];
+}
+
+function onlyScript(
+	data: Record<string, unknown>,
+	event: string,
+): string | null {
+	const [script, ...others] = scriptsIn(data, event);
+	return script === undefined || others.length > 0 ? null : script;
+}
+
+/** Is the value calculated by a script the app doesn't know? */
+function isForScript(data: Record<string, unknown>): boolean {
+	const script = onlyScript(data, "Calculate");
+	return script === null
+		? scriptsIn(data, "Calculate").length > 0
+		: calculationIn(script) === null;
+}
+
+/** Null = not a field of a form, or one nobody is meant to see. */
+function baseOf(data: Record<string, unknown>): Omit<ShownBase, "look"> | null {
+	const { id, fieldName, alternativeText } = data;
 	const box = boxIn(data["rect"]);
 	const annotationFlags = numberIn(data["annotationFlags"]);
 	if (
@@ -176,24 +213,57 @@ export function shownField(data: unknown): ShownField | null {
 		return null;
 	}
 	const flags = numberIn(data["fieldFlags"]);
-	const maxLength = numberIn(data["maxLen"]);
-	const turn = numberIn(data["rotation"]);
-	const base = {
+	return {
 		id,
 		name: fieldName,
 		hint: textIn(alternativeText),
 		label: textIn(alternativeText) || fieldName,
 		box,
-		turn,
+		turn: numberIn(data["rotation"]),
 		isReadOnly:
 			(flags & FIELD_FLAGS.readOnly) !== 0 ||
 			(annotationFlags & LOCKED_CONTENTS) !== 0,
 		isRequired: (flags & FIELD_FLAGS.required) !== 0,
 		hasPicture: data["hasAppearance"] === true,
 	};
+}
+
+/** Null = a button to press or a place to sign isn't it. */
+export function shownAction(data: unknown): ShownAction | null {
+	const base = isRecord(data) ? baseOf(data) : null;
+	if (!isRecord(data) || base === null) {
+		return null;
+	}
+	const kind =
+		data["pushButton"] === true
+			? "push"
+			: data["fieldType"] === "Sig"
+				? "signature"
+				: null;
+	return kind === null
+		? null
+		: {
+				...base,
+				kind,
+				look: {
+					...lookIn(data, base.box, base.turn, { kind: "line" }),
+					align: "center",
+				},
+				hasScript: data["actions"] instanceof Map && data["actions"].size > 0,
+			};
+}
+
+/** Null = not a field with a value, or one nobody is meant to see. */
+export function shownField(data: unknown): ShownField | null {
+	const base = isRecord(data) ? baseOf(data) : null;
+	if (!isRecord(data) || base === null) {
+		return null;
+	}
+	const flags = numberIn(data["fieldFlags"]);
+	const maxLength = numberIn(data["maxLen"]);
 	const look = (layout: FieldLayout): FieldLook =>
-		lookIn(data, box, turn, layout);
-	const { fieldValue } = data;
+		lookIn(data, base.box, base.turn, layout);
+	const { fieldType, fieldValue } = data;
 	if (fieldType === "Tx") {
 		const layout: FieldLayout = isComb(flags, maxLength)
 			? { kind: "comb", cells: maxLength }
@@ -201,12 +271,16 @@ export function shownField(data: unknown): ShownField | null {
 		return {
 			...base,
 			kind: "text",
-			// A file to attach is chosen by its name; that is up to Adobe Reader.
-			isReadOnly: base.isReadOnly || (flags & FIELD_FLAGS.fileSelect) !== 0,
+			isReadOnly:
+				// The app leaves the result to the user, so they must be able to write it.
+				(base.isReadOnly && !isForScript(data)) ||
+				// A file to attach is chosen by its name; that is up to Adobe Reader.
+				(flags & FIELD_FLAGS.fileSelect) !== 0,
 			look: look(layout),
 			text: textIn(fieldValue).replace(/\r\n?/gu, "\n"),
 			maxLength,
 			isPassword: (flags & FIELD_FLAGS.password) !== 0,
+			format: numberFormatIn(onlyScript(data, "Format") ?? ""),
 		};
 	}
 	if (fieldType === "Ch") {
@@ -260,7 +334,8 @@ export function originalValue(field: ShownField): FieldValue {
 
 /**
  * An empty field the file only describes: nobody else draws its frame (a value
- * without a picture is drawn by pdf.js, see annotation-data.ts).
+ * without a picture is drawn by pdf.js, see annotation-data.ts). The same goes
+ * for a number, which pdf.js would draw without its shape.
  */
 export function isBare(field: ShownField): boolean {
 	if (field.hasPicture) {
@@ -268,7 +343,7 @@ export function isBare(field: ShownField): boolean {
 	}
 	switch (field.kind) {
 		case "text":
-			return field.text === "";
+			return field.text === "" || field.format !== null;
 		case "choice":
 			return field.values.length === 0;
 		case "check":
@@ -294,7 +369,7 @@ export function contentWith(
 	value: FieldValue,
 ): FieldContent | null {
 	if (field.kind === "text" && value.kind === "text") {
-		return { kind: "text", text: value.text };
+		return textContent(value.text, field.format);
 	}
 	// pdf.js has a mark of its own for a check box without a picture in the file,
 	// but not for a radio button.

@@ -34,6 +34,8 @@ import { cs } from "../czech.ts";
 import { dataFile, loadFallback, value } from "../text/helpers.ts";
 
 type Area = readonly [number, number, number, number];
+/** What a dictionary is made of (pdf-lib doesn't export the type). */
+type Literal = NonNullable<Parameters<PDFDocument["context"]["stream"]>[1]>;
 
 const sample = () => dataFile(DATA_FILES.formAndComments);
 const middle = ([x0, y0, x1, y1]: Area) =>
@@ -205,6 +207,25 @@ describe("text a podpis pod polem formuláře (023)", () => {
 		const text = cs(notice);
 		assert.match(text, /mimo stránku/);
 		assert.match(text, /pole formuláře/);
+	});
+
+	it("prázdné místo pro podpis nic nezakryje, s podkladem nebo podepsané ano (026)", async () => {
+		const under = async (more: Literal) =>
+			isUnderField(
+				await pageWith((doc) => [
+					doc.context.obj({
+						Subtype: "Widget",
+						FT: "Sig",
+						Rect: [100, 100, 200, 140],
+						...more,
+					}),
+				]),
+				[110, 105, 190, 135],
+			);
+		assert.equal(await under({}), false);
+		assert.equal(await under({ MK: { BC: [0], BG: [] } }), false);
+		assert.equal(await under({ MK: { BG: [1, 1, 0.8] } }), true);
+		assert.equal(await under({ V: { Type: "Sig" } }), true);
 	});
 
 	it("podpis: vložení i posunutí", async () => {

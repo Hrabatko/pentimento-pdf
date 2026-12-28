@@ -172,6 +172,7 @@ const editor = new Editor({
 	// After saving, the signature is also deselected (012).
 	onSignaturesFrozen: () => signatureMode.cancel(),
 	onChangeShown: () => hidingMode.documentShown(),
+	onFormKnown: (form) => formMode.formKnown(form),
 	onEditable: (isEditable) => formMode.setEditable(isEditable),
 	typing: {
 		hasText: () => textMode.hasTypedText || formMode.hasTypedText,
@@ -214,7 +215,10 @@ const editor = new Editor({
 const formMode = new FormMode({
 	view,
 	container: ui.viewerContainer,
+	form: () => editor.form,
 	fill: (field) => editor.fillField(field),
+	isTaken: async (event) =>
+		textMode.takesPress(event) || (await signatureMode.takesClick(event)),
 	onFilled: (pages) => editor.fieldsFilled(pages),
 	onForm: (hasFields) => {
 		ui.highlightFields.hidden = !hasFields;
@@ -324,15 +328,17 @@ function stopMessageTimer(): void {
 /** Information disappears by itself; hovering or focusing delays it. */
 function scheduleMessageHide(): void {
 	stopMessageTimer();
-	if (!ui.message.hidden && ui.message.classList.contains("info")) {
+	if (!ui.message.hidden && ui.message.matches(".info:not(.stays)")) {
 		messageTimer = setTimeout(hideMessage, INFO_MESSAGE_MS);
 	}
 }
 
-function showMessage(text: Message, kind: "error" | "info"): void {
+/** A notice stays until the user closes it: it must not be missed. */
+function showMessage(text: Message, kind: "error" | "info" | "notice"): void {
 	shownMessage = text;
 	ui.messageText.textContent = trm(text);
-	ui.message.classList.toggle("info", kind === "info");
+	ui.message.classList.toggle("info", kind !== "error");
+	ui.message.classList.toggle("stays", kind === "notice");
 	ui.message.hidden = false;
 	scheduleMessageHide();
 }

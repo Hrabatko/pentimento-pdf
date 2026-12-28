@@ -14,14 +14,21 @@ import {
 	PDFNumber,
 	type PDFObject,
 	type PDFRef,
-	PDFString,
 } from "@cantoo/pdf-lib";
 import { annotationRefs, removeXfa } from "../form-fields.ts";
 import { fail, ok, type Result } from "../result.ts";
 import { formatNumber } from "../text/content-stream.ts";
 import { dictIn, type FontStyle } from "../text/fonts.ts";
 import type { FallbackFontLoader } from "../text/text-edit.ts";
-import { fieldValue, isWidget, numberOf } from "./field-dicts.ts";
+import { numberFormatOf } from "./field-actions.ts";
+import {
+	fieldName,
+	fieldValue,
+	isWidget,
+	numberOf,
+	pdfJsId,
+	textIn,
+} from "./field-dicts.ts";
 import { fieldFont } from "./field-font.ts";
 import { lookOf, turnOf } from "./field-look.ts";
 import {
@@ -33,6 +40,7 @@ import {
 	type Point,
 	pictureOf,
 	type Rgb,
+	textContent,
 	turnedInto,
 } from "./field-picture.ts";
 import {
@@ -47,27 +55,6 @@ const OFF = name("Off");
 interface Widget {
 	readonly ref: PDFRef;
 	readonly dict: PDFDict;
-}
-
-const textIn = (value: PDFObject | undefined): string | null =>
-	value instanceof PDFString || value instanceof PDFHexString
-		? value.decodeText()
-		: null;
-
-/** The full name of a field: names from the top one joined by dots (12.7.3.2). */
-export function fieldName(widget: PDFDict): string {
-	const parts: string[] = [];
-	const visited = new Set<PDFDict>();
-	let current: PDFObject | undefined = widget;
-	while (current instanceof PDFDict && !visited.has(current)) {
-		const part = textIn(current.lookup(name("T")));
-		if (part !== null) {
-			parts.unshift(part);
-		}
-		visited.add(current);
-		current = current.lookup(name("Parent"));
-	}
-	return parts.join(".");
 }
 
 /** The field the box belongs to: the value is written there. */
@@ -250,7 +237,7 @@ function optionsOf(widget: PDFDict): { value: string; label: string }[] {
 					item instanceof PDFArray
 						? [item.lookup(0), item.lookup(1)]
 						: [item, item];
-				return { value: textIn(value) ?? "", label: textIn(label) ?? "" };
+				return { value: textIn(value), label: textIn(label) };
 			})
 		: [];
 }
@@ -353,12 +340,6 @@ function writeButton(
 	}
 }
 
-/** How pdf.js names the object. */
-const pdfJsId = (ref: PDFRef): string =>
-	ref.generationNumber === 0
-		? `${ref.objectNumber}R`
-		: `${ref.objectNumber}R${ref.generationNumber}`;
-
 async function writeValue(
 	widgets: readonly Widget[],
 	form: PDFDict | undefined,
@@ -370,7 +351,8 @@ async function writeValue(
 			const text = value.text.normalize("NFC").replace(/\r\n?|\n/gu, "\r");
 			setValue(widgets, PDFHexString.fromText(text));
 			for (const widget of widgets) {
-				await drawValue(widget, form, { kind: "text", text }, fonts);
+				const format = numberFormatOf(widget.dict);
+				await drawValue(widget, form, textContent(text, format), fonts);
 			}
 			return;
 		}

@@ -10,15 +10,25 @@ import {
 	isBare,
 	isOnWith,
 	originalValue,
+	type ShownAction,
 	type ShownField,
+	shownAction,
 	shownField,
 } from "../../core/forms/shown-field.ts";
 
+interface PageForm {
+	readonly fields: readonly ShownField[];
+	/** Buttons and places to sign. */
+	readonly actions: readonly ShownAction[];
+}
+
 interface Form {
 	/** By the page index; `known` holds those already read. */
-	readonly pages: Map<number, Promise<readonly ShownField[]>>;
-	readonly known: Map<number, readonly ShownField[]>;
+	readonly pages: Map<number, Promise<PageForm>>;
+	readonly known: Map<number, PageForm>;
 	readonly values: Map<string, FieldValue>;
+	/** Texts of the buttons by their ids; pdf.js doesn't give them. */
+	captions: ReadonlyMap<string, string>;
 }
 
 const forms = new WeakMap<PDFDocumentProxy, Form>();
@@ -28,7 +38,12 @@ function formOf(pdf: PDFDocumentProxy): Form {
 	if (known !== undefined) {
 		return known;
 	}
-	const form: Form = { pages: new Map(), known: new Map(), values: new Map() };
+	const form: Form = {
+		pages: new Map(),
+		known: new Map(),
+		values: new Map(),
+		captions: new Map(),
+	};
 	forms.set(pdf, form);
 	return form;
 }
@@ -46,11 +61,11 @@ function store(
 	}
 }
 
-/** Fields of the page; those the app paints aren't drawn by pdf.js. */
-export function fieldsOn(
+/** The form on the page; fields the app paints aren't drawn by pdf.js. */
+export function formOn(
 	pdf: PDFDocumentProxy,
 	pageIndex: number,
-): Promise<readonly ShownField[]> {
+): Promise<PageForm> {
 	const { pages, known, values } = formOf(pdf);
 	const cached = pages.get(pageIndex);
 	if (cached !== undefined) {
@@ -63,7 +78,13 @@ export function fieldsOn(
 			const fields = annotations
 				.map(shownField)
 				.filter((field) => field !== null);
-			known.set(pageIndex, fields);
+			const form: PageForm = {
+				fields,
+				actions: annotations
+					.map(shownAction)
+					.filter((action) => action !== null),
+			};
+			known.set(pageIndex, form);
 			for (const field of fields) {
 				const value = values.get(field.name);
 				if (value !== undefined) {
@@ -73,7 +94,7 @@ export function fieldsOn(
 					store(pdf, field, originalValue(field));
 				}
 			}
-			return fields;
+			return form;
 		});
 	pages.set(pageIndex, pending);
 	pending.catch(() => pages.delete(pageIndex));
@@ -87,6 +108,19 @@ export function startWith(pdf: PDFDocumentProxy, values: FieldValues): void {
 		form.values.set(name, value);
 	}
 }
+
+export function setCaptions(
+	pdf: PDFDocumentProxy,
+	captions: ReadonlyMap<string, string>,
+): void {
+	formOf(pdf).captions = captions;
+}
+
+/** The text of a button the app paints; null = the file has a picture of it. */
+export const paintedCaption = (
+	pdf: PDFDocumentProxy,
+	{ id, hasPicture }: ShownAction,
+): string | null => (hasPicture ? null : (formOf(pdf).captions.get(id) ?? ""));
 
 /** The value filled in since the document was loaded. */
 export const filledValue = (
@@ -109,7 +143,7 @@ export function fill(
 ): number[] {
 	const { known, values } = formOf(pdf);
 	values.set(name, value);
-	return [...known].flatMap(([pageIndex, fields]) => {
+	return [...known].flatMap(([pageIndex, { fields }]) => {
 		const same = fields.filter((field) => field.name === name);
 		for (const field of same) {
 			store(pdf, field, value);

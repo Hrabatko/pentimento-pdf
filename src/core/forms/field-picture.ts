@@ -5,6 +5,7 @@
 // turned field is laid out as if it weren't.
 import type { FontStyle } from "../text/fonts.ts";
 import type { Box, Matrix } from "../text/geometry.ts";
+import { type NumberFormat, writtenNumber } from "./number-format.ts";
 
 /** Red, green, blue from 0 to 1. */
 export type Rgb = readonly [number, number, number];
@@ -39,7 +40,8 @@ export interface FieldLook {
 }
 
 export type FieldContent =
-	| { readonly kind: "text"; readonly text: string }
+	/** A colour of its own have negative numbers of some forms. */
+	| { readonly kind: "text"; readonly text: string; readonly color?: Rgb }
 	/** A list that shows all its items. */
 	| {
 			readonly kind: "items";
@@ -440,6 +442,15 @@ export function markPicture(
 	};
 }
 
+/** A text, or a number in the shape the form gives it. */
+export const textContent = (
+	text: string,
+	format: NumberFormat | null,
+): FieldContent => ({
+	kind: "text",
+	...(format === null ? { text } : writtenNumber(text, format)),
+});
+
 /** The picture of a field with the value. */
 export function pictureOf(
 	look: FieldLook,
@@ -465,7 +476,7 @@ export function pictureOf(
 			: listRows(look, content.items, size)),
 		style: look.style,
 		size,
-		color: look.color,
+		color: (content.kind === "text" ? content.color : undefined) ?? look.color,
 	};
 }
 
