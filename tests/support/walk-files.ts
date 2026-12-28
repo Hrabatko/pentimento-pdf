@@ -2,10 +2,20 @@
 // (walk-model.ts): pages, their order, rotation, texts and pictures, also in
 // files with a password; nothing unused (e.g. an old text) stays hidden in them.
 import { expect } from "@playwright/test";
-import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
+import {
+	AnnotationMode,
+	getDocument,
+	OPS,
+} from "pdfjs-dist/legacy/build/pdf.mjs";
 import { contentProblems } from "./sound-content.ts";
 import { unusedInFile } from "./unused-in-file.ts";
-import type { ModelPages, ModelProperties } from "./walk-model.ts";
+import {
+	type ModelPage,
+	type ModelPages,
+	type ModelProperties,
+	type ModelValues,
+	TICKED,
+} from "./walk-model.ts";
 
 /** What a page of a file has (read by pdf.js, with the password if given). */
 interface FilePage {
@@ -14,7 +24,15 @@ interface FilePage {
 	readonly rotation: number;
 	readonly text: string;
 	readonly images: number;
+	/** Fields of the form with their values. */
+	readonly values: ModelValues;
 }
+
+/** The fields the page of the model has in a file, with their values. */
+const valuesOn = (page: ModelPage, values: ModelValues): ModelValues =>
+	Object.fromEntries(
+		(page.fields ?? []).map(({ name }) => [name, values[name] ?? ""]),
+	);
 
 const PICTURES = new Set<number>([
 	OPS.paintImageXObject,
@@ -36,7 +54,13 @@ export async function filePages(
 			const page = await pdf.getPage(number);
 			const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = page.view;
 			const content = await page.getTextContent();
-			const operators = await page.getOperatorList();
+			const operators = await page.getOperatorList({
+				// Without the looks of fields.
+				annotationMode: AnnotationMode.DISABLE,
+			});
+			const fields = (await page.getAnnotations()).filter(
+				(item) => item.subtype === "Widget",
+			);
 			pages.push({
 				width: Math.round(x1 - x0),
 				height: Math.round(y1 - y0),
@@ -45,6 +69,16 @@ export async function filePages(
 					.map((item) => ("str" in item ? item.str : ""))
 					.join(" "),
 				images: operators.fnArray.filter((op) => PICTURES.has(op)).length,
+				values: Object.fromEntries(
+					fields.map((item) => [
+						item.fieldName,
+						item.checkBox === true
+							? item.fieldValue === item.exportValue
+								? TICKED
+								: ""
+							: (item.fieldValue ?? ""),
+					]),
+				),
 			});
 		}
 		return pages;
@@ -84,6 +118,7 @@ export async function expectFile(
 	pages: ModelPages,
 	password: string | null,
 	properties: ModelProperties,
+	formValues: ModelValues,
 ): Promise<void> {
 	if (password !== null) {
 		await expect(filePages(bytes), "soubor bez hesla").rejects.toThrow();
@@ -105,19 +140,21 @@ export async function expectFile(
 		);
 	}
 	expect(
-		found.map(({ width, height, rotation, images }) => ({
+		found.map(({ width, height, rotation, images, values }) => ({
 			width,
 			height,
 			rotation,
 			images,
+			values,
 		})),
 		"stránky v souboru",
 	).toEqual(
-		pages.map(({ width, height, rotation, images }) => ({
-			width: Math.round(width),
-			height: Math.round(height),
-			rotation,
-			images,
+		pages.map((page) => ({
+			width: Math.round(page.width),
+			height: Math.round(page.height),
+			rotation: page.rotation,
+			images: page.images,
+			values: valuesOn(page, formValues),
 		})),
 	);
 	pages.forEach((page, index) => {

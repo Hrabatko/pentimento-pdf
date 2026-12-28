@@ -21,7 +21,7 @@ import {
 import { screenBox } from "./change-highlight.ts";
 import { tr } from "./i18n.ts";
 import { insertIcons } from "./icons.ts";
-import { type PagePoint, pagePoint } from "./page-point.ts";
+import { isInForm, type PagePoint, pagePoint } from "./page-point.ts";
 import type { PdfView } from "./pdf-view.ts";
 
 export interface SignatureModeDeps {
@@ -283,6 +283,17 @@ export class SignatureMode {
 					return;
 				}
 				void this.selectAt(event);
+			},
+			true,
+		);
+		// A signature can lie over a form field (026); it was clicked then, not
+		// the field.
+		container.addEventListener(
+			"mousedown",
+			(event) => {
+				if (this.selected !== null && isInForm(event.target)) {
+					event.preventDefault();
+				}
 			},
 			true,
 		);

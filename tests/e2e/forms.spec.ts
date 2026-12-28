@@ -48,6 +48,29 @@ const radio = (page: Page, state: string) =>
 const message = (page: Page) => page.locator("#message");
 const undo = (page: Page) => page.locator("#undo-button");
 
+/** A signature drawn by the test, not a real one. */
+async function addSignature(page: Page, name: string): Promise<void> {
+	const drawn = await page.evaluate(() => {
+		const canvas = document.createElement("canvas");
+		[canvas.width, canvas.height] = [400, 200];
+		const context = canvas.getContext("2d");
+		if (context !== null) {
+			context.lineWidth = 12;
+			context.strokeRect(40, 40, 320, 120);
+		}
+		return canvas.toDataURL("image/png").split(",")[1] ?? "";
+	});
+	await seedFile(page, "podpis.png", Buffer.from(drawn, "base64"));
+	await setNextOpen(page, ["podpis.png"]);
+	await page.getByRole("button", { name: "Podepsat" }).click();
+	const dialog = page.getByRole("dialog", { name: "Přidat podpis" });
+	await dialog.getByRole("button", { name: "Vybrat obrázek…" }).click();
+	await expect(dialog.getByRole("img")).toBeVisible();
+	await dialog.getByLabel("Název").fill(name);
+	await dialog.getByRole("button", { name: "Uložit podpis" }).click();
+	await expect(dialog).toBeHidden();
+}
+
 async function openForm(page: Page): Promise<void> {
 	await gotoApp(page);
 	await openViaPicker(page, FILE);
@@ -540,6 +563,36 @@ test.describe("spolu s ostatními funkcemi (026)", () => {
 		).toBeFocused();
 		await page.keyboard.press("Escape");
 		await expect(field(page, FILLABLE.amount)).not.toBeFocused();
+	});
+
+	test("podpis přes pole: kliknutí i tažení patří podpisu", async ({
+		page,
+	}) => {
+		await openForm(page);
+		await addSignature(page, "Jan");
+		await page.getByRole("button", { name: "Podepsat" }).click();
+		await page.getByRole("menuitem", { name: "Jan", exact: true }).click();
+		const at = await box(page, FILLABLE.amount).boundingBox();
+		const [x, y] = [(at?.x ?? 0) + 30, (at?.y ?? 0) + 10];
+		await page.mouse.move(x, y);
+		await page.mouse.click(x, y);
+		const frame = page.locator(".signature-frame");
+		await expect(frame).toBeVisible();
+		await expect(field(page, FILLABLE.amount)).toBeEnabled();
+		await page.keyboard.press("Escape");
+		await expect(frame).toBeHidden();
+
+		await page.mouse.move(x + 1, y);
+		await page.mouse.down();
+		await expect(frame).toBeVisible();
+		await page.mouse.up();
+		await expect(field(page, FILLABLE.amount)).not.toBeFocused();
+		await page.keyboard.press("Delete");
+		await expect(frame).toBeHidden();
+		await expect(undo(page)).toBeEnabled();
+		// The field can be filled in again.
+		await page.mouse.click(x, y);
+		await expect(field(page, FILLABLE.amount)).toBeFocused();
 	});
 
 	test("Skrýt citlivé údaje najde i právě vyplněnou hodnotu", async ({

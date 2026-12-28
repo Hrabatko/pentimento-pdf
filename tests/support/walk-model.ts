@@ -1,7 +1,12 @@
 // What the document should look like during the random walk
 // (tests/e2e/random-walk.spec.ts): a simple model kept by the test itself,
 // independent of the app's code. After every step the app must match it.
-import { degrees, PDFDocument, StandardFonts } from "@cantoo/pdf-lib";
+import {
+	degrees,
+	PDFDocument,
+	type PDFTextField,
+	StandardFonts,
+} from "@cantoo/pdf-lib";
 
 export interface ModelText {
 	/** Text added in the app (020) can be moved and deleted as a whole. */
@@ -46,12 +51,25 @@ export function turnedSignature(
 		: { ...signature, x: y, y: 1 - x };
 }
 
+/** A form field (026); fields of one name have one value. */
+export interface ModelField {
+	readonly name: string;
+	readonly kind: "text" | "check";
+	/** In points of the page, from the bottom left corner. */
+	readonly box: readonly [x: number, y: number, width: number, height: number];
+}
+
+/** Values of the fields; a ticked box has TICKED, an empty one "". */
+export type ModelValues = Readonly<Record<string, string>>;
+export const TICKED = "ano";
+
 export interface ModelPage {
 	/** Unrotated size; the width also identifies the page. */
 	readonly width: number;
 	readonly height: number;
 	readonly rotation: number;
 	readonly texts: readonly ModelText[];
+	readonly fields?: readonly ModelField[];
 	/** Pictures drawn on the page: a photo page (019), signatures (012). */
 	readonly images: number;
 	/** Signatures placed in the app, in the order of placing (the last one on top). */
@@ -108,6 +126,7 @@ const START_PROPERTIES: ModelProperties = { title: null, producer: true };
 export interface ModelState {
 	readonly pages: ModelPages;
 	readonly properties: ModelProperties;
+	readonly values: ModelValues;
 	/** The opening password the document is saved with (005); null = none. */
 	readonly password: string | null;
 }
@@ -127,8 +146,9 @@ export class DocumentModel {
 		pages: ModelPages,
 		password: string | null = null,
 		properties = START_PROPERTIES,
+		values: ModelValues = {},
 	) {
-		const state = { pages, password, properties };
+		const state = { pages, password, properties, values };
 		this.#states = [state];
 		this.#saved = state;
 	}
@@ -147,6 +167,10 @@ export class DocumentModel {
 
 	get password(): string | null {
 		return this.state.password;
+	}
+
+	get values(): ModelValues {
+		return this.state.values;
 	}
 
 	get properties(): ModelProperties {
@@ -175,6 +199,11 @@ export class DocumentModel {
 
 	setProperties(properties: ModelProperties): void {
 		this.#push({ ...this.state, properties });
+	}
+
+	fill(name: string, value: string): void {
+		const values = { ...this.state.values, [name]: value };
+		this.#push({ ...this.state, values });
 	}
 
 	#push(state: ModelState): void {
@@ -260,6 +289,14 @@ export function startPages(): ModelPages {
 			{ added: false, lines: [`Castka ${index + 1}00 CZK`] },
 		],
 		images: 0,
+		fields: [
+			{ name: `Pole ${index + 1}`, kind: "text", box: [40, 40, 150, 24] },
+			{ name: `Volba ${index + 1}`, kind: "check", box: [210, 42, 20, 20] },
+			// One field on two pages.
+			...(index % 3 === 0
+				? [{ name: "Spolecne", kind: "text", box: [40, 80, 150, 24] } as const]
+				: []),
+		],
 	}));
 }
 
@@ -319,8 +356,23 @@ export async function pdfOf(
 ): Promise<Uint8Array> {
 	const doc = await PDFDocument.create();
 	const font = await doc.embedFont(StandardFonts.Helvetica);
+	const form = pages.some((page) => page.fields) ? doc.getForm() : null;
+	const texts = new Map<string, PDFTextField>();
 	for (const page of pages) {
 		const pdfPage = doc.addPage([page.width, page.height]);
+		for (const { name, kind, box } of page.fields ?? []) {
+			const [x, y, width, height] = box;
+			const place = { x, y, width, height };
+			if (kind === "check") {
+				form?.createCheckBox(name).addToPage(pdfPage, place);
+				continue;
+			}
+			const field = texts.get(name) ?? form?.createTextField(name);
+			if (field !== undefined) {
+				texts.set(name, field);
+				field.addToPage(pdfPage, place);
+			}
+		}
 		page.texts
 			.flatMap((text) => text.lines)
 			.forEach((line, index) => {

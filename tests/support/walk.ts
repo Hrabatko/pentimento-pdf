@@ -31,6 +31,7 @@ import {
 	type ScanWord,
 	shownSize,
 	startPages,
+	TICKED,
 	turnedSignature,
 } from "./walk-model.ts";
 import { expectSameInWindows } from "./windows-reader.ts";
@@ -87,6 +88,8 @@ interface Shown {
 	readonly errorMessage: string | null;
 	/** The lock in the toolbar: the document is saved with a password. */
 	readonly locked: boolean;
+	/** The form fields put over the pages: page, name and value (026). */
+	readonly fields: ReadonlyArray<readonly [string, string]>;
 }
 
 /** Runs in the page (must not use anything from the surroundings). */
@@ -176,6 +179,12 @@ function readShown(fitsWidth: boolean): Shown {
 			current.top < area.bottom,
 		layout,
 		locked: !one("lock-indicator").hidden,
+		fields: [
+			...document.querySelectorAll<HTMLInputElement>(".form-layer input"),
+		].map((input) => [
+			input.getAttribute("aria-label") ?? "",
+			input.type === "checkbox" ? (input.checked ? "ano" : "") : input.value,
+		]),
 		errorMessage:
 			message.hidden || message.classList.contains("info")
 				? null
@@ -364,6 +373,23 @@ export class Walk {
 				},
 			],
 			[
+				"vyplnit pole",
+				async () => {
+					// With the panel for hiding data the fields can't be filled in.
+					const isThere = await page.evaluate(() => {
+						const input = document.querySelector<HTMLInputElement>(
+							'.form-layer input[type="text"]',
+						);
+						input?.focus();
+						return input !== null && document.activeElement === input;
+					});
+					if (isThere) {
+						await keyboard.type(`Spech ${++this.#counter}`);
+						await keyboard.press("Enter");
+					}
+				},
+			],
+			[
 				"velikost okna",
 				async () => {
 					const [width, height] = this.#random.pick(WINDOWS);
@@ -397,6 +423,7 @@ export class Walk {
 				"okno ukazuje něco jiného, než je v souboru",
 			).toEqual([]);
 		}).toPass({ timeout: 5000 });
+		await this.#checkHurriedFields();
 		await this.#checkHurriedPanel();
 		this.log.push("závěr: Zpět až na začátek");
 		const undo = page.locator("#undo-button");
@@ -461,6 +488,17 @@ export class Walk {
 		return true;
 	}
 
+	/** The fields on the screen have the values that are in the file (026). */
+	async #checkHurriedFields(): Promise<void> {
+		const bytes = await readSimulatedFile(this.#page, "spech.pdf");
+		const pages = await filePages(bytes ?? new Uint8Array());
+		const inFile = Object.assign({}, ...pages.map(({ values }) => values));
+		const { fields } = await this.#page.evaluate(readShown, false);
+		expect(fields, "hodnoty polí formuláře").toEqual(
+			fields.map(([name]) => [name, inFile[name]]),
+		);
+	}
+
 	/** The panel for hiding data (027) knows the document as it is at the end. */
 	async #checkHurriedPanel(): Promise<void> {
 		const item = this.#page.locator("#hiding-list .hiding-item");
@@ -504,7 +542,7 @@ export class Walk {
 
 	/** The app matches the model (`pagesOnly`: not the history and the name). */
 	async #check({ pagesOnly = false } = {}): Promise<void> {
-		const { pages, dirty, canUndo, canRedo } = this.#model;
+		const { pages, dirty, canUndo, canRedo, values } = this.#model;
 		const history = {
 			title: `${dirty ? "*" : ""}${FILE} – Pentimento PDF`,
 			canUndo,
@@ -549,6 +587,9 @@ export class Walk {
 				`strana ${shown.pageInput} podle čísla nahoře je vidět`,
 			).toBe(true);
 			expect(shown.layout, "rozložení okna").toEqual([]);
+			expect(shown.fields, "hodnoty polí formuláře").toEqual(
+				shown.fields.map(([name]) => [name, values[name] ?? ""]),
+			);
 		}).toPass({ timeout: 5000, intervals: [20, 50, 100, 200] });
 		expect(await this.#errors.unexpected(), "chyby aplikace").toEqual([]);
 	}
@@ -564,6 +605,7 @@ export class Walk {
 			this.#model.pages,
 			this.#model.password,
 			this.#model.properties,
+			this.#model.values,
 		);
 		return bytes ?? new Uint8Array();
 	}
@@ -587,6 +629,7 @@ export class Walk {
 		});
 		const pagesWith = (what: (page: ModelPage) => boolean) =>
 			this.#model.pages.flatMap((item, index) => (what(item) ? [index] : []));
+		const hasFields = (item: ModelPage) => (item.fields ?? []).length > 0;
 		const hasEditable = (item: ModelPage) => item.texts.some((t) => !t.turned);
 		const hasText = (item: ModelPage) => item.texts.length > 0;
 		const hasAdded = (item: ModelPage) => item.texts.some((t) => t.added);
@@ -1094,15 +1137,30 @@ export class Walk {
 						(await readSimulatedFile(page, HIDDEN_COPY)) ?? new Uint8Array(),
 						this.#model.pages.map((item) => ({
 							...item,
-							texts: item.texts.map((each) => ({
-								...each,
-								lines: each.lines.map((line) =>
-									compared(line) === compared(text) ? label : line,
+							texts: [
+								...item.texts.map((each) => ({
+									...each,
+									lines: each.lines.map((line) =>
+										compared(line) === compared(text) ? label : line,
+									),
+								})),
+								// The values become an ordinary text (027).
+								...(item.fields ?? []).flatMap(({ name, kind }) =>
+									kind === "text"
+										? [
+												{
+													added: false,
+													lines: [this.#model.values[name] ?? ""],
+												},
+											]
+										: [],
 								),
-							})),
+							],
+							fields: [],
 						})),
 						null,
 						{ title: null, producer: false },
+						{},
 					);
 					return `strana ${index + 1}: „${text}“${black ? " a obdélník" : ""}`;
 				},
@@ -1163,6 +1221,7 @@ export class Walk {
 							this.#model.pages.slice(from - 1, to),
 							this.#model.password,
 							this.#model.properties,
+							this.#model.values,
 						);
 					}
 					return `${way}: ${ranges.map(([from, to]) => rangeText(from, to)).join(", ")}`;
@@ -1185,6 +1244,7 @@ export class Walk {
 							.filter((p) => p !== undefined),
 						this.#model.password,
 						this.#model.properties,
+						this.#model.values,
 					);
 					return String(selected.map((i) => i + 1));
 				},
@@ -1214,6 +1274,47 @@ export class Walk {
 					}[position];
 					this.#model.edit([...all.slice(0, at), ...pages, ...all.slice(at)]);
 					return `${name} ${position} ${selected.map((i) => i + 1)}`;
+				},
+			},
+			// Form fields.
+			{
+				name: "vyplnit pole",
+				weight: 6,
+				// Only the field on the page changes, the document isn't loaded again.
+				showsNothing: true,
+				possible: () => pagesWith(hasFields).length > 0,
+				run: async () => {
+					const index = random.pick(pagesWith(hasFields));
+					const field = random.pick(this.#model.pages[index]?.fields ?? []);
+					await this.#goTo(index);
+					// Any of its places; a page not drawn yet has no controls.
+					const control = page
+						.locator(".form-layer")
+						.getByLabel(field.name, { exact: true })
+						.first();
+					const old = this.#model.values[field.name] ?? "";
+					if (field.kind === "check") {
+						const value = old === "" ? TICKED : "";
+						await control.press("Space");
+						this.#model.fill(field.name, value);
+						return `${field.name}: ${value === "" ? "ne" : "ano"}`;
+					}
+					const value = random.pick([
+						`Hodnota ${++this.#counter}`,
+						`Příliš žluťoučký ${++this.#counter}`,
+						old === "" ? `X${++this.#counter}` : "",
+					]);
+					await control.fill(value);
+					const way = random.pick(["Enter", "Escape", "jinam"] as const);
+					if (way === "jinam") {
+						await page.locator("#viewer-container").focus();
+					} else {
+						await control.press(way);
+					}
+					if (way !== "Escape") {
+						this.#model.fill(field.name, value);
+					}
+					return `${field.name}: „${value}“ ${way}`;
 				},
 			},
 			// Text.
@@ -1380,6 +1481,7 @@ export class Walk {
 						this.#model.pages.map((item) => ({ ...item, signatures: [] })),
 						this.#model.password,
 						this.#model.properties,
+						this.#model.values,
 					);
 					return "";
 				},
@@ -1901,9 +2003,10 @@ export class Walk {
 				return [];
 			}
 			const box = page.getBoundingClientRect();
-			const taken = [...page.querySelectorAll(".textLayer span")].map((s) =>
-				s.getBoundingClientRect(),
-			);
+			const taken = [
+				...page.querySelectorAll(".textLayer span"),
+				...document.querySelectorAll(".form-field"),
+			].map((s) => s.getBoundingClientRect());
 			const result: Array<{ x: number; y: number }> = [];
 			const [width, height] = [190, 70];
 			const right = Math.min(box.right, area.right - 20) - width;
