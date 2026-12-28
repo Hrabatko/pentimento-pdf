@@ -1,6 +1,6 @@
 # 026 – Vyplňování formulářů
 
-- **Stav:** navrh
+- **Stav:** rozpracovano
 - **Priorita:** P2
 - **Závisí na:** 023 (zobrazení polí a komentářů), 003 (ukládání), 017 (neuložené změny), 027 (převod polí na text stránky)
 
@@ -98,7 +98,7 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (s
 
 ## Otevřené otázky
 
-Žádné. Čeká na schválení vlastníkem.
+Žádné.
 
 ## Poznámky
 
@@ -123,6 +123,8 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (s
 - Dnes program skripty nespouští: spouštění v pdf.js není zapnuté a okno programu cizí kód zakazuje. Soubory motoru na skripty (`quickjs-eval`, asi 0,5 MB) se ale do programu kopírují s ostatními daty pdf.js, i když je nic nepoužívá; při stavbě se vynechají. Nová kritéria to hlídají testem a říkají to uživateli.
 - Ani se zapnutými skripty by pdf.js tenhle typ formuláře nepočítal: skripty XFA jen přečte, ale nespouští.
 - Ke stavbě: některé formuláře mají zvláštní povolení pro Reader (`/Perms`), které po změně souboru přestane platit. Co na to Reader řekne, se musí ověřit ručně.
+
+2026-12-28 (rozhodnutí vlastníka): specifikace včetně kritérií (A) a (N) schválena jako milník M23 a staví se hned. Skripty se nespouští; kdyby se ukázalo, že jsou potřeba, zvolí se bezpečná cesta (jen se svolením u každého dokumentu, odděleně, bez přístupu k souborům a internetu, s časovým limitem).
 
 2026-12-28 (odhad Claude Code): 3 dávky.
 
