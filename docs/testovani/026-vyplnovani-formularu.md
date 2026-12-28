@@ -64,6 +64,8 @@ Dávka 2 prošla ručním testem vlastníka 2026-12-28.
 
 ## Dávka 3 – uzamčená kopie a návaznost na ostatní funkce
 
+Dávka 3 prošla ručním testem vlastníka 2026-12-28.
+
 ### Příprava
 
 1. Zavřít program, pokud běží, a znovu spustit `spustit.cmd`.

@@ -9,7 +9,7 @@ Pokyny pro Claude Code při práci v tomto projektu. Místa označená `DOPLNIT`
 
 Cíle:
 
-- **Žádný klon Readeru.** Aplikace dělá jen to, co bezplatný Reader neumí. Anotace a elektronické podpisy certifikátem dál zůstávají na Readeru a sem nepatří. Výjimky, aby šlo všechno udělat v jedné aplikaci: vložení obrázku podpisu (012, rozhodnutí vlastníka 2026-11-13) a vyplňování formulářů (026, rozhodnutí vlastníka 2026-12-25, zatím nepostavené).
+- **Žádný klon Readeru.** Aplikace dělá jen to, co bezplatný Reader neumí. Anotace a elektronické podpisy certifikátem dál zůstávají na Readeru a sem nepatří. Výjimky, aby šlo všechno udělat v jedné aplikaci: vložení obrázku podpisu (012, rozhodnutí vlastníka 2026-11-13) a vyplňování formulářů (026, rozhodnutí vlastníka 2026-12-25, hotové 2026-12-28).
 - **Přepsání existujícího textu** je hlavní cíl; staví se postupně (nejdřív oprava v rámci řádku, později víc).
 - **Cestou k němu** vzniknou snadné a užitečné funkce: prohlížení, práce se stránkami, sloučení a rozdělení souborů, heslo k souboru.
 - **Offline a soukromě:** soubory nikdy neopustí počítač; žádné účty ani telemetrie. Program nemá žádné síťové spojení; aktualizace řeší Microsoft Store (od 016, 2026-11-19; dřívější plán vlastní kontroly aktualizací z 014 odpadl).

@@ -1,6 +1,6 @@
 # 026 – Vyplňování formulářů
 
-- **Stav:** rozpracovano
+- **Stav:** hotovo
 - **Priorita:** P2
 - **Závisí na:** 023 (zobrazení polí a komentářů), 003 (ukládání), 017 (neuložené změny), 027 (převod polí na text stránky)
 
@@ -20,67 +20,67 @@ Kritéria označená **(A)** jsou podle chování Adobe Readeru/Acrobatu (pravid
 
 ### Vyplnění
 
-- [ ] Kliknutím do textového pole jde hned psát. Potvrdí ho kliknutí jinam nebo Enter, Esc vrátí původní hodnotu. **(A)**
-- [ ] Víceřádkové pole zalamuje text podle své šířky a Enter v něm začne nový řádek. **(A)**
-- [ ] Zaškrtávací políčko a přepínač se změní jedním kliknutím; z přepínačů ve skupině je vybraný jen jeden. **(A)**
-- [ ] Rozbalovací seznam nabídne své položky. Když to formulář dovoluje, jde napsat i vlastní hodnota nebo vybrat víc položek. **(A)**
-- [ ] Tab přejde na další pole, Shift+Tab na předchozí, i přes hranici stránky; mezerník zaškrtne políčko. **(A)**
-- [ ] Program dodrží omezení pole: nejvyšší počet znaků, políčka po jednom znaku (třeba rodné číslo), zarovnání, skryté psaní hesla a pole jen ke čtení. **(A)**
-- [ ] Pole se stejným názvem na více místech ukážou stejnou hodnotu. **(A)**
-- [ ] Česká písmena jsou v poli i v uloženém souboru správně, i když je písmo formuláře nemá.
+- [x] Kliknutím do textového pole jde hned psát. Potvrdí ho kliknutí jinam nebo Enter, Esc vrátí původní hodnotu. **(A)**
+- [x] Víceřádkové pole zalamuje text podle své šířky a Enter v něm začne nový řádek. **(A)**
+- [x] Zaškrtávací políčko a přepínač se změní jedním kliknutím; z přepínačů ve skupině je vybraný jen jeden. **(A)**
+- [x] Rozbalovací seznam nabídne své položky. Když to formulář dovoluje, jde napsat i vlastní hodnota nebo vybrat víc položek. **(A)**
+- [x] Tab přejde na další pole, Shift+Tab na předchozí, i přes hranici stránky; mezerník zaškrtne políčko. **(A)**
+- [x] Program dodrží omezení pole: nejvyšší počet znaků, políčka po jednom znaku (třeba rodné číslo), zarovnání, skryté psaní hesla a pole jen ke čtení. **(A)**
+- [x] Pole se stejným názvem na více místech ukážou stejnou hodnotu. **(A)**
+- [x] Česká písmena jsou v poli i v uloženém souboru správně, i když je písmo formuláře nemá.
 
 ### Jak je poznat, kam psát
 
-- [ ] Pole k vyplnění mají na obrazovce světle modré pozadí, čitelné ve světlém i tmavém režimu. Do souboru ani do náhledů stránek se nezapisuje.
-- [ ] Podbarvení jde vypnout v nabídce „⋯“; program si volbu pamatuje. U dokumentu bez polí tam položka není.
-- [ ] Povinná pole mají červený okraj. Uložit jde i nevyplněný formulář. **(A)**
+- [x] Pole k vyplnění mají na obrazovce světle modré pozadí, čitelné ve světlém i tmavém režimu. Do souboru ani do náhledů stránek se nezapisuje.
+- [x] Podbarvení jde vypnout v nabídce „⋯“; program si volbu pamatuje. U dokumentu bez polí tam položka není.
+- [x] Povinná pole mají červený okraj. Uložit jde i nevyplněný formulář. **(A)**
 
 ### Výpočty a tvar čísel
 
-- [ ] Součet, součin, průměr, nejmenší a nejvyšší hodnotu z jiných polí program spočítá sám a po každé změně přepočítá. Skript z dokumentu přitom nespustí.
-- [ ] Číslo v poli s předepsaným tvarem dostane po potvrzení správná desetinná místa, oddělovač tisíců a měnu. **(A)**
-- [ ] Když formulář obsahuje jiný výpočet nebo kontrolu, program na to při prvním vyplnění jednou upozorní: výsledek je potřeba doplnit nebo zkontrolovat ručně.
+- [x] Součet, součin, průměr, nejmenší a nejvyšší hodnotu z jiných polí program spočítá sám a po každé změně přepočítá. Skript z dokumentu přitom nespustí.
+- [x] Číslo v poli s předepsaným tvarem dostane po potvrzení správná desetinná místa, oddělovač tisíců a měnu. **(A)**
+- [x] Když formulář obsahuje jiný výpočet nebo kontrolu, program na to při prvním vyplnění jednou upozorní: výsledek je potřeba doplnit nebo zkontrolovat ručně.
 
 ### Skripty se záměrně nespouští
 
 Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (skript je častá cesta, kterou PDF nese malware), ne chybějící funkce, a uživatel se to má dozvědět (požadavek vlastníka 2026-12-28). Texty nesmí slibovat ochranu před viry: program není antivirus. Místa navrhl Claude Code **(N)**:
 
-- [ ] Hláška u výpočtu, kontroly nebo tlačítka, které skript potřebuje, řekne i důvod: skripty z dokumentů program kvůli bezpečnosti nespouští.
-- [ ] „⋯ → O programu“ má větu, že program skripty v dokumentech záměrně nespouští.
-- [ ] README (česky i anglicky) to uvádí v oddílu „Soukromí a bezpečnost“ (dnes „Soukromí“) a v „Co neumí“ u formulářů.
-- [ ] Popis v Microsoft Storu to uvádí vedle věty, že soubory neopustí počítač.
-- [ ] Automatický test otevře dokument se skripty (při otevření, v poli, na tlačítku) a ověří, že se žádný nespustil.
-- [ ] Část pdf.js, která umí skripty spouštět, není ani v sestaveném programu; hlídá to test.
+- [x] Hláška u výpočtu, kontroly nebo tlačítka, které skript potřebuje, řekne i důvod: skripty z dokumentů program kvůli bezpečnosti nespouští.
+- [x] „⋯ → O programu“ má větu, že program skripty v dokumentech záměrně nespouští.
+- [x] README (česky i anglicky) to uvádí v oddílu „Soukromí a bezpečnost“ (dnes „Soukromí“) a v „Co neumí“ u formulářů.
+- [x] Popis v Microsoft Storu to uvádí vedle věty, že soubory neopustí počítač.
+- [x] Automatický test otevře dokument se skripty (při otevření, v poli, na tlačítku) a ověří, že se žádný nespustil.
+- [x] Část pdf.js, která umí skripty spouštět, není ani v sestaveném programu; hlídá to test.
 
 ### Uložení a Zpět
 
-- [ ] Vyplnění pole je neuložená změna (017). Změna každého pole je jeden krok Zpět a program po něm ukáže dotčené místo (009).
-- [ ] Rozepsané pole se při uložení a při otevření jiného souboru potvrdí; zavření programu se na něj zeptá, stejně jako u přidaného textu (020). **(N)**
-- [ ] Po uložení jsou hodnoty vidět v Adobe Readeru i ve čtečce PDF ve Windows a v Readeru jdou dál upravit.
-- [ ] Elektronicky podepsaný dokument: před uložením program upozorní, že podpis přestane platit, jako u ostatních úprav. **(N)**
+- [x] Vyplnění pole je neuložená změna (017). Změna každého pole je jeden krok Zpět a program po něm ukáže dotčené místo (009).
+- [x] Rozepsané pole se při uložení a při otevření jiného souboru potvrdí; zavření programu se na něj zeptá, stejně jako u přidaného textu (020). **(N)**
+- [x] Po uložení jsou hodnoty vidět v Adobe Readeru i ve čtečce PDF ve Windows a v Readeru jdou dál upravit.
+- [x] Elektronicky podepsaný dokument: před uložením program upozorní, že podpis přestane platit, jako u ostatních úprav. **(N)**
 
 ### Uzamčená kopie
 
-- [ ] „⋯ → Uložit uzamčenou kopii…“ uloží nový soubor, kde jsou vyplněné údaje běžný text stránky a pole v něm nejsou. Otevřený dokument se nezmění.
-- [ ] Kopie vypadá na obrazovce i ve čtečce PDF ve Windows stejně jako vyplněný formulář, jen bez podbarvení. **(N)**
-- [ ] Název kopie program nabídne se slovem „uzamčeno“ a původní soubor jí nepřepíše. **(N)**
-- [ ] V uzamčené kopii nejsou žádné skripty, takže je nespustí ani jiný program, ve kterém ji příjemce otevře. **(N)**
+- [x] „⋯ → Uložit uzamčenou kopii…“ uloží nový soubor, kde jsou vyplněné údaje běžný text stránky a pole v něm nejsou. Otevřený dokument se nezmění.
+- [x] Kopie vypadá na obrazovce i ve čtečce PDF ve Windows stejně jako vyplněný formulář, jen bez podbarvení. **(N)**
+- [x] Název kopie program nabídne se slovem „uzamčeno“ a původní soubor jí nepřepíše. **(N)**
+- [x] V uzamčené kopii nejsou žádné skripty, takže je nespustí ani jiný program, ve kterém ji příjemce otevře. **(N)**
 
 ### Zvláštní formuláře
 
-- [ ] Formulář, který umí vyplnit jen Adobe Reader (dynamický XFA, typicky větší úřední formuláře), to po otevření řekne česky nebo anglicky. Dnes je místo něj vidět jen anglická stránka „Please wait…“. **(N)**
-- [ ] Formulář s oběma popisy (pole i XFA) jde vyplnit a Reader ukáže nové hodnoty. **(N)**
-- [ ] Tlačítka ve formuláři (odeslat, vymazat, spustit skript) nic neudělají a po kliknutí program řekne proč. **(N)**
-- [ ] Po kliknutí do pole pro podpis certifikátem program řekne, že takhle podepsat jde v Adobe Readeru a obrázek podpisu jde vložit tlačítkem „Podpis“. **(N)**
+- [x] Formulář, který umí vyplnit jen Adobe Reader (dynamický XFA, typicky větší úřední formuláře), to po otevření řekne česky nebo anglicky. Dnes je místo něj vidět jen anglická stránka „Please wait…“. **(N)**
+- [x] Formulář s oběma popisy (pole i XFA) jde vyplnit a Reader ukáže nové hodnoty. **(N)**
+- [x] Tlačítka ve formuláři (odeslat, vymazat, spustit skript) nic neudělají a po kliknutí program řekne proč. **(N)**
+- [x] Po kliknutí do pole pro podpis certifikátem program řekne, že takhle podepsat jde v Adobe Readeru a obrázek podpisu jde vložit tlačítkem „Podpis“. **(N)**
 
 ### Návaznost na ostatní funkce
 
-- [ ] Vyplňovat jde i v režimu „Upravit text“; hláška z 023, že to jde jen v Adobe Readeru, zmizí. **(N)**
-- [ ] Při přidávání textu, vkládání podpisu a skrývání citlivých údajů patří kliknutí té funkci a pole se nevyplňuje. **(N)**
-- [ ] Vyplněné hodnoty najde a skryje „Skrýt citlivé údaje“ (027).
-- [ ] Po otočení, přesunutí nebo smazání stránek (003) jdou zbylá pole dál vyplnit a hodnoty zůstanou.
-- [ ] Dokument s 200 stránkami a tisíci poli se otevře a první stránka je vidět do 2 sekund (jako 002); přechod na další pole nečeká na zápis předchozího. **(N)**
-- [ ] Funguje i u dokumentu chráněného heslem (005) a česky i anglicky (011).
+- [x] Vyplňovat jde i v režimu „Upravit text“; hláška z 023, že to jde jen v Adobe Readeru, zmizí. **(N)**
+- [x] Při přidávání textu, vkládání podpisu a skrývání citlivých údajů patří kliknutí té funkci a pole se nevyplňuje. **(N)**
+- [x] Vyplněné hodnoty najde a skryje „Skrýt citlivé údaje“ (027).
+- [x] Po otočení, přesunutí nebo smazání stránek (003) jdou zbylá pole dál vyplnit a hodnoty zůstanou.
+- [x] Dokument s 200 stránkami a tisíci poli se otevře a první stránka je vidět do 2 sekund (jako 002); přechod na další pole nečeká na zápis předchozího. **(N)**
+- [x] Funguje i u dokumentu chráněného heslem (005) a česky i anglicky (011).
 
 ## Mimo rozsah
 
@@ -183,3 +183,5 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (s
 - **Rychlost:** kopie formuláře s 200 stránkami a 4 000 poli trvá asi 3 až 6 sekund, běžný formulář je hned.
 - **Testy:** `tests/unit/forms/locked-copy.test.ts`, oddíl „uzamčená kopie“ v `tests/e2e/forms.spec.ts` včetně porovnání se čtečkou PDF ve Windows a nový krok náhodného klikání.
 - **Neověřeno:** jak kopii ukáže Adobe Reader (ruční test vlastníka).
+
+2026-12-28 (ruční test vlastníka): dávka 3 prošla. Stav `hotovo`. Jediné, co hlídá jen automatický test: že nové hodnoty ve formuláři s oběma popisy (pole i XFA) ukáže i Adobe Reader; v ručním testu takový formulář nebyl.
