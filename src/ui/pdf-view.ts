@@ -21,9 +21,11 @@ import {
 	PDFViewer,
 } from "pdfjs-dist/web/pdf_viewer.mjs";
 import { pageAtScroll } from "../core/current-page.ts";
+import type { FieldValues } from "../core/forms/field-values.ts";
 import { classifyLoadError, type LoadErrorKind } from "../core/load-error.ts";
 import { clampZoom } from "../core/zoom.ts";
 import { prepareValues } from "./annotation-data.ts";
+import { startWith } from "./forms/filled-fields.ts";
 import { NOTE_ICON_URL } from "./note-icon.ts";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
@@ -58,6 +60,8 @@ export interface PdfViewCallbacks {
 	onFindResult(result: FindResult): void;
 	/** A page (0-based index) has just been drawn, or drawn again. */
 	onPageDrawn(pageIndex: number): void;
+	/** Another document, or another state of it, has replaced the shown one. */
+	onDocumentChange(): void;
 }
 
 interface FindMatchesCount {
@@ -89,6 +93,17 @@ function unitWidth(pageView: unknown): number {
 		? width / scale
 		: 0;
 }
+
+/** The part of a pdf.js page view used to draw the page again. */
+interface ResettablePage {
+	reset(options: Readonly<Record<string, boolean>>): void;
+}
+
+const canBeReset = (pageView: unknown): pageView is ResettablePage =>
+	typeof pageView === "object" &&
+	pageView !== null &&
+	"reset" in pageView &&
+	typeof pageView.reset === "function";
 
 /** View place: a page and the page point (PDF) at the top left corner of the window. */
 interface ViewPlace {
@@ -507,11 +522,12 @@ export class PdfView {
 	 * `samePlace` = additionally at exactly the same place of the page (text
 	 * edit, Undo/Redo) if the page count didn't change; otherwise at the top of
 	 * the page.
+	 * `values` = filled into its fields, but not in the data yet (026).
 	 */
 	async open(
 		data: Uint8Array,
 		askPassword: PasswordPrompt,
-		keepView?: { page: number; samePlace?: boolean },
+		keepView?: { page: number; samePlace?: boolean; values?: FieldValues },
 	): Promise<OpenResult> {
 		const task = loadPdf(data);
 		let cancelled = false;
@@ -544,6 +560,9 @@ export class PdfView {
 			};
 		}
 
+		if (keepView?.values !== undefined) {
+			startWith(document, keepView.values);
+		}
 		// So that the page seen first is drawn only once.
 		const valuesReady = new Set<number>();
 		await prepareFieldValues(document, keepView?.page ?? 1, valuesReady);
@@ -588,12 +607,27 @@ export class PdfView {
 		this.shownPage = null;
 		this.viewer.setDocument(document);
 		this.linkService.setDocument(document);
+		this.callbacks.onDocumentChange();
 		await previous?.destroy();
 		return {
 			ok: true,
 			pageCount: document.numPages,
 			...(usedPassword === undefined ? {} : { password: usedPassword }),
 		};
+	}
+
+	/** Draws a page again: a value of its field has changed (026). */
+	redrawPage(pageIndex: number): void {
+		const pageView: unknown = this.viewer.getPageView(pageIndex);
+		if (canBeReset(pageView)) {
+			// The old picture and the text stay until the new ones are ready.
+			pageView.reset({
+				keepAnnotationLayer: true,
+				keepTextLayer: true,
+				keepCanvasWrapper: true,
+			});
+			this.viewer.update();
+		}
 	}
 
 	setZoom(zoom: number): void {

@@ -56,6 +56,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"menu.pageFit": "Page fit",
 	"menu.pageWidth": "Page width",
 	"menu.actualSize": "100%",
+	"menu.highlightFields": "Highlight form fields",
 	"menu.theme": "Appearance",
 	"menu.theme.light": "Light",
 	"menu.theme.dark": "Dark",
@@ -358,7 +359,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"textEdit.image":
 		"This is an image (e.g. a scan or a logo). Text in an image isn't stored as text, so it can't be edited. On a scanned page, “Recognize text” makes it possible to search and copy it.",
 	"textEdit.field":
-		"This is a form field. It can be filled in or changed in Adobe Reader.",
+		"This form field can't be filled in: it is read-only, for a signature, or a button.",
 	"textEdit.comment":
 		"This is a comment on the document. It can be edited in Adobe Reader.",
 	"textEdit.failed": "The edit couldn't be made; the document is unchanged.",
@@ -639,4 +640,11 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"The program couldn't verify that none of the data stayed in the copy, so no copy was made.",
 	"hide.error.clipboard":
 		"The text couldn't be put into the clipboard. Try again.",
+
+	// Filling in forms (026)
+	"form.openList": "Open the list",
+	"form.password":
+		"Anyone could read a password in the file, so the app doesn't write it into the form.",
+	"form.missingCharacters":
+		"The app can't write these characters into the field: {characters}. The field keeps its previous value.",
 };

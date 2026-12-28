@@ -60,7 +60,8 @@ async function pageDifference({
 	if (drawn == null || drawn.width === 0 || drawn.height === 0) {
 		return Number.POSITIVE_INFINITY;
 	}
-	// Some form fields have a picture of their own above the page (023).
+	// Some form fields have a picture of their own above the page (023), and so
+	// have the values just filled in (026).
 	const canvas = new OffscreenCanvas(drawn.width, drawn.height);
 	const whole = canvas.getContext("2d");
 	if (whole === null) {
@@ -69,11 +70,16 @@ async function pageDifference({
 	whole.drawImage(drawn, 0, 0);
 	const place = drawn.getBoundingClientRect();
 	const scale = drawn.width / place.width;
-	for (const field of sheet?.querySelectorAll<HTMLCanvasElement>(
-		".annotationLayer canvas",
-	) ?? []) {
+	for (const field of document.querySelectorAll<HTMLCanvasElement>(
+		".annotationLayer canvas, .form-picture",
+	)) {
 		const { left, top, width, height } = field.getBoundingClientRect();
-		if (field.width > 0 && field.height > 0) {
+		if (
+			field.width > 0 &&
+			field.height > 0 &&
+			top < place.bottom &&
+			top + height > place.top
+		) {
 			whole.drawImage(
 				field,
 				(left - place.left) * scale,

@@ -58,6 +58,11 @@ export class History<T> {
 		this.position = this.states.length - 1;
 	}
 
+	/** The same state written in another way: no new step, Redo stays. */
+	replace(state: T): void {
+		this.states[this.position] = state;
+	}
+
 	private isTooLong(): boolean {
 		const steps = this.states.length - 1;
 		return (

@@ -144,10 +144,10 @@ input:focus-visible {
 
 /* The line edit field (.text-line-editor) has its own look — it lies on the
    white document page and must cover the original text; the general rules
-   skip it. */
-input[type="text"]:not(.text-line-editor),
+   skip it and the fields of forms (026). */
+input[type="text"]:not(.text-line-editor, .form-control, .form-combo),
 input[type="search"],
-input[type="password"] {
+input[type="password"]:not(.form-control) {
 	font: inherit;
 	min-height: 32px;
 	box-sizing: border-box;
@@ -159,9 +159,9 @@ input[type="password"] {
 	color: var(--text);
 }
 
-input[type="text"]:not(.text-line-editor):focus,
+input[type="text"]:not(.text-line-editor, .form-control, .form-combo):focus,
 input[type="search"]:focus,
-input[type="password"]:focus {
+input[type="password"]:not(.form-control):focus {
 	border-bottom: 2px solid var(--accent);
 	outline: none;
 }
@@ -991,6 +991,16 @@ dialog h2 {
 .menu [role="menuitemradio"][aria-checked="true"] {
 	color: var(--accent);
 	font-weight: 600;
+}
+
+.menu .menu-check {
+	margin-left: auto;
+	padding-left: 1.5rem;
+	color: var(--accent);
+}
+
+.menu [aria-checked="false"] > .menu-check {
+	visibility: hidden;
 }
 
 /* Items for a narrower window: in a wide window the buttons are in the toolbar. */
@@ -1990,4 +2000,130 @@ input:not(:checked) ~ .is-hidden {
 	background: var(--bg);
 	font-size: 0.8rem;
 	white-space: pre-wrap;
+}
+
+/* --- Filling in forms (026) --- */
+
+/* Lies over the pages and scrolls with them; the sizes inside are in points of
+   the page times --unit (the zoom). The page stays white in the dark mode too,
+   so the colours don't change with it. */
+.form-layer {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	width: 0;
+	height: 0;
+	color-scheme: light;
+}
+
+.form-page,
+.form-field {
+	position: absolute;
+	pointer-events: none;
+}
+
+.form-picture {
+	position: absolute;
+	top: 0;
+	left: 0;
+}
+
+/* The page under it still shows the old value. */
+.form-picture.covers {
+	background: #fff;
+}
+
+/* Over the value, so that it is seen also on fields with a colour. */
+.is-editable.is-highlighted .can-fill::after {
+	position: absolute;
+	inset: 0;
+	background: rgb(0 110 230 / 14%);
+	content: "";
+}
+
+.is-editable .is-required {
+	outline: 1px solid #d13438;
+}
+
+.form-control {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	z-index: 1;
+	box-sizing: border-box;
+	width: calc(var(--along) + var(--extra, 0px));
+	height: var(--across);
+	margin: 0;
+	border: none;
+	border-radius: 0;
+	outline: none;
+	transform: translate(-50%, -50%) rotate(var(--turn))
+		translateX(calc(var(--extra, 0px) / 2));
+	pointer-events: auto;
+}
+
+/* The page shows the value; the control is seen while the user is in it. */
+.form-control:not(:focus, :focus-within) {
+	opacity: 0;
+}
+
+/* Its open list covers the fields below. */
+.form-field:focus-within {
+	z-index: 2;
+}
+
+.form-field:has(:focus-visible, select:focus) {
+	outline: 2px solid #005fb8;
+}
+
+/* The click belongs to what the user has just turned on. */
+:is(.add-text-mode, .signature-placing, .hiding-area-tool, .with-hiding-panel)
+	.form-control {
+	visibility: hidden;
+}
+
+/* A check box is changed at once, so the box on the page is enough. */
+.form-control:is([type="checkbox"], [type="radio"]) {
+	appearance: none;
+	background: none;
+	cursor: pointer;
+	opacity: 1;
+}
+
+textarea.form-control {
+	overflow: hidden auto;
+	resize: none;
+}
+
+select.form-control {
+	appearance: none;
+	cursor: pointer;
+}
+
+select.form-control option {
+	background: #fff;
+	color: #1b1b1b;
+}
+
+.form-control > .form-combo {
+	box-sizing: border-box;
+	flex: 1;
+	width: 0;
+	min-width: 0;
+	height: 100%;
+	min-height: 0;
+	border: none;
+	border-radius: 0;
+	outline: none;
+}
+
+.form-control > .text-add-combo-arrow {
+	min-height: 0;
+	border: none;
+	border-radius: 0;
+}
+
+.with-hiding-panel .form-layer .can-fill::after {
+	display: none;
 }

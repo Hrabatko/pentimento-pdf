@@ -55,6 +55,7 @@ export const CS = {
 	"menu.pageFit": "Celá stránka",
 	"menu.pageWidth": "Na šířku",
 	"menu.actualSize": "100 %",
+	"menu.highlightFields": "Zvýraznit pole formuláře",
 	"menu.theme": "Vzhled",
 	"menu.theme.light": "Světlý",
 	"menu.theme.dark": "Tmavý",
@@ -356,7 +357,7 @@ export const CS = {
 	"textEdit.image":
 		"Tady je obrázek (např. sken nebo logo). Text v obrázku není uložený jako text, takže ho upravit nejde. Na naskenované stránce v něm půjde hledat a kopírovat po stisknutí „Rozpoznat text“.",
 	"textEdit.field":
-		"Tohle je pole formuláře. Vyplnit nebo změnit ho jde v Adobe Readeru.",
+		"Tohle pole formuláře vyplnit nejde: je jen ke čtení, pro podpis, nebo je to tlačítko.",
 	"textEdit.comment":
 		"Tohle je komentář k dokumentu. Upravit ho jde v Adobe Readeru.",
 	"textEdit.failed":
@@ -635,6 +636,13 @@ export const CS = {
 		"Program nedokázal ověřit, že v kopii žádný z údajů nezůstal. Kopie proto nevznikla.",
 	"hide.error.clipboard":
 		"Text se nepodařilo dát do schránky. Zkuste to znovu.",
+
+	// Vyplňování formulářů (026)
+	"form.openList": "Otevřít seznam",
+	"form.password":
+		"Heslo by v souboru mohl přečíst kdokoli, proto ho program do formuláře nezapisuje.",
+	"form.missingCharacters":
+		"Tyto znaky program do pole zapsat neumí: {characters}. V poli zůstala původní hodnota.",
 } as const;
 
 export type MessageKey = keyof typeof CS;

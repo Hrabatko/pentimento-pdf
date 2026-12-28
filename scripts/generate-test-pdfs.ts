@@ -42,6 +42,7 @@ import {
 	ZERO_WIDTH,
 } from "../tests/data/test-data.ts";
 import { contractDocument } from "../tests/support/contract.ts";
+import { fillableForm } from "../tests/support/fillable-form.ts";
 import { withHiddenData } from "../tests/support/hidden-data.ts";
 import { markAsPdfA } from "../tests/support/pdfa.ts";
 import { rasterizeText } from "./raster-text.ts";
@@ -1135,6 +1136,7 @@ async function main(): Promise<void> {
 		[DATA_FILES.bookmarks]: await bookmarksDocument(),
 		[DATA_FILES.layers]: await layersDocument(),
 		[DATA_FILES.formAndComments]: await formAndCommentsDocument(),
+		[DATA_FILES.fillable]: await (await fillableForm()).save(),
 		[DATA_FILES.hiddenData]: await (await withHiddenData()).save(),
 		[DATA_FILES.contract]: await (await contractDocument()).save(),
 		[DATA_FILES.signatureAndScan]: await signatureAndScanDocument(),

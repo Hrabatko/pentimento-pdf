@@ -23,6 +23,7 @@ import {
 	writeErrorMessage,
 } from "../core/edit-messages.ts";
 import { windowTitle } from "../core/file-choice.ts";
+import { writeFields } from "../core/forms/write-fields.ts";
 import {
 	formatPercent,
 	joinMessages,
@@ -127,6 +128,7 @@ import {
 } from "./dialogs.ts";
 import { loadFallbackFont } from "./fallback-fonts.ts";
 import { type FileRef, files } from "./files/index.ts";
+import type { FilledField } from "./forms/form-mode.ts";
 import { currentLanguage, onLanguageChange, tr, trm } from "./i18n.ts";
 import { askImageOptions, prepareImages, sortByName } from "./image-import.ts";
 import { recognizePage } from "./ocr.ts";
@@ -139,9 +141,11 @@ export interface EditorDeps {
 	readonly showMessage: (text: Message, kind: "error" | "info") => void;
 	/** The document is shown again after a change. */
 	readonly onChangeShown: () => void;
+	/** The shown document can be edited, or only viewed. */
+	readonly onEditable: (isEditable: boolean) => void;
 	/** Signatures became baked in (saving, opening): they can no longer be edited (012). */
 	readonly onSignaturesFrozen: () => void;
-	/** Text being typed into an open field (006, 020), not in the document yet. */
+	/** Text being typed into an open field (006, 020, 026), not in the document yet. */
 	readonly typing: {
 		/** There is text that closing the window would lose. */
 		hasText(): boolean;
@@ -234,6 +238,7 @@ export class Editor {
 	 */
 	private scanPages: number[] | null = null;
 	private findingScans: Promise<void> = Promise.resolve();
+	private scanSearches = 0;
 	/**
 	 * Action queue: edits, Undo/Redo, saving and splitting run one after
 	 * another. An action the user starts during another one (fast clicking,
@@ -291,17 +296,24 @@ export class Editor {
 	 * Runs the action after the ones started before it. When another document is
 	 * opened meanwhile, the action doesn't run and the result is `skipped`.
 	 * `harmless` = closing the window during the action loses nothing.
+	 * Values filled into form fields are written into the document first, unless
+	 * the action `keepsValues` as they are: it takes seconds in a long form (026).
 	 */
 	private enqueue<T>(
 		task: () => Promise<T>,
 		skipped: T,
-		{ harmless = false } = {},
+		{ harmless = false, keepsValues = false } = {},
 	): Promise<T> {
 		const started = this.documentNumber;
 		const weight = harmless ? 0 : 1;
 		this.unfinished += weight;
 		const run = this.queue
-			.then(() => (started === this.documentNumber ? task() : skipped))
+			.then(async () =>
+				started === this.documentNumber &&
+				(keepsValues || (await this.writeValues()))
+					? task()
+					: skipped,
+			)
 			.finally(() => {
 				this.unfinished -= weight;
 			});
@@ -323,6 +335,18 @@ export class Editor {
 		} finally {
 			this.asking--;
 		}
+	}
+
+	/** false = the values can't be written (the app reported it). */
+	private async writeValues(): Promise<boolean> {
+		const written = await this.session?.writeValues((bytes, values) =>
+			writeFields(bytes, values, loadFallbackFont),
+		);
+		if (written?.ok === false) {
+			this.deps.showMessage(editErrorMessage(written.error), "error");
+			return false;
+		}
+		return true;
 	}
 
 	/** Resolves once no action is running or waiting. */
@@ -380,7 +404,7 @@ export class Editor {
 				return true;
 			},
 			false,
-			{ harmless: true },
+			{ harmless: true, keepsValues: true },
 		);
 	}
 
@@ -772,11 +796,15 @@ export class Editor {
 	// --- Undo and redo ---------------------------------------------------------
 
 	undo(): Promise<void> {
-		return this.enqueue(() => this.step("undo"), undefined);
+		return this.enqueue(() => this.step("undo"), undefined, {
+			keepsValues: true,
+		});
 	}
 
 	redo(): Promise<void> {
-		return this.enqueue(() => this.step("redo"), undefined);
+		return this.enqueue(() => this.step("redo"), undefined, {
+			keepsValues: true,
+		});
 	}
 
 	/**
@@ -823,11 +851,15 @@ export class Editor {
 		if (session === null) {
 			return;
 		}
-		const { bytes, pageCount } = session.current;
+		const { bytes, values, pageCount } = session.current;
 		const shown = await this.deps.view.open(
 			bytes,
 			() => Promise.resolve(null),
-			{ page: Math.min(Math.max(page, 0), pageCount - 1) + 1, samePlace },
+			{
+				page: Math.min(Math.max(page, 0), pageCount - 1) + 1,
+				samePlace,
+				values,
+			},
 		);
 		this.shownPageOrder = this.pageOrderNumber;
 		if (!shown.ok) {
@@ -850,6 +882,8 @@ export class Editor {
 	 */
 	private async refreshScanPages(): Promise<void> {
 		const session = this.session;
+		// Not by the bytes: filled-in values are written into them meanwhile (026).
+		const search = ++this.scanSearches;
 		this.scanPages = null;
 		this.updateState();
 		if (session === null) {
@@ -861,7 +895,7 @@ export class Editor {
 		let idle = await whenIdle(1000);
 		const { bytes } = session.current;
 		const isCurrent = () =>
-			this.session === session && session.current.bytes === bytes;
+			this.session === session && this.scanSearches === search;
 		if (!isCurrent()) {
 			return;
 		}
@@ -1025,6 +1059,39 @@ export class Editor {
 			? await withoutUnusedObjects(frozen.value)
 			: frozen;
 		return cleaned.ok ? bytesForSaving(cleaned.value, password) : cleaned;
+	}
+
+	// --- Forms (026) -------------------------------------------------------------
+
+	/**
+	 * A value filled into a field, already seen on the page (can be undone).
+	 * false = it wasn't accepted.
+	 */
+	fillField(field: FilledField): Promise<boolean> {
+		return this.enqueue(
+			async () => {
+				const { session } = this;
+				if (session === null || !(await field.accept())) {
+					return false;
+				}
+				const { name, value, pageIndex, box, again } = field;
+				session.fillField(name, value, textChange(pageIndex, box, box), again);
+				this.updateState();
+				return true;
+			},
+			false,
+			{ keepsValues: true },
+		);
+	}
+
+	/** The fields of the pages look different now. */
+	fieldsFilled(pages: readonly number[]): void {
+		this.thumbnails.redrawSoon(pages);
+	}
+
+	/** For reading the document: the filled-in values get into its bytes. */
+	valuesWritten(): Promise<void> {
+		return this.enqueue(() => Promise.resolve(), undefined, { harmless: true });
 	}
 
 	// --- Podpis (012) ----------------------------------------------------------
@@ -1674,6 +1741,7 @@ export class Editor {
 		const { undo, redo, save, saveAs, split, password, pageTools } =
 			this.deps.elements;
 		const editable = session !== null;
+		this.deps.onEditable(editable);
 		undo.disabled = !(session?.canUndo ?? false);
 		redo.disabled = !(session?.canRedo ?? false);
 		// Save: inactive without changes, highlighted after a change (017).

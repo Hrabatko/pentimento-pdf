@@ -10,6 +10,7 @@ import {
 	type PDFObject,
 	PDFStream,
 } from "@cantoo/pdf-lib";
+import { boxIn, numbersIn } from "../forms/field-dicts.ts";
 import type { Layers } from "../page-layers.ts";
 import type { Operation } from "../text/content-stream.ts";
 import {
@@ -32,7 +33,6 @@ import {
 	toMatrix,
 } from "../text/geometry.ts";
 import type { ShowRecord } from "../text/text-lines.ts";
-import { boxIn, numbersIn } from "./flat-fields.ts";
 
 /** What sticks out of the black by less than this goes away whole (points). */
 const STICKS_OUT = 2;

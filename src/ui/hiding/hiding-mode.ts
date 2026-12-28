@@ -57,6 +57,8 @@ export interface HidingDeps {
 	/** "⋯ → Hide personal data…" */
 	readonly button: HTMLButtonElement;
 	currentBytes(): Uint8Array | null;
+	/** Resolves once the values filled into a form are in the bytes (026). */
+	valuesWritten(): Promise<void>;
 	/** Runs the task after the edits started so far. */
 	withDocument(
 		task: (document: CurrentDocument) => Promise<void>,
@@ -214,7 +216,7 @@ export class HidingMode {
 		this.#deps.stopEditing();
 		this.#panel.setOpen(true);
 		this.#panel.focus();
-		await this.#upToDate();
+		await this.#readWhenWritten();
 	}
 
 	/** Another document has been opened. */
@@ -260,7 +262,7 @@ export class HidingMode {
 	/** The document has changed (an edit, Undo…) and is shown again. */
 	documentShown(): void {
 		if (this.#panel.isOpen) {
-			void this.#upToDate();
+			void this.#readWhenWritten();
 		}
 	}
 
@@ -279,6 +281,12 @@ export class HidingMode {
 	}
 
 	// --- The list ----------------------------------------------------------------
+
+	/** Values just filled into a form have to be in the document (026). */
+	async #readWhenWritten(): Promise<void> {
+		await this.#deps.valuesWritten();
+		await this.#upToDate();
+	}
 
 	/** The list for the document as it is now; null = there is none. */
 	#upToDate(): Promise<HidingList | null> {

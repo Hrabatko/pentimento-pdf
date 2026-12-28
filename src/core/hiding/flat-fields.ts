@@ -6,7 +6,7 @@ import fontkit from "@cantoo/fontkit";
 import {
 	PDFArray,
 	PDFContentStream,
-	PDFDict,
+	type PDFDict,
 	type PDFDocument,
 	PDFDropdown,
 	type PDFFont,
@@ -17,17 +17,25 @@ import {
 	PDFOptionList,
 	type PDFPage,
 	PDFRawStream,
-	PDFRef,
+	type PDFRef,
 	PDFString,
 	PDFTextField,
 } from "@cantoo/pdf-lib";
+import {
+	annotationsOf,
+	appearanceOf,
+	boxIn,
+	fieldValue,
+	isWidget,
+	numberOf,
+	numbersIn,
+} from "../forms/field-dicts.ts";
 import { Layers } from "../page-layers.ts";
 import { formatExact, parseContentStream } from "../text/content-stream.ts";
 import { pageContent } from "../text/content-units.ts";
 import { dictIn, pageResources } from "../text/fonts.ts";
 import {
 	type Box,
-	boxAround,
 	boxOf,
 	IDENTITY,
 	type Matrix,
@@ -43,79 +51,6 @@ const HIDDEN_FLAGS = 0x02 | 0x20;
 /** A field with a password (12.7.4.3): its value is never shown. */
 const PASSWORD = 1 << 13;
 const RICH_TEXT = 1 << 25;
-
-/** The page's annotations, whatever is wrong in the list. */
-export function annotationsOf(page: PDFPage): PDFDict[] {
-	const list = page.node.lookup(name("Annots"));
-	return list instanceof PDFArray
-		? list
-				.asArray()
-				.map((item) => page.node.context.lookup(item))
-				.filter((item) => item instanceof PDFDict)
-		: [];
-}
-
-export const isWidget = (annotation: PDFDict): boolean =>
-	annotation.lookup(name("Subtype")) === name("Widget");
-
-/** The value of the field, which its box may take over from the fields above. */
-export function fieldValue(field: PDFDict, key: string): PDFObject | undefined {
-	const visited = new Set<PDFDict>();
-	let current: PDFObject | undefined = field;
-	while (current instanceof PDFDict && !visited.has(current)) {
-		const value = current.lookup(name(key));
-		if (value !== undefined) {
-			return value;
-		}
-		visited.add(current);
-		current = current.lookup(name("Parent"));
-	}
-	return undefined;
-}
-
-const numberOf = (value: PDFObject | undefined): number =>
-	value instanceof PDFNumber ? value.asNumber() : 0;
-
-export function numbersIn(value: PDFObject | undefined): number[] | null {
-	if (!(value instanceof PDFArray)) {
-		return null;
-	}
-	const numbers = Array.from({ length: value.size() }, (_, i) => {
-		const item = value.lookup(i);
-		return item instanceof PDFNumber ? item.asNumber() : Number.NaN;
-	});
-	return numbers.every(Number.isFinite) ? numbers : null;
-}
-
-export function boxIn(value: PDFObject | undefined): Box | null {
-	const [x0, y0, x1, y1] = numbersIn(value) ?? [];
-	return x0 === undefined ||
-		y0 === undefined ||
-		x1 === undefined ||
-		y1 === undefined
-		? null
-		: boxAround([
-				[x0, y0],
-				[x1, y1],
-			]);
-}
-
-/** The picture of the field in its present state; null = there is none. */
-function appearanceOf(widget: PDFDict): PDFRef | null {
-	const normal = dictIn(widget, "AP")?.get(name("N"));
-	const object = widget.context.lookup(normal);
-	if (!(object instanceof PDFDict)) {
-		return normal instanceof PDFRef && isStream(object) ? normal : null;
-	}
-	const state = widget.lookup(name("AS"));
-	const picture = state instanceof PDFName ? object.get(state) : undefined;
-	return picture instanceof PDFRef && isStream(widget.context.lookup(picture))
-		? picture
-		: null;
-}
-
-const isStream = (value: PDFObject | undefined): boolean =>
-	value instanceof PDFRawStream || value instanceof PDFContentStream;
 
 function writtenValue(widget: PDFDict): string {
 	const text = (value: PDFObject | undefined): string =>

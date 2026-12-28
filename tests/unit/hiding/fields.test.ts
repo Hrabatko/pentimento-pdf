@@ -6,7 +6,7 @@ import { PDFDocument, PDFName, PDFString } from "@cantoo/pdf-lib";
 import {
 	annotationsOf,
 	isWidget,
-} from "../../../src/core/hiding/flat-fields.ts";
+} from "../../../src/core/forms/field-dicts.ts";
 import { DATA_FILES, FORM } from "../../data/test-data.ts";
 import {
 	copyOf,

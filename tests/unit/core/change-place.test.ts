@@ -15,6 +15,7 @@ import {
 	pagesMoved,
 	stepPlace,
 } from "../../../src/core/document-session.ts";
+import { NO_VALUES } from "../../../src/core/forms/field-values.ts";
 import { deletePages, rotatePages } from "../../../src/core/pdf-editing.ts";
 import { cs } from "../czech.ts";
 
@@ -157,6 +158,7 @@ describe("mění úprava místa stránek (Z-025)", () => {
 	const state = (pageCount: number) => ({
 		bytes: new Uint8Array(),
 		pageCount,
+		values: NO_VALUES,
 		password: null,
 		change: null,
 	});

@@ -22,6 +22,7 @@ import fileInfo from "@tabler/icons/outline/file-info.svg?raw";
 import filePlus from "@tabler/icons/outline/file-plus.svg?raw";
 import fileText from "@tabler/icons/outline/file-text.svg?raw";
 import folderOpen from "@tabler/icons/outline/folder-open.svg?raw";
+import forms from "@tabler/icons/outline/forms.svg?raw";
 import hash from "@tabler/icons/outline/hash.svg?raw";
 import id from "@tabler/icons/outline/id.svg?raw";
 import infoCircle from "@tabler/icons/outline/info-circle.svg?raw";
@@ -73,6 +74,7 @@ const ICONS: Readonly<Record<string, string>> = {
 	"file-plus": filePlus,
 	"file-text": fileText,
 	"folder-open": folderOpen,
+	forms,
 	hash,
 	id,
 	"info-circle": infoCircle,

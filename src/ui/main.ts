@@ -24,6 +24,8 @@ import { setupAboutDialog } from "./about-dialog.ts";
 import { askPassword, showProgress } from "./dialogs.ts";
 import { Editor, isPageAction } from "./editor.ts";
 import { files, type OpenedFile } from "./files/index.ts";
+import { FormMode } from "./forms/form-mode.ts";
+import { loadHighlight, storeHighlight } from "./forms/highlight-setting.ts";
 import { HidingMode } from "./hiding/hiding-mode.ts";
 import {
 	currentLanguage,
@@ -80,6 +82,7 @@ const ui = {
 	zoomPageFit: element("zoom-page-fit", HTMLButtonElement),
 	zoomPageWidth: element("zoom-page-width", HTMLButtonElement),
 	zoomActual: element("zoom-actual", HTMLButtonElement),
+	highlightFields: element("highlight-fields", HTMLButtonElement),
 	findButton: element("find-button", HTMLButtonElement),
 	findBar: element("find-bar", HTMLElement),
 	findInput: element("find-input", HTMLInputElement),
@@ -142,7 +145,11 @@ const view = new PdfView(ui.viewerContainer, ui.viewer, {
 		});
 	},
 	onFindResult: showFindResult,
-	onPageDrawn: (pageIndex) => hidingMode.pageDrawn(pageIndex),
+	onPageDrawn: (pageIndex) => {
+		hidingMode.pageDrawn(pageIndex);
+		void formMode.pageDrawn(pageIndex);
+	},
+	onDocumentChange: () => formMode.documentLoaded(),
 });
 
 setupAboutDialog(
@@ -165,9 +172,13 @@ const editor = new Editor({
 	// After saving, the signature is also deselected (012).
 	onSignaturesFrozen: () => signatureMode.cancel(),
 	onChangeShown: () => hidingMode.documentShown(),
+	onEditable: (isEditable) => formMode.setEditable(isEditable),
 	typing: {
-		hasText: () => textMode.hasTypedText,
-		finish: () => textMode.finishTyping(),
+		hasText: () => textMode.hasTypedText || formMode.hasTypedText,
+		finish: () => {
+			textMode.finishTyping();
+			formMode.finishTyping();
+		},
 	},
 	elements: {
 		panel: ui.panel,
@@ -198,6 +209,28 @@ const editor = new Editor({
 		insertButton: ui.insertPages,
 		insertMenu: ui.insertMenu,
 	},
+});
+
+const formMode = new FormMode({
+	view,
+	container: ui.viewerContainer,
+	fill: (field) => editor.fillField(field),
+	onFilled: (pages) => editor.fieldsFilled(pages),
+	onForm: (hasFields) => {
+		ui.highlightFields.hidden = !hasFields;
+	},
+	showMessage,
+});
+let isHighlighted = loadHighlight();
+function showHighlight(): void {
+	formMode.setHighlighted(isHighlighted);
+	ui.highlightFields.setAttribute("aria-checked", String(isHighlighted));
+}
+showHighlight();
+ui.highlightFields.addEventListener("click", () => {
+	isHighlighted = !isHighlighted;
+	showHighlight();
+	storeHighlight(isHighlighted);
 });
 
 new PageNotes({ view, container: ui.viewerContainer });
@@ -256,8 +289,10 @@ const hidingMode = new HidingMode({
 	container: ui.viewerContainer,
 	button: ui.hideData,
 	currentBytes: () => editor.currentBytes(),
+	valuesWritten: () => editor.valuesWritten(),
 	withDocument: (task) => editor.withDocument(task),
 	stopEditing: () => {
+		formMode.finishTyping();
 		textMode.finishTyping();
 		textMode.setActive(false);
 		signatureMode.cancel();
@@ -755,7 +790,7 @@ function handleCtrlShortcut(event: KeyboardEvent): boolean {
 				view.setZoom(zoomIn(view.zoom));
 			}
 		}
-	} else if (isTyping(event.target)) {
+	} else if (isTyping(event.target) && !formMode.isUntouched(event.target)) {
 		return false;
 	} else if (key === "z" && hasDocument) {
 		void (event.shiftKey ? editor.redo() : editor.undo());

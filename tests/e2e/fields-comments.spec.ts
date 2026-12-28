@@ -38,6 +38,10 @@ const editButton = (page: Page) =>
 	page.getByRole("button", { name: "Upravit text" });
 
 async function openForm(page: Page): Promise<void> {
+	// Without the colour of the fields (026) the values can be measured.
+	await page.addInitScript(() =>
+		localStorage.setItem("pentimento-pdf.form-highlight", "off"),
+	);
 	await gotoApp(page);
 	await openViaPicker(page, FILE);
 	await expectOpened(page, FILE, 3);
@@ -415,7 +419,7 @@ test.describe("poznámky (023)", () => {
 });
 
 test.describe("nic se nemění (023)", () => {
-	test("kliknutí do pole, na tlačítko se skriptem, komentář ani odkaz nic neudělá", async ({
+	test("kliknutí na pole jen pro čtení, na tlačítko se skriptem, komentář ani odkaz nic neudělá", async ({
 		page,
 		context,
 	}) => {
@@ -429,13 +433,8 @@ test.describe("nic se nemění (023)", () => {
 			await page.mouse.click(x, y);
 			await page.mouse.dblclick(x, y);
 		};
-		for (const { box } of [
-			FORM.name,
-			FORM.choice,
-			FORM.checked,
-			FORM.unchecked,
-			FORM.button,
-		]) {
+		// The other fields can be filled in since 026 (forms.spec.ts).
+		for (const { box } of [FORM.readOnly, FORM.button]) {
 			await click(1, box);
 		}
 		await page.keyboard.type("x");
@@ -452,7 +451,7 @@ test.describe("nic se nemění (023)", () => {
 		await expect(page.locator("#page-input")).toHaveValue("2");
 		expect(page.url()).toBe(address);
 		expect(context.pages()).toHaveLength(1);
-		// Nor can the keyboard get to a link or a field.
+		// Nor can the keyboard get to a link or what pdf.js makes of a field.
 		for (const layer of await page.locator(".annotationLayer").all()) {
 			await expect(layer).toHaveJSProperty("inert", true);
 		}
@@ -494,17 +493,18 @@ test.describe("nic se nemění (023)", () => {
 });
 
 test.describe("úpravy textu (023)", () => {
-	test("dvojklik na pole a na text komentáře řekne, čím ho upravit", async ({
+	test("dvojklik na pole jen pro čtení a na text komentáře řekne, proč upravit nejde", async ({
 		page,
 	}) => {
 		await openForm(page);
 		await editButton(page).click();
 		const outline = page.locator(".text-line-outline");
-		await page.mouse.move(...(await centerOf(page, 1, FORM.name.box)));
+		const readOnly = await centerOf(page, 1, FORM.readOnly.box);
+		await page.mouse.move(...readOnly);
 		await expect(outline).toHaveAttribute("title", /pole formuláře/);
-		await page.mouse.dblclick(...(await centerOf(page, 1, FORM.name.box)));
+		await page.mouse.dblclick(...readOnly);
 		await expect(message(page)).toContainText("pole formuláře");
-		await expect(message(page)).toContainText("Adobe Readeru");
+		await expect(message(page)).toContainText("jen ke čtení");
 		await expect(page.locator(".text-line-editor")).toHaveCount(0);
 		await page.locator("#message-close").click();
 		await goTo(page, 2);
@@ -616,8 +616,8 @@ test.describe("anglicky (023)", () => {
 	test("hláška u pole je anglicky", async ({ page }) => {
 		await openForm(page);
 		await page.getByRole("button", { name: "Edit text" }).click();
-		await page.mouse.dblclick(...(await centerOf(page, 1, FORM.name.box)));
-		await expect(message(page)).toContainText("This is a form field");
+		await page.mouse.dblclick(...(await centerOf(page, 1, FORM.readOnly.box)));
+		await expect(message(page)).toContainText("This form field can't");
 	});
 });
 

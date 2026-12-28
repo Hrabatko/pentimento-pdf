@@ -156,7 +156,7 @@ describe("dvojklik na pole a komentář (023)", () => {
 			kind: "no-such-line",
 		});
 		const text = (error: typeof field) => cs(textEditErrorMessage(error));
-		assert.match(text(field), /pole formuláře.*Adobe Readeru/);
+		assert.match(text(field), /pole formuláře vyplnit nejde/);
 		assert.match(text(stamp), /komentář.*Adobe Readeru/);
 	});
 });

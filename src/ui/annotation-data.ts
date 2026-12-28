@@ -5,6 +5,7 @@ import {
 	type PDFDocumentProxy,
 	type PDFPageProxy,
 } from "pdfjs-dist";
+import { fieldsOn, filledValue as newValue } from "./forms/filled-fields.ts";
 
 export interface AnnotationData {
 	readonly id: string;
@@ -95,7 +96,7 @@ const prepared = new WeakMap<PDFDocumentProxy, Map<number, Promise<boolean>>>();
 const forms = new WeakMap<PDFDocumentProxy, Promise<boolean>>();
 
 /** Most documents have no form; nothing at all is prepared for them. */
-function hasForm(pdf: PDFDocumentProxy): Promise<boolean> {
+export function hasForm(pdf: PDFDocumentProxy): Promise<boolean> {
 	const known = forms.get(pdf);
 	if (known !== undefined) {
 		return known;
@@ -123,7 +124,11 @@ async function storeValues(
 	for (const { id, value } of missing) {
 		pdf.annotationStorage.setValue(id, { value });
 	}
-	return missing.length > 0;
+	// Also the values filled in since the document was loaded (026).
+	const isFilled = (await fieldsOn(pdf, pageIndex)).some(
+		(field) => newValue(pdf, field) !== undefined,
+	);
+	return missing.length > 0 || isFilled;
 }
 
 /**

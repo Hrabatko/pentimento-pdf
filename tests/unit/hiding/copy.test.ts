@@ -10,7 +10,7 @@ import {
 	PDFString,
 	StandardFonts,
 } from "@cantoo/pdf-lib";
-import { annotationsOf } from "../../../src/core/hiding/flat-fields.ts";
+import { annotationsOf } from "../../../src/core/forms/field-dicts.ts";
 import {
 	addLink,
 	copyOf,
