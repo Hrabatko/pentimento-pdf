@@ -184,4 +184,4 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (s
 - **Testy:** `tests/unit/forms/locked-copy.test.ts`, oddíl „uzamčená kopie“ v `tests/e2e/forms.spec.ts` včetně porovnání se čtečkou PDF ve Windows a nový krok náhodného klikání.
 - **Neověřeno:** jak kopii ukáže Adobe Reader (ruční test vlastníka).
 
-2026-12-28 (ruční test vlastníka): dávka 3 prošla. Stav `hotovo`. Jediné, co hlídá jen automatický test: že nové hodnoty ve formuláři s oběma popisy (pole i XFA) ukáže i Adobe Reader; v ručním testu takový formulář nebyl.
+2026-12-28 (ruční test vlastníka): dávka 3 prošla. Stav `hotovo`. Jediné, co hlídá jen automatický test: že nové hodnoty ve formuláři s oběma popisy (pole i XFA) ukáže i Adobe Reader; checklist na to krok neměl.
