@@ -50,13 +50,13 @@
 		"tesseract.js": "7.0.0"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.10",
-		"@playwright/test": "1.65.2",
-		"@types/node": "26.6.11",
-		"electron": "45.6.1",
+		"@biomejs/biome": "2.6.11",
+		"@playwright/test": "1.66.0",
+		"@types/node": "26.6.12",
+		"electron": "45.8.2",
 		"electron-builder": "26.18.1",
 		"typescript": "7.0.2",
-		"vite": "8.3.8"
+		"vite": "8.4.2"
 	},
 	"main": "dist-electron/main.cjs"
 }
