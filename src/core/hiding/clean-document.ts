@@ -16,6 +16,7 @@ import {
 	PDFString,
 } from "@cantoo/pdf-lib";
 import { Destinations, isGoTo } from "../destinations.ts";
+import { annotationsOf, boxIn, numbersIn } from "../forms/field-dicts.ts";
 import { cleanHiddenData } from "../hidden-data.ts";
 import { numberTreeEntries } from "../number-tree.ts";
 import { keepInherited } from "../page-attributes.ts";
@@ -24,7 +25,6 @@ import type { Box } from "../text/geometry.ts";
 import { removeUnusedObjects } from "../unused-objects.ts";
 import { keepUsedResources } from "../unused-resources.ts";
 import { shareArea } from "./drawings.ts";
-import { annotationsOf, boxIn, numbersIn } from "./flat-fields.ts";
 import { IMAGE_KEYS } from "./pictures.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);

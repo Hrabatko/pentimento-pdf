@@ -86,6 +86,15 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [002](002-prohlizeni.md).
 - **Zjištěno:** 2026-12-25 při stavbě 021 (náhodné procházky a pokus); chová se tak i dosavadní verze.
 
+### Z-060 – Vložený podpis ani přidaný text nejde přetáhnout na jinou stránku
+
+- **Dopad:** když si uživatel rozmyslí, na kterou stránku podpis patří, musí ho smazat a vložit znovu; podpis se při tažení zastaví na okraji své stránky. Přidaný text se také přesouvá jen v rámci stránky.
+- **Závažnost:** nízká, jde to obejít.
+- **Návrh:** při tažení nad jinou stránku se podpis (i přidaný text) po puštění přesune tam, kde ho uživatel pustil, ve stejné velikosti a jedním krokem Zpět. Mimo stránky ho pustit dál nepůjde.
+- **Stav:** odloženo (rozhodnutí vlastníka 2026-12-28: zatím jen zapsat, do verze 1.4.0 nepatří). Oprava by změnila kritérium „Podpis nejde posunout mimo stránku“ ve specifikaci [012](012-podpis.md), takže se začne jen s jeho souhlasem.
+- **Patří k:** [012](012-podpis.md), [020](020-pridani-textu.md).
+- **Zjištěno:** 2026-12-28 vlastníkem při ručním testu 026.
+
 ## Údržba kódu
 
 ### Z-006 – Rozdělit `src/ui/editor.ts` před záložkami

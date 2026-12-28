@@ -9,6 +9,7 @@ import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_LICENSE, APP_NAME, APP_PUBLISHER } from "../src/core/app-info.ts";
+import { isScriptEngine } from "./script-engine.ts";
 
 export interface PackageLicense {
 	readonly name: string;
@@ -100,7 +101,9 @@ export async function collectLicenses(root: string): Promise<PackageLicense[]> {
 			continue;
 		}
 		const name = path.replace(/^.*node_modules\//, "");
-		const files = await licenseFiles(directory, directory, 0);
+		const files = (await licenseFiles(directory, directory, 0)).filter(
+			(file) => !isScriptEngine(file),
+		);
 		const texts = await Promise.all(
 			files.map(async (file) => ({
 				file,

@@ -22,6 +22,8 @@ export const DATA_FILES = {
 	bookmarks: "zalozky-pdfa.pdf",
 	layers: "vrstvy-a-popisky.pdf",
 	formAndComments: "formular-a-komentare.pdf",
+	/** What is in it: tests/support/fillable-form.ts. */
+	fillable: "formular-k-vyplneni.pdf",
 	/** What is in it: tests/support/hidden-data.ts. */
 	hiddenData: "skryte-udaje.pdf",
 	/** What is in it: tests/support/contract.ts. */

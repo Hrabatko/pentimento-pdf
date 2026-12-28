@@ -2,12 +2,20 @@
 // najde se a skryje stejně jako text stránky.
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { PDFDocument, PDFName, PDFString } from "@cantoo/pdf-lib";
+import {
+	PDFBool,
+	PDFDict,
+	PDFDocument,
+	PDFHexString,
+	PDFName,
+	PDFString,
+} from "@cantoo/pdf-lib";
 import {
 	annotationsOf,
 	isWidget,
-} from "../../../src/core/hiding/flat-fields.ts";
+} from "../../../src/core/forms/field-dicts.ts";
 import { DATA_FILES, FORM } from "../../data/test-data.ts";
+import { fillableForm } from "../../support/fillable-form.ts";
 import {
 	copyOf,
 	found,
@@ -40,6 +48,26 @@ describe("pole a komentáře v kopii (027)", () => {
 			"Praha",
 			"Smlouva 2026-001",
 			"Žluťoučký kůň",
+		]);
+	});
+
+	test("hodnota se najde, i když si formulář o její obrázek jen říká (026)", async () => {
+		const doc = await fillableForm();
+		const { context } = doc;
+		const [field] = annotationsOf(doc.getPage(0));
+		const form = doc.catalog.lookup(PDFName.of("AcroForm"), PDFDict);
+		field?.set(PDFName.of("V"), PDFHexString.fromText("Klient A"));
+		// The picture is there, but nobody shows it: the form says it isn't valid.
+		const old = context.flateStream("", {
+			Type: "XObject",
+			Subtype: "Form",
+			BBox: [0, 0, 200, 22],
+		});
+		field?.set(PDFName.of("AP"), context.obj({ N: context.register(old) }));
+		form.set(PDFName.of("NeedAppearances"), PDFBool.True);
+		const bytes = await doc.save({ updateFieldAppearances: false });
+		assert.deepEqual(await found(bytes, item("company", "Klient A")), [
+			"Klient A",
 		]);
 	});
 

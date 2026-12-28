@@ -23,6 +23,10 @@ import {
 	writeErrorMessage,
 } from "../core/edit-messages.ts";
 import { windowTitle } from "../core/file-choice.ts";
+import type { FieldValues } from "../core/forms/field-values.ts";
+import type { FormFacts } from "../core/forms/form-facts.ts";
+import { lockedCopy, lockedFileName } from "../core/forms/locked-copy.ts";
+import { writeFields } from "../core/forms/write-fields.ts";
 import {
 	formatPercent,
 	joinMessages,
@@ -116,6 +120,7 @@ import {
 	type TextFormat,
 } from "../core/text/text-format.ts";
 import { withoutUnusedObjects } from "../core/unused-objects.ts";
+import { needsAdobe } from "./annotation-data.ts";
 import { ChangeHighlighter } from "./change-highlight.ts";
 import {
 	askInsertPosition,
@@ -127,6 +132,8 @@ import {
 } from "./dialogs.ts";
 import { loadFallbackFont } from "./fallback-fonts.ts";
 import { type FileRef, files } from "./files/index.ts";
+import { pickCopyTarget } from "./files/pick-copy.ts";
+import type { FilledField } from "./forms/form-mode.ts";
 import { currentLanguage, onLanguageChange, tr, trm } from "./i18n.ts";
 import { askImageOptions, prepareImages, sortByName } from "./image-import.ts";
 import { recognizePage } from "./ocr.ts";
@@ -136,12 +143,20 @@ import { ThumbnailPanel } from "./thumbnails.ts";
 
 export interface EditorDeps {
 	readonly view: PdfView;
-	readonly showMessage: (text: Message, kind: "error" | "info") => void;
+	/** A notice stays until the user closes it. */
+	readonly showMessage: (
+		text: Message,
+		kind: "error" | "info" | "notice",
+	) => void;
 	/** The document is shown again after a change. */
 	readonly onChangeShown: () => void;
+	/** What the app has found out about the form of the opened document (026). */
+	readonly onFormKnown: (form: FormFacts) => void;
+	/** The shown document can be edited, or only viewed. */
+	readonly onEditable: (isEditable: boolean) => void;
 	/** Signatures became baked in (saving, opening): they can no longer be edited (012). */
 	readonly onSignaturesFrozen: () => void;
-	/** Text being typed into an open field (006, 020), not in the document yet. */
+	/** Text being typed into an open field (006, 020, 026), not in the document yet. */
 	readonly typing: {
 		/** There is text that closing the window would lose. */
 		hasText(): boolean;
@@ -158,6 +173,8 @@ export interface EditorDeps {
 		readonly redo: HTMLButtonElement;
 		readonly save: HTMLButtonElement;
 		readonly saveAs: HTMLButtonElement;
+		/** "⋯ → Save locked copy…" (026). */
+		readonly lockedCopy: HTMLButtonElement;
 		readonly split: HTMLButtonElement;
 		readonly password: HTMLButtonElement;
 		/** "⋯ → Document properties…" (021). */
@@ -234,6 +251,7 @@ export class Editor {
 	 */
 	private scanPages: number[] | null = null;
 	private findingScans: Promise<void> = Promise.resolve();
+	private scanSearches = 0;
 	/**
 	 * Action queue: edits, Undo/Redo, saving and splitting run one after
 	 * another. An action the user starts during another one (fast clicking,
@@ -291,17 +309,24 @@ export class Editor {
 	 * Runs the action after the ones started before it. When another document is
 	 * opened meanwhile, the action doesn't run and the result is `skipped`.
 	 * `harmless` = closing the window during the action loses nothing.
+	 * Values filled into form fields are written into the document first, unless
+	 * the action `keepsValues` as they are: it takes seconds in a long form (026).
 	 */
 	private enqueue<T>(
 		task: () => Promise<T>,
 		skipped: T,
-		{ harmless = false } = {},
+		{ harmless = false, keepsValues = false } = {},
 	): Promise<T> {
 		const started = this.documentNumber;
 		const weight = harmless ? 0 : 1;
 		this.unfinished += weight;
 		const run = this.queue
-			.then(() => (started === this.documentNumber ? task() : skipped))
+			.then(async () =>
+				started === this.documentNumber &&
+				(keepsValues || (await this.writeValues()))
+					? task()
+					: skipped,
+			)
 			.finally(() => {
 				this.unfinished -= weight;
 			});
@@ -323,6 +348,18 @@ export class Editor {
 		} finally {
 			this.asking--;
 		}
+	}
+
+	/** false = the values can't be written (the app reported it). */
+	private async writeValues(): Promise<boolean> {
+		const written = await this.session?.writeValues((bytes, values) =>
+			writeFields(bytes, values, loadFallbackFont),
+		);
+		if (written?.ok === false) {
+			this.deps.showMessage(editErrorMessage(written.error), "error");
+			return false;
+		}
+		return true;
 	}
 
 	/** Resolves once no action is running or waiting. */
@@ -380,7 +417,7 @@ export class Editor {
 				return true;
 			},
 			false,
-			{ harmless: true },
+			{ harmless: true, keepsValues: true },
 		);
 	}
 
@@ -402,7 +439,12 @@ export class Editor {
 			: null;
 		this.frozenSignatures = new Set();
 		await this.freezeShownSignatures();
-		if (!prepared.ok) {
+		if (prepared.ok) {
+			this.deps.onFormKnown(prepared.value.form);
+		}
+		if (await this.needsAdobe()) {
+			this.deps.showMessage(message("form.needsAdobe"), "notice");
+		} else if (!prepared.ok) {
 			this.deps.showMessage(VIEW_ONLY_MESSAGE, "info");
 		}
 		this.deps.elements.panel.hidden = false;
@@ -410,6 +452,19 @@ export class Editor {
 		await this.refreshThumbnails();
 		this.updateState();
 		this.findingScans = this.refreshScanPages();
+	}
+
+	private async needsAdobe(): Promise<boolean> {
+		const pdf = this.deps.view.pdfDocument;
+		try {
+			return pdf !== null && (await needsAdobe(pdf));
+		} catch (error) {
+			if (pdf !== this.deps.view.pdfDocument) {
+				// Closed meanwhile.
+				return false;
+			}
+			throw error;
+		}
 	}
 
 	/** Asks about unsaved changes; true = it may continue (open another file). */
@@ -772,11 +827,15 @@ export class Editor {
 	// --- Undo and redo ---------------------------------------------------------
 
 	undo(): Promise<void> {
-		return this.enqueue(() => this.step("undo"), undefined);
+		return this.enqueue(() => this.step("undo"), undefined, {
+			keepsValues: true,
+		});
 	}
 
 	redo(): Promise<void> {
-		return this.enqueue(() => this.step("redo"), undefined);
+		return this.enqueue(() => this.step("redo"), undefined, {
+			keepsValues: true,
+		});
 	}
 
 	/**
@@ -823,11 +882,16 @@ export class Editor {
 		if (session === null) {
 			return;
 		}
-		const { bytes, pageCount } = session.current;
+		const { bytes, values, form, pageCount } = session.current;
 		const shown = await this.deps.view.open(
 			bytes,
 			() => Promise.resolve(null),
-			{ page: Math.min(Math.max(page, 0), pageCount - 1) + 1, samePlace },
+			{
+				page: Math.min(Math.max(page, 0), pageCount - 1) + 1,
+				samePlace,
+				values,
+				form,
+			},
 		);
 		this.shownPageOrder = this.pageOrderNumber;
 		if (!shown.ok) {
@@ -850,6 +914,8 @@ export class Editor {
 	 */
 	private async refreshScanPages(): Promise<void> {
 		const session = this.session;
+		// Not by the bytes: filled-in values are written into them meanwhile (026).
+		const search = ++this.scanSearches;
 		this.scanPages = null;
 		this.updateState();
 		if (session === null) {
@@ -861,7 +927,7 @@ export class Editor {
 		let idle = await whenIdle(1000);
 		const { bytes } = session.current;
 		const isCurrent = () =>
-			this.session === session && session.current.bytes === bytes;
+			this.session === session && this.scanSearches === search;
 		if (!isCurrent()) {
 			return;
 		}
@@ -1025,6 +1091,103 @@ export class Editor {
 			? await withoutUnusedObjects(frozen.value)
 			: frozen;
 		return cleaned.ok ? bytesForSaving(cleaned.value, password) : cleaned;
+	}
+
+	// --- Forms (026) -------------------------------------------------------------
+
+	/** Of the current state; null = the document can't be edited. */
+	get form(): FormFacts | null {
+		return this.session?.current.form ?? null;
+	}
+
+	/**
+	 * A value filled into a field, already seen on the page (can be undone).
+	 * Returns the values calculated from it; null = it wasn't accepted.
+	 */
+	fillField(field: FilledField): Promise<FieldValues | null> {
+		return this.enqueue<FieldValues | null>(
+			async () => {
+				const { session } = this;
+				if (session === null || !(await field.accept())) {
+					return null;
+				}
+				const { name, value, pageIndex, box, again } = field;
+				const change = textChange(pageIndex, box, box);
+				const calculated = session.fillField(name, value, change, again);
+				this.updateState();
+				if (
+					session.current.form.hasOtherScripts &&
+					!session.knowsAboutScripts
+				) {
+					session.knowsAboutScripts = true;
+					this.deps.showMessage(message("form.scripts"), "notice");
+				}
+				return calculated;
+			},
+			null,
+			{ keepsValues: true },
+		);
+	}
+
+	/** A copy with the values as ordinary text; the open document stays as it is. */
+	private async saveLockedCopy(): Promise<void> {
+		this.deps.typing.finish();
+		await this.enqueue(() => this.saveLockedCopyNow(), undefined);
+	}
+
+	private async saveLockedCopyNow(): Promise<void> {
+		const session = this.session;
+		if (session === null) {
+			return;
+		}
+		// The signatures (012) first: the fields are drawn over them.
+		const frozen = await freezeSignatures(session.current.bytes);
+		const locked = frozen.ok
+			? await lockedCopy(frozen.value, loadFallbackFont)
+			: frozen;
+		if (!locked.ok) {
+			this.deps.showMessage(editErrorMessage(locked.error), "error");
+			return;
+		}
+		const bytes = await this.protect(locked.value);
+		if (bytes === null) {
+			return;
+		}
+		const target = await this.answer(
+			pickCopyTarget(
+				lockedFileName(session.fileName, tr("form.locked.fileName")),
+				this.handle,
+				"form.locked.original",
+			),
+		);
+		if (target === null) {
+			return;
+		}
+		const written = await files.write(target, bytes);
+		if (!written.ok) {
+			this.deps.showMessage(
+				writeErrorMessage(written.error, target.name),
+				"error",
+			);
+			return;
+		}
+		const saved = message("form.locked.saved", { file: target.name });
+		this.deps.showMessage(
+			session.signed
+				? joinMessages([saved, message("form.locked.signed")])
+				: saved,
+			"info",
+		);
+	}
+
+	/** The fields of the pages look different now. */
+	fieldsFilled(pages: readonly number[]): void {
+		this.thumbnails.redrawSoon(pages);
+	}
+
+	/** For reading the document: the filled-in values get into its bytes. */
+	valuesWritten(): Promise<void> {
+		return this.enqueue(() => Promise.resolve(), undefined, { harmless: true });
 	}
 
 	// --- Podpis (012) ----------------------------------------------------------
@@ -1542,7 +1705,8 @@ export class Editor {
 					? removeHiddenData(current)
 					: changeProperties(current, answer.changes),
 			() => propertiesChange(answer.action),
-			{ samePageCount: true },
+			// Without its scripts the form calculates nothing any more.
+			{ samePageCount: answer.action !== "clean" },
 		);
 		if (!result.ok) {
 			this.deps.showMessage(editErrorMessage(result.error), "error");
@@ -1674,6 +1838,7 @@ export class Editor {
 		const { undo, redo, save, saveAs, split, password, pageTools } =
 			this.deps.elements;
 		const editable = session !== null;
+		this.deps.onEditable(editable);
 		undo.disabled = !(session?.canUndo ?? false);
 		redo.disabled = !(session?.canRedo ?? false);
 		// Save: inactive without changes, highlighted after a change (017).
@@ -1684,6 +1849,7 @@ export class Editor {
 		save.classList.toggle("primary", saveState.highlighted);
 		save.title = tr(saveState.title);
 		saveAs.disabled = !editable;
+		this.deps.elements.lockedCopy.disabled = !editable;
 		split.disabled = !editable;
 		password.disabled = !editable;
 		this.deps.elements.properties.disabled = !editable;
@@ -1749,6 +1915,10 @@ export class Editor {
 		// Whether there is anything to save is decided in the queue, as for Ctrl+S.
 		save.addEventListener("click", () => void this.save());
 		saveAs.addEventListener("click", () => void this.saveAs());
+		this.deps.elements.lockedCopy.addEventListener(
+			"click",
+			() => void this.saveLockedCopy(),
+		);
 		split.addEventListener("click", () => void this.split());
 		panelToggle.addEventListener("click", () => this.togglePanel());
 		const { insertButton, insertMenu } = this.deps.elements;

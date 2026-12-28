@@ -49,12 +49,14 @@ export const CS = {
 
 	// Nabídka „⋯“
 	"menu.saveAs": "Uložit jako…",
+	"menu.lockedCopy": "Uložit uzamčenou kopii…",
 	"menu.split": "Rozdělit",
 	"menu.password": "Heslo…",
 	"menu.properties": "Vlastnosti dokumentu…",
 	"menu.pageFit": "Celá stránka",
 	"menu.pageWidth": "Na šířku",
 	"menu.actualSize": "100 %",
+	"menu.highlightFields": "Zvýraznit pole formuláře",
 	"menu.theme": "Vzhled",
 	"menu.theme.light": "Světlý",
 	"menu.theme.dark": "Tmavý",
@@ -83,6 +85,8 @@ export const CS = {
 	"about.publisher": "Vydavatel: {publisher}",
 	"about.description":
 		"Bezplatný program pro Windows na úpravy PDF. Soubory neopustí váš počítač: program nic neodesílá a nesbírá žádná data.",
+	"about.scripts":
+		"Skripty uvnitř dokumentů program záměrně nikdy nespouští, kvůli bezpečnosti.",
 	"about.license":
 		"Svobodný software pod licencí GNU GPL verze 3 nebo novější ({license}). Poskytuje se bez jakékoli záruky.",
 	"about.showLicense": "Licence programu",
@@ -114,7 +118,7 @@ export const CS = {
 	"welcome.text": "Přetáhněte je sem, nebo je vyberte tlačítkem.",
 	"welcome.open": "Otevřít soubor…",
 	"welcome.feature.editText": "Přepsání textu přímo v PDF",
-	"welcome.feature.addText": "Doplnění textu, třeba do formuláře",
+	"welcome.feature.addText": "Vyplnění formulářů a doplnění textu",
 	"welcome.feature.images": "PDF z fotek a obrázků",
 	"welcome.feature.signature": "Vložení podpisu",
 	"welcome.feature.hide": "Skrytí citlivých údajů",
@@ -356,7 +360,7 @@ export const CS = {
 	"textEdit.image":
 		"Tady je obrázek (např. sken nebo logo). Text v obrázku není uložený jako text, takže ho upravit nejde. Na naskenované stránce v něm půjde hledat a kopírovat po stisknutí „Rozpoznat text“.",
 	"textEdit.field":
-		"Tohle je pole formuláře. Vyplnit nebo změnit ho jde v Adobe Readeru.",
+		"Tohle pole formuláře vyplnit nejde: je jen ke čtení, pro podpis, nebo je to tlačítko.",
 	"textEdit.comment":
 		"Tohle je komentář k dokumentu. Upravit ho jde v Adobe Readeru.",
 	"textEdit.failed":
@@ -617,10 +621,10 @@ export const CS = {
 	"hide.close.text":
 		"Z označených údajů ještě nevznikla kopie. Po zavření je program zapomene; dokument zůstane beze změny.",
 	"hide.close.discard": "Zahodit",
-	"hide.original.title": "Původní soubor nejde přepsat",
+	"copy.original.title": "Původní soubor nejde přepsat",
 	"hide.original.text":
 		"„{file}“ je otevřený dokument se skutečnými údaji. Kopii uložte pod jiným názvem.",
-	"hide.original.again": "Vybrat jiný název",
+	"copy.original.again": "Vybrat jiný název",
 	"hide.error.load":
 		"Dokument se nepodařilo pro skrytí údajů přečíst. Kopie nevznikla.",
 	"hide.error.save":
@@ -635,6 +639,32 @@ export const CS = {
 		"Program nedokázal ověřit, že v kopii žádný z údajů nezůstal. Kopie proto nevznikla.",
 	"hide.error.clipboard":
 		"Text se nepodařilo dát do schránky. Zkuste to znovu.",
+
+	// Vyplňování formulářů (026)
+	"form.openList": "Otevřít seznam",
+	"form.password":
+		"Heslo by v souboru mohl přečíst kdokoli, proto ho program do formuláře nezapisuje.",
+	"form.missingCharacters":
+		"Tyto znaky program do pole zapsat neumí: {characters}. V poli zůstala původní hodnota.",
+	"form.notNumber":
+		"Do tohoto pole patří číslo. V poli zůstala původní hodnota.",
+	"form.scripts":
+		"Některé výpočty nebo kontroly v tomhle formuláři dělá skript. Skripty z dokumentů program kvůli bezpečnosti nespouští, proto výsledky doplňte nebo zkontrolujte sami.",
+	"form.scriptButton":
+		"Tohle tlačítko spouští skript. Skripty z dokumentů program kvůli bezpečnosti nespouští.",
+	"form.button":
+		"Tlačítka ve formuláři tu nic neudělají: neodešlou ho ani nevymažou. Vyplněný formulář uložte a pošlete sami, třeba e-mailem.",
+	"form.signature":
+		"Podepsat certifikátem jde v bezplatném Adobe Readeru. Obrázek svého podpisu vložíte tlačítkem „Podepsat“.",
+	"form.locked.fileName": "uzamčeno",
+	"form.locked.original":
+		"„{file}“ je otevřený formulář, který jde dál vyplňovat. Uzamčenou kopii uložte pod jiným názvem.",
+	"form.locked.saved":
+		"Uzamčená kopie „{file}“ je uložená: údaje v ní jsou obyčejný text. Otevřený dokument se nezměnil.",
+	"form.locked.signed":
+		"Elektronický podpis do kopie přejít nemůže, zůstává jen v původním dokumentu.",
+	"form.needsAdobe":
+		"Tenhle formulář umí ukázat a vyplnit jen Adobe Reader. V dokumentu je místo něj jen stránka s výzvou, aby se v něm otevřel.",
 } as const;
 
 export type MessageKey = keyof typeof CS;

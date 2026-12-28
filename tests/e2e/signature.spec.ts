@@ -485,6 +485,42 @@ test("kliknutí na stránku, která se po Zpět zrovna překresluje, podpis vlo�
 	);
 });
 
+test("text přidaný přes podpis: kliknutí a Delete patří jen textu, podpis zůstane", async ({
+	page,
+}) => {
+	await openForSigning(page);
+	await chooseSignature(page, "Jan Novák");
+	await placeAt(page, 200, 300);
+	await page.keyboard.press("Escape");
+	await expect(frame(page)).toBeHidden();
+
+	await page.getByRole("button", { name: "Upravit text" }).click();
+	await page.getByRole("button", { name: "Přidat text" }).click();
+	const box = await pageBox(page, 1);
+	await page.mouse.click(box.x + 180, box.y + 295);
+	await page.keyboard.type("Dne 1. 2.");
+	await page.keyboard.press("Control+Enter");
+	const text = page.locator(".textLayer").getByText("Dne 1. 2.");
+	await expect(text).toBeAttached();
+
+	// The app shows that the text can be grabbed.
+	const added = await text.boundingBox();
+	const [x, y] = [(added?.x ?? 0) + 15, (added?.y ?? 0) + 8];
+	await page.mouse.move(x, y);
+	await page.mouse.move(x + 1, y);
+	await expect(page.locator("#viewer-container")).toHaveClass(
+		/over-added-text/,
+	);
+	await page.mouse.click(x + 1, y);
+	await expect(page.locator(".added-text-frame")).toBeVisible();
+	await expect(frame(page)).toBeHidden();
+	await page.keyboard.press("Delete");
+	await expect(text).toHaveCount(0);
+	// Next to the text the click means the signature again.
+	await page.mouse.click(x, y);
+	await expect(frame(page)).toBeVisible();
+});
+
 test("podpis přes pole formuláře: vloží se a program upozorní, vedle už ne (023)", async ({
 	page,
 }) => {

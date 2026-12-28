@@ -11,11 +11,14 @@ import {
 } from "pdfjs-dist";
 import type { Selection } from "../core/page-selection.ts";
 import { annotationsOf, prepareValues } from "./annotation-data.ts";
+import { paintFields } from "./forms/field-paint.ts";
 import { onLanguageChange, tr } from "./i18n.ts";
 import { NOTE_ICON_SIZE, NOTE_ICON_URL } from "./note-icon.ts";
 
 const THUMB_WIDTH = 120;
 const DRAG_TYPE = "application/x-pdf-editor-pages";
+/** Filling in a form: thumbnails wait until the user pauses (ms). */
+const REDRAW_DELAY = 400;
 
 const pageLabel = (index: number): string =>
 	tr("thumbnails.page", { number: index + 1 });
@@ -66,6 +69,10 @@ export class ThumbnailPanel {
 	private observer: IntersectionObserver | null = null;
 	private readonly dropMarker: HTMLElement;
 	private dragging = false;
+	/** Pages to be drawn again, once the timer ends (026). */
+	private readonly changed = new Set<number>();
+	private redrawTimer: ReturnType<typeof setTimeout> | null = null;
+	private renders = 0;
 
 	constructor(list: HTMLElement, callbacks: ThumbnailCallbacks) {
 		this.list = list;
@@ -87,6 +94,7 @@ export class ThumbnailPanel {
 	/** A new or edited document: thumbnails are created again. */
 	setDocument(pdf: PDFDocumentProxy, aspectHint: number): void {
 		this.observer?.disconnect();
+		this.changed.clear();
 		this.document = pdf;
 		this.list.replaceChildren();
 		this.items = [];
@@ -107,6 +115,29 @@ export class ThumbnailPanel {
 			this.observer.observe(item);
 		}
 		this.list.append(this.dropMarker);
+	}
+
+	/** Values in the fields of the pages have changed (026). */
+	redrawSoon(indices: readonly number[]): void {
+		for (const index of indices) {
+			this.changed.add(index);
+		}
+		if (this.redrawTimer !== null) {
+			clearTimeout(this.redrawTimer);
+		}
+		this.redrawTimer = setTimeout(() => {
+			this.redrawTimer = null;
+			for (const index of this.changed) {
+				const item = this.items[index];
+				if (item?.dataset["rendered"] !== undefined) {
+					delete item.dataset["rendered"];
+					// Observing again reports a visible one; the others wait their turn.
+					this.observer?.unobserve(item);
+					this.observer?.observe(item);
+				}
+			}
+			this.changed.clear();
+		}, REDRAW_DELAY);
 	}
 
 	setSelection(selection: Selection): void {
@@ -192,30 +223,43 @@ export class ThumbnailPanel {
 		if (pdf === null || canvas === null || item.dataset["rendered"]) {
 			return;
 		}
-		item.dataset["rendered"] = "true";
+		const render = String(++this.renders);
+		item.dataset["rendered"] = render;
+		const isCurrent = (): boolean =>
+			pdf === this.document && item.dataset["rendered"] === render;
 		try {
 			const page = await pdf.getPage(index + 1);
 			await prepareValues(pdf, index);
-			if (pdf !== this.document) {
+			if (!isCurrent()) {
 				return;
 			}
 			const base = page.getViewport({ scale: 1 });
 			const ratio = window.devicePixelRatio || 1;
 			const viewport = page.getViewport({ scale: THUMB_WIDTH / base.width });
-			canvas.width = Math.round(viewport.width * ratio);
-			canvas.height = Math.round(viewport.height * ratio);
-			canvas.style.height = `${Math.round(viewport.height)}px`;
+			// Aside, so that the thumbnail doesn't blink while a form is filled in.
+			const drawn = document.createElement("canvas");
+			drawn.width = Math.round(viewport.width * ratio);
+			drawn.height = Math.round(viewport.height * ratio);
 			await page.render({
-				canvas,
+				canvas: drawn,
 				viewport,
 				transform: [ratio, 0, 0, ratio, 0, 0],
 				// The same as on the page (pdf-view.ts).
 				annotationMode: AnnotationMode.ENABLE_STORAGE,
 			}).promise;
-			await drawNoteIcons(page, canvas, viewport, ratio);
+			await paintFields(pdf, index, drawn, viewport, ratio);
+			await drawNoteIcons(page, drawn, viewport, ratio);
+			if (isCurrent()) {
+				canvas.width = drawn.width;
+				canvas.height = drawn.height;
+				canvas.style.height = `${Math.round(viewport.height)}px`;
+				canvas.getContext("2d")?.drawImage(drawn, 0, 0);
+			}
 		} catch {
 			// The thumbnail failed (e.g. the document changed meanwhile); try again next time.
-			delete item.dataset["rendered"];
+			if (isCurrent()) {
+				delete item.dataset["rendered"];
+			}
 		}
 	}
 

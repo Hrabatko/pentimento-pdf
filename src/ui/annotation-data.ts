@@ -5,6 +5,8 @@ import {
 	type PDFDocumentProxy,
 	type PDFPageProxy,
 } from "pdfjs-dist";
+import { isBare } from "../core/forms/shown-field.ts";
+import { filledValue as filledSince, formOn } from "./forms/filled-fields.ts";
 
 export interface AnnotationData {
 	readonly id: string;
@@ -92,18 +94,40 @@ export async function annotationsOf(
 /** Prepared pages of a document (0-based) and those that are still waiting. */
 const prepared = new WeakMap<PDFDocumentProxy, Map<number, Promise<boolean>>>();
 
+async function infoOf(pdf: PDFDocumentProxy): Promise<Record<string, unknown>> {
+	const { info } = await pdf.getMetadata();
+	const facts: unknown = info;
+	return isRecord(facts) ? facts : {};
+}
+
+/**
+ * The pages have no fields and only say that the form (dynamic XFA, ISO
+ * 32000-1, 12.7.8) is to be opened in Adobe Reader (026). Asked of pdf.js,
+ * because such forms are often protected and the core can't read them.
+ */
+export async function needsAdobe(pdf: PDFDocumentProxy): Promise<boolean> {
+	if ((await infoOf(pdf))["IsXFAPresent"] !== true) {
+		return false;
+	}
+	for (let pageIndex = 0; pageIndex < pdf.numPages; pageIndex++) {
+		if ((await formOn(pdf, pageIndex)).fields.length > 0) {
+			return false;
+		}
+	}
+	return true;
+}
+
 const forms = new WeakMap<PDFDocumentProxy, Promise<boolean>>();
 
 /** Most documents have no form; nothing at all is prepared for them. */
-function hasForm(pdf: PDFDocumentProxy): Promise<boolean> {
+export function hasForm(pdf: PDFDocumentProxy): Promise<boolean> {
 	const known = forms.get(pdf);
 	if (known !== undefined) {
 		return known;
 	}
-	const pending = pdf.getMetadata().then(({ info }) => {
-		const facts: unknown = info;
-		return isRecord(facts) && facts["IsAcroFormPresent"] === true;
-	});
+	const pending = infoOf(pdf).then(
+		(info) => info["IsAcroFormPresent"] === true,
+	);
 	forms.set(pdf, pending);
 	return pending;
 }
@@ -123,7 +147,16 @@ async function storeValues(
 	for (const { id, value } of missing) {
 		pdf.annotationStorage.setValue(id, { value });
 	}
-	return missing.length > 0;
+	// Also the fields the app paints itself (026), but not empty frames: drawn by
+	// both they look the same, so the page needn't be drawn again.
+	const isPainted = (await formOn(pdf, pageIndex)).fields.some(
+		(field) =>
+			filledSince(pdf, field) !== undefined ||
+			(isBare(field) &&
+				((field.kind === "choice" && field.isList) ||
+					(field.kind === "text" && field.text !== ""))),
+	);
+	return missing.length > 0 || isPainted;
 }
 
 /**

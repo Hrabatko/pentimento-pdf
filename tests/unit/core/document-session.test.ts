@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { PDFDocument } from "@cantoo/pdf-lib";
 import { DocumentSession } from "../../../src/core/document-session.ts";
+import { NO_FORM } from "../../../src/core/forms/form-facts.ts";
 import { deletePages, rotatePages } from "../../../src/core/pdf-editing.ts";
 import { ok } from "../../../src/core/result.ts";
 
@@ -22,6 +23,7 @@ async function session(
 			bytes: await doc.save(),
 			pageCount: 3,
 			signed: options.signed ?? false,
+			form: NO_FORM,
 			wasEncrypted: options.wasEncrypted ?? false,
 		},
 		options.password ?? null,
@@ -44,6 +46,7 @@ describe("relace dokumentu", () => {
 				bytes: await doc.save(),
 				pageCount: 1,
 				signed: false,
+				form: NO_FORM,
 				wasEncrypted: false,
 			},
 			null,

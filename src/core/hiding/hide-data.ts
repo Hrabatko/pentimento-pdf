@@ -7,12 +7,12 @@ import {
 	type PDFObject,
 	type PDFPage,
 } from "@cantoo/pdf-lib";
+import { annotationsOf, fieldValue, isWidget } from "../forms/field-dicts.ts";
 import { visibleArea } from "../page-attributes.ts";
 import { ok, type Result } from "../result.ts";
 import { imageArea, isImage } from "../text/content-units.ts";
 import type { Box } from "../text/geometry.ts";
 import type { DataSearch } from "./data-search.ts";
-import { annotationsOf, fieldValue, isWidget } from "./flat-fields.ts";
 import { type PageFlow, UNKNOWN } from "./page-flow.ts";
 import type { HiddenKind } from "./patterns.ts";
 import { type Found, prepareSearch } from "./places.ts";

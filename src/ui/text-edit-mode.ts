@@ -26,6 +26,8 @@ import { screenBox } from "./change-highlight.ts";
 import { tr } from "./i18n.ts";
 import {
 	type ClickPoint,
+	isInForm,
+	isInSignature,
 	type PagePoint,
 	pageCorner,
 	pagePoint,
@@ -240,6 +242,17 @@ export class TextEditMode {
 		}
 	}
 
+	/** Does a press there place a new text, select an added one or move it? */
+	takesPress(event: ClickPoint): boolean {
+		const target = pagePoint(this.deps.view, event);
+		return (
+			this.active &&
+			this.input === null &&
+			target !== null &&
+			(this.adding || this.addedAt(target) !== null)
+		);
+	}
+
 	private addedAt(target: PagePoint): AddedTextInfo | null {
 		const texts = this.addedReady.get(target.pageIndex) ?? [];
 		return (
@@ -389,7 +402,11 @@ export class TextEditMode {
 					return;
 				}
 				const target = pagePoint(this.deps.view, event);
-				const text = target === null ? null : this.addedAt(target);
+				// A selected signature (012) lying over the text is moved then.
+				const text =
+					target === null || isInSignature(event.target)
+						? null
+						: this.addedAt(target);
 				if (target === null || text === null) {
 					this.deselect();
 					return;
@@ -433,7 +450,7 @@ export class TextEditMode {
 		container.addEventListener(
 			"mousedown",
 			(event) => {
-				if (this.active && event.detail > 1) {
+				if (this.active && event.detail > 1 && !this.isForForm(event)) {
 					event.preventDefault();
 				}
 			},
@@ -445,12 +462,35 @@ export class TextEditMode {
 				if (!this.active || this.adding || this.input !== null) {
 					return;
 				}
+				if (isInForm(event.target)) {
+					void this.editTextOverField(event);
+					return;
+				}
 				event.preventDefault();
 				event.stopPropagation();
 				void this.startEditing(event);
 			},
 			true,
 		);
+	}
+
+	/** Fields can be filled in here too (026), but not under an added text. */
+	private isForForm(event: MouseEvent): boolean {
+		if (!isInForm(event.target)) {
+			return false;
+		}
+		const target = pagePoint(this.deps.view, event);
+		return target === null || this.addedAt(target) === null;
+	}
+
+	private async editTextOverField(event: MouseEvent): Promise<void> {
+		const target = pagePoint(this.deps.view, event);
+		if (target !== null) {
+			await this.addedOf(target.pageIndex);
+			if (this.addedAt(target) !== null) {
+				await this.startEditing(event);
+			}
+		}
 	}
 
 	private async hover(event: MouseEvent): Promise<void> {
@@ -475,6 +515,10 @@ export class TextEditMode {
 			return;
 		}
 		const above = textAbovePage(page, target.pdfX, target.pdfY);
+		if (isInForm(event.target)) {
+			this.outline.hidden = true;
+			return;
+		}
 		if (above !== null) {
 			this.showOutline(
 				target,

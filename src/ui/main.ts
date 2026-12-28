@@ -24,6 +24,8 @@ import { setupAboutDialog } from "./about-dialog.ts";
 import { askPassword, showProgress } from "./dialogs.ts";
 import { Editor, isPageAction } from "./editor.ts";
 import { files, type OpenedFile } from "./files/index.ts";
+import { FormMode } from "./forms/form-mode.ts";
+import { loadHighlight, storeHighlight } from "./forms/highlight-setting.ts";
 import { HidingMode } from "./hiding/hiding-mode.ts";
 import {
 	currentLanguage,
@@ -80,6 +82,7 @@ const ui = {
 	zoomPageFit: element("zoom-page-fit", HTMLButtonElement),
 	zoomPageWidth: element("zoom-page-width", HTMLButtonElement),
 	zoomActual: element("zoom-actual", HTMLButtonElement),
+	highlightFields: element("highlight-fields", HTMLButtonElement),
 	findButton: element("find-button", HTMLButtonElement),
 	findBar: element("find-bar", HTMLElement),
 	findInput: element("find-input", HTMLInputElement),
@@ -102,6 +105,7 @@ const ui = {
 	redo: element("redo-button", HTMLButtonElement),
 	save: element("save-button", HTMLButtonElement),
 	saveAs: element("save-as-button", HTMLButtonElement),
+	lockedCopy: element("locked-copy-button", HTMLButtonElement),
 	split: element("split-button", HTMLButtonElement),
 	password: element("password-button", HTMLButtonElement),
 	properties: element("properties-button", HTMLButtonElement),
@@ -142,7 +146,11 @@ const view = new PdfView(ui.viewerContainer, ui.viewer, {
 		});
 	},
 	onFindResult: showFindResult,
-	onPageDrawn: (pageIndex) => hidingMode.pageDrawn(pageIndex),
+	onPageDrawn: (pageIndex) => {
+		hidingMode.pageDrawn(pageIndex);
+		void formMode.pageDrawn(pageIndex);
+	},
+	onDocumentChange: () => formMode.documentLoaded(),
 });
 
 setupAboutDialog(
@@ -165,9 +173,14 @@ const editor = new Editor({
 	// After saving, the signature is also deselected (012).
 	onSignaturesFrozen: () => signatureMode.cancel(),
 	onChangeShown: () => hidingMode.documentShown(),
+	onFormKnown: (form) => formMode.formKnown(form),
+	onEditable: (isEditable) => formMode.setEditable(isEditable),
 	typing: {
-		hasText: () => textMode.hasTypedText,
-		finish: () => textMode.finishTyping(),
+		hasText: () => textMode.hasTypedText || formMode.hasTypedText,
+		finish: () => {
+			textMode.finishTyping();
+			formMode.finishTyping();
+		},
 	},
 	elements: {
 		panel: ui.panel,
@@ -179,6 +192,7 @@ const editor = new Editor({
 		redo: ui.redo,
 		save: ui.save,
 		saveAs: ui.saveAs,
+		lockedCopy: ui.lockedCopy,
 		split: ui.split,
 		password: ui.password,
 		properties: ui.properties,
@@ -198,6 +212,32 @@ const editor = new Editor({
 		insertButton: ui.insertPages,
 		insertMenu: ui.insertMenu,
 	},
+});
+
+const formMode = new FormMode({
+	view,
+	container: ui.viewerContainer,
+	form: () => editor.form,
+	fill: (field) => editor.fillField(field),
+	isTaken: async (event) =>
+		textMode.takesPress(event) || (await signatureMode.takesClick(event)),
+	onFilled: (pages) => editor.fieldsFilled(pages),
+	onForm: (hasFields) => {
+		ui.highlightFields.hidden = !hasFields;
+		ui.lockedCopy.hidden = !hasFields;
+	},
+	showMessage,
+});
+let isHighlighted = loadHighlight();
+function showHighlight(): void {
+	formMode.setHighlighted(isHighlighted);
+	ui.highlightFields.setAttribute("aria-checked", String(isHighlighted));
+}
+showHighlight();
+ui.highlightFields.addEventListener("click", () => {
+	isHighlighted = !isHighlighted;
+	showHighlight();
+	storeHighlight(isHighlighted);
 });
 
 new PageNotes({ view, container: ui.viewerContainer });
@@ -231,6 +271,7 @@ const signatureMode = new SignatureMode({
 	move: (id, pageIndex, from, to) =>
 		editor.moveSignature(id, pageIndex, from, to),
 	remove: (id, pageIndex, box) => editor.removeSignature(id, pageIndex, box),
+	isForText: (event) => textMode.takesPress(event),
 	// Placing a signature and editing text not at the same time (012).
 	onActivate: () => {
 		textMode.setActive(false);
@@ -256,8 +297,10 @@ const hidingMode = new HidingMode({
 	container: ui.viewerContainer,
 	button: ui.hideData,
 	currentBytes: () => editor.currentBytes(),
+	valuesWritten: () => editor.valuesWritten(),
 	withDocument: (task) => editor.withDocument(task),
 	stopEditing: () => {
+		formMode.finishTyping();
 		textMode.finishTyping();
 		textMode.setActive(false);
 		signatureMode.cancel();
@@ -288,15 +331,17 @@ function stopMessageTimer(): void {
 /** Information disappears by itself; hovering or focusing delays it. */
 function scheduleMessageHide(): void {
 	stopMessageTimer();
-	if (!ui.message.hidden && ui.message.classList.contains("info")) {
+	if (!ui.message.hidden && ui.message.matches(".info:not(.stays)")) {
 		messageTimer = setTimeout(hideMessage, INFO_MESSAGE_MS);
 	}
 }
 
-function showMessage(text: Message, kind: "error" | "info"): void {
+/** A notice stays until the user closes it: it must not be missed. */
+function showMessage(text: Message, kind: "error" | "info" | "notice"): void {
 	shownMessage = text;
 	ui.messageText.textContent = trm(text);
-	ui.message.classList.toggle("info", kind === "info");
+	ui.message.classList.toggle("info", kind !== "error");
+	ui.message.classList.toggle("stays", kind === "notice");
 	ui.message.hidden = false;
 	scheduleMessageHide();
 }
@@ -755,7 +800,7 @@ function handleCtrlShortcut(event: KeyboardEvent): boolean {
 				view.setZoom(zoomIn(view.zoom));
 			}
 		}
-	} else if (isTyping(event.target)) {
+	} else if (isTyping(event.target) && !formMode.isUntouched(event.target)) {
 		return false;
 	} else if (key === "z" && hasDocument) {
 		void (event.shiftKey ? editor.redo() : editor.undo());

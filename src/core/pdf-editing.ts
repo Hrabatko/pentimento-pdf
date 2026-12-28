@@ -20,6 +20,7 @@ import {
 	setProperties,
 } from "./document-properties.ts";
 import { removeAnnotationsOf, removeXfa } from "./form-fields.ts";
+import { type FormFacts, formFactsOf, NO_FORM } from "./forms/form-facts.ts";
 import { cleanHiddenData, type HiddenData } from "./hidden-data.ts";
 import { keepInherited, stopInheriting } from "./page-attributes.ts";
 import { copyPages } from "./page-copy.ts";
@@ -50,6 +51,7 @@ export interface EditableDocument {
 	readonly wasEncrypted: boolean;
 	/** The document contains a digital signature (a filled signature field). */
 	readonly signed: boolean;
+	readonly form: FormFacts;
 }
 
 // Don't change the "Producer" entry and modification date on the user's behalf.
@@ -124,13 +126,28 @@ export async function prepareForEditing(
 		}
 		editableBytes = saved.value;
 	}
+	// Before looking for signatures, which changes the loaded form.
+	const form = formOf(doc);
 	return ok({
 		bytes: editableBytes,
 		pageCount,
 		wasEncrypted,
 		// Only after saving: looking for signatures changes the loaded form.
 		signed: hasFilledSignature(doc),
+		form,
 	});
+}
+
+/**
+ * A damaged form must not stop the document from being edited; the user is then
+ * told to check the calculations.
+ */
+function formOf(doc: PDFDocument): FormFacts {
+	try {
+		return formFactsOf(doc);
+	} catch {
+		return { ...NO_FORM, hasOtherScripts: true };
+	}
 }
 
 /**
@@ -452,9 +469,14 @@ export function removeHiddenData(
 }
 
 /** Page count (for validation and for the insert dialog). */
-export async function countPages(
+export async function readPages(
 	bytes: Uint8Array,
-): Promise<Result<number, EditError>> {
+): Promise<Result<{ pageCount: number; form: FormFacts }, EditError>> {
 	const loaded = await load(bytes);
-	return loaded.ok ? ok(loaded.value.getPageCount()) : loaded;
+	return loaded.ok
+		? ok({
+				pageCount: loaded.value.getPageCount(),
+				form: formOf(loaded.value),
+			})
+		: loaded;
 }

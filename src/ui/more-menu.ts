@@ -57,7 +57,7 @@ export class MoreMenu {
 	private items(): HTMLButtonElement[] {
 		return [
 			...this.deps.menu.querySelectorAll<HTMLButtonElement>(
-				'[role="menuitem"], [role="menuitemradio"]',
+				'[role^="menuitem"]',
 			),
 		].filter((item) => item.offsetParent !== null);
 	}

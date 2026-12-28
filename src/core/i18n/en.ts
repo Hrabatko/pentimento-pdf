@@ -50,12 +50,14 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 
 	// "⋯" menu
 	"menu.saveAs": "Save as…",
+	"menu.lockedCopy": "Save locked copy…",
 	"menu.split": "Split",
 	"menu.password": "Password…",
 	"menu.properties": "Document properties…",
 	"menu.pageFit": "Page fit",
 	"menu.pageWidth": "Page width",
 	"menu.actualSize": "100%",
+	"menu.highlightFields": "Highlight form fields",
 	"menu.theme": "Appearance",
 	"menu.theme.light": "Light",
 	"menu.theme.dark": "Dark",
@@ -83,6 +85,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"about.publisher": "Publisher: {publisher}",
 	"about.description":
 		"A free Windows program for editing PDFs. Your files never leave your computer: the program sends nothing and collects no data.",
+	"about.scripts":
+		"The program deliberately never runs scripts inside documents, for your security.",
 	"about.license":
 		"Free software under the GNU GPL version 3 or later ({license}). It comes with absolutely no warranty.",
 	"about.showLicense": "Program license",
@@ -114,7 +118,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"welcome.text": "Drag them here, or choose them with the button.",
 	"welcome.open": "Open file…",
 	"welcome.feature.editText": "Edit existing text right in the PDF",
-	"welcome.feature.addText": "Add new text, for example to a form",
+	"welcome.feature.addText": "Fill in forms and add new text",
 	"welcome.feature.images": "Make a PDF from photos and images",
 	"welcome.feature.signature": "Place your signature",
 	"welcome.feature.hide": "Hide personal data",
@@ -358,7 +362,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"textEdit.image":
 		"This is an image (e.g. a scan or a logo). Text in an image isn't stored as text, so it can't be edited. On a scanned page, “Recognize text” makes it possible to search and copy it.",
 	"textEdit.field":
-		"This is a form field. It can be filled in or changed in Adobe Reader.",
+		"This form field can't be filled in: it is read-only, for a signature, or a button.",
 	"textEdit.comment":
 		"This is a comment on the document. It can be edited in Adobe Reader.",
 	"textEdit.failed": "The edit couldn't be made; the document is unchanged.",
@@ -621,10 +625,10 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"hide.close.text":
 		"No copy has been made from the marked data yet. The program forgets them when you close this; the document stays unchanged.",
 	"hide.close.discard": "Discard",
-	"hide.original.title": "The original file can't be overwritten",
+	"copy.original.title": "The original file can't be overwritten",
 	"hide.original.text":
 		"“{file}” is the open document with the real data. Save the copy under another name.",
-	"hide.original.again": "Choose another name",
+	"copy.original.again": "Choose another name",
 	"hide.error.load":
 		"The document couldn't be read for hiding data. No copy was made.",
 	"hide.error.save":
@@ -639,4 +643,30 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"The program couldn't verify that none of the data stayed in the copy, so no copy was made.",
 	"hide.error.clipboard":
 		"The text couldn't be put into the clipboard. Try again.",
+
+	// Filling in forms (026)
+	"form.openList": "Open the list",
+	"form.password":
+		"Anyone could read a password in the file, so the app doesn't write it into the form.",
+	"form.missingCharacters":
+		"The app can't write these characters into the field: {characters}. The field keeps its previous value.",
+	"form.notNumber":
+		"This field takes a number. The field keeps its previous value.",
+	"form.scripts":
+		"Some calculations or checks in this form are done by a script. For your security the app doesn't run scripts from documents, so please fill in or check the results yourself.",
+	"form.scriptButton":
+		"This button runs a script. For your security the app doesn't run scripts from documents.",
+	"form.button":
+		"Buttons in the form do nothing here: they don't send or clear it. Save the filled-in form and send it yourself, for example by e-mail.",
+	"form.signature":
+		"To sign with a certificate, use the free Adobe Reader. To add a picture of your signature, use the “Sign” button.",
+	"form.locked.fileName": "locked",
+	"form.locked.original":
+		"“{file}” is the open form, which can still be filled in. Save the locked copy under another name.",
+	"form.locked.saved":
+		"The locked copy “{file}” is saved: the data in it are ordinary text. The open document hasn't changed.",
+	"form.locked.signed":
+		"A digital signature can't be carried over to a copy; it stays only in the original document.",
+	"form.needsAdobe":
+		"Only Adobe Reader can show and fill in this form. The document has just a page asking you to open it there.",
 };

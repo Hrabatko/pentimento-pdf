@@ -1,9 +1,9 @@
 // Spec 014 – the built program (what the installer installs): it starts without
 // Node.js and Chrome, carries the whole app with it, opens a PDF from the
 // command line as from File Explorer, and nothing in it can be redirected.
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import {
 	type ElectronApplication,
 	_electron as electron,
@@ -63,6 +63,42 @@ test("program obsahuje jen sestavenou aplikaci (žádné zdrojové kódy ani tes
 		return fs.readdirSync(app.getAppPath()).sort();
 	});
 	expect(topLevel).toEqual(["dist", "dist-electron", "package.json"]);
+});
+
+test("program neobsahuje nic, čím by šlo spustit skript z dokumentu (026)", async () => {
+	const program = await launch();
+	const dist = await program.evaluate(({ app }) => {
+		const fs = process.getBuiltinModule("node:fs");
+		const path = process.getBuiltinModule("node:path");
+		const folder = path.join(app.getAppPath(), "dist");
+		return {
+			folder,
+			files: fs.readdirSync(folder, { recursive: true }).map(String),
+		};
+	});
+	// The parts of pdf.js that run scripts are the sandbox and QuickJS.
+	expect(dist.files.filter((file) => /quickjs|sandbox/i.test(file))).toEqual(
+		[],
+	);
+	// The decoders of images from the same folder are there.
+	expect(dist.files.map((file) => basename(file))).toContain("openjpeg.wasm");
+	const licenses = await readFile(
+		join(dist.folder, "third-party-licenses.txt"),
+		"utf8",
+	);
+	expect(licenses).toContain("wasm/LICENSE_OPENJPEG");
+	expect(licenses).not.toMatch(/quickjs/i);
+	// Nor is the engine bundled in the code; it loads its own file by this name.
+	const hasEngine = async (path: string): Promise<boolean> =>
+		(await readFile(path, "utf8")).includes("quickjs-eval");
+	expect(
+		await hasEngine("node_modules/pdfjs-dist/build/pdf.sandbox.min.mjs"),
+	).toBe(true);
+	const code = dist.files.filter((file) => /\.m?js$/.test(file));
+	expect(code.length).toBeGreaterThan(1);
+	for (const file of code) {
+		expect(await hasEngine(join(dist.folder, file)), file).toBe(false);
+	}
 });
 
 test("sestavený program se spustí s aplikací a verzí", async () => {

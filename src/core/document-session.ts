@@ -6,14 +6,28 @@ import {
 	type ChangePlace,
 	passwordChange,
 } from "./change-place.ts";
+import { recalculated, withValues } from "./forms/calculations.ts";
+import {
+	type FieldValue,
+	type FieldValues,
+	NO_VALUES,
+} from "./forms/field-values.ts";
+import type { FormFacts } from "./forms/form-facts.ts";
 import { History, MIN_UNDO_STEPS } from "./history.ts";
 import type { EditableDocument, EditError } from "./pdf-editing.ts";
-import { countPages } from "./pdf-editing.ts";
+import { readPages } from "./pdf-editing.ts";
 import { fail, ok, type Result } from "./result.ts";
 
 export interface DocumentState {
 	/** Unencrypted bytes; encryption happens only when saving. */
 	readonly bytes: Uint8Array;
+	/**
+	 * Values filled into form fields that aren't in `bytes` yet (026): writing
+	 * each one into a long form would take seconds.
+	 */
+	readonly values: FieldValues;
+	/** Of the pages in `bytes`. */
+	readonly form: FormFacts;
 	readonly pageCount: number;
 	/** Opening password the document will be saved with; null = no password. */
 	readonly password: string | null;
@@ -58,6 +72,8 @@ export class DocumentSession {
 	/** The document contains a digital signature that an edit invalidates. */
 	readonly signed: boolean;
 	signatureWarningAccepted = false;
+	/** The user knows that some fields are calculated by scripts (026). */
+	knowsAboutScripts = false;
 
 	/**
 	 * `password` = the password the user opened the document with (null for a
@@ -73,6 +89,8 @@ export class DocumentSession {
 	) {
 		const initial: DocumentState = {
 			bytes: document.bytes,
+			values: NO_VALUES,
+			form: document.form,
 			pageCount: document.pageCount,
 			password: document.wasEncrypted ? password : null,
 			change: null,
@@ -104,13 +122,72 @@ export class DocumentSession {
 	}
 
 	/**
+	 * Fills in a form field; the bytes change later (writeValues). `again` =
+	 * the user is still changing the same field: it stays one step of Undo, as
+	 * do the fields calculated from it. Returns the calculated values.
+	 */
+	fillField(
+		name: string,
+		value: FieldValue,
+		change: Change,
+		again: boolean,
+	): FieldValues {
+		const { current } = this;
+		const values = new Map([...current.values, [name, value]]);
+		const calculated = recalculated(current.form, values);
+		const state: DocumentState = {
+			...current,
+			values: new Map([...values, ...calculated]),
+			change,
+		};
+		if (again && current.values.has(name) && current !== this.savedState) {
+			this.history.replace(state);
+		} else {
+			this.history.push(state);
+		}
+		return calculated;
+	}
+
+	/**
+	 * Writes the filled-in values into the bytes. It isn't an edit: the document
+	 * is the same, so there is no new step and it stays saved when it was.
+	 */
+	async writeValues(
+		write: (
+			bytes: Uint8Array,
+			values: FieldValues,
+		) => Promise<Result<Uint8Array, EditError>>,
+	): Promise<Result<void, EditError>> {
+		const { current } = this;
+		if (current.values.size === 0) {
+			return ok(undefined);
+		}
+		const written = await write(current.bytes, current.values);
+		if (!written.ok) {
+			return written;
+		}
+		const state = {
+			...current,
+			bytes: written.value,
+			values: NO_VALUES,
+			form: withValues(current.form, current.values),
+		};
+		this.history.replace(state);
+		if (this.savedState === current) {
+			this.savedState = state;
+		}
+		return ok(undefined);
+	}
+
+	/**
 	 * Applies an edit to the current bytes; on error the state does not change.
+	 * Filled-in values must be written before (writeValues).
 	 * `change` describes the place of the edit (009); it is called only after a
 	 * successful edit, because for text the new line rectangle is known only
 	 * after rewriting.
-	 * `samePageCount`: the edit neither adds nor removes pages (text, signature,
-	 * recognition) — the page count is not recomputed, which saves one full PDF
-	 * load for a large document.
+	 * `samePageCount`: the edit changes neither the pages in the document nor its
+	 * form (text, signature, recognition) — they are not read again, which saves
+	 * one full PDF load for a large document.
 	 */
 	async apply(
 		edit: (bytes: Uint8Array) => Promise<Result<Uint8Array, EditError>>,
@@ -121,15 +198,17 @@ export class DocumentSession {
 		if (!edited.ok) {
 			return edited;
 		}
-		const pageCount = options.samePageCount
-			? ok(this.current.pageCount)
-			: await countPages(edited.value);
-		if (!pageCount.ok) {
-			return fail(pageCount.error);
+		const { pageCount, form } = this.current;
+		const pages = options.samePageCount
+			? ok({ pageCount, form })
+			: await readPages(edited.value);
+		if (!pages.ok) {
+			return fail(pages.error);
 		}
 		const state: DocumentState = {
 			bytes: edited.value,
-			pageCount: pageCount.value,
+			values: this.current.values,
+			...pages.value,
 			password: this.current.password,
 			change: change(),
 		};

@@ -49,20 +49,23 @@ Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí).
 
 Čtyři z těchto snímků (česky i anglicky) jsou i v README, ve složce `docs/images/` pod jmény bez čísla. Když se vzhled programu znatelně změní, zkopírovat je tam znovu. Jiné obrázky kontrola před zveřejněním (`scripts/public-check.ts`) nepustí.
 
+Věty o vyplňování formulářů a o skriptech patří až k verzi 1.4.0 (026); dřív je do Storu nevkládat.
+
 ## Texty do Storu — čeština
 
 **Název:** Pentimento PDF
 
 **Krátký popis** (do 200 znaků):
-Skryjte citlivé údaje, než PDF pošlete dál nebo dáte AI. Přepište text, doplňte formulář, vložte podpis. Zdarma, bez účtu a bez internetu: soubory neopustí váš počítač.
+Skryjte citlivé údaje, než PDF pošlete dál nebo dáte AI. Přepište text, vyplňte formulář, vložte podpis. Zdarma, bez účtu a bez internetu: soubory neopustí váš počítač.
 
 **Popis:**
 
-> Chcete dát smlouvu umělé inteligenci nebo ji poslat dál, ale bez jmen, rodných čísel a účtů? Nebo jen opravit chybu v hotovém PDF? Pentimento PDF je bezplatný program na úpravy PDF, které bezplatný Adobe Reader neumí. Pracuje úplně offline: nic neodesílá, nesbírá žádná data a vaše dokumenty nikdy neopustí počítač.
+> Chcete dát smlouvu umělé inteligenci nebo ji poslat dál, ale bez jmen, rodných čísel a účtů? Nebo jen opravit chybu v hotovém PDF? Pentimento PDF je bezplatný program na úpravy PDF, které bezplatný Adobe Reader neumí. Pracuje úplně offline: nic neodesílá, nesbírá žádná data a vaše dokumenty nikdy neopustí počítač. Skripty uvnitř dokumentů kvůli bezpečnosti záměrně nespouští.
 >
 > • Skrytí citlivých údajů (anonymizace, začernění): uloží kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky, třeba [JMÉNO 1]. Text zůstane srozumitelný i pro AI a jde se štítky rovnou zkopírovat. Rodná čísla, IČO, účty, telefony a e-maily navrhne program, ostatní označíte vy; podpis, logo nebo část skenu začerníte obdélníkem. Program nemusí najít všechno, kopii si před předáním projděte.
 > • Přepsání existujícího textu po řádcích — starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou.
-> • Doplnění nového textu: vepište jméno, adresu nebo datum třeba do formuláře. Zvolíte písmo, velikost i barvu a text můžete přesunout nebo smazat.
+> • Vyplnění formulářů: klikněte do pole a pište, zaškrtněte políčko nebo vyberte ze seznamu. Součty a další běžné výpočty spočítá program sám. Hotový formulář uložíte i jako uzamčenou kopii bez polí.
+> • Doplnění nového textu: vepište jméno, adresu nebo datum i tam, kde formulář vyplňovací pole nemá. Zvolíte písmo, velikost i barvu a text můžete přesunout nebo smazat.
 > • PDF z obrázků: z fotek a skenů (JPG, PNG) vznikne nové PDF, nebo je vložíte do otevřeného dokumentu. Velké fotky se zmenší.
 > • Stránky: otočit, smazat, přeřadit přetažením, vložit z jiného PDF, vyjmout do nového souboru.
 > • Sloučení a rozdělení souborů (po stránkách, po N stránkách nebo podle rozsahů).
@@ -72,13 +75,14 @@ Skryjte citlivé údaje, než PDF pošlete dál nebo dáte AI. Přepište text, 
 > • Rozpoznání textu ve skenech (čeština, angličtina, bez internetu) pro hledání a kopírování.
 > • Zpět a Znovu ukážou, kde se co změnilo; světlý i tmavý režim; česky i anglicky.
 >
-> Pentimento PDF je svobodný software pod licencí GNU GPL verze 3 nebo novější; zdrojový kód je na GitHubu. Psaní komentářů, vyplňování formulářových polí a elektronické podpisy certifikátem zůstávají na Adobe Readeru.
+> Pentimento PDF je svobodný software pod licencí GNU GPL verze 3 nebo novější; zdrojový kód je na GitHubu. Psaní komentářů, elektronické podpisy certifikátem a formuláře, které umí ukázat jen Adobe Reader (dynamické XFA), zůstávají na Adobe Readeru.
 
 **Funkce** (seznam, každá do 200 znaků):
 
 - Skrytí citlivých údajů: kopie se štítky místo jmen, čísel účtů a dalších údajů
 - Přepsání existujícího textu v PDF
-- Doplnění nového textu, třeba do formuláře
+- Vyplnění formulářů s vyplňovacími poli
+- Doplnění nového textu kamkoli na stránku
 - PDF z fotek a obrázků (JPG, PNG)
 - Otočení, smazání, přeřazení, vložení a vyjmutí stránek
 - Sloučení a rozdělení PDF
@@ -121,11 +125,12 @@ Hide personal data before you share a PDF or give it to an AI. Rewrite text, fil
 
 **Description:**
 
-> Want to give a contract to an AI or send it on, but without names, phone numbers and accounts? Or just fix a mistake in a finished PDF? Pentimento PDF is a free program for the PDF edits that the free Adobe Reader can't do. It works completely offline: it sends nothing, collects no data, and your documents never leave your computer.
+> Want to give a contract to an AI or send it on, but without names, phone numbers and accounts? Or just fix a mistake in a finished PDF? Pentimento PDF is a free program for the PDF edits that the free Adobe Reader can't do. It works completely offline: it sends nothing, collects no data, and your documents never leave your computer. For your security it deliberately never runs scripts inside documents.
 >
 > • Hide personal data (redact, anonymize): saves a copy with labels instead of names, account numbers, phone numbers and other data, for example [NAME 1]. The text still makes sense, also to an AI, and can be copied with the labels right away. The program suggests birth numbers, company IDs, accounts, phone numbers and emails, you mark the rest; a signature, a logo or part of a scan can be blacked out with a rectangle. The program may not find everything, so check the copy before you hand it over.
 > • Rewrite existing text line by line — the old text is really removed and the new one is written in the same font, size and colour.
-> • Add new text: write your name, address or date, for example into a form. Choose the font, size and colour, and move or delete the text.
+> • Fill in forms: click a field and type, tick a box or choose from a list. Totals and other usual calculations are done by the program itself. A finished form can also be saved as a locked copy without fields.
+> • Add new text: write your name, address or date also where a form has no fields. Choose the font, size and colour, and move or delete the text.
 > • Images to PDF: turn photos and scans (JPG, PNG) into a new PDF, or insert them into an open document. Large photos are scaled down.
 > • Pages: rotate, delete, reorder by drag and drop, insert from another PDF, extract to a new file.
 > • Merge and split files (after every page, every N pages or by page ranges).
@@ -135,13 +140,14 @@ Hide personal data before you share a PDF or give it to an AI. Rewrite text, fil
 > • Text recognition in scans (Czech, English, offline) for search and copy.
 > • Undo and redo show where things changed; light and dark mode; Czech and English.
 >
-> Pentimento PDF is free software under the GNU GPL version 3 or later; the source code is on GitHub. Writing comments, filling in form fields and certificate-based digital signatures remain with Adobe Reader.
+> Pentimento PDF is free software under the GNU GPL version 3 or later; the source code is on GitHub. Writing comments, certificate-based digital signatures and forms only Adobe Reader can show (dynamic XFA) remain with Adobe Reader.
 
 **Features:**
 
 - Hide personal data: a copy with labels instead of names, account numbers and other data
 - Rewrite existing text in a PDF
-- Add new text, for example to a form
+- Fill in forms with fillable fields
+- Add new text anywhere on a page
 - Make a PDF from photos and images (JPG, PNG)
 - Rotate, delete, reorder, insert and extract pages
 - Merge and split PDFs

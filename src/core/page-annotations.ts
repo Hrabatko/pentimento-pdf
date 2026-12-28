@@ -3,11 +3,13 @@
 // new text placed under a field may not be seen.
 import {
 	PDFArray,
-	PDFDict,
+	type PDFDict,
 	PDFName,
 	PDFNumber,
 	type PDFPage,
 } from "@cantoo/pdf-lib";
+import { annotationsOf, fieldValue, numbersIn } from "./forms/field-dicts.ts";
+import { dictIn } from "./text/fonts.ts";
 import { type Box, boxAround } from "./text/geometry.ts";
 
 export interface AnnotationArea {
@@ -78,10 +80,7 @@ function areaOf(dict: PDFDict): AnnotationArea | null {
 
 /** Visible form fields and comments of the page, the topmost first. */
 export function annotationAreas(page: PDFPage): AnnotationArea[] {
-	const annotations = page.node.lookup(name("Annots"));
-	return (annotations instanceof PDFArray ? annotations.asArray() : [])
-		.map((item) => page.doc.context.lookup(item))
-		.filter((item) => item instanceof PDFDict)
+	return annotationsOf(page)
 		.map(areaOf)
 		.filter((area) => area !== null)
 		.reverse();
@@ -101,14 +100,27 @@ export function annotationAt(
 }
 
 /**
+ * An empty place to sign with a certificate is where a picture of the signature
+ * belongs (026); without a background it covers nothing.
+ */
+const isPlaceToSign = (dict: PDFDict): boolean =>
+	fieldValue(dict, "FT") === name("Sig") &&
+	fieldValue(dict, "V") === undefined &&
+	(numbersIn(dictIn(dict, "MK")?.lookup(name("BG"))) ?? []).length === 0;
+
+/**
  * Does the box lie under a form field? The field is drawn above the page
  * content, so with its own background it covers what is written there.
  */
 export function isUnderField(page: PDFPage, [x0, y0, x1, y1]: Box): boolean {
-	return annotationAreas(page).some(
-		({ kind, box }) =>
-			kind === "field" &&
-			Math.min(x1, box[2]) - Math.max(x0, box[0]) > TOLERANCE &&
-			Math.min(y1, box[3]) - Math.max(y0, box[1]) > TOLERANCE,
-	);
+	return annotationsOf(page)
+		.filter((dict) => !isPlaceToSign(dict))
+		.map(areaOf)
+		.filter((area) => area !== null)
+		.some(
+			({ kind, box }) =>
+				kind === "field" &&
+				Math.min(x1, box[2]) - Math.max(x0, box[0]) > TOLERANCE &&
+				Math.min(y1, box[3]) - Math.max(y0, box[1]) > TOLERANCE,
+		);
 }

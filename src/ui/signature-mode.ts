@@ -21,7 +21,12 @@ import {
 import { screenBox } from "./change-highlight.ts";
 import { tr } from "./i18n.ts";
 import { insertIcons } from "./icons.ts";
-import { type PagePoint, pagePoint } from "./page-point.ts";
+import {
+	type ClickPoint,
+	isInForm,
+	type PagePoint,
+	pagePoint,
+} from "./page-point.ts";
 import type { PdfView } from "./pdf-view.ts";
 
 export interface SignatureModeDeps {
@@ -46,6 +51,8 @@ export interface SignatureModeDeps {
 		to: PageBox,
 	): Promise<boolean>;
 	remove(id: string, pageIndex: number, box: PageBox): Promise<boolean>;
+	/** Does the click belong to a text lying over the signature (020)? */
+	isForText(event: ClickPoint): boolean;
 	/** Placing a signature is being switched on: another mode (Edit text) is turned off. */
 	onActivate(): void;
 }
@@ -286,6 +293,17 @@ export class SignatureMode {
 			},
 			true,
 		);
+		// A signature can lie over a form field (026); it was clicked then, not
+		// the field.
+		container.addEventListener(
+			"mousedown",
+			(event) => {
+				if (this.selected !== null && isInForm(event.target)) {
+					event.preventDefault();
+				}
+			},
+			true,
+		);
 	}
 
 	private moveGhost(event: MouseEvent, placing: Placing): void {
@@ -366,24 +384,36 @@ export class SignatureMode {
 
 	private async selectAt(event: PointerEvent): Promise<void> {
 		const target = pagePoint(this.deps.view, event);
-		if (target === null || this.busy) {
+		if (target === null || this.busy || this.deps.isForText(event)) {
 			this.deselect();
 			return;
 		}
+		const hit = await this.signatureAt(target);
+		if (hit === undefined) {
+			this.deselect();
+			return;
+		}
+		this.select(hit);
+	}
+
+	private async signatureAt(
+		target: PagePoint,
+	): Promise<PlacedSignature | undefined> {
 		const list = await this.signatures();
 		// The last placed one is on top: when overlapping, a click selects it first.
-		const hit = [...list]
+		return [...list]
 			.reverse()
 			.find(
 				(signature) =>
 					signature.pageIndex === target.pageIndex &&
 					inside(signature.box, target.pdfX, target.pdfY),
 			);
-		if (hit === undefined) {
-			this.deselect();
-			return;
-		}
-		this.select(hit);
+	}
+
+	/** Does the click belong to a signature, not to the form under it (026)? */
+	async takesClick(event: ClickPoint): Promise<boolean> {
+		const target = pagePoint(this.deps.view, event);
+		return target !== null && (await this.signatureAt(target)) !== undefined;
 	}
 
 	private select(signature: PlacedSignature): void {

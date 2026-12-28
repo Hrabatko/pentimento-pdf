@@ -154,10 +154,10 @@ test.describe("panel náhledů", () => {
 		await openViaPicker(page, DATA_FILES.long);
 		await expectOpened(page, DATA_FILES.long, 200);
 		await expect(page.locator(".thumb")).toHaveCount(200);
-		await expect(thumb(page, 1)).toHaveAttribute("data-rendered", "true");
-		expect(
-			await page.locator('.thumb[data-rendered="true"]').count(),
-		).toBeLessThan(40);
+		await expect(thumb(page, 1)).toHaveAttribute("data-rendered");
+		expect(await page.locator(".thumb[data-rendered]").count()).toBeLessThan(
+			40,
+		);
 	});
 });
 

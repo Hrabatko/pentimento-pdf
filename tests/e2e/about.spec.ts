@@ -17,6 +17,7 @@ test("O programu ukáže verzi, vydavatele a licenci; jde zobrazit obě licence"
 	await expect(dialog).toContainText("Vydavatel: Hrabatko");
 	await expect(dialog).toContainText("GPL-3.0-or-later");
 	await expect(dialog).toContainText("Soubory neopustí váš počítač");
+	await expect(dialog).toContainText("Skripty uvnitř dokumentů program");
 
 	const text = dialog.locator("#about-license-text");
 	await expect(text).toBeHidden();
