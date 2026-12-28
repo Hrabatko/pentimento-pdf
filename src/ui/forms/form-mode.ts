@@ -8,6 +8,7 @@ import type { PageViewport, PDFDocumentProxy } from "pdfjs-dist";
 import { missingCharacters } from "../../core/forms/field-font.ts";
 import type { FieldValue } from "../../core/forms/field-values.ts";
 import {
+	contentWith,
 	originalValue,
 	type ShownField,
 } from "../../core/forms/shown-field.ts";
@@ -336,7 +337,7 @@ export class FormMode {
 			pdf !== this.#pdf ||
 			viewport === null ||
 			value === undefined ||
-			value.kind === "button"
+			contentWith(field, value) === null
 		) {
 			return;
 		}

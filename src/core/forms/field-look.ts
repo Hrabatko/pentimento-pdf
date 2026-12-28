@@ -18,7 +18,7 @@ import { FIELD_FLAGS, isComb } from "./field-values.ts";
 
 const name = (text: string): PDFName => PDFName.of(text);
 
-export const BLACK: Rgb = [0, 0, 0];
+const BLACK: Rgb = [0, 0, 0];
 
 /** A colour of one (grey), three (RGB) or four (CMYK) numbers. */
 export function rgbOf(numbers: readonly number[] | null): Rgb | null {

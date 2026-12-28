@@ -36,10 +36,10 @@ function store(
 	field: ShownField,
 	value: FieldValue,
 ): void {
-	if (value.kind === "button") {
-		pdf.annotationStorage.setValue(field.id, { value: isOnWith(field, value) });
-	} else if (contentWith(field, value) !== null) {
+	if (contentWith(field, value) !== null) {
 		pdf.annotationStorage.setValue(field.id, { noView: true });
+	} else if (value.kind === "button") {
+		pdf.annotationStorage.setValue(field.id, { value: isOnWith(field, value) });
 	}
 }
 

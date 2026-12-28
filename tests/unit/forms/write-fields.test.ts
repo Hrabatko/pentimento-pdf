@@ -250,6 +250,78 @@ describe("zápis hodnot polí (026)", () => {
 		assert.deepEqual(await chosen(second), [false, true]);
 	});
 
+	test("přepínač bez vlastního obrázku je kolečko, políčko čtverec", async () => {
+		const doc = await fillableForm();
+		for (const name of ["doprava", "souhlas"]) {
+			for (const widget of widgets(doc, name)) {
+				widget.delete(PDFName.of("AP"));
+			}
+		}
+		const start = await doc.save();
+		const fields = await shown(start);
+		const on = (name: string): FieldValue => ({
+			kind: "button",
+			chosen: box(fields.find((field) => field.name === name)),
+		});
+		const written = await PDFDocument.load(
+			value(
+				await writeFields(
+					start,
+					new Map([
+						["doprava", on("doprava")],
+						["souhlas", on("souhlas")],
+					]),
+					loadFallback,
+				),
+			),
+		);
+		/** How far from the middle (8, 8) the picture reaches. */
+		const reach = (name: string): number => {
+			const widget = widgets(written, name).find(
+				(each) => each.lookup(PDFName.of("AS")) !== PDFName.of("Off"),
+			);
+			assert.ok(widget, name);
+			const points = picture(written, widget).matchAll(
+				/(-?[\d.]+) (-?[\d.]+) [ml]\b/g,
+			);
+			return Math.max(
+				...[...points].map(([, x, y]) =>
+					Math.hypot(Number(x) - 8, Number(y) - 8),
+				),
+			);
+		};
+		assert.ok(Math.abs(reach("doprava") - 7.5) < 0.1);
+		assert.ok(reach("souhlas") > 10);
+	});
+
+	test("přepínače bez obrázku: po novém otevření jde vybrat druhý, první zhasne", async () => {
+		const doc = await fillableForm();
+		for (const widget of widgets(doc, "doprava")) {
+			widget.delete(PDFName.of("AP"));
+		}
+		let bytes: Uint8Array = await doc.save();
+		for (const chosen of [0, 1, 0]) {
+			const buttons = (await shown(bytes)).filter(
+				({ name }) => name === "doprava",
+			);
+			bytes = value(
+				await writeFields(
+					bytes,
+					new Map([
+						["doprava", { kind: "button", chosen: box(buttons[chosen]) }],
+					]),
+					loadFallback,
+				),
+			);
+			assert.deepEqual(
+				(await shown(bytes))
+					.filter(({ name }) => name === "doprava")
+					.map((field) => field.kind === "radio" && field.isOn),
+				[chosen === 0, chosen === 1],
+			);
+		}
+	});
+
 	test("pole jednoho jména na dvou stránkách, i otočené", async () => {
 		const { fields, doc } = await filled({ klient: text("Klient Ž") });
 		const same = fields.filter(({ name }) => name === "klient");

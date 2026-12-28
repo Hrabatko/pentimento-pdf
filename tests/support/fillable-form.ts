@@ -77,6 +77,22 @@ export const READ_ONLY_VALUE = "2026-001";
 
 const GREY = [0.5, 0.5, 0.5];
 
+/** A circle around the middle of a square box, of four curves. */
+function circle(middle: number, radius: number): string {
+	const bend = radius * 0.5523;
+	const at = (x: number, y: number): string =>
+		`${(middle + x).toFixed(2)} ${(middle + y).toFixed(2)}`;
+	const curve = (...points: readonly (readonly [number, number])[]): string =>
+		`${points.map(([x, y]) => at(x, y)).join(" ")} c`;
+	return [
+		`${at(radius, 0)} m`,
+		curve([radius, bend], [bend, radius], [0, radius]),
+		curve([-bend, radius], [-radius, bend], [-radius, 0]),
+		curve([-radius, -bend], [-bend, -radius], [0, -radius]),
+		curve([bend, -radius], [radius, -bend], [radius, 0]),
+	].join(" ");
+}
+
 async function build(filled: boolean): Promise<PDFDocument> {
 	const doc = await PDFDocument.create();
 	doc.registerFontkit(fontkit);
@@ -168,25 +184,33 @@ async function build(filled: boolean): Promise<PDFDocument> {
 		Opt: FILLABLE.days.options.map((option) => option.map(text)),
 	});
 
-	const mark = (box: Box, on: boolean): PDFRef => {
+	// The marks most forms have: a tick in a square and a dot in a circle.
+	const pictures = (box: Box, state: string, kind: "check" | "radio") => {
 		const size = box[2] - box[0];
-		return context.register(
-			context.flateStream(
-				`q 0.5 G 1 w 0.5 0.5 ${size - 1} ${size - 1} re S Q${
-					on ? ` q 0 g 4 4 ${size - 8} ${size - 8} re f Q` : ""
-				}`,
-				{ Type: "XObject", Subtype: "Form", BBox: [0, 0, size, size] },
-			),
-		);
+		const [frame, mark] =
+			kind === "check"
+				? [
+						`0.5 0.5 ${size - 1} ${size - 1} re S`,
+						`2 w ${size * 0.25} ${size * 0.5} m ${size * 0.42} ${size * 0.28} l ${size * 0.75} ${size * 0.75} l S`,
+					]
+				: [
+						`${circle(size / 2, size / 2 - 0.5)} S`,
+						`${circle(size / 2, size / 4)} f`,
+					];
+		const picture = (on: boolean): PDFRef =>
+			context.register(
+				context.flateStream(
+					`q 0.5 G 1 w ${frame} Q${on ? ` q 0 g 0 G ${mark} Q` : ""}`,
+					{ Type: "XObject", Subtype: "Form", BBox: [0, 0, size, size] },
+				),
+			);
+		return { N: { [state]: picture(true), Off: picture(false) } };
 	};
-	const pictures = (box: Box, state: string) => ({
-		N: { [state]: mark(box, true), Off: mark(box, false) },
-	});
 	field("souhlas", FILLABLE.consent, {
 		FT: "Btn",
 		V: "Off",
 		AS: "Off",
-		AP: pictures(FILLABLE.consent.box, "Ano"),
+		AP: pictures(FILLABLE.consent.box, "Ano", "check"),
 	});
 	field("novinky", FILLABLE.plainCheck, { FT: "Btn", V: "Off", AS: "Off" });
 	const group = context.register(
@@ -203,7 +227,7 @@ async function build(filled: boolean): Promise<PDFDocument> {
 		widget(first, box, {
 			Parent: group,
 			AS: "Off",
-			AP: pictures(box, state),
+			AP: pictures(box, state, "radio"),
 		}),
 	);
 	context.lookup(group, PDFDict).set(PDFName.of("Kids"), context.obj(kids));

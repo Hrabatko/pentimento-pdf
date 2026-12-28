@@ -73,7 +73,9 @@ async function addSignature(page: Page, name: string): Promise<void> {
 
 async function openForm(page: Page): Promise<void> {
 	await gotoApp(page);
-	await openViaPicker(page, FILE);
+	// Made here: the file in tests/data is for trying it by hand, so it may be
+	// filled in or open in another program.
+	await openBytes(page, FILE, await (await fillableForm()).save(AS_IS));
 	await expectOpened(page, FILE, 2);
 	await expect(field(page, FILLABLE.name)).toBeEnabled();
 }
@@ -113,6 +115,25 @@ async function valuesIn(bytes: Uint8Array): Promise<Record<string, unknown>> {
 	}
 	return values;
 }
+
+/** 0 = white, 1 = black. */
+const darkness = (page: Page, image: Buffer): Promise<number> =>
+	page.evaluate(async (png) => {
+		const loaded = new Image();
+		loaded.src = `data:image/png;base64,${png}`;
+		await loaded.decode();
+		const canvas = new OffscreenCanvas(loaded.width, loaded.height);
+		const context = canvas.getContext("2d");
+		context?.drawImage(loaded, 0, 0);
+		const { data } = context?.getImageData(
+			0,
+			0,
+			loaded.width,
+			loaded.height,
+		) ?? { data: [] };
+		const reds = [...data].filter((_, i) => i % 4 === 0);
+		return 1 - reds.reduce((sum, red) => sum + red, 0) / reds.length / 255;
+	}, image.toString("base64"));
 
 /** The middle of the blue band of the chosen item, from the top of the box. */
 async function chosenRow(page: Page, of: { label: string }): Promise<number> {
@@ -218,7 +239,7 @@ test.describe("vyplnění (026)", () => {
 		await openForm(page);
 		await box(page, FILLABLE.consent).click();
 		await expect(field(page, FILLABLE.consent)).toBeChecked();
-		await expect.poll(() => ink(page, FILLABLE.consent)).toBeGreaterThan(0.5);
+		await expect.poll(() => ink(page, FILLABLE.consent)).toBeGreaterThan(0.05);
 		// A box whose file has no picture of the mark.
 		await box(page, FILLABLE.plainCheck).click();
 		await expect
@@ -239,7 +260,7 @@ test.describe("vyplnění (026)", () => {
 		});
 		await box(page, FILLABLE.consent).click();
 		await expect(field(page, FILLABLE.consent)).not.toBeChecked();
-		await expect.poll(() => ink(page, FILLABLE.consent)).toBeLessThan(0.1);
+		await expect.poll(() => ink(page, FILLABLE.consent)).toBeLessThan(0.01);
 		expect(await savedValues(page)).not.toHaveProperty("souhlas");
 	});
 
@@ -342,6 +363,39 @@ test.describe("vyplnění (026)", () => {
 		expect(Math.abs((await row()) - y)).toBeLessThan(2);
 		await page.mouse.click(left + 40, top + y - 18);
 		await expect(days).toHaveValues(["Položka 11"]);
+	});
+
+	test("přepínač, ke kterému formulář nemá obrázek, ukáže tečku hned po kliknutí", async ({
+		page,
+	}) => {
+		const doc = await fillableForm();
+		for (const ref of annotationRefs(doc.getPage(0))) {
+			const widget = doc.context.lookup(ref, PDFDict);
+			if (widget.has(PDFName.of("Parent"))) {
+				widget.delete(PDFName.of("AP"));
+			}
+		}
+		await gotoApp(page);
+		await openBytes(page, "bez-obrazku.pdf", await doc.save(AS_IS));
+		await expectOpened(page, "bez-obrazku.pdf", 2);
+		const radios = page.locator(".form-layer input[type=radio]");
+		await expect(radios).toHaveCount(2);
+		const dark = async (index: number): Promise<number> => {
+			const at = await radios.nth(index).boundingBox();
+			const middle = {
+				x: (at?.x ?? 0) + (at?.width ?? 0) / 2 - 2,
+				y: (at?.y ?? 0) + (at?.height ?? 0) / 2 - 2,
+				width: 4,
+				height: 4,
+			};
+			return darkness(page, await page.screenshot({ clip: middle }));
+		};
+		for (const chosen of [0, 1]) {
+			await radios.nth(chosen).click();
+			await page.mouse.move(0, 0);
+			await expect.poll(() => dark(chosen)).toBeGreaterThan(0.8);
+			await expect.poll(() => dark(1 - chosen)).toBeLessThan(0.3);
+		}
 	});
 
 	test("omezení polí: délka, políčka po znaku, heslo, jen ke čtení", async ({
@@ -494,7 +548,7 @@ test.describe("Zpět a uložení (026)", () => {
 		await page.locator("#redo-button").click();
 		await page.locator("#redo-button").click();
 		await expect(field(page, FILLABLE.consent)).toBeChecked();
-		await expect.poll(() => ink(page, FILLABLE.consent)).toBeGreaterThan(0.5);
+		await expect.poll(() => ink(page, FILLABLE.consent)).toBeGreaterThan(0.05);
 	});
 
 	test("Ctrl+Z v poli s rozepsaným textem vrací jen psaní", async ({

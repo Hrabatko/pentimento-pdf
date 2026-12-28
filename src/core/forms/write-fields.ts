@@ -23,12 +23,13 @@ import { dictIn, type FontStyle } from "../text/fonts.ts";
 import type { FallbackFontLoader } from "../text/text-edit.ts";
 import { fieldValue, isWidget, numberOf } from "./field-dicts.ts";
 import { fieldFont } from "./field-font.ts";
-import { BLACK, lookOf, turnOf } from "./field-look.ts";
+import { lookOf, turnOf } from "./field-look.ts";
 import {
 	BAND_COLOR,
 	type FieldContent,
 	type FieldPicture,
 	firstItem,
+	markPicture,
 	type Point,
 	pictureOf,
 	type Rgb,
@@ -308,70 +309,11 @@ const states = (widget: PDFDict): PDFDict | undefined => {
 	return normal instanceof PDFDict ? normal : undefined;
 };
 
-/** The name of the state "on" of a check box or a radio button. */
-function onState(widget: PDFDict): PDFName {
-	const named = states(widget)
+/** The name of the state "on", if the file has a picture of it. */
+const namedState = (widget: PDFDict): PDFName | undefined =>
+	states(widget)
 		?.keys()
 		.find((key) => key !== OFF);
-	return named ?? name("Yes");
-}
-
-/** A mark for a box whose file has no picture of the state "on". */
-function markPicture(
-	widget: PDFDict,
-	form: PDFDict | undefined,
-	isRadio: boolean,
-	isOn: boolean,
-): FieldPicture | null {
-	const look = lookOf(widget, form);
-	if (look === null) {
-		return null;
-	}
-	const picture = pictureOf(
-		{ ...look, layout: { kind: "line" }, size: 1 },
-		{ kind: "text", text: "" },
-		{ has: () => true, width: () => 0 },
-	);
-	const { width: w, height: h } = look;
-	const size = Math.min(w, h);
-	const at = (x: number, y: number): Point => [
-		w / 2 + x * size,
-		h / 2 + y * size,
-	];
-	if (!isOn) {
-		return picture;
-	}
-	const color = look.color ?? BLACK;
-	return isRadio
-		? {
-				...picture,
-				areas: [
-					...picture.areas,
-					{
-						color,
-						points: Array.from({ length: 24 }, (_, i) =>
-							at(
-								0.25 * Math.cos((i * Math.PI) / 12),
-								0.25 * Math.sin((i * Math.PI) / 12),
-							),
-						),
-					},
-				],
-			}
-		: {
-				...picture,
-				lines: [
-					...picture.lines,
-					{
-						color,
-						width: size / 10,
-						dash: [],
-						points: [at(-0.28, -0.02), at(-0.08, -0.24), at(0.3, 0.26)],
-						closed: false,
-					},
-				],
-			};
-}
 
 function writeButton(
 	widgets: readonly Widget[],
@@ -386,22 +328,25 @@ function writeButton(
 	const flags = numberOf(fieldValue(first.dict, "Ff"));
 	const isRadio = (flags & FIELD_FLAGS.radio) !== 0;
 	const together = !isRadio || (flags & FIELD_FLAGS.unison) !== 0;
-	const state = box === undefined ? OFF : onState(box.dict);
+	const boxes = widgets.map(({ ref, dict }, index) => ({
+		ref,
+		dict,
+		// Each radio button needs its own, or all would be on after reopening.
+		own: namedState(dict) ?? name(isRadio ? `Choice${index + 1}` : "Yes"),
+	}));
+	const state = boxes.find(({ ref }) => ref === box?.ref)?.own ?? OFF;
 	setValue(widgets, state);
-	for (const { ref, dict } of widgets) {
-		const own = onState(dict);
+	for (const { ref, dict, own } of boxes) {
 		const isOn =
 			box !== undefined && (ref === box.ref || (together && own === state));
 		dict.set(name("AS"), isOn ? own : OFF);
 		if (isOn && states(dict)?.has(own) !== true) {
-			const pictures = [true, false].map((on) =>
-				markPicture(dict, form, isRadio, on),
-			);
-			const [on, off] = pictures;
-			if (on != null && off != null) {
+			const look = lookOf(dict, form);
+			if (look !== null) {
+				const mark = isRadio ? "dot" : "tick";
 				const normal = dict.context.obj({});
-				normal.set(own, register(dict, on, null));
-				normal.set(OFF, register(dict, off, null));
+				normal.set(own, register(dict, markPicture(look, mark, true), null));
+				normal.set(OFF, register(dict, markPicture(look, mark, false), null));
 				dict.set(name("AP"), dict.context.obj({ N: normal }));
 			}
 		}

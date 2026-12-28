@@ -266,13 +266,18 @@ export function isOnWith(field: ShownField, value: FieldValue): boolean {
 	);
 }
 
-/** What the picture of the field shows; null = it isn't drawn from a value. */
+/** What the picture of the field shows; null = pdf.js draws it from the file. */
 export function contentWith(
 	field: ShownField,
 	value: FieldValue,
 ): FieldContent | null {
 	if (field.kind === "text" && value.kind === "text") {
 		return { kind: "text", text: value.text };
+	}
+	// pdf.js has a mark of its own for a check box without a picture in the file,
+	// but not for a radio button.
+	if (field.kind === "radio" && field.state === "" && value.kind === "button") {
+		return { kind: "mark", mark: "dot", isOn: isOnWith(field, value) };
 	}
 	if (field.kind !== "choice" || value.kind !== "choice") {
 		return null;

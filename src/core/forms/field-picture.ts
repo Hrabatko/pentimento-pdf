@@ -44,6 +44,12 @@ export type FieldContent =
 	| {
 			readonly kind: "items";
 			readonly items: readonly { text: string; chosen: boolean }[];
+	  }
+	/** A check box or a radio button. */
+	| {
+			readonly kind: "mark";
+			readonly mark: "tick" | "dot";
+			readonly isOn: boolean;
 	  };
 
 /** Widths of characters, as multiples of the font size. */
@@ -367,12 +373,82 @@ function frame(look: FieldLook): Pick<FieldPicture, "areas" | "lines"> {
 	};
 }
 
-/** The picture of a field with a text or a list. */
+/**
+ * A box to tick, for forms without pictures of their own: a tick in a square or
+ * a dot in a circle, as in Acrobat.
+ */
+export function markPicture(
+	look: FieldLook,
+	mark: "tick" | "dot",
+	isOn: boolean,
+): FieldPicture {
+	const { width: w, height: h, background, border, color } = look;
+	const size = Math.min(w, h);
+	const at = (x: number, y: number): Point => [
+		w / 2 + x * size,
+		h / 2 + y * size,
+	];
+	const circle = (radius: number): Point[] =>
+		Array.from({ length: 48 }, (_, i) =>
+			at(
+				radius * Math.cos((i * Math.PI) / 24),
+				radius * Math.sin((i * Math.PI) / 24),
+			),
+		);
+	const solid = { dash: [], closed: false };
+	const around: Pick<FieldPicture, "areas" | "lines"> =
+		mark === "tick"
+			? frame({ ...look, layout: { kind: "line" } })
+			: {
+					areas:
+						background === null
+							? []
+							: [{ color: background, points: circle(0.5) }],
+					lines:
+						border === null
+							? []
+							: [
+									{
+										color: border.color,
+										width: border.width,
+										dash: border.style === "dashed" ? border.dash : [],
+										points: circle(0.5 - border.width / 2 / size),
+										closed: true,
+									},
+								],
+				};
+	const tick = [at(-0.28, -0.02), at(-0.08, -0.24), at(0.3, 0.26)];
+	return {
+		width: w,
+		height: h,
+		areas: [
+			...around.areas,
+			...(isOn && mark === "dot" ? [{ color, points: circle(0.25) }] : []),
+		],
+		lines: [
+			...around.lines,
+			...(isOn && mark === "tick"
+				? [{ ...solid, color, width: size / 10, points: tick }]
+				: []),
+		],
+		clip: [0, 0, w, h],
+		bands: [],
+		rows: [],
+		style: look.style,
+		size: 1,
+		color,
+	};
+}
+
+/** The picture of a field with the value. */
 export function pictureOf(
 	look: FieldLook,
 	content: FieldContent,
 	font: FieldFont,
 ): FieldPicture {
+	if (content.kind === "mark") {
+		return markPicture(look, content.mark, content.isOn);
+	}
 	const size = textSize(
 		look,
 		content.kind === "text" ? content.text : "",
