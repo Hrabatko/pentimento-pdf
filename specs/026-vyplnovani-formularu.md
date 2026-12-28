@@ -131,3 +131,16 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (s
 1. Vyplnění všech druhů polí, podbarvení, Zpět a uložení.
 2. Klávesnice napříč poli, výpočty a tvar čísel, zvláštní formuláře, texty o skriptech.
 3. Uzamčená kopie a návaznost na ostatní funkce.
+
+2026-12-28 (stavba, dávka 1, Claude Code) – vyplnění všech druhů polí, podbarvení, Zpět a uložení:
+
+- **Ovládání polí** má program vlastní, ne z pdf.js. To při každém překreslení stránky pole zahodí a rozepsaný text i kurzor by zmizely (třeba při zvětšení).
+- **Vzhled hodnoty** počítá jedno místo v jádře pro obrazovku i soubor, takže je po uložení stejný. Píše se přibaleným písmem Noto Sans v řezu podle původního písma pole; automatická velikost, zarovnání, políčka po znaku a otočené stránky se dodrží.
+- **Zápis do dokumentu** proběhne až při uložení nebo jiné úpravě, najednou pro všechna pole.
+- **Jeden krok Zpět** je všechno, co uživatel udělá v jednom poli, než z něj odejde (třeba procházení položek seznamu). V poli s rozepsaným textem vrací Ctrl+Z psaní, jinak krok v dokumentu.
+- **Pole pro heslo** píše skrytě, ale hodnotu program do souboru neuloží a řekne to: přečíst by ji mohl každý, kdo soubor otevře. **(N)**
+- **Znak, který písmo nemá** (třeba čínský), program odmítne s hláškou a pole nechá, jak bylo. **(N)**
+- **Text nebo podpis vložený přes pole** jde dál chytit a upravit; kliknutí patří jemu, ne poli pod ním.
+- **Formulář s oběma popisy (pole i XFA):** při zápisu se starší popis XFA odstraní, aby Reader neukázal staré hodnoty. Samostatně se to ověří v dávce 2.
+- **Rychlost:** dokument s 200 stránkami a 4 000 poli se otevře do 2 s a potvrzení pole trvá do půl sekundy (hlídá test).
+- **Zbývá na dávku 2:** Tab v pořadí polí i přes hranici stránky, výpočty a tvar čísel, hlášky u tlačítek, podpisu a skriptů, formuláře jen pro Reader. **Na dávku 3:** uzamčená kopie.

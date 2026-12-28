@@ -21,7 +21,12 @@ import {
 import { screenBox } from "./change-highlight.ts";
 import { tr } from "./i18n.ts";
 import { insertIcons } from "./icons.ts";
-import { isInForm, type PagePoint, pagePoint } from "./page-point.ts";
+import {
+	type ClickPoint,
+	isInForm,
+	type PagePoint,
+	pagePoint,
+} from "./page-point.ts";
 import type { PdfView } from "./pdf-view.ts";
 
 export interface SignatureModeDeps {
@@ -46,6 +51,8 @@ export interface SignatureModeDeps {
 		to: PageBox,
 	): Promise<boolean>;
 	remove(id: string, pageIndex: number, box: PageBox): Promise<boolean>;
+	/** Does the click belong to a text lying over the signature (020)? */
+	isForText(event: ClickPoint): boolean;
 	/** Placing a signature is being switched on: another mode (Edit text) is turned off. */
 	onActivate(): void;
 }
@@ -377,7 +384,7 @@ export class SignatureMode {
 
 	private async selectAt(event: PointerEvent): Promise<void> {
 		const target = pagePoint(this.deps.view, event);
-		if (target === null || this.busy) {
+		if (target === null || this.busy || this.deps.isForText(event)) {
 			this.deselect();
 			return;
 		}

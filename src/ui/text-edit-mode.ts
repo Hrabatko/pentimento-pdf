@@ -27,6 +27,7 @@ import { tr } from "./i18n.ts";
 import {
 	type ClickPoint,
 	isInForm,
+	isInSignature,
 	type PagePoint,
 	pageCorner,
 	pagePoint,
@@ -241,6 +242,17 @@ export class TextEditMode {
 		}
 	}
 
+	/** Does a press there place a new text, select an added one or move it? */
+	takesPress(event: ClickPoint): boolean {
+		const target = pagePoint(this.deps.view, event);
+		return (
+			this.active &&
+			this.input === null &&
+			target !== null &&
+			(this.adding || this.addedAt(target) !== null)
+		);
+	}
+
 	private addedAt(target: PagePoint): AddedTextInfo | null {
 		const texts = this.addedReady.get(target.pageIndex) ?? [];
 		return (
@@ -390,7 +402,11 @@ export class TextEditMode {
 					return;
 				}
 				const target = pagePoint(this.deps.view, event);
-				const text = target === null ? null : this.addedAt(target);
+				// A selected signature (012) lying over the text is moved then.
+				const text =
+					target === null || isInSignature(event.target)
+						? null
+						: this.addedAt(target);
 				if (target === null || text === null) {
 					this.deselect();
 					return;

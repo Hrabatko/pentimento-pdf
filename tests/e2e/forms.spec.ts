@@ -449,6 +449,47 @@ test.describe("Zpět a uložení (026)", () => {
 		expect((await valuesIn(saved ?? new Uint8Array()))["jmeno"]).toBe("Jan");
 	});
 
+	test("elektronicky podepsaný formulář: před uložením upozorní, že podpis přestane platit", async ({
+		page,
+	}) => {
+		const doc = await fillableForm();
+		const { context } = doc;
+		const widget = context.register(
+			context.obj({
+				Type: "Annot",
+				Subtype: "Widget",
+				FT: "Sig",
+				T: PDFString.of("Podpis1"),
+				Rect: [0, 0, 0, 0],
+				F: 132,
+				V: { Type: "Sig", ByteRange: [0, 0, 0, 0] },
+			}),
+		);
+		doc.getPage(0).node.addAnnot(widget);
+		doc.catalog
+			.lookup(PDFName.of("AcroForm"), PDFDict)
+			.lookup(PDFName.of("Fields"), PDFArray)
+			.push(widget);
+		await gotoApp(page);
+		await openBytes(page, "podepsany.pdf", await doc.save(AS_IS));
+		await expectOpened(page, "podepsany.pdf", 2);
+		await box(page, FILLABLE.name).click();
+		await page.keyboard.type("Jan");
+		await page.keyboard.press("Control+S");
+		const warning = page.getByRole("dialog", {
+			name: /elektronicky podepsaný/,
+		});
+		await expect(warning).toContainText("přestane elektronický podpis platit");
+		await warning.getByRole("button", { name: "Zrušit" }).click();
+		expect(await fsState(page, "writes")).toEqual([]);
+		await expect(field(page, FILLABLE.name)).toHaveValue("Jan");
+		await page.keyboard.press("Control+S");
+		await warning.getByRole("button", { name: "Uložit" }).click();
+		await expect(page).toHaveTitle("podepsany.pdf – Pentimento PDF");
+		const saved = await readSimulatedFile(page, "podepsany.pdf");
+		expect((await valuesIn(saved ?? new Uint8Array()))["jmeno"]).toBe("Jan");
+	});
+
 	test("vyplněný formulář vypadá stejně v programu, po otevření i ve čtečce Windows", async ({
 		page,
 	}) => {

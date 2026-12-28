@@ -4,10 +4,14 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+- Forms with fillable fields can be filled in right in the program: just click a field and type, tick a box or choose from a list. After saving, the data are also seen in other programs.
+- Fields to fill in have a light colour on the screen and the required ones a red border; the colour can be turned off in "⋯ → Highlight form fields".
+- Undo and Redo go through the filled-in fields one by one and show where it happened.
 - The "Hide personal data" panel is simpler and clearer: every item has one row with an icon, its label and the number of places, and the top of the panel says how much will be hidden. Similar forms, renaming the label and the individual places appear after a click on the row.
 - Hidden data have a colour by what they are, in the panel and on the page: names purple, companies green, other data blue and similar forms to check orange.
 - Data divided into two lines have just one black box with the label in the saved copy; no empty black box is left in the other line.
 - A click on a marked place on the page shows its item in the panel, and a click on an eye in the panel shows the place in the document.
+- Fixed: when an added text lay over a placed signature, the Delete key deleted the signature instead of the selected text.
 - Fixed: after changing the language, the labels of data already in the list stayed in the previous one (e.g. [JMÉNO 1] instead of [NAME 1]).
 
 ### 1.3.0 – Hiding personal data, document properties, filled-in fields and comments (M19–M21)

@@ -25,6 +25,10 @@ export function pageCorner(pageElement: HTMLElement): { x: number; y: number } {
 export const isInForm = (target: EventTarget | null): boolean =>
 	target instanceof Element && target.closest(".form-layer") !== null;
 
+/** Is it the frame of the selected signature (012)? */
+export const isInSignature = (target: EventTarget | null): boolean =>
+	target instanceof Element && target.closest(".signature-frame") !== null;
+
 const pageOf = (element: Element): HTMLElement | null =>
 	element.closest<HTMLElement>(".page");
 

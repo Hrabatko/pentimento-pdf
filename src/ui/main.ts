@@ -264,6 +264,7 @@ const signatureMode = new SignatureMode({
 	move: (id, pageIndex, from, to) =>
 		editor.moveSignature(id, pageIndex, from, to),
 	remove: (id, pageIndex, box) => editor.removeSignature(id, pageIndex, box),
+	isForText: (event) => textMode.takesPress(event),
 	// Placing a signature and editing text not at the same time (012).
 	onActivate: () => {
 		textMode.setActive(false);
