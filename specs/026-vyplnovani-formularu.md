@@ -41,6 +41,16 @@ Kritéria označená **(A)** jsou podle chování Adobe Readeru/Acrobatu (pravid
 - [ ] Číslo v poli s předepsaným tvarem dostane po potvrzení správná desetinná místa, oddělovač tisíců a měnu. **(A)**
 - [ ] Když formulář obsahuje jiný výpočet nebo kontrolu, program na to při prvním vyplnění jednou upozorní: výsledek je potřeba doplnit nebo zkontrolovat ručně.
 
+### Skripty se záměrně nespouští
+
+Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti, ne chybějící funkce, a uživatel se to má dozvědět (požadavek vlastníka 2026-12-28). Místa navrhl Claude Code **(N)**:
+
+- [ ] Hláška u výpočtu, kontroly nebo tlačítka, které skript potřebuje, řekne i důvod: skripty z dokumentů program kvůli bezpečnosti nespouští.
+- [ ] „⋯ → O programu“ má větu, že program skripty v dokumentech záměrně nespouští.
+- [ ] README (česky i anglicky) to uvádí v oddílu „Soukromí a bezpečnost“ (dnes „Soukromí“) a v „Co neumí“ u formulářů.
+- [ ] Popis v Microsoft Storu to uvádí vedle věty, že soubory neopustí počítač.
+- [ ] Automatický test otevře dokument se skripty (při otevření, v poli, na tlačítku) a ověří, že se žádný nespustil.
+
 ### Uložení a Zpět
 
 - [ ] Vyplnění pole je neuložená změna (017). Změna každého pole je jeden krok Zpět a program po něm ukáže dotčené místo (009).
@@ -56,7 +66,7 @@ Kritéria označená **(A)** jsou podle chování Adobe Readeru/Acrobatu (pravid
 
 ### Zvláštní formuláře
 
-- [ ] Formulář, který umí vyplnit jen Adobe Reader (dynamický XFA), to po otevření řekne. **(N)**
+- [ ] Formulář, který umí vyplnit jen Adobe Reader (dynamický XFA, typicky větší úřední formuláře), to po otevření řekne česky nebo anglicky. Dnes je místo něj vidět jen anglická stránka „Please wait…“. **(N)**
 - [ ] Formulář s oběma popisy (pole i XFA) jde vyplnit a Reader ukáže nové hodnoty. **(N)**
 - [ ] Tlačítka ve formuláři (odeslat, vymazat, spustit skript) nic neudělají a po kliknutí program řekne proč. **(N)**
 - [ ] Po kliknutí do pole pro podpis certifikátem program řekne, že takhle podepsat jde v Adobe Readeru a obrázek podpisu jde vložit tlačítkem „Podpis“. **(N)**
@@ -76,7 +86,7 @@ Kritéria označená **(A)** jsou podle chování Adobe Readeru/Acrobatu (pravid
 - Elektronický podpis certifikátem.
 - Odeslání formuláře na internet.
 - Spouštění skriptů z dokumentu (rozhodnutí vlastníka 2026-12-28).
-- Vyplnění dynamických formulářů XFA.
+- Zobrazení a vyplnění dynamických formulářů XFA. **(N)**
 - Zapamatování údajů pro příští formulář, načtení a uložení dat formuláře zvlášť, vymazání celého formuláře jedním tlačítkem.
 - Vložení obrázku do obrázkového pole.
 
@@ -104,8 +114,15 @@ Kritéria označená **(A)** jsou podle chování Adobe Readeru/Acrobatu (pravid
 - Běžné výpočty zapisuje Acrobat jednotným příkazem (`AFSimple_Calculate`), takže jdou přečíst bez spuštění skriptu. pdf.js umí skripty spouštět odděleně, tato cesta se ale nepoužije.
 - Uzamčená kopie využije převod polí na text stránky z 027 (`src/core/hiding/flat-fields.ts`).
 
+2026-12-28 (zjištění na skutečném úředním formuláři, který dal vlastník k vyzkoušení; do projektu ani sem se z něj nic nepřevzalo):
+
+- Je to dynamický XFA. Obyčejná stránka v souboru je jediná a obsahuje jen výzvu „Please wait…“; vyplňovacích polí, která tahle specifikace řeší, je v něm nula.
+- Skutečný formulář má 11 stránek, asi 500 polí a 889 skriptů, z toho 95 výpočtů a 124 kontrol. pdf.js ho umí rozložit na stránky, ale bez skriptů by nepočítal ani nehlídal správnost. Vyplněný úřední formulář s chybným součtem je horší než žádný, proto návrh nechává tyto formuláře na Readeru.
+- Dnes program skripty nespouští: část pdf.js, která to umí, v něm vůbec není a okno programu cizí kód zakazuje. Nová kritéria to hlídají testem a říkají to uživateli.
+- Ke stavbě: některé formuláře mají zvláštní povolení pro Reader (`/Perms`), které po změně souboru přestane platit. Co na to Reader řekne, se musí ověřit ručně.
+
 2026-12-28 (odhad Claude Code): 3 dávky.
 
 1. Vyplnění všech druhů polí, podbarvení, Zpět a uložení.
-2. Klávesnice napříč poli, výpočty a tvar čísel, zvláštní formuláře.
+2. Klávesnice napříč poli, výpočty a tvar čísel, zvláštní formuláře, texty o skriptech.
 3. Uzamčená kopie a návaznost na ostatní funkce.
