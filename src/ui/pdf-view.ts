@@ -791,6 +791,8 @@ export class PdfView {
 			late &&
 			document === this.document
 		) {
+			// Not redrawPage: during its first drawing the page would sometimes end
+			// up without its text (random walk 647809002).
 			this.viewer.refresh();
 		}
 	}

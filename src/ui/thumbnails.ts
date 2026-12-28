@@ -11,7 +11,7 @@ import {
 } from "pdfjs-dist";
 import type { Selection } from "../core/page-selection.ts";
 import { annotationsOf, prepareValues } from "./annotation-data.ts";
-import { paintFilledFields } from "./forms/field-paint.ts";
+import { paintFields } from "./forms/field-paint.ts";
 import { onLanguageChange, tr } from "./i18n.ts";
 import { NOTE_ICON_SIZE, NOTE_ICON_URL } from "./note-icon.ts";
 
@@ -247,7 +247,7 @@ export class ThumbnailPanel {
 				// The same as on the page (pdf-view.ts).
 				annotationMode: AnnotationMode.ENABLE_STORAGE,
 			}).promise;
-			await paintFilledFields(pdf, index, drawn, viewport, ratio);
+			await paintFields(pdf, index, drawn, viewport, ratio);
 			await drawNoteIcons(page, drawn, viewport, ratio);
 			if (isCurrent()) {
 				canvas.width = drawn.width;

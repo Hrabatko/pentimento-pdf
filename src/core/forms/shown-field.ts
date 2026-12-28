@@ -32,6 +32,8 @@ interface ShownBase {
 	readonly look: FieldLook;
 	readonly isReadOnly: boolean;
 	readonly isRequired: boolean;
+	/** The file has a picture of the field, or pdf.js makes one. */
+	readonly hasPicture: boolean;
 }
 
 export type ShownField = ShownBase &
@@ -187,6 +189,7 @@ export function shownField(data: unknown): ShownField | null {
 			(flags & FIELD_FLAGS.readOnly) !== 0 ||
 			(annotationFlags & LOCKED_CONTENTS) !== 0,
 		isRequired: (flags & FIELD_FLAGS.required) !== 0,
+		hasPicture: data["hasAppearance"] === true,
 	};
 	const look = (layout: FieldLayout): FieldLook =>
 		lookIn(data, box, turn, layout);
@@ -252,6 +255,25 @@ export function originalValue(field: ShownField): FieldValue {
 				kind: "button",
 				chosen: field.isOn ? { id: field.id, state: field.state } : null,
 			};
+	}
+}
+
+/**
+ * An empty field the file only describes: nobody else draws its frame (a value
+ * without a picture is drawn by pdf.js, see annotation-data.ts).
+ */
+export function isBare(field: ShownField): boolean {
+	if (field.hasPicture) {
+		return false;
+	}
+	switch (field.kind) {
+		case "text":
+			return field.text === "";
+		case "choice":
+			return field.values.length === 0;
+		case "check":
+		case "radio":
+			return field.state === "";
 	}
 }
 

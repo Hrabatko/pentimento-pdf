@@ -19,7 +19,7 @@ import { screenBox } from "../change-highlight.ts";
 import type { PdfView } from "../pdf-view.ts";
 import { type FieldControl, fieldControl } from "./field-control.ts";
 import { paintField, screenFont } from "./field-paint.ts";
-import { fieldsOn, fill, filledValue } from "./filled-fields.ts";
+import { fieldsOn, fill, filledValue, paintedValue } from "./filled-fields.ts";
 
 /** A value for the document. */
 export interface FilledField {
@@ -322,17 +322,17 @@ export class FormMode {
 
 	// --- Values --------------------------------------------------------------------
 
-	/** Paints the new value of the field, if it has one. */
+	/** Paints the field, if pdf.js doesn't draw it. */
 	async #paint(placed: PlacedField): Promise<void> {
 		const pdf = this.#pdf;
 		const { pageIndex, field, box } = placed;
-		if (pdf === null || filledValue(pdf, field) === undefined) {
+		if (pdf === null || paintedValue(pdf, field) === undefined) {
 			return;
 		}
 		const font = await screenFont(field.look.style);
 		const viewport = this.#deps.view.pageViewport(pageIndex);
 		// The latest one: loading the font may have taken a while.
-		const value = filledValue(pdf, field);
+		const value = paintedValue(pdf, field);
 		if (
 			pdf !== this.#pdf ||
 			viewport === null ||
@@ -361,6 +361,8 @@ export class FormMode {
 		picture.style.height = size(picture.height);
 		paintField(picture, viewport, ratio, field, value, font, [left, top]);
 		picture.classList.toggle("covers", placed.isCovering);
+		// Not in the file: other readers may show nothing there.
+		picture.classList.toggle("is-bare", filledValue(pdf, field) === undefined);
 	}
 
 	/** Shows the value in all fields of the name. */

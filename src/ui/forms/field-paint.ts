@@ -21,7 +21,7 @@ import {
 	toMatrix,
 } from "../../core/text/geometry.ts";
 import { loadFallbackFont } from "../fallback-fonts.ts";
-import { fieldsOn, filledValue } from "./filled-fields.ts";
+import { fieldsOn, paintedValue } from "./filled-fields.ts";
 
 const familyOf = ({ serif }: FontStyle): string =>
 	serif ? "Pentimento Noto Serif" : "Pentimento Noto Sans";
@@ -137,8 +137,8 @@ export function paintField(
 	context.restore();
 }
 
-/** The filled-in fields of a page, over its picture in a canvas. */
-export async function paintFilledFields(
+/** The fields of a page the app paints, over its picture in a canvas. */
+export async function paintFields(
 	pdf: PDFDocumentProxy,
 	pageIndex: number,
 	canvas: HTMLCanvasElement,
@@ -146,7 +146,7 @@ export async function paintFilledFields(
 	ratio: number,
 ): Promise<void> {
 	for (const field of await fieldsOn(pdf, pageIndex)) {
-		const value = filledValue(pdf, field);
+		const value = paintedValue(pdf, field);
 		if (value !== undefined) {
 			const font = await screenFont(field.look.style);
 			paintField(canvas, viewport, ratio, field, value, font);

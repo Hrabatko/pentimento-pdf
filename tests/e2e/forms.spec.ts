@@ -1,6 +1,7 @@
 // Spec 026 – filling in forms on the page.
 import {
 	PDFArray,
+	PDFBool,
 	PDFDict,
 	PDFDocument,
 	PDFHexString,
@@ -398,6 +399,65 @@ test.describe("vyplnění (026)", () => {
 		}
 	});
 
+	test("pole bez obrázku v souboru: rámeček je vidět i s vypnutým podbarvením, také v náhledu", async ({
+		page,
+	}) => {
+		await openForm(page);
+		await page.getByRole("button", { name: "Další možnosti" }).click();
+		await page
+			.getByRole("menuitemcheckbox", { name: "Zvýraznit pole formuláře" })
+			.click();
+		await expect(page.locator(".form-layer")).not.toHaveClass(/is-highlighted/);
+		await page.mouse.move(0, 0);
+		/** The share of grey pixels: the frames and the lines between digits. */
+		const grey = async (image: Buffer): Promise<number> =>
+			darkness(page, image);
+		for (const each of [
+			FILLABLE.name,
+			FILLABLE.number,
+			FILLABLE.note,
+			FILLABLE.city,
+			FILLABLE.days,
+		]) {
+			await expect
+				.poll(async () => grey(await box(page, each).screenshot()), each.label)
+				.toBeGreaterThan(0.01);
+		}
+		// Lines between the boxes for digits, not just the frame around them.
+		expect(
+			await grey(await box(page, FILLABLE.number).screenshot()),
+		).toBeGreaterThan(
+			1.2 * (await grey(await box(page, FILLABLE.name).screenshot())),
+		);
+		const thumbnail = page.locator('.thumb[data-index="1"] canvas');
+		await expect
+			.poll(async () => grey(await thumbnail.screenshot()))
+			.toBeGreaterThan(0.001);
+	});
+
+	test("seznam bez obrázku ve formuláři, který si o obrázky říká, není nakreslený dvakrát", async ({
+		page,
+	}) => {
+		const inks: number[] = [];
+		for (const needsPictures of [false, true]) {
+			const doc = await fillableForm();
+			doc.catalog
+				.lookup(PDFName.of("AcroForm"), PDFDict)
+				.set(
+					PDFName.of("NeedAppearances"),
+					needsPictures ? PDFBool.True : PDFBool.False,
+				);
+			const name = `seznam-${needsPictures}.pdf`;
+			await gotoApp(page);
+			await openBytes(page, name, await doc.save(AS_IS));
+			await expectOpened(page, name, 2);
+			await expect(picture(page, FILLABLE.days)).toBeVisible();
+			await expect.poll(() => ink(page, FILLABLE.days)).toBeGreaterThan(0.01);
+			inks.push(await ink(page, FILLABLE.days));
+		}
+		expect(inks[1]).toBeCloseTo(inks[0] ?? 0, 3);
+	});
+
 	test("omezení polí: délka, políčka po znaku, heslo, jen ke čtení", async ({
 		page,
 	}) => {
@@ -667,7 +727,9 @@ test.describe("Zpět a uložení (026)", () => {
 		await openBytes(page, "znovu.pdf", bytes);
 		await expectOpened(page, "znovu.pdf", 2);
 		await expect(field(page, FILLABLE.name)).toHaveValue(CZECH);
-		await expect(page.locator(".form-picture")).toHaveCount(0);
+		// Now the pictures are in the file; the app paints just the empty fields.
+		await expect(page.locator(".form-picture:not(.is-bare)")).toHaveCount(0);
+		await expect(page.locator(".form-picture")).toHaveCount(3);
 		await expectSameInWindows(page, bytes);
 	});
 

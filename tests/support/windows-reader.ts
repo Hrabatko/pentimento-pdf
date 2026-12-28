@@ -61,7 +61,8 @@ async function pageDifference({
 		return Number.POSITIVE_INFINITY;
 	}
 	// Some form fields have a picture of their own above the page (023), and so
-	// have the values just filled in (026).
+	// have the values just filled in (026). An empty field the file has no picture
+	// of is left out: the app and Acrobat draw it, the Windows reader doesn't.
 	const canvas = new OffscreenCanvas(drawn.width, drawn.height);
 	const whole = canvas.getContext("2d");
 	if (whole === null) {
@@ -71,7 +72,7 @@ async function pageDifference({
 	const place = drawn.getBoundingClientRect();
 	const scale = drawn.width / place.width;
 	for (const field of document.querySelectorAll<HTMLCanvasElement>(
-		".annotationLayer canvas, .form-picture",
+		".annotationLayer canvas, .form-picture:not(.is-bare)",
 	)) {
 		const { left, top, width, height } = field.getBoundingClientRect();
 		if (

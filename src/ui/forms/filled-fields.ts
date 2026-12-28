@@ -1,12 +1,15 @@
 // Fields of the shown document and the values filled into them since it was
 // loaded (spec 026). pdf.js draws the page without the fields that have a new
-// value; the app paints them itself, the way they will be saved. It holds for
-// the pages and the thumbnails alike.
+// value; the app paints them itself, the way they will be saved. It also paints
+// empty fields the file has no picture of. It holds for the pages and the
+// thumbnails alike.
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import type { FieldValue, FieldValues } from "../../core/forms/field-values.ts";
 import {
 	contentWith,
+	isBare,
 	isOnWith,
+	originalValue,
 	type ShownField,
 	shownField,
 } from "../../core/forms/shown-field.ts";
@@ -30,7 +33,7 @@ function formOf(pdf: PDFDocumentProxy): Form {
 	return form;
 }
 
-/** Tells pdf.js what to draw for a field with a new value. */
+/** Tells pdf.js what to draw for a field that isn't as in the file. */
 function store(
 	pdf: PDFDocumentProxy,
 	field: ShownField,
@@ -43,7 +46,7 @@ function store(
 	}
 }
 
-/** Fields of the page; those with a new value are ready to be drawn. */
+/** Fields of the page; those the app paints aren't drawn by pdf.js. */
 export function fieldsOn(
 	pdf: PDFDocumentProxy,
 	pageIndex: number,
@@ -65,6 +68,9 @@ export function fieldsOn(
 				const value = values.get(field.name);
 				if (value !== undefined) {
 					store(pdf, field, value);
+				} else if (isBare(field)) {
+					// In some forms pdf.js would draw it too, a list a bit elsewhere.
+					store(pdf, field, originalValue(field));
 				}
 			}
 			return fields;
@@ -87,6 +93,13 @@ export const filledValue = (
 	pdf: PDFDocumentProxy,
 	field: ShownField,
 ): FieldValue | undefined => formOf(pdf).values.get(field.name);
+
+/** The value the app paints itself; undefined = pdf.js draws the field. */
+export const paintedValue = (
+	pdf: PDFDocumentProxy,
+	field: ShownField,
+): FieldValue | undefined =>
+	filledValue(pdf, field) ?? (isBare(field) ? originalValue(field) : undefined);
 
 /** Pages with a field of the name, as far as they have been read. */
 export function fill(

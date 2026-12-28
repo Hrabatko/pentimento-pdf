@@ -5,7 +5,8 @@ import {
 	type PDFDocumentProxy,
 	type PDFPageProxy,
 } from "pdfjs-dist";
-import { fieldsOn, filledValue as newValue } from "./forms/filled-fields.ts";
+import { isBare } from "../core/forms/shown-field.ts";
+import { fieldsOn, filledValue as filledSince } from "./forms/filled-fields.ts";
 
 export interface AnnotationData {
 	readonly id: string;
@@ -124,11 +125,14 @@ async function storeValues(
 	for (const { id, value } of missing) {
 		pdf.annotationStorage.setValue(id, { value });
 	}
-	// Also the values filled in since the document was loaded (026).
-	const isFilled = (await fieldsOn(pdf, pageIndex)).some(
-		(field) => newValue(pdf, field) !== undefined,
+	// Also the fields the app paints itself (026). Of the empty ones only lists:
+	// a frame drawn by both looks the same, the page needn't be drawn again.
+	const isPainted = (await fieldsOn(pdf, pageIndex)).some(
+		(field) =>
+			filledSince(pdf, field) !== undefined ||
+			(field.kind === "choice" && field.isList && isBare(field)),
 	);
-	return missing.length > 0 || isFilled;
+	return missing.length > 0 || isPainted;
 }
 
 /**
