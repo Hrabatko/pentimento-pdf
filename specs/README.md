@@ -50,7 +50,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 023 | [Zobrazení vyplněných polí a komentářů](023-zobrazeni-poli-a-komentaru.md) | hotovo                  | P1       |
 | 024 | [Osnova dokumentu a odkazy](024-osnova-a-odkazy.md)                        | navrh                   | P2       |
 | 025 | [Tisk](025-tisk.md)                                                        | navrh                   | P1       |
-| 026 | [Vyplňování formulářů](026-vyplnovani-formularu.md)                        | napad                   | P2       |
+| 026 | [Vyplňování formulářů](026-vyplnovani-formularu.md)                        | navrh                   | P2       |
 | 027 | [Skrytí citlivých údajů](027-skryti-citlivych-udaju.md)                    | hotovo                  | P1       |
 | 028 | [Hezčí skrývání citlivých údajů](028-vzhled-skryvani-udaju.md)             | hotovo                  | P2       |
 | 029 | [Návrhy jmen, firem a adres](029-navrhy-jmen-firem-a-adres.md)             | napad                   | P2       |
@@ -266,3 +266,5 @@ Pravidlo pro novinky: každá patří k jedné ze tří věcí – opravit, vypl
 2026-12-27 (rozhodnutí vlastníka): specifikace 028 schválena včetně kritérií (N) jako milník M22 a staví se hned; štítky v uložené kopii budou světlé v barvě druhu. Po ručním testu téhož dne (rozhodnutí vlastníka): štítky zůstanou černé jako ve verzi 1.3.0.
 
 2026-12-27: 028 (M22) je hotová, ručně otestovaná a sloučená do `main`; vyjde v příští verzi.
+
+2026-12-28 (rozhodnutí vlastníka): před vydáním 1.4.0 se staví ještě další funkce. Na řadě je vyplňování formulářů (026); je rozebrané s vlastníkem a čeká na schválení.

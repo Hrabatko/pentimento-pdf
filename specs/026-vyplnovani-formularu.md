@@ -1,8 +1,8 @@
 # 026 – Vyplňování formulářů
 
-- **Stav:** napad
+- **Stav:** navrh
 - **Priorita:** P2
-- **Závisí na:** 023 (zobrazení polí a komentářů), 003 (ukládání), 017 (neuložené změny)
+- **Závisí na:** 023 (zobrazení polí a komentářů), 003 (ukládání), 017 (neuložené změny), 027 (převod polí na text stránky)
 
 ## Cíl
 
@@ -10,31 +10,102 @@ Vyplnit formulář s vyplňovacími poli přímo v Pentimentu, aby šlo dokument
 
 ## Popis
 
-Uživatel klikne do pole a píše, zaškrtne políčko nebo vybere položku ze seznamu. Po uložení jsou údaje v souboru a v Readeru jdou dál upravit.
+Uživatel klikne do pole a píše, zaškrtne políčko nebo vybere položku ze seznamu. Nic se předem nezapíná. Pole k vyplnění jsou na obrazovce světle podbarvená. Po uložení jsou údaje v souboru a v Readeru jdou dál upravit.
+
+Běžné výpočty (třeba součet cen) spočítá program sám, skripty z dokumentu nespouští. Hotový formulář jde uložit i jako uzamčenou kopii, kde jsou údaje obyčejný text stránky.
 
 ## Akceptační kritéria
 
-Doplní se po rozboru požadavku s vlastníkem.
+Kritéria označená **(A)** jsou podle chování Adobe Readeru/Acrobatu (pravidlo 4 v `CLAUDE.md`), **(N)** jsou návrh Claude Code. Vlastník je schvaluje spolu se specifikací.
+
+### Vyplnění
+
+- [ ] Kliknutím do textového pole jde hned psát. Potvrdí ho kliknutí jinam nebo Enter, Esc vrátí původní hodnotu. **(A)**
+- [ ] Víceřádkové pole zalamuje text podle své šířky a Enter v něm začne nový řádek. **(A)**
+- [ ] Zaškrtávací políčko a přepínač se změní jedním kliknutím; z přepínačů ve skupině je vybraný jen jeden. **(A)**
+- [ ] Rozbalovací seznam nabídne své položky. Když to formulář dovoluje, jde napsat i vlastní hodnota nebo vybrat víc položek. **(A)**
+- [ ] Tab přejde na další pole, Shift+Tab na předchozí, i přes hranici stránky; mezerník zaškrtne políčko. **(A)**
+- [ ] Program dodrží omezení pole: nejvyšší počet znaků, políčka po jednom znaku (třeba rodné číslo), zarovnání, skryté psaní hesla a pole jen ke čtení. **(A)**
+- [ ] Pole se stejným názvem na více místech ukážou stejnou hodnotu. **(A)**
+- [ ] Česká písmena jsou v poli i v uloženém souboru správně, i když je písmo formuláře nemá.
+
+### Jak je poznat, kam psát
+
+- [ ] Pole k vyplnění mají na obrazovce světle modré pozadí, čitelné ve světlém i tmavém režimu. Do souboru ani do náhledů stránek se nezapisuje.
+- [ ] Podbarvení jde vypnout v nabídce „⋯“; program si volbu pamatuje. U dokumentu bez polí tam položka není.
+- [ ] Povinná pole mají červený okraj. Uložit jde i nevyplněný formulář. **(A)**
+
+### Výpočty a tvar čísel
+
+- [ ] Součet, součin, průměr, nejmenší a nejvyšší hodnotu z jiných polí program spočítá sám a po každé změně přepočítá. Skript z dokumentu přitom nespustí.
+- [ ] Číslo v poli s předepsaným tvarem dostane po potvrzení správná desetinná místa, oddělovač tisíců a měnu. **(A)**
+- [ ] Když formulář obsahuje jiný výpočet nebo kontrolu, program na to při prvním vyplnění jednou upozorní: výsledek je potřeba doplnit nebo zkontrolovat ručně.
+
+### Uložení a Zpět
+
+- [ ] Vyplnění pole je neuložená změna (017). Změna každého pole je jeden krok Zpět a program po něm ukáže dotčené místo (009).
+- [ ] Rozepsané pole se při uložení a při otevření jiného souboru potvrdí; zavření programu se na něj zeptá, stejně jako u přidaného textu (020). **(N)**
+- [ ] Po uložení jsou hodnoty vidět v Adobe Readeru i ve čtečce PDF ve Windows a v Readeru jdou dál upravit.
+- [ ] Elektronicky podepsaný dokument: před uložením program upozorní, že podpis přestane platit, jako u ostatních úprav. **(N)**
+
+### Uzamčená kopie
+
+- [ ] „⋯ → Uložit uzamčenou kopii…“ uloží nový soubor, kde jsou vyplněné údaje běžný text stránky a pole v něm nejsou. Otevřený dokument se nezmění.
+- [ ] Kopie vypadá na obrazovce i ve čtečce PDF ve Windows stejně jako vyplněný formulář, jen bez podbarvení. **(N)**
+- [ ] Název kopie program nabídne se slovem „uzamčeno“ a původní soubor jí nepřepíše. **(N)**
+
+### Zvláštní formuláře
+
+- [ ] Formulář, který umí vyplnit jen Adobe Reader (dynamický XFA), to po otevření řekne. **(N)**
+- [ ] Formulář s oběma popisy (pole i XFA) jde vyplnit a Reader ukáže nové hodnoty. **(N)**
+- [ ] Tlačítka ve formuláři (odeslat, vymazat, spustit skript) nic neudělají a po kliknutí program řekne proč. **(N)**
+- [ ] Po kliknutí do pole pro podpis certifikátem program řekne, že takhle podepsat jde v Adobe Readeru a obrázek podpisu jde vložit tlačítkem „Podpis“. **(N)**
+
+### Návaznost na ostatní funkce
+
+- [ ] Vyplňovat jde i v režimu „Upravit text“; hláška z 023, že to jde jen v Adobe Readeru, zmizí. **(N)**
+- [ ] Při přidávání textu, vkládání podpisu a skrývání citlivých údajů patří kliknutí té funkci a pole se nevyplňuje. **(N)**
+- [ ] Vyplněné hodnoty najde a skryje „Skrýt citlivé údaje“ (027).
+- [ ] Po otočení, přesunutí nebo smazání stránek (003) jdou zbylá pole dál vyplnit a hodnoty zůstanou.
+- [ ] Dokument s 200 stránkami a tisíci poli se otevře a první stránka je vidět do 2 sekund (jako 002); přechod na další pole nečeká na zápis předchozího. **(N)**
+- [ ] Funguje i u dokumentu chráněného heslem (005) a česky i anglicky (011).
 
 ## Mimo rozsah
 
 - Vytváření a úprava formulářových polí.
 - Elektronický podpis certifikátem.
 - Odeslání formuláře na internet.
+- Spouštění skriptů z dokumentu (rozhodnutí vlastníka 2026-12-28).
+- Vyplnění dynamických formulářů XFA.
+- Zapamatování údajů pro příští formulář, načtení a uložení dat formuláře zvlášť, vymazání celého formuláře jedním tlačítkem.
+- Vložení obrázku do obrázkového pole.
 
 ## Nastavení
 
-Zatím neurčeno.
+„⋯ → Zvýraznit pole formuláře“, výchozí zapnuto.
 
 ## Otevřené otázky
 
-1. Vyplňuje se kdykoli kliknutím do pole, nebo až po zapnutí tlačítkem?
-2. Mají se pole zvýraznit, aby bylo vidět, kam jde psát (Reader je podbarvuje modře)?
-3. Má jít vyplněné údaje „zamknout“, tedy udělat z nich obyčejný text stránky?
-4. Co s formuláři, které samy počítají nebo kontrolují údaje skriptem? Program skripty nespouští.
+Žádné. Čeká na schválení vlastníkem.
 
 ## Poznámky
 
 2026-12-25 (rozhodnutí vlastníka při rozboru 023): nejdřív se opraví zobrazení polí (023), vyplňování se sepíše hned potom jako samostatný požadavek.
 
 2026-12-25 (rozhodnutí vlastníka): rozebere se a postaví až po 021 a 027.
+
+2026-12-28 (rozhodnutí vlastníka při rozboru): pole světle podbarvit, vypnutí v nabídce „⋯“; uzamčení údajů jako nová kopie; počítat jen běžné výpočty bez spouštění skriptů, u ostatních upozornit. Píše se hned po kliknutí do pole jako v Readeru.
+
+2026-12-28 (zjištění Claude Code, ověřeno pokusem na umělém formuláři mimo projekt):
+
+- Jde to bez nové knihovny. Ovládání polí na stránce umí pdf.js, které v programu už je, hodnoty do souboru zapíše pdf-lib.
+- **Vzhled hodnoty musí program kreslit sám.** pdf-lib s písmem Noto Sans text v poli ořezal a ve víceřádkovém poli ho zvětšil tak, že se nevešel. Zápis přes pdf.js u českých písmen spoléhá na to, že si hodnotu nakreslí až čtečka.
+- **Hodnoty se nesmí zapisovat celým dokumentem po každém poli.** Otevření, vyplnění a uložení formuláře s 200 stránkami a 4 000 poli trvalo asi 4 s. Během psaní je proto drží stránka a do dokumentu se zapíšou najednou.
+- Běžné výpočty zapisuje Acrobat jednotným příkazem (`AFSimple_Calculate`), takže jdou přečíst bez spuštění skriptu. pdf.js umí skripty spouštět odděleně, tato cesta se ale nepoužije.
+- Uzamčená kopie využije převod polí na text stránky z 027 (`src/core/hiding/flat-fields.ts`).
+
+2026-12-28 (odhad Claude Code): 3 dávky.
+
+1. Vyplnění všech druhů polí, podbarvení, Zpět a uložení.
+2. Klávesnice napříč poli, výpočty a tvar čísel, zvláštní formuláře.
+3. Uzamčená kopie a návaznost na ostatní funkce.
