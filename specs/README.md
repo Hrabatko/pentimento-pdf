@@ -277,3 +277,14 @@ Pravidlo pro novinky: každá patří k jedné ze tří věcí – opravit, vypl
 2026-12-29 (rozhodnutí vlastníka): připravuje se verze 1.4.0 s vyplňováním formulářů (026, M23), přehlednějším skrýváním údajů (028, M22) a aktualizovaným Electronem. Při přípravě se našla a opravila chyba 026, kdy vypočtený součet na stránce zakryl starý obrázek pole (větev `oprava-soucet-ve-formulari`); ruční test opravy vlastníka prošel 2026-12-29. Náhodné procházky před vydáním našly ještě ztracenou hodnotu při psaní do pole během dokončování jiné úpravy (větev `oprava-psani-behem-upravy`), i tahle oprava prošla ručním testem 2026-12-29.
 
 2026-12-29: verze 1.4.0 je na GitHubu (větev `main` a značka `v1.4.0`) a vlastník ji odeslal do Microsoft Storu k certifikaci.
+
+2026-12-29 (rozhodnutí vlastníka): tisk (025) se zatím nestaví a zůstává ve stavu `navrh`; co jde ověřit bez tiskárny, je v jeho poznámkách.
+
+2026-12-29 (průzkum Claude Code na přání vlastníka; pořadí vlastník zatím nerozhodl): co lidé u PDF programů chtějí a Pentimentu chybí. Podklady: hlasy uživatelů u otevřených programů na GitHubu, recenze, odhady hledanosti a nabídka konkurence. Spolehlivý průzkum používání jednotlivých funkcí se nenašel, proto jde o odhad.
+
+1. Zmenšení PDF (030) – komprese je podle rozhodnutí z 2026-11-05 mimo rozsah, musel by ho vlastník změnit.
+2. Uložení stránek jako obrázků – zatím nemá specifikaci (019 řeší jen opačný směr).
+3. Záložky (015) – schválené.
+4. Zvýraznění a poznámky, převod do Wordu a tvorba formulářových polí – poptávané, ale mimo záměr projektu.
+
+Tisk se v podkladech objevuje málo; lidé ho nejspíš berou jako samozřejmost.
