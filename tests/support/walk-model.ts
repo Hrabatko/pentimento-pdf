@@ -4,6 +4,7 @@
 import {
 	degrees,
 	PDFDocument,
+	type PDFFont,
 	type PDFTextField,
 	StandardFonts,
 } from "@cantoo/pdf-lib";
@@ -69,6 +70,8 @@ export interface ModelPage {
 	readonly height: number;
 	readonly rotation: number;
 	readonly texts: readonly ModelText[];
+	/** A paragraph of more rows, edited as a whole (018); its first word is unique. */
+	readonly paragraph?: string;
 	readonly fields?: readonly ModelField[];
 	/** Pictures drawn on the page: a photo page (019), signatures (012). */
 	readonly images: number;
@@ -279,6 +282,48 @@ const SIZES = [
 	[420, 594],
 ] as const;
 
+/** Words of paragraphs; none is a part of the other texts of the walk. */
+const PARAGRAPH_WORDS = [
+	"dodavatel",
+	"zavazuje",
+	"v",
+	"zakazky",
+	"a",
+	"objednatele",
+	"do",
+	"dne",
+	"podle",
+	"smlouvy",
+] as const;
+
+/** Words for a paragraph; `n` makes every one different. */
+export const paragraphWords = (count: number, n: number): string[] =>
+	Array.from(
+		{ length: count },
+		(_, i) => PARAGRAPH_WORDS[(i * 7 + n) % PARAGRAPH_WORDS.length] ?? "",
+	);
+
+/** Where the paragraph is on a page: under the lines, above the fields. */
+const PARAGRAPH = { x: 40, fromTop: 170, width: 220, size: 12, leading: 17 };
+
+/** Divides the text into rows like a text editor. */
+function paragraphRows(text: string, font: PDFFont): string[] {
+	const rows: string[] = [];
+	for (const word of text.split(" ")) {
+		const last = rows.at(-1);
+		const longer = `${last} ${word}`;
+		if (
+			last !== undefined &&
+			font.widthOfTextAtSize(longer, PARAGRAPH.size) <= PARAGRAPH.width
+		) {
+			rows[rows.length - 1] = longer;
+		} else {
+			rows.push(word);
+		}
+	}
+	return rows;
+}
+
 export function startPages(): ModelPages {
 	return SIZES.map(([width, height], index) => ({
 		width,
@@ -289,6 +334,15 @@ export function startPages(): ModelPages {
 			{ added: false, lines: [`Castka ${index + 1}00 CZK`] },
 		],
 		images: 0,
+		// The page 5 is turned to the side.
+		...([0, 3, 4].includes(index)
+			? {
+					paragraph: [
+						`Odstavec${index + 1}`,
+						...paragraphWords(24, index),
+					].join(" "),
+				}
+			: {}),
 		fields: [
 			{ name: `Pole ${index + 1}`, kind: "text", box: [40, 40, 150, 24] },
 			{ name: `Volba ${index + 1}`, kind: "check", box: [210, 42, 20, 20] },
@@ -383,6 +437,13 @@ export async function pdfOf(
 					font,
 				});
 			});
+		if (page.paragraph !== undefined) {
+			const { x, fromTop, size, leading } = PARAGRAPH;
+			for (const [i, row] of paragraphRows(page.paragraph, font).entries()) {
+				const y = page.height - fromTop - i * leading;
+				pdfPage.drawText(row, { x, y, size, font });
+			}
+		}
 		if (page.scan !== undefined && scan !== undefined) {
 			const { width, height } = page;
 			pdfPage.drawImage(await doc.embedPng(scan), {

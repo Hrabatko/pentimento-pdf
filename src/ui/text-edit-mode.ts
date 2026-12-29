@@ -1,6 +1,7 @@
-// "Edit text" mode (spec 006, stage 1): outlining the line under the mouse,
-// double click → a text field right where the line is, Enter/click outside
-// confirms, Esc cancels. The rewriting itself is done by the core
+// "Edit text" mode (specs 006 and 018): outlining the paragraph or line under
+// the mouse, double click → a text field right where the text is (with Alt
+// always only for the line), a click outside confirms, Esc cancels. The
+// rewriting itself is done by the core
 // (src/core/text/). In the mode, "Add text" (020) places new text where the
 // user clicks; added text can be dragged to another place or selected with a
 // click and deleted with Delete.
@@ -10,6 +11,11 @@ import {
 	listAddedTexts,
 } from "../core/text/added-texts.ts";
 import {
+	type EditedParagraph,
+	paragraphErrorMessage,
+} from "../core/text/paragraph-edit.ts";
+import type { ParagraphInfo } from "../core/text/paragraph-info.ts";
+import {
 	areaAt,
 	type LineInfo,
 	lineAt,
@@ -17,6 +23,7 @@ import {
 	NO_LINES,
 	noLineReason,
 	type PageLines,
+	paragraphAt,
 	textAbovePage,
 	textEditErrorMessage,
 } from "../core/text/text-edit.ts";
@@ -32,6 +39,7 @@ import {
 	pageCorner,
 	pagePoint,
 } from "./page-point.ts";
+import { openParagraphField } from "./paragraph-field.ts";
 import type { PdfView } from "./pdf-view.ts";
 
 export interface TextEditModeDeps {
@@ -46,6 +54,12 @@ export interface TextEditModeDeps {
 	ready(): Promise<void>;
 	/** Performs the rewrite (through the Editor's edit queue). */
 	commit(pageIndex: number, lineIndex: number, text: string): Promise<void>;
+	/** The same for a whole paragraph (018). */
+	commitParagraph(
+		pageIndex: number,
+		paragraph: EditedParagraph,
+		text: string,
+	): Promise<void>;
 	/** Adds new text whose first line starts at `at` (page coordinates, 020). */
 	addText(
 		pageIndex: number,
@@ -532,6 +546,21 @@ export class TextEditMode {
 			);
 			return;
 		}
+		const paragraph = event.altKey
+			? null
+			: paragraphAt(page, target.pdfX, target.pdfY);
+		if (paragraph !== null) {
+			const reason = paragraph.notEditable;
+			this.showOutline(
+				target,
+				paragraph.box,
+				reason === null
+					? tr("textEdit.hintParagraph")
+					: tr("textEdit.hintParagraphNotEditable", { reason }),
+				reason !== null,
+			);
+			return;
+		}
 		if (line !== null) {
 			this.showOutline(
 				target,
@@ -594,6 +623,14 @@ export class TextEditMode {
 			this.addedAt(target) === null
 				? textAbovePage(page, target.pdfX, target.pdfY)
 				: null;
+		const paragraph =
+			above === null && !event.altKey
+				? paragraphAt(page, target.pdfX, target.pdfY)
+				: null;
+		if (paragraph !== null) {
+			this.startParagraph(target, paragraph);
+			return;
+		}
 		const line =
 			above === null ? lineAt(page.lines, target.pdfX, target.pdfY) : null;
 		if (line === null) {
@@ -615,6 +652,45 @@ export class TextEditMode {
 		}
 		this.outline.hidden = true;
 		this.openInput(target, line, event);
+	}
+
+	/** Opens the field for a paragraph (018), or says why it can't be edited. */
+	private startParagraph(target: PagePoint, paragraph: ParagraphInfo): void {
+		const { notEditable, index, text: oldText } = paragraph;
+		if (notEditable !== null) {
+			this.deps.showMessage(
+				paragraphErrorMessage({
+					kind: "paragraph-not-editable",
+					reason: notEditable,
+				}),
+				"error",
+			);
+			return;
+		}
+		this.outline.hidden = true;
+		const field = openParagraphField({
+			target,
+			paragraph,
+			onFinish: (text) => {
+				if (this.input === field.input) {
+					this.input = null;
+				}
+				if (this.current === field) {
+					this.current = null;
+				}
+				if (text !== null && text !== oldText) {
+					this.write(
+						this.deps.commitParagraph(
+							target.pageIndex,
+							{ index, text: oldText },
+							text,
+						),
+					);
+				}
+			},
+		});
+		this.input = field.input;
+		this.current = field;
 	}
 
 	private openInput(

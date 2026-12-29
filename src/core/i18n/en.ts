@@ -42,7 +42,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"toolbar.addText.title":
 		"Click a place on the page and type the text (Ctrl+Enter adds it, Esc cancels)",
 	"toolbar.editText.title":
-		"Text editing mode: double-click a line to edit it (Esc turns it off)",
+		"Text editing mode: double-click edits a paragraph, with Alt only a line (Esc turns it off)",
 	"toolbar.ocr": "Recognize text",
 	"toolbar.find": "Find",
 	"toolbar.find.title": "Find in document (Ctrl+F)",

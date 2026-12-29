@@ -108,6 +108,13 @@ import {
 	removeAddedText,
 } from "../core/text/added-texts.ts";
 import {
+	type EditedParagraph,
+	type ParagraphEditError,
+	paragraphErrorMessage,
+	paragraphNotice,
+	replaceParagraph,
+} from "../core/text/paragraph-edit.ts";
+import {
 	replaceNotice,
 	replaceTextLine,
 	type TextEditError,
@@ -1351,6 +1358,60 @@ export class Editor {
 					textError === null
 						? editErrorMessage(result.error)
 						: textEditErrorMessage(textError),
+					"error",
+				);
+				return;
+			}
+			await this.showState(pageIndex, true);
+			if (notice !== null) {
+				this.deps.showMessage(notice, "info");
+			}
+		}, undefined);
+	}
+
+	/** Rewrites a paragraph of text (018; in the edit queue, can be undone). */
+	editParagraph(
+		pageIndex: number,
+		paragraph: EditedParagraph,
+		text: string,
+	): Promise<void> {
+		return this.enqueue(async () => {
+			const session = this.session;
+			if (session === null) {
+				return;
+			}
+			let notice: Message | null = null;
+			let change: Change | null = null;
+			let paragraphError: ParagraphEditError | null = null;
+			const result = await session.apply(
+				async (bytes) => {
+					const replaced = await replaceParagraph(
+						bytes,
+						pageIndex,
+						paragraph,
+						text,
+						loadFallbackFont,
+					);
+					if (!replaced.ok) {
+						paragraphError = replaced.error;
+						return fail("load-failed");
+					}
+					notice = paragraphNotice(replaced.value);
+					change = textChange(
+						pageIndex,
+						replaced.value.oldBox,
+						replaced.value.newBox,
+					);
+					return ok(replaced.value.bytes);
+				},
+				() => change,
+				{ samePageCount: true },
+			);
+			if (!result.ok) {
+				this.deps.showMessage(
+					paragraphError === null
+						? editErrorMessage(result.error)
+						: paragraphErrorMessage(paragraphError),
 					"error",
 				);
 				return;

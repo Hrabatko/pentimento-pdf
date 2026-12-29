@@ -44,6 +44,7 @@ import {
 import { contractDocument } from "../tests/support/contract.ts";
 import { fillableForm } from "../tests/support/fillable-form.ts";
 import { withHiddenData } from "../tests/support/hidden-data.ts";
+import { paragraphDocument } from "../tests/support/paragraph-document.ts";
 import { markAsPdfA } from "../tests/support/pdfa.ts";
 import { rasterizeText } from "./raster-text.ts";
 
@@ -1142,6 +1143,7 @@ async function main(): Promise<void> {
 		[DATA_FILES.hiddenData]: await (await withHiddenData()).save(),
 		[DATA_FILES.contract]: await (await contractDocument()).save(),
 		[DATA_FILES.signatureAndScan]: await signatureAndScanDocument(),
+		[DATA_FILES.paragraphs]: await (await paragraphDocument(root)).save(),
 	};
 	for (const [name, bytes] of Object.entries(files)) {
 		await writeFile(join(outDir, name), bytes);

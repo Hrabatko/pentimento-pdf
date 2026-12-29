@@ -24,6 +24,7 @@ import {
 	type ModelSignature,
 	type ModelText,
 	PHOTO_SIZES,
+	paragraphWords,
 	pdfOf,
 	photoPage,
 	recognizedPages,
@@ -644,6 +645,7 @@ export class Walk {
 			this.#model.pages.flatMap((item, index) => (what(item) ? [index] : []));
 		const hasFields = (item: ModelPage) => (item.fields ?? []).length > 0;
 		const hasEditable = (item: ModelPage) => item.texts.some((t) => !t.turned);
+		const hasParagraph = (item: ModelPage) => item.paragraph !== undefined;
 		const hasText = (item: ModelPage) => item.texts.length > 0;
 		const hasAdded = (item: ModelPage) => item.texts.some((t) => t.added);
 		const pagesWithSignatures = () =>
@@ -1399,6 +1401,39 @@ export class Walk {
 				},
 			},
 			{
+				name: "přepsat odstavec",
+				weight: 5,
+				possible: () => pagesWith(hasParagraph).length > 0,
+				run: async () => {
+					const index = random.pick(pagesWith(hasParagraph));
+					const before = this.#model.pages[index]?.paragraph ?? "";
+					const [name = "", ...words] = before.split(" ");
+					const change = random.whole(0, 2);
+					const at = random.whole(0, words.length - 1);
+					if (change === 0 && words.length > 20) {
+						words.splice(at, random.whole(1, 5));
+					} else if (change === 1 && words.length < 34) {
+						const added = paragraphWords(random.whole(1, 5), ++this.#counter);
+						words.splice(at, 0, ...added);
+					} else {
+						words.splice(at, 1, `č${++this.#counter}`);
+					}
+					const after = [name, ...words].join(" ");
+					await this.#setEditing(true);
+					const place = await this.#lineOnScreen(index, name);
+					await page.mouse.dblclick(place.x, place.y);
+					const field = page.locator(".text-paragraph-editor");
+					await expect(field).toHaveValue(before);
+					await field.fill(after);
+					await field.press("Control+Enter");
+					this.#model.editPage(index, (item) => ({
+						...item,
+						paragraph: after,
+					}));
+					return `strana ${index + 1}: „${after}“`;
+				},
+			},
+			{
 				name: "přidat text",
 				weight: 5,
 				run: async () => {
@@ -1815,13 +1850,22 @@ export class Walk {
 				layer.getByText(line, { exact: true }).first(),
 			).toBeAttached();
 		}
+		const paragraph = this.#model.pages[index]?.paragraph?.split(" ")[0];
+		if (paragraph !== undefined) {
+			await expect(this.#lineSpan(index, paragraph)).toBeAttached();
+		}
 	}
 
+	/** The line; for the first word of a paragraph the row starting with it. */
 	#lineSpan(index: number, line: string): Locator {
-		return this.#page
-			.locator(`.page[data-page-number="${index + 1}"] .textLayer`)
-			.getByText(line, { exact: true })
-			.first();
+		const layer = this.#page.locator(
+			`.page[data-page-number="${index + 1}"] .textLayer`,
+		);
+		return (
+			line.startsWith("Odstavec")
+				? layer.locator("span").filter({ hasText: line })
+				: layer.getByText(line, { exact: true })
+		).first();
 	}
 
 	/**

@@ -25,14 +25,10 @@ import {
 	setMatrix,
 	stateChange,
 } from "./line-rewrite.ts";
+import { type ParagraphInfo, readParagraph } from "./paragraph-info.ts";
 import { blocksOf, layOut, type NewRow } from "./paragraph-layout.ts";
-import { type Glyph, Letters, type NamedFont } from "./paragraph-letters.ts";
-import {
-	type ParagraphText,
-	type Shape,
-	shapeOf,
-	textOfParagraph,
-} from "./paragraph-text.ts";
+import type { Glyph, Letters, NamedFont } from "./paragraph-letters.ts";
+import type { ParagraphText, Shape } from "./paragraph-text.ts";
 import { findParagraphs, type Paragraph } from "./paragraphs.ts";
 import { removeOldDescriptions } from "./text-descriptions.ts";
 import { type FallbackFontLoader, hexToBytes } from "./text-edit.ts";
@@ -62,27 +58,17 @@ export interface ReplacedParagraph {
 /** A row's height above and below its baseline, in font sizes. */
 const [ABOVE, BELOW] = [0.85, 0.25];
 
-/** The text and shape of a paragraph, for the field and for rewriting. */
-export function readParagraph(paragraph: Paragraph): {
-	readonly text: ParagraphText;
-	readonly letters: Letters;
-	readonly shape: Shape;
-} {
-	const text = textOfParagraph(paragraph);
-	const letters = new Letters(text, paragraph.rows, paragraph.unit.fonts);
-	const space = letters.spaceWidth(letters.formatOf(paragraph.rows[0].base));
-	return { text, letters, shape: shapeOf(paragraph, text, space) };
-}
+/** The paragraph the user edited: its place on the page and its old text. */
+export type EditedParagraph = Pick<ParagraphInfo, "index" | "text">;
 
 /**
- * Replaces the text of paragraph `index` (in the order of findParagraphs) on
- * the page. A new line starts a new paragraph; empty text removes it. On error
- * the document doesn't change.
+ * Replaces the text of a paragraph on the page. A new line starts a new
+ * paragraph; empty text removes it. On error the document doesn't change.
  */
 export async function replaceParagraph(
 	bytes: Uint8Array,
 	pageIndex: number,
-	index: number,
+	edited: EditedParagraph,
 	newText: string,
 	loadFallbackFont: FallbackFontLoader,
 ): Promise<Result<ReplacedParagraph, ParagraphEditError>> {
@@ -100,7 +86,7 @@ export async function replaceParagraph(
 	if (pageText === null) {
 		return fail({ kind: "page-not-readable" });
 	}
-	const paragraph = findParagraphs(pageText)[index];
+	const paragraph = findParagraphs(pageText)[edited.index];
 	if (paragraph === undefined) {
 		return fail({ kind: "no-such-paragraph" });
 	}
@@ -111,6 +97,9 @@ export async function replaceParagraph(
 	}
 	const { unit } = paragraph;
 	const old = readParagraph(paragraph);
+	if (old.text.text !== edited.text) {
+		return fail({ kind: "no-such-paragraph" });
+	}
 	const text = newText
 		.replace(/\r\n?/g, "\n")
 		.replace(/\t/g, " ")

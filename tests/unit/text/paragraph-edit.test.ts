@@ -6,9 +6,9 @@ import { message } from "../../../src/core/i18n/index.ts";
 import {
 	paragraphNotice,
 	type ReplacedParagraph,
-	readParagraph,
 	replaceParagraph,
 } from "../../../src/core/text/paragraph-edit.ts";
+import { readParagraph } from "../../../src/core/text/paragraph-info.ts";
 import { findParagraphs } from "../../../src/core/text/paragraphs.ts";
 import { Random } from "../../support/random.ts";
 import { assertSoundContent } from "../../support/sound-content.ts";
@@ -90,7 +90,13 @@ async function rewrite(
 ): Promise<ReplacedParagraph> {
 	const text = await fieldText(bytes, index);
 	const replaced = value(
-		await replaceParagraph(bytes, 0, index, change(text), loadFallback),
+		await replaceParagraph(
+			bytes,
+			0,
+			{ index, text },
+			change(text),
+			loadFallback,
+		),
 	);
 	await assertSoundContent(bytes, replaced.bytes);
 	return replaced;
@@ -479,7 +485,13 @@ test("odstavec s řádky v různých výřezech se odmítne", async () => {
 				`q 45 ${346 - 12 * i} 300 12 re W n ${textAt(row, 50, 350 - 12 * i)} Q`,
 		),
 	);
-	const result = await replaceParagraph(bytes, 0, 0, "Novy text", loadFallback);
+	const result = await replaceParagraph(
+		bytes,
+		0,
+		{ index: 0, text: "" },
+		"Novy text",
+		loadFallback,
+	);
 	assert.deepEqual(result, {
 		ok: false,
 		error: {
@@ -491,11 +503,16 @@ test("odstavec s řádky v různých výřezech se odmítne", async () => {
 
 test("odstavec, který na stránce není, se odmítne", async () => {
 	const bytes = await pageOf(typeset(TEXT, PLACE));
-	const result = await replaceParagraph(bytes, 0, 7, "Novy text", loadFallback);
-	assert.deepEqual(result, {
-		ok: false,
-		error: { kind: "no-such-paragraph" },
-	});
+	for (const edited of [
+		{ index: 7, text: TEXT },
+		// The page changed meanwhile and there is another one.
+		{ index: 0, text: "Jiny text" },
+	]) {
+		assert.deepEqual(
+			await replaceParagraph(bytes, 0, edited, "Novy text", loadFallback),
+			{ ok: false, error: { kind: "no-such-paragraph" } },
+		);
+	}
 });
 
 test("náhodné úpravy různých odstavců: nic se neztratí a formát slov zůstane", async () => {
@@ -567,7 +584,13 @@ test("náhodné úpravy různých odstavců: nic se neztratí a formát slov zů
 			.join(pick(9) === 0 ? "\n" : " ");
 		const note = `seed ${seed}`;
 		const replaced = value(
-			await replaceParagraph(bytes, 0, index, newText, loadFallback),
+			await replaceParagraph(
+				bytes,
+				0,
+				{ index, text: old.text.text },
+				newText,
+				loadFallback,
+			),
 		);
 		await assertSoundContent(bytes, replaced.bytes);
 		const { y: top } = paragraph.rows[0];

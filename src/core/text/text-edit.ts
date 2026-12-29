@@ -30,6 +30,7 @@ import {
 	rewriteLine,
 	startMatrix,
 } from "./line-rewrite.ts";
+import { type ParagraphInfo, paragraphInfos } from "./paragraph-info.ts";
 import { removeOldDescriptions } from "./text-descriptions.ts";
 import type { TextState } from "./text-lines.ts";
 
@@ -98,6 +99,8 @@ function isCutOff(newBox: Box, oldBox: Box, clip: Box | null): boolean {
 /** Page text for the UI. */
 export interface PageLines {
 	readonly lines: readonly LineInfo[];
+	/** Paragraphs with more rows, edited as a whole (018). */
+	readonly paragraphs: readonly ParagraphInfo[];
 	/** Areas of nested objects with text that the app can't read. */
 	readonly nestedAreas: readonly Box[];
 	/** Image areas; double-clicking them explains why text can't be edited. */
@@ -108,6 +111,7 @@ export interface PageLines {
 
 export const NO_LINES: PageLines = {
 	lines: [],
+	paragraphs: [],
 	nestedAreas: [],
 	imageAreas: [],
 	annotations: [],
@@ -155,6 +159,7 @@ export async function listTextLines(
 			fontSize: line.fontSize,
 			style: line.style,
 		})),
+		paragraphs: paragraphInfos(text),
 		nestedAreas: text.nestedAreas,
 		imageAreas: text.imageAreas,
 		annotations: annotationAreas(page),
@@ -216,6 +221,25 @@ export function lineAt(
 	return (
 		lines.find(
 			({ bbox: [x0, y0, x1, y1] }) => x >= x0 && x <= x1 && y >= y0 && y <= y1,
+		) ?? null
+	);
+}
+
+/**
+ * The paragraph under the point, or null. The line there decides: one lying
+ * in the paragraph may not belong to it.
+ */
+export function paragraphAt(
+	{ lines, paragraphs }: Pick<PageLines, "lines" | "paragraphs">,
+	x: number,
+	y: number,
+): ParagraphInfo | null {
+	const line = lineAt(lines, x, y);
+	return (
+		paragraphs.find((paragraph) =>
+			line === null
+				? areaAt([paragraph.box], x, y)
+				: paragraph.lines.includes(line.index),
 		) ?? null
 	);
 }

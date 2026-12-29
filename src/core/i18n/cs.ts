@@ -41,7 +41,7 @@ export const CS = {
 	"toolbar.addText.title":
 		"Klikněte na místo na stránce a napište text (Ctrl+Enter vloží, Esc zruší)",
 	"toolbar.editText.title":
-		"Režim úprav textu: dvojklikem na řádek ho upravíte (Esc vypne)",
+		"Režim úprav textu: dvojklik upraví odstavec, s klávesou Alt jen řádek (Esc vypne)",
 	"toolbar.ocr": "Rozpoznat text",
 	"toolbar.find": "Hledat",
 	"toolbar.find.title": "Hledat v dokumentu (Ctrl+F)",
