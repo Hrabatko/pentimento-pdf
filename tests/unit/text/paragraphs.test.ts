@@ -266,3 +266,12 @@ test("stránka s tisíci kousky textu se projde rychle", async () => {
 	await paragraphsOf(...cells);
 	assert.ok(performance.now() - started < 3000);
 });
+
+test("krátké řádky pod sebou se nespojí jen proto, že jiný řádek končí stejně daleko", async () => {
+	const found = await paragraphsOf(
+		textAt("Stav: zaplaceno do konce roku", 50, 350, 14),
+		textAt("Vystavil Jan Novak z Prahy", 50, 320, 14),
+		textAt("DORUCENO", 50, 290, 14),
+	);
+	assert.deepEqual(found.map(textsOf), []);
+});

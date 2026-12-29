@@ -561,12 +561,15 @@ function isText(
 		if (endsHere(first, second.row, width, indent)) {
 			return false;
 		}
-		const isConfirmed = column.some(
-			(row) =>
-				row !== first.row &&
-				row !== second.row &&
-				row.x1 >= first.row.x1 - first.row.size,
-		);
+		// Short lines may end at a similar place just by chance.
+		const isConfirmed =
+			length >= MIN_SURE_LENGTH &&
+			column.some(
+				(row) =>
+					row !== first.row &&
+					row !== second.row &&
+					row.x1 >= first.row.x1 - first.row.size,
+			);
 		return isConfirmed || startsSmall(second.row) || endsWithHyphen(first.row);
 	}
 	return (

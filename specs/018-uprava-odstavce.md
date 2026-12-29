@@ -122,7 +122,7 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 2026-12-29 (dávky 2 a 3 spojené do jedné, technické poznámky a zvolené chování):
 
-- **Co je odstavec** (`paragraphs.ts`): aspoň dva řádky. Dva řádky samotné se spojí, jen když je vidět, že na sebe navazují (další začíná malým písmenem, předchozí končí spojovníkem nebo sahá ke kraji sloupce); adresy a krátké popisky tak zůstávají po řádcích. Řádek, za který by se první slovo dalšího řádku ještě vešlo, odstavec ukončí.
+- **Co je odstavec** (`paragraphs.ts`): aspoň dva řádky. Dva řádky samotné se spojí, jen když je vidět, že na sebe navazují (další začíná malým písmenem, předchozí končí spojovníkem nebo je dlouhý a sahá ke kraji sloupce); adresy a krátké popisky tak zůstávají po řádcích. Řádek, za který by se první slovo dalšího řádku ještě vešlo, odstavec ukončí.
 - **Šířka textu s nerovným okrajem** v PDF není zapsaná, proto se odhaduje: podle sousedních řádků končících na stejném místě, jinak o kousek víc než nejdelší řádek. Když je vedle jiný text, čára nebo obrázek, pole k nim nesahá.
 - **Přepisují se jen řádky, kterých se změna dotkla.** Řádky nad změnou zůstanou v souboru beze změny, a když se zalomení vrátí do původního stavu, i řádky pod ní.
 - **Formát:** text, který nahradil jiný, má formát toho nahrazeného (stejně jako v Acrobatu); připsaný text má formát znaku před ním.
