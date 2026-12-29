@@ -4,7 +4,7 @@
 import { test as base, expect } from "@playwright/test";
 import { ErrorWatch } from "../support/error-watch.ts";
 
-export { expect, type Page } from "@playwright/test";
+export { expect, type Locator, type Page } from "@playwright/test";
 
 export const test = base.extend<{ errorWatch: ErrorWatch }>({
 	errorWatch: [

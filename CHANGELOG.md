@@ -4,6 +4,10 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+Zatím nic.
+
+### 1.4.0 – Vyplňování formulářů, přehlednější skrývání údajů a bezpečnostní opravy (M22, M23)
+
 - Formulář s vyplňovacími poli jde vyplnit přímo v programu: stačí kliknout do pole a psát, zaškrtnout políčko nebo vybrat ze seznamu. Česká písmena se zapíšou správně a po uložení jsou údaje vidět i v jiných programech.
 - Pole k vyplnění jsou na obrazovce světle podbarvená a povinná mají červený okraj; podbarvení jde vypnout v nabídce „⋯ → Zvýraznit pole formuláře“.
 - Zpět a Znovu vrací vyplněná pole jedno po druhém a ukážou, kde se to stalo.

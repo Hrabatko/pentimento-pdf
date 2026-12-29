@@ -277,6 +277,27 @@ export class FormMode {
 		this.#placePages([pageIndex]);
 	}
 
+	/** pdf.js has laid its layer over the page. */
+	layerDrawn(pageIndex: number): void {
+		for (const placed of this.#pages.get(pageIndex)?.all ?? []) {
+			if (placed.picture !== null) {
+				this.#hideDrawn(placed);
+			}
+		}
+	}
+
+	/**
+	 * A read-only field with a picture in the file (usually a calculated one) has
+	 * a canvas of its own in the layer of pdf.js. It lies over what the app paints
+	 * and would still show the old value.
+	 */
+	#hideDrawn({ pageIndex, field }: PlacedAny): void {
+		this.#deps.view
+			.pageElement(pageIndex)
+			?.querySelector(`.annotationLayer [data-annotation-id="${field.id}"]`)
+			?.classList.add("is-painted");
+	}
+
 	/** Null = none on the page, or it was closed meanwhile. */
 	async #pageFields(
 		pdf: PDFDocumentProxy,
@@ -557,6 +578,7 @@ export class FormMode {
 			picture.className = "form-picture";
 			box.prepend(picture);
 		}
+		this.#hideDrawn(placed);
 		// Whole pixels, so that the text is as sharp as on the page.
 		picture.width = Math.max(1, Math.ceil(width * ratio));
 		picture.height = Math.max(1, Math.ceil(height * ratio));

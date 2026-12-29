@@ -444,6 +444,11 @@ label.checkbox {
 	border-width: 0 !important;
 }
 
+/* The app paints the value of the field itself (026). */
+.annotationLayer .is-painted {
+	visibility: hidden;
+}
+
 /* The document has its own picture of the note. */
 .annotationLayer .textAnnotation img[src$="annotation-noicon.svg"] {
 	display: none;

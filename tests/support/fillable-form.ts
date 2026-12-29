@@ -109,6 +109,8 @@ export interface FillableOptions {
 	readonly scripts?: boolean;
 	/** Also the older description of the form (XFA). */
 	readonly xfa?: boolean;
+	/** The total has a picture in the file: an empty white box. */
+	readonly pictured?: boolean;
 }
 
 /** What a script would do if it ran. */
@@ -119,6 +121,7 @@ async function build({
 	filled = false,
 	scripts = false,
 	xfa = false,
+	pictured = false,
 }: FillableOptions): Promise<PDFDocument> {
 	const doc = await PDFDocument.create();
 	doc.registerFontkit(fontkit);
@@ -332,6 +335,18 @@ async function build({
 			...moneyEvents,
 			C: script('AFSimple_Calculate("PRD", new Array ("pocet", "cena"));'),
 		},
+		...(pictured
+			? {
+					AP: {
+						N: context.register(
+							context.flateStream(
+								"1 g 0 0 100 22 re f 0.5 G 0.5 0.5 99 21 re S /Tx BMC EMC",
+								{ Type: "XObject", Subtype: "Form", BBox: [0, 0, 100, 22] },
+							),
+						),
+					},
+				}
+			: {}),
 	});
 	field("podpis", FILLABLE.signature, { FT: "Sig" });
 	if (scripts) {

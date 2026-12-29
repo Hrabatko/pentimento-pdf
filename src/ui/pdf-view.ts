@@ -61,6 +61,8 @@ export interface PdfViewCallbacks {
 	onFindResult(result: FindResult): void;
 	/** A page (0-based index) has just been drawn, or drawn again. */
 	onPageDrawn(pageIndex: number): void;
+	/** The layer pdf.js lays over the page (0-based index) is ready, or changed. */
+	onLayerDrawn(pageIndex: number): void;
 	/** Another document, or another state of it, has replaced the shown one. */
 	onDocumentChange(): void;
 }
@@ -813,7 +815,10 @@ export class PdfView {
 		);
 		this.eventBus.on(
 			"annotationlayerrendered",
-			(event: { pageNumber: number }) => this.keepLayerInert(event.pageNumber),
+			(event: { pageNumber: number }) => {
+				this.keepLayerInert(event.pageNumber);
+				this.callbacks.onLayerDrawn(event.pageNumber - 1);
+			},
 		);
 		this.eventBus.on("pagesinit", () => {
 			const jump = this.jumpWhenReady;
