@@ -4,7 +4,9 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
-Nothing yet.
+- After a line is edited, the words the change doesn't concern keep exactly their look: small capitals, shapes of digits, distances of letters and the spaces of a justified line.
+- Fixed: a line with a separate space of another size before it got larger or smaller after an edit.
+- Fixed: a page with thousands of pieces of text of zero size delayed text editing by several seconds.
 
 ### 1.4.0 – Filling in forms, a clearer way to hide data and security fixes (M22, M23)
 

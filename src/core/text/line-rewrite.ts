@@ -12,13 +12,18 @@ import {
 } from "./content-stream.ts";
 import type { Edit } from "./content-writer.ts";
 import type { FontInfo } from "./fonts.ts";
-import type { Matrix } from "./geometry.ts";
+import { type Matrix, multiply } from "./geometry.ts";
+import { keptCharacters } from "./text-change.ts";
 import {
 	firstWithLetters,
+	type Letter,
+	lettersOf,
 	type ShowRecord,
 	type TextLine,
 	type TextState,
 } from "./text-lines.ts";
+
+type Records = readonly [ShowRecord, ...ShowRecord[]];
 
 /** The new text: characters in the codes of one font, spaces as shifts. */
 export interface NewText {
@@ -30,12 +35,9 @@ export interface NewText {
 /**
  * How the new text of a line is drawn: like its first piece with letters.
  * Spaced-out letters are often written as shifts between them; the new text
- * gets them as spacing. `records` = the line, or its copy drawn over it.
+ * gets them as spacing.
  */
-export function drawingState(
-	records: readonly [ShowRecord, ...ShowRecord[]],
-	line: TextLine,
-): TextState {
+export function drawingState(records: Records, line: TextLine): TextState {
 	const ts = (firstWithLetters(records) ?? records[0]).textState;
 	return {
 		...ts,
@@ -44,22 +46,49 @@ export function drawingState(
 }
 
 /**
- * Text in the font's codes; null = the font lacks a character. `own` = codes
- * that take precedence (those of the edited line).
+ * The same for a copy of the line drawn over it: its own look, but the spacing
+ * of the line, for which the shifts between the letters are counted.
  */
+function copyState(records: Records, line: TextState): TextState {
+	const own = (firstWithLetters(records) ?? records[0]).textState;
+	// The size may be written differently (in the matrix).
+	const ratio = line.size === 0 ? 1 : own.size / line.size;
+	return {
+		...own,
+		charSpacing: line.charSpacing * ratio,
+		wordSpacing: line.wordSpacing * ratio,
+		scale: line.scale,
+	};
+}
+
+/**
+ * The text matrix of the new text: at the place where the line starts, with
+ * the size of its first letter. Spaces before it may have another one (finding
+ * Z-052); the transformation is the same in the whole line.
+ */
+export function startMatrix(records: Records): Matrix {
+	const [a, b, c, d] = (firstWithLetters(records) ?? records[0]).startTm;
+	const [, , , , e, f] = records[0].startTm;
+	return [a, b, c, d, e, f];
+}
+
+/** Text in the font's codes; null = the font lacks a character. */
 export function encodeWithFont(
 	font: FontInfo,
 	text: string,
-	own?: ReadonlyMap<string, number>,
 ): Uint8Array | null {
 	const codes: number[] = [];
 	for (const char of text) {
-		const code = own?.get(char) ?? font.encode(char);
+		const code = font.encode(char);
 		if (code === undefined) {
 			return null;
 		}
 		codes.push(code);
 	}
+	return codesToBytes(font, codes);
+}
+
+function codesToBytes(font: FontInfo, codes: readonly number[]): Uint8Array {
 	const out = new Uint8Array(codes.length * font.codeLength);
 	codes.forEach((code, i) => {
 		if (font.codeLength === 2) {
@@ -73,66 +102,190 @@ export function encodeWithFont(
 }
 
 /**
- * New text of a line in the font's codes. A font without a space (LaTeX writes
- * none, subsets often leave it out) isn't a reason for a fallback font: the
- * spaces are written as shifts, as wide as elsewhere in the line.
+ * Draws characters one after another and knows where the next one would be (in
+ * text units from the start). Moving elsewhere is written as a shift.
+ */
+class Pen {
+	readonly #font: FontInfo;
+	readonly #state: TextState;
+	readonly #items: Operand[] = [];
+	#codes: number[] = [];
+	#x = 0;
+
+	constructor(font: FontInfo, state: TextState) {
+		this.#font = font;
+		this.#state = state;
+	}
+
+	get x(): number {
+		return this.#x;
+	}
+
+	draw(code: number): void {
+		const { size, charSpacing, wordSpacing, scale } = this.#state;
+		const space = this.#font.codeLength === 1 && code === 32 ? wordSpacing : 0;
+		this.#codes.push(code);
+		this.#x +=
+			((this.#font.width(code) / 1000) * size + charSpacing + space) *
+			(scale / 100);
+	}
+
+	moveTo(x: number): void {
+		const unit = (this.#state.size * this.#state.scale) / 100000;
+		const shift = unit === 0 ? 0 : Math.round((this.#x - x) / unit);
+		if (shift !== 0) {
+			this.#endString();
+			this.#items.push({ kind: "number", value: shift });
+			this.#x -= shift * unit;
+		}
+	}
+
+	finish(): Operand[] {
+		this.#endString();
+		return this.#items;
+	}
+
+	#endString(): void {
+		if (this.#codes.length > 0) {
+			const bytes = codesToBytes(this.#font, this.#codes);
+			this.#items.push({ kind: "string", bytes });
+			this.#codes = [];
+		}
+	}
+}
+
+/** Letters that stay together, with the text they stand for. */
+interface Piece {
+	readonly text: string;
+	readonly letters: readonly [Letter, ...Letter[]];
+}
+
+/** Characters without any text belong to the one before them. */
+function piecesOf(letters: readonly Letter[]): Piece[] {
+	const pieces: Piece[] = [];
+	for (const letter of letters) {
+		const last = pieces.at(-1);
+		if (last !== undefined && (letter.text === "" || last.text === "")) {
+			const text = last.text + letter.text;
+			pieces[pieces.length - 1] = { text, letters: [...last.letters, letter] };
+		} else {
+			pieces.push({ text: letter.text, letters: [letter] });
+		}
+	}
+	return pieces;
+}
+
+/** The codes the line has for its characters, for choosing among them. */
+function codeFinder(
+	pieces: readonly Piece[],
+): (char: string, near: number, beside: number | null) => number | undefined {
+	const byText = new Map<string, Array<{ index: number; code: number }>>();
+	for (const [index, { text, letters }] of pieces.entries()) {
+		const { code } = letters[0];
+		if (code !== null && letters.length === 1) {
+			const known = byText.get(text) ?? [];
+			byText.set(text, known);
+			known.push({ index, code });
+		}
+	}
+	return (char, near, beside) => {
+		// A font may have more shapes of a character (small capitals, old-style
+		// digits) and usually keeps those of one kind together.
+		const distance = (item: { index: number; code: number }): number =>
+			beside === null
+				? Math.abs(item.index - near)
+				: Math.abs(item.code - beside);
+		const [first, ...rest] = byText.get(char) ?? [];
+		return first === undefined
+			? undefined
+			: rest.reduce((a, b) => (distance(b) < distance(a) ? b : a), first).code;
+	};
+}
+
+/**
+ * New text of a line in the font's codes, and its width; null = the font lacks
+ * a character. What the user didn't change keeps its shapes and distances
+ * (findings Z-050 and Z-051). A font without a space (LaTeX writes none,
+ * subsets often leave it out) isn't a reason for a fallback font: the spaces
+ * are written as shifts, as wide as elsewhere in the line.
  */
 export function encodeLine(
 	font: FontInfo,
 	text: string,
 	line: TextLine,
-): Operand[] | null {
-	const own = new Map<string, number>();
-	for (const { char, code } of line.records.flatMap(({ chars }) => chars)) {
-		if (char !== undefined && !own.has(char)) {
-			own.set(char, code);
-		}
+): { readonly items: Operand[]; readonly advance: number } | null {
+	const [firstRecord, ...others] = line.records;
+	if (firstRecord === undefined) {
+		return null;
 	}
-	const whole = encodeWithFont(font, text, own);
-	if (whole !== null) {
-		return [{ kind: "string", bytes: whole }];
+	const records: Records = [firstRecord, ...others];
+	const state = drawingState(records, line);
+	const [a, b] = multiply(startMatrix(records), firstRecord.ctm);
+	const pointsPerUnit = Math.hypot(a, b) || 1;
+	const pieces = piecesOf(lettersOf(records));
+	const ownCode = codeFinder(pieces);
+	/** Pieces by the place in the old text where they start. */
+	const byPlace = new Map<number, Piece & { readonly index: number }>();
+	let place = 0;
+	for (const [index, piece] of pieces.entries()) {
+		byPlace.set(place, { ...piece, index });
+		place += piece.text.length;
 	}
-	const items: Operand[] = [];
-	for (const [i, word] of text.split(" ").entries()) {
-		const bytes = encodeWithFont(font, word, own);
-		if (bytes === null) {
-			return null;
-		}
-		if (i > 0) {
-			items.push({ kind: "number", value: -1000 * line.spaceWidth });
-		}
-		if (bytes.length > 0) {
-			items.push({ kind: "string", bytes });
-		}
-	}
-	return items;
-}
+	const kept = keptCharacters(line.text, text);
+	const pen = new Pen(font, state);
+	/** The last kept piece: its start now, its old start, the end of its text. */
+	let last: { x: number; oldX: number; to: number } | null = null;
+	let near = 0;
+	let beside: number | null = null;
+	/** The next one starts as far from the last kept piece as the old one did. */
+	const nextX = (): number => {
+		const next = last === null ? undefined : byPlace.get(last.to)?.letters[0];
+		return last === null || next === undefined
+			? pen.x
+			: last.x + (next.x - last.oldX) / pointsPerUnit;
+	};
 
-/** Width of the encoded text (in text units). */
-export function advanceOf(
-	font: FontInfo,
-	items: readonly Operand[],
-	ts: TextState,
-): number {
-	let advance = 0;
-	const step = font.codeLength;
-	for (const item of items) {
-		if (item.kind === "number") {
-			advance -= (item.value / 1000) * ts.size;
-		}
-		if (item.kind !== "string") {
+	for (let i = 0; i < text.length; ) {
+		const old = kept[i] ?? -1;
+		const piece = byPlace.get(old);
+		if (
+			piece !== undefined &&
+			Array.from(piece.text, (_, j) => kept[i + j]).every(
+				(from, j) => from === old + j,
+			)
+		) {
+			const oldX = piece.letters[0].x;
+			const x = nextX();
+			for (const letter of piece.letters) {
+				pen.moveTo(x + (letter.x - oldX) / pointsPerUnit);
+				if (letter.code === null) {
+					pen.moveTo(x + (letter.end - oldX) / pointsPerUnit);
+				} else {
+					pen.draw(letter.code);
+				}
+				beside = letter.code;
+			}
+			last = { x, oldX, to: old + piece.text.length };
+			near = piece.index;
+			i += piece.text.length;
 			continue;
 		}
-		for (let i = 0; i + step <= item.bytes.length; i += step) {
-			const code =
-				step === 2
-					? ((item.bytes[i] ?? 0) << 8) | (item.bytes[i + 1] ?? 0)
-					: (item.bytes[i] ?? 0);
-			const space = step === 1 && code === 32 ? ts.wordSpacing : 0;
-			advance += (font.width(code) / 1000) * ts.size + ts.charSpacing + space;
+		pen.moveTo(nextX());
+		last = null;
+		const char = String.fromCodePoint(text.codePointAt(i) ?? 0);
+		const code: number | undefined =
+			ownCode(char, near, beside) ?? font.encode(char);
+		if (code !== undefined) {
+			pen.draw(code);
+		} else if (char === " ") {
+			pen.moveTo(pen.x + (line.spaceWidth * state.size * state.scale) / 100);
+		} else {
+			return null;
 		}
+		beside = char === " " ? null : (code ?? null);
+		i += char.length;
 	}
-	return advance * (ts.scale / 100);
+	return { items: pen.finish(), advance: pen.x };
 }
 
 export const setMatrix = (matrix: Matrix): string =>
@@ -240,20 +393,21 @@ export function rewriteLine(
 	const layers = [line.records, ...line.copies];
 	const rewritten = new Set(layers.flat().map((r) => r.operationIndex));
 
-	const write = (
-		records: readonly [ShowRecord, ...ShowRecord[]],
-		last: ShowRecord,
-	): string[] => {
+	const write = (records: Records, last: ShowRecord): string[] => {
 		if (newText === null) {
 			return [];
 		}
-		const [first] = records;
-		const state = drawingState(records, line);
+		const [first, ...rest] = line.records;
+		if (first === undefined) {
+			return [];
+		}
+		const own = drawingState([first, ...rest], line);
+		const state = records[0] === first ? own : copyState(records, own);
 		const { font, size } = state;
 		const other = font !== null && newText.font !== font;
 		return [
 			...stateChange(last.textState, state),
-			setMatrix(first.startTm),
+			setMatrix(startMatrix(records)),
 			...(other ? [setFont(newText.font, size)] : []),
 			draw(newText.items),
 			...(other ? [setFont(font, size)] : []),

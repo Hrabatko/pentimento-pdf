@@ -108,6 +108,24 @@ export interface ReadChar {
 	/** undefined = the font doesn't tell what character it is. */
 	readonly char: string | undefined;
 	readonly gap: number;
+	/** How far from the text line matrix the character starts and ends. */
+	readonly start: number;
+	readonly end: number;
+}
+
+/**
+ * A piece of the text of a line: a drawn character, or a space made by a shift
+ * (code = null). Their texts put together are the text of the line.
+ */
+export interface Letter {
+	/** Usually one character; some (a ligature "fi") stand for more. */
+	readonly text: string;
+	readonly code: number | null;
+	/** Index of the record that draws it. */
+	readonly record: number;
+	/** Where it starts and ends on the page. */
+	readonly x: number;
+	readonly end: number;
 }
 
 export interface TextLine {
@@ -201,14 +219,18 @@ function sizeOnPage(tm: Matrix, ctm: Matrix, size: number): number {
 	return size * Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2]));
 }
 
+interface ReadText
+	extends Pick<TextLine, "text" | "letterSpacing" | "spaceWidth"> {
+	/** Characters with a space made by the shift before them. */
+	readonly spaced: ReadonlySet<number>;
+}
+
 /**
  * Puts the characters of a line together; a wide shift between them is a
  * space. In a spaced-out text ("T I T L E") the shift is between all of them,
  * so only a wider one is a space.
  */
-function readText(
-	chars: readonly ReadChar[],
-): Pick<TextLine, "text" | "letterSpacing" | "spaceWidth"> {
+function readText(chars: readonly ReadChar[]): ReadText {
 	const narrowest = chars
 		.slice(1)
 		.reduce((least, { gap }) => Math.min(least, gap), Infinity);
@@ -217,6 +239,7 @@ function readText(
 			? narrowest
 			: 0;
 	const gaps: number[] = [];
+	const spaced = new Set<number>();
 	let text = "";
 	for (const [i, { char, gap }] of chars.entries()) {
 		const extra = gap - spacing;
@@ -228,6 +251,7 @@ function readText(
 		) {
 			text += " ";
 			gaps.push(extra);
+			spaced.add(i);
 		}
 		text += char ?? "";
 	}
@@ -235,12 +259,52 @@ function readText(
 	const usual = gaps.filter((gap) => gap <= 1);
 	return {
 		text,
+		spaced,
 		letterSpacing: spacing,
 		spaceWidth:
 			usual.length === 0
 				? USUAL_SPACE
 				: usual.reduce((sum, gap) => sum + gap, 0) / usual.length,
 	};
+}
+
+/** Characters of a line; the shifts between its pieces are measured too. */
+function charsOf(records: readonly ShowRecord[]): ReadChar[] {
+	return records.flatMap((record, i): readonly ReadChar[] => {
+		const previous = records[i - 1];
+		const [firstChar, ...rest] = record.chars;
+		if (previous === undefined || firstChar === undefined) {
+			return record.chars;
+		}
+		const [endX] = origin(previous.endTm, previous.ctm);
+		const [startX] = origin(record.startTm, record.ctm);
+		const unit = (effectiveSize(record) * record.textState.scale) / 100;
+		return [
+			{ ...firstChar, gap: unit === 0 ? 0 : (startX - endX) / unit },
+			...rest,
+		];
+	});
+}
+
+/** The pieces the text of a line consists of, with their places. */
+export function lettersOf(records: readonly ShowRecord[]): Letter[] {
+	const { spaced } = readText(charsOf(records));
+	const letters: Letter[] = [];
+	let index = 0;
+	for (const [i, { chars, lineTm, ctm }] of records.entries()) {
+		const at = (shift: number): number =>
+			origin(shifted(lineTm, shift), ctm)[0];
+		for (const { char = "", code, start, end } of chars) {
+			const x = at(start);
+			if (spaced.has(index)) {
+				const from = letters.at(-1)?.end ?? x;
+				letters.push({ text: " ", code: null, record: i, x: from, end: x });
+			}
+			letters.push({ text: char, code, record: i, x, end: at(end) });
+			index++;
+		}
+	}
+	return letters;
 }
 
 /** The same colour written as gray and as RGB is the same. */
@@ -398,18 +462,21 @@ export function collectShowRecords(
 					finish(endItem, end);
 				}
 				const gap = start === null ? 0 : advance - end;
+				const from = advance;
 				start ??= advance;
-				chars.push({
-					code,
-					char: font?.decode(code),
-					gap: gap === 0 ? 0 : gap / (size * horizontal),
-				});
 				if (font !== null) {
 					const space = length === 1 && code === 32 ? wordSpacing : 0;
 					advance +=
 						((font.width(code) / 1000) * size + charSpacing + space) *
 						horizontal;
 				}
+				chars.push({
+					code,
+					char: font?.decode(code),
+					gap: gap === 0 ? 0 : gap / (size * horizontal),
+					start: from,
+					end: advance,
+				});
 				end = advance;
 				endItem = itemIndex + 1;
 			}
@@ -648,6 +715,9 @@ function bboxOf(records: readonly ShowRecord[]): Box {
  */
 const FONT_MISSING: Message = message("reason.fontMissing");
 
+/** Text this small can't be seen, let alone twice (finding Z-055). */
+const NO_SIZE = 1e-6;
+
 /** Copies of a text are less than this apart (in font sizes). */
 const COPY_SHIFT = 0.2;
 
@@ -762,9 +832,11 @@ function joinCopies(records: readonly ShowRecord[]): DrawnText[] {
 	for (const record of records) {
 		const drawn = drawnText(record, record);
 		const text = record.text.trimEnd();
-		const original = record.undecodable
-			? undefined
-			: texts.original(text, drawn);
+		if (record.undecodable || drawn.size < NO_SIZE) {
+			result.push(drawn);
+			continue;
+		}
+		const original = texts.original(text, drawn);
 		if (original !== undefined) {
 			original.drawn.copies.push(record);
 			continue;
@@ -793,6 +865,10 @@ function joinLineCopies(lines: readonly TextLine[]): TextLine[] {
 			continue;
 		}
 		const drawn = drawnText(first, last);
+		if (drawn.size < NO_SIZE) {
+			result.push(line);
+			continue;
+		}
 		const text = line.text.replace(/\s+/g, "");
 		const found = line.records.some((record) => record.undecodable)
 			? undefined
@@ -811,10 +887,6 @@ function joinLineCopies(lines: readonly TextLine[]): TextLine[] {
 	return result;
 }
 
-/** The last piece of the line that isn't only spaces: they have no look. */
-const lastWithLetters = (group: readonly DrawnText[]): DrawnText | undefined =>
-	group.findLast(({ record }) => !isBlank(record));
-
 /**
  * Groups drawing records into lines. `crossed` finds vertical lines between
  * them.
@@ -825,10 +897,11 @@ export function groupLines(
 	fonts: (name: string) => FontInfo | null,
 ): TextLine[] {
 	const groups: DrawnText[][] = [];
+	/** The last piece of the line that isn't only spaces: they have no look. */
+	let written: DrawnText | undefined;
 	for (const drawn of joinCopies(records)) {
 		const current = groups.at(-1);
 		const last = current?.at(-1);
-		const written = lastWithLetters(current ?? []);
 		if (
 			current !== undefined &&
 			last !== undefined &&
@@ -839,6 +912,10 @@ export function groupLines(
 			current.push(drawn);
 		} else {
 			groups.push([drawn]);
+			written = undefined;
+		}
+		if (!isBlank(drawn.record)) {
+			written = drawn;
 		}
 	}
 	// Lines with only spaces are dropped. Text that is drawn but can't be
@@ -953,21 +1030,12 @@ function toLine(
 	fonts: (name: string) => FontInfo | null,
 ): TextLine {
 	const records = drawn.map(({ record }) => record);
-	const chars = records.flatMap((record, i): readonly ReadChar[] => {
-		const previous = records[i - 1];
-		const [firstChar, ...rest] = record.chars;
-		if (previous === undefined || firstChar === undefined) {
-			return record.chars;
-		}
-		const [endX] = origin(previous.endTm, previous.ctm);
-		const [startX] = origin(record.startTm, record.ctm);
-		const unit = (effectiveSize(record) * record.textState.scale) / 100;
-		return [
-			{ ...firstChar, gap: unit === 0 ? 0 : (startX - endX) / unit },
-			...rest,
-		];
-	});
-	const first = records[0];
+	const { text, letterSpacing, spaceWidth } = readText(charsOf(records));
+	// Spaces before the text may be of another size (finding Z-052).
+	const first = firstWithLetters(records);
+	const written = records.filter((record) => !isBlank(record));
+	const box = bboxOf(records);
+	const height = written.length === 0 ? box : bboxOf(written);
 	const fontName = first?.textState.font ?? null;
 	const font = fontName === null ? null : fonts(fontName);
 	let notEditable: Message | null = null;
@@ -984,9 +1052,11 @@ function toLine(
 	}
 	return {
 		index,
-		...readText(chars),
+		text,
+		letterSpacing,
+		spaceWidth,
 		notEditable,
-		bbox: bboxOf(records),
+		bbox: [box[0], height[1], box[2], height[3]],
 		fontSize: first === undefined ? 0 : effectiveSize(first),
 		style: font?.style ?? { serif: false, bold: false, italic: false },
 		records,

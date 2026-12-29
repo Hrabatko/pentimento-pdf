@@ -4,7 +4,9 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
-Zatím nic.
+- Po úpravě řádku si slova, kterých se změna netýká, nechají přesně svůj vzhled: kapitálky, tvary číslic, rozestupy písmen i mezery řádku zarovnaného do bloku.
+- Opraveno: řádek, před kterým stála samostatná jinak velká mezera, se po úpravě zvětšil nebo zmenšil podle ní.
+- Opraveno: stránka s tisíci kusy textu nulové velikosti na několik sekund zdržela úpravu textu.
 
 ### 1.4.0 – Vyplňování formulářů, přehlednější skrývání údajů a bezpečnostní opravy (M22, M23)
 

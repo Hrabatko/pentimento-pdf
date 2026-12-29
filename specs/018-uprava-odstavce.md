@@ -1,6 +1,6 @@
 # 018 – Úprava odstavce
 
-- **Stav:** pripraveno
+- **Stav:** rozpracovano
 - **Priorita:** P1
 - **Závisí na:** 006 (přepsání textu, etapa 1), 007 (text ve vnořených objektech), 009 (Zpět/Znovu ukáže změnu)
 
@@ -112,3 +112,10 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - 2026-12-24 (rozhodnutí vlastníka): s touto specifikací se opraví i Z-050 a Z-051 (nezměněné části řádku si nechají původní tvary znaků a rozestupy; udělat jako první, odstavec na tom staví), Z-052, Z-055 a Z-049 (upozornění na řádek přes okraj stránky; chování potvrdí vlastník).
 
 2026-12-24 (rozhodnutí vlastníka): stavba se zatím odkládá; nejdřív se dohání základ, který mají lepší aplikace (viz roadmapa v [`README.md`](README.md)). Specifikace zůstává schválená.
+
+2026-12-29 (rozhodnutí vlastníka): stavba začala. Dávky: (1) nezměněná slova v řádku zůstanou, jak byla (Z-050 až Z-052, Z-055), rozpoznání a orámování odstavce; (2) úprava se zalamováním a zachováním formátu slov; (3) zarovnání do bloku, spojovníky, seznamy, upozornění na překryv.
+
+2026-12-29 (technické poznámky, dávka 1):
+
+- Starý a nový text se porovnají po slovech a uvnitř změněných slov po písmenech (`text-change.ts`). Co zůstalo, zapíše se původními kódy znaků a s původními rozestupy; nové znaky berou tvar podle sousedního písmene.
+- Náhradní písmo u úpravy řádku dál platí pro celý řádek, jak je schváleno v [006](006-prepsani-textu.md); jen dotčené slovo se jím zapíše až v odstavci.

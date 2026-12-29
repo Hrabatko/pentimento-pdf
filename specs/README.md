@@ -42,7 +42,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 015 | [Více dokumentů v záložkách](015-zalozky.md)                               | pripraveno              | P2       |
 | 016 | [Zveřejnění (GitHub a Microsoft Store)](016-zverejneni.md)                 | hotovo                  | P2       |
 | 017 | [Viditelné neuložené změny](017-neulozene-zmeny.md)                        | hotovo                  | P2       |
-| 018 | [Úprava odstavce](018-uprava-odstavce.md)                                  | pripraveno              | P1       |
+| 018 | [Úprava odstavce](018-uprava-odstavce.md)                                  | rozpracovano            | P1       |
 | 019 | [Obrázky do PDF](019-obrazky-do-pdf.md)                                    | hotovo                  | P2       |
 | 020 | [Přidání nového textu](020-pridani-textu.md)                               | hotovo                  | P2       |
 | 021 | [Vlastnosti dokumentu a skryté údaje](021-vlastnosti-dokumentu.md)         | hotovo                  | P2       |
@@ -288,3 +288,5 @@ Pravidlo pro novinky: každá patří k jedné ze tří věcí – opravit, vypl
 4. Zvýraznění a poznámky, převod do Wordu a tvorba formulářových polí – poptávané, ale mimo záměr projektu.
 
 Tisk se v podkladech objevuje málo; lidé ho nejspíš berou jako samozřejmost.
+
+2026-12-29 (rozhodnutí vlastníka): staví se úprava odstavce (018, milník M5), která se odkládala nejdéle. Pořadí funkcí z průzkumu z téhož dne se rozhodne po ní.

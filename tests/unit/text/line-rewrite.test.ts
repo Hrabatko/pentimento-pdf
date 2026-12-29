@@ -393,12 +393,154 @@ describe("písmo s více podobami stejného znaku (např. kapitálky)", () => {
 		}
 	});
 
+	it("slova, která se nezměnila, si nechají svou podobu (Z-050)", async () => {
+		const bytes = await smallCapitals(
+			"BT /F1 12 Tf 50 300 Td (ab CD ef AB cd)Tj ET",
+		);
+		const result = value(
+			await replaceTextLine(bytes, 0, 0, "ab cd fe ab cda", loadFallback),
+		);
+		assert.equal(result.usedFallbackFont, false);
+		const written = (await contentParts(result.bytes, 0)).join("\n");
+		// ab CD fe AB cda: the new letters look like those next to them.
+		assert.match(written, /<616220434420666520414220636461> Tj/);
+	});
+
 	it("znak, který v řádku není, dostane v dokumentu nejčastější podobu", async () => {
 		const bytes = await smallCapitals(content);
 		const result = value(
 			await replaceTextLine(bytes, 0, 0, "ef", loadFallback),
 		);
 		assert.match((await contentParts(result.bytes, 0)).join("\n"), /<6566> Tj/);
+	});
+});
+
+describe("slova, která se nezměnila, zůstanou, jak byla (Z-051)", () => {
+	/** Distances between the starts of neighbouring letters of a text. */
+	const steps = (chars: readonly DrawnChar[], text: string): number[] => {
+		const from = chars.indexOf(place(chars, text));
+		const word = chars.slice(from, from + text.length);
+		return word.slice(1).map(({ x }, i) => x - (word[i]?.x ?? 0));
+	};
+	function assertSameSteps(
+		after: readonly DrawnChar[],
+		before: readonly DrawnChar[],
+		text: string,
+	): void {
+		const [now, old] = [steps(after, text), steps(before, text)];
+		assert.ok(
+			now.every((step, i) => Math.abs(step - (old[i] ?? 0)) < 0.02),
+			`rozestupy v „${text}“: ${old} → ${now}`,
+		);
+	}
+	const TITLE = "[(R) -300 (O) -300 (Z) -300 (T) -300 (A) -300 (H)]TJ";
+
+	it("roztažené slovo uprostřed řádku a vyrovnané dvojice písmen", async () => {
+		const bytes = await page(
+			`BT /F1 12 Tf 50 300 Td (Zde )Tj ${TITLE} [( T) 120 (AVA) 80 (T konec)]TJ ET`,
+		);
+		const before = await drawnChars(bytes);
+		for (const [newText, drawn, kept] of [
+			[
+				"Tady R O Z T A H TAVAT konec",
+				"Tady ROZTAH TAVAT konec",
+				"ROZTAH TAVAT konec",
+			],
+			[
+				"Zde R O Z T A H TAVAT a dost",
+				"Zde ROZTAH TAVAT a dost",
+				"Zde ROZTAH TAVAT ",
+			],
+			["Zde R O Z T A H slovo konec", "Zde ROZTAH slovo konec", "Zde ROZTAH "],
+		] as const) {
+			const { bytes: edited } = await replace(
+				bytes,
+				0,
+				"Zde R O Z T A H TAVAT konec",
+				newText,
+			);
+			const after = await drawnChars(edited);
+			assert.equal(textOf(after), drawn);
+			assertSameSteps(after, before, kept);
+		}
+	});
+
+	it("řádek zarovnaný do bloku: mezery mezi slovy zůstanou", async () => {
+		const bytes = await page(
+			"BT /F1 12 Tf 50 300 Td [(jedna) -900 (dva) -900 (tri) -900 (ctyri)]TJ ET",
+		);
+		const before = await drawnChars(bytes);
+		const { bytes: edited } = await replace(
+			bytes,
+			0,
+			"jedna dva tri ctyri",
+			"jedna dva pet ctyri",
+		);
+		const after = await drawnChars(edited);
+		assertSamePlace(place(after, "dva"), place(before, "dva"));
+		assertSamePlace(place(after, "pet"), place(before, "tri"));
+		const gap = (chars: readonly DrawnChar[], a: string, b: string): number =>
+			place(chars, b).x - (placeOf(chars, a)?.end.end ?? 0);
+		assert.ok(
+			Math.abs(gap(after, "pet", "ctyri") - gap(before, "tri", "ctyri")) < 0.02,
+		);
+	});
+
+	it("každé slovo zapsané zvlášť a trochu jinak: nic neuskočí", async () => {
+		const content =
+			"BT /F1 12 Tf 1 0 0 1 50 300 Tm (jedna )Tj 0.2 Tc 1 0 0 1 86 300 Tm (dva )Tj 0 Tc 98 Tz 1 0 0 1 112 300 Tm (tri )Tj 1 0 0 1 131 300 Tm (ctyri)Tj ET";
+		const bytes = await page(content);
+		const before = await drawnChars(bytes);
+		const { bytes: edited } = await replace(
+			bytes,
+			0,
+			"jedna dva tri ctyri",
+			"jedna dva tri pet",
+		);
+		const after = await drawnChars(edited);
+		for (const word of ["jedna", "dva", "tri"]) {
+			assertSamePlace(place(after, word), place(before, word));
+		}
+		assertSamePlace(place(after, "pet"), place(before, "ctyri"));
+	});
+
+	it("obě vrstvy napodobeného tučného písma mají stejné rozestupy", async () => {
+		const bytes = await page(
+			`BT /F1 12 Tf 50 300 Td (Zde )Tj ${TITLE} ET BT /F1 1 Tf 12 0 0 12 50.3 300 Tm (Zde )Tj ${TITLE} ET`,
+		);
+		const text = "Zde R O Z T A H";
+		assert.deepEqual(
+			(await lines(bytes, 0)).map((line) => line.text),
+			[text],
+		);
+		const { bytes: edited } = await replace(bytes, 0, text, `X${text}`);
+		const after = await drawnChars(edited);
+		const half = after.length / 2;
+		assert.equal(half, 11);
+		for (let i = 0; i < half; i++) {
+			const shift: number = (after[half + i]?.x ?? 0) - (after[i]?.x ?? 0);
+			assert.ok(Math.abs(shift - 0.3) < 0.02, `${i}: ${shift}`);
+		}
+	});
+});
+
+describe("řádek, který začíná jinak velkou mezerou (Z-052)", () => {
+	it("nový text má velikost písmen, ne té mezery", async () => {
+		const bytes = await page(
+			"BT /F1 1 Tf 30 0 0 30 50 300 Tm ( )Tj 12 0 0 12 58.34 300 Tm (Nadpis)Tj ET",
+		);
+		const [line] = await lines(bytes, 0);
+		assert.ok(line);
+		assert.equal(line.text, " Nadpis");
+		assert.ok(Math.abs(line.fontSize - 12) < 0.01);
+		assert.ok(line.bbox[3] - line.bbox[1] < 15, "výška rámečku");
+		const { bytes: edited } = await replace(bytes, 0, " Nadpis", " Nadpisy");
+		const chars = await drawnChars(edited);
+		assert.ok(chars.every(({ size }) => Math.abs(size - 12) < 0.01));
+		assertSamePlace(
+			place(chars, "Nadpisy"),
+			place(await drawnChars(bytes), "Nadpis"),
+		);
 	});
 });
 
@@ -551,6 +693,49 @@ function randomContent(random: (limit: number) => number): string {
 }
 
 describe("náhodně složený obsah", () => {
+	it("po připsání znaku zůstanou původní písmena řádku, jak byla", async () => {
+		let checked = 0;
+		for (let seed = 1; seed <= 60; seed++) {
+			const random = randomFrom(seed + 1000);
+			const content = randomContent(random);
+			const bytes = await page(content);
+			const before = await drawnChars(bytes);
+			const all = await lines(bytes, 0);
+			const line = all[random(all.length)];
+			assert.ok(line);
+			const atEnd = random(2) === 0;
+			const newText = atEnd ? `${line.text}X` : `X${line.text}`;
+			const result = value(
+				await replaceTextLine(bytes, 0, line.index, newText, () =>
+					Promise.reject(new Error("náhradní písmo není potřeba")),
+				),
+			);
+			const after = await drawnChars(result.bytes);
+			const label = `seed ${seed}, „${line.text}“ → „${newText}“\n${content}`;
+			// Spaces made by a shift aren't drawn; those at the ends are.
+			const drawn = (text: string): string => text.replaceAll(" ", "");
+			const find = (chars: readonly DrawnChar[]): DrawnChar[] => {
+				const visible = chars.filter(({ char }) => char.trim() !== "");
+				const at = textOf(visible).indexOf(drawn(line.text));
+				assert.ok(at !== -1, label);
+				return visible.slice(at, at + drawn(line.text).length);
+			};
+			const [old, now] = [find(before), find(after)];
+			const shift = (now[0]?.x ?? 0) - (old[0]?.x ?? 0);
+			assert.ok(atEnd ? Math.abs(shift) < 0.05 : shift > 1, label);
+			for (const [i, char] of old.entries()) {
+				const moved = (now[i]?.x ?? 0) - char.x;
+				assert.ok(
+					Math.abs(moved - shift) < 0.05 &&
+						Math.abs((now[i]?.y ?? 0) - char.y) < 0.6,
+					`${char.char}: ${moved} místo ${shift}\n${label}`,
+				);
+				checked++;
+			}
+		}
+		assert.ok(checked > 300);
+	});
+
 	it("po úpravě libovolného řádku se ostatní text nepohne a nezmění barvu", async () => {
 		for (let seed = 1; seed <= 60; seed++) {
 			const random = randomFrom(seed);

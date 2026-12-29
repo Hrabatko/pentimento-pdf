@@ -24,11 +24,11 @@ import {
 	overflow,
 } from "./geometry.ts";
 import {
-	advanceOf,
 	drawingState,
 	encodeLine,
 	type NewText,
 	rewriteLine,
+	startMatrix,
 } from "./line-rewrite.ts";
 import { removeOldDescriptions } from "./text-descriptions.ts";
 import type { TextState } from "./text-lines.ts";
@@ -280,11 +280,11 @@ export async function replaceTextLine(
 		const ts = drawingState([first, ...rest], line);
 		const fontName = ts.font ?? "";
 		const font = fonts.get(fontName) ?? null;
-		const items = font === null ? null : encodeLine(font, text, line);
+		const encoded = font === null ? null : encodeLine(font, text, line);
 		let advance = 0;
-		if (font !== null && items !== null) {
-			written = { font: fontName, items };
-			advance = advanceOf(font, items, ts);
+		if (encoded !== null) {
+			written = { font: fontName, items: encoded.items };
+			advance = encoded.advance;
 		} else {
 			usedFallbackFont = true;
 			doc.registerFontkit(fontkit);
@@ -301,7 +301,11 @@ export async function replaceTextLine(
 					[...text].length * ts.charSpacing) *
 				(ts.scale / 100);
 		}
-		newBox = textBox(multiply(first.startTm, first.ctm), advance, ts);
+		newBox = textBox(
+			multiply(startMatrix([first, ...rest]), first.ctm),
+			advance,
+			ts,
+		);
 		const boundary = unit.form?.clip ?? null;
 		mayBeClipped =
 			(boundary !== null && overflow(newBox, boundary) > 0.5) ||
