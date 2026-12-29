@@ -4,6 +4,10 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.4.0 – Filling in forms, a clearer way to hide data and security fixes (M22, M23)
+
 - Forms with fillable fields can be filled in right in the program: just click a field and type, tick a box or choose from a list. After saving, the data are also seen in other programs.
 - Fields to fill in have a light colour on the screen and the required ones a red border; the colour can be turned off in "⋯ → Highlight form fields".
 - Undo and Redo go through the filled-in fields one by one and show where it happened.

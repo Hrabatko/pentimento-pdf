@@ -2,7 +2,8 @@
 // document (a quote from the fictional company Contoso for "Client A", Czech
 // and English) and takes screenshots of the real program with it at 1366×768
 // — hiding personal data (in a made-up agreement) and the finished copy,
-// rewriting text, adding text, images to PDF, viewing, splitting, dark mode.
+// filling in a form, rewriting text, adding text, images to PDF, viewing,
+// splitting, dark mode.
 // The numbers give the order in the Store. No personal data: only placeholder
 // names (CLAUDE.md). Output: release/store/screenshots/.
 // Usage: npm.cmd run store:screenshots (builds the app first).
@@ -10,7 +11,16 @@ import { mkdir, mkdtemp, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import fontkit from "@cantoo/fontkit";
-import { PDFDocument, type PDFFont, type PDFPage, rgb } from "@cantoo/pdf-lib";
+import {
+	PDFDocument,
+	type PDFField,
+	type PDFFont,
+	PDFHexString,
+	PDFName,
+	type PDFPage,
+	PDFString,
+	rgb,
+} from "@cantoo/pdf-lib";
 import { _electron as electron, type Page } from "@playwright/test";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -40,6 +50,34 @@ interface DemoText {
 	readonly page3: readonly string[];
 	/** A made-up agreement full of data to hide (027). */
 	readonly agreement: Agreement;
+	/** A made-up order form (026). */
+	readonly order: Order;
+}
+
+interface Order {
+	readonly file: string;
+	readonly title: string;
+	readonly name: string;
+	readonly email: string;
+	readonly delivery: string;
+	readonly deliveries: readonly [string, string];
+	readonly date: string;
+	readonly dates: readonly [string, string, string];
+	/** Heads of the columns: item, quantity, price, total. */
+	readonly columns: readonly [string, string, string, string];
+	readonly items: readonly OrderItem[];
+	readonly total: string;
+	/** Arguments of Acrobat's AFNumber_Format: how amounts are written. */
+	readonly money: string;
+	readonly filled: { readonly name: string; readonly email: string };
+}
+
+interface OrderItem {
+	readonly name: string;
+	readonly price: string;
+	readonly priceText: string;
+	/** Typed into the form. */
+	readonly quantity: string;
 }
 
 interface Agreement {
@@ -125,6 +163,34 @@ const DEMO: Record<Language, DemoText> = {
 			name: "Jana Nováková",
 			company: "Contoso s.r.o.",
 		},
+		order: {
+			file: "objednavka-contoso.pdf",
+			title: "Objednávka tiskovin",
+			name: "Jméno a příjmení",
+			email: "E-mail",
+			delivery: "Doručení",
+			deliveries: ["kurýrem", "osobní odběr"],
+			date: "Termín dodání",
+			dates: ["do 2 týdnů", "do 4 týdnů", "do 6 týdnů"],
+			columns: ["Položka", "Kusů", "Cena za kus", "Celkem"],
+			items: [
+				{
+					name: "Katalog A4, barevný",
+					price: "35",
+					priceText: "35 Kč",
+					quantity: "120",
+				},
+				{
+					name: "Vizitky, sada 100 ks",
+					price: "290",
+					priceText: "290 Kč",
+					quantity: "3",
+				},
+			],
+			total: "Celkem k úhradě",
+			money: '0, 3, 0, 0, " K\\u010d", false',
+			filled: { name: "Jana Nováková", email: "jana.novakova@example.com" },
+		},
 	},
 	en: {
 		file: "quote-contoso.pdf",
@@ -190,6 +256,34 @@ const DEMO: Record<Language, DemoText> = {
 			],
 			name: "Jane Smith",
 			company: "Contoso Ltd.",
+		},
+		order: {
+			file: "order-contoso.pdf",
+			title: "Print order form",
+			name: "Full name",
+			email: "Email",
+			delivery: "Delivery",
+			deliveries: ["by courier", "pick up"],
+			date: "Deliver within",
+			dates: ["2 weeks", "4 weeks", "6 weeks"],
+			columns: ["Item", "Quantity", "Unit price", "Total"],
+			items: [
+				{
+					name: "Catalogue A4, colour",
+					price: "1.5",
+					priceText: "GBP 1.50",
+					quantity: "120",
+				},
+				{
+					name: "Business cards, pack of 100",
+					price: "12",
+					priceText: "GBP 12.00",
+					quantity: "3",
+				},
+			],
+			total: "Total to pay",
+			money: '2, 0, 0, 0, "GBP ", true',
+			filled: { name: "Jane Smith", email: "jane.smith@example.com" },
 		},
 	},
 };
@@ -303,6 +397,140 @@ async function agreementDocument(language: Language): Promise<Uint8Array> {
 	const y = lines(page, regular, parties, 695);
 	lines(page, regular, text, y - 16);
 	return doc.save();
+}
+
+/** Fields of the order form; the program calls them by these names. */
+const ORDER_FIELDS = {
+	name: "name",
+	email: "email",
+	delivery: "delivery",
+	date: "date",
+	quantity: (index: number) => `quantity${index}`,
+	price: (index: number) => `price${index}`,
+	itemTotal: (index: number) => `total${index}`,
+	total: "total",
+	courier: "courier",
+	pickUp: "pickup",
+} as const;
+
+/** An empty form with totals the program calculates (026). */
+async function orderDocument(language: Language): Promise<Uint8Array> {
+	const text = DEMO[language].order;
+	const { doc, regular, bold, header } = await companyPaper();
+	const { context } = doc;
+	const page = doc.addPage(A4);
+	header(page, text.title);
+	const form = doc.getForm();
+	const write = (value: string, x: number, y: number, font = regular): void =>
+		page.drawText(value, { x, y, size: 11, font });
+	const place = (x: number, y: number, width: number) => ({
+		x,
+		y: y - 7,
+		width,
+		height: 22,
+		font: regular,
+		borderWidth: 1,
+		borderColor: rgb(0.6, 0.6, 0.6),
+	});
+	const textField = (id: string, x: number, y: number, width: number) => {
+		const field = form.createTextField(id);
+		field.addToPage(page, place(x, y, width));
+		field.setFontSize(11);
+		return field;
+	};
+
+	write(text.name, 60, 692);
+	textField(ORDER_FIELDS.name, 190, 692, 345).enableRequired();
+	write(text.email, 60, 662);
+	textField(ORDER_FIELDS.email, 190, 662, 345).enableRequired();
+	write(text.delivery, 60, 632);
+	const delivery = form.createRadioGroup(ORDER_FIELDS.delivery);
+	for (const [index, state] of [
+		ORDER_FIELDS.courier,
+		ORDER_FIELDS.pickUp,
+	].entries()) {
+		const x = 192 + index * 130;
+		delivery.addOptionToPage(state, page, {
+			x,
+			y: 629,
+			width: 14,
+			height: 14,
+			borderWidth: 1,
+			borderColor: rgb(0.4, 0.4, 0.4),
+		});
+		write(text.deliveries[index] ?? "", x + 22, 632);
+	}
+	write(text.date, 60, 602);
+	const date = form.createDropdown(ORDER_FIELDS.date);
+	date.addOptions([...text.dates]);
+	date.addToPage(page, place(190, 602, 160));
+	date.setFontSize(11);
+
+	const columns = [60, 270, 345, 440] as const;
+	for (const [index, name] of text.columns.entries()) {
+		write(name, columns[index] ?? 0, 564, bold);
+	}
+	page.drawLine({
+		start: { x: 60, y: 556 },
+		end: { x: 535, y: 556 },
+		thickness: 0.5,
+	});
+	const script = (code: string) => ({
+		S: "JavaScript",
+		JS: PDFHexString.fromText(code),
+	});
+	const calculated: PDFField[] = [];
+	/** Written the way Acrobat writes it; the program reads it, never runs it. */
+	const amount = (id: string, x: number, y: number, formula?: string) => {
+		const field = textField(id, x, y, 95);
+		field.setAlignment(2);
+		field.enableReadOnly();
+		field.acroField.dict.set(
+			PDFName.of("AA"),
+			context.obj({
+				F: script(`AFNumber_Format(${text.money});`),
+				K: script(`AFNumber_Keystroke(${text.money});`),
+				...(formula === undefined ? {} : { C: script(formula) }),
+			}),
+		);
+		if (formula !== undefined) {
+			calculated.push(field);
+		}
+		return field;
+	};
+	const prices = text.items.map(({ name, price, priceText }, index) => {
+		const y = 534 - index * 28;
+		write(name, 60, y);
+		textField(ORDER_FIELDS.quantity(index), 270, y, 60).setAlignment(2);
+		const field = amount(ORDER_FIELDS.price(index), 338, y);
+		field.setText(priceText);
+		const factors = [ORDER_FIELDS.quantity(index), ORDER_FIELDS.price(index)];
+		amount(
+			ORDER_FIELDS.itemTotal(index),
+			440,
+			y,
+			`AFSimple_Calculate("PRD", new Array ("${factors.join('", "')}"));`,
+		);
+		return { field, price };
+	});
+	write(text.total, 60, 476, bold);
+	const totals = text.items.map((_, index) => ORDER_FIELDS.itemTotal(index));
+	amount(
+		ORDER_FIELDS.total,
+		440,
+		476,
+		`AFSimple_Calculate("SUM", new Array ("${totals.join('", "')}"));`,
+	);
+	form.acroForm.dict.set(
+		PDFName.of("CO"),
+		context.obj(calculated.map(({ ref }) => ref)),
+	);
+	form.updateFieldAppearances(regular);
+	// The value is a plain number, only its picture has the currency.
+	for (const { field, price } of prices) {
+		field.acroField.dict.set(PDFName.of("V"), PDFString.of(price));
+	}
+	return doc.save({ updateFieldAppearances: false });
 }
 
 async function demoDocument(language: Language): Promise<Uint8Array> {
@@ -509,6 +737,32 @@ async function hidingShots(language: Language, folder: string): Promise<void> {
 	await opened.app.close();
 }
 
+/** Filling in a form (026): the totals are calculated by the program. */
+async function formShot(language: Language, folder: string): Promise<void> {
+	const { file, dates, items, filled } = DEMO[language].order;
+	const path = join(folder, file);
+	await writeFile(path, await orderDocument(language));
+	const { app, page } = await launch(language, path);
+	const field = (label: string) =>
+		page.locator(".form-layer").getByLabel(label, { exact: true });
+	await field(ORDER_FIELDS.name).fill(filled.name);
+	await field(`${ORDER_FIELDS.delivery}: ${ORDER_FIELDS.courier}`).click();
+	await field(ORDER_FIELDS.date).selectOption(dates[1]);
+	for (const [index, { quantity }] of items.entries()) {
+		await field(ORDER_FIELDS.quantity(index)).fill(quantity);
+		await page.keyboard.press("Tab");
+	}
+	// The last one stays being typed.
+	await field(ORDER_FIELDS.email).click();
+	await page.keyboard.type(filled.email);
+	await page.waitForTimeout(800);
+	await shot(page, language, "3-fill-form");
+	// The filled-in form isn't saved: end without the question about it.
+	await app
+		.evaluate(({ app: program }) => program.exit(0))
+		.catch(() => undefined);
+}
+
 /** The copy is written a moment after the dialog closes. */
 async function waitForFile(path: string): Promise<void> {
 	for (let attempt = 0; attempt < 100; attempt++) {
@@ -533,7 +787,7 @@ for (const language of ["cs", "en"] as const) {
 	await writeFile(file, await demoDocument(language));
 
 	const { app, page } = await launch(language, file);
-	await shot(page, language, "6-viewing");
+	await shot(page, language, "7-viewing");
 	await page.getByRole("button", { name: label.editText }).click();
 	await page
 		.locator('.page[data-page-number="1"] .textLayer span')
@@ -543,7 +797,7 @@ for (const language of ["cs", "en"] as const) {
 	const field = page.getByLabel(label.editor);
 	await field.fill(text.totalEdited);
 	await page.waitForTimeout(400);
-	await shot(page, language, "3-edit-text");
+	await shot(page, language, "4-edit-text");
 	await page.keyboard.press("Escape");
 	// Adding text (020): a name written next to a form line.
 	await page.getByRole("button", { name: label.addText }).click();
@@ -563,7 +817,7 @@ for (const language of ["cs", "en"] as const) {
 	);
 	await page.keyboard.type(text.signName);
 	await page.waitForTimeout(400);
-	await shot(page, language, "4-add-text");
+	await shot(page, language, "5-add-text");
 	// Esc cancels the field, then Add text; the edit mode is turned off below.
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
@@ -572,13 +826,13 @@ for (const language of ["cs", "en"] as const) {
 	await page.getByRole("menuitem", { name: label.split, exact: true }).click();
 	await page.getByRole("dialog", { name: label.splitTitle }).waitFor();
 	await page.waitForTimeout(400);
-	await shot(page, language, "7-split");
+	await shot(page, language, "8-split");
 	await page.keyboard.press("Escape");
 	await page.getByRole("button", { name: label.more }).click();
 	await page.getByRole("menuitemradio", { name: label.dark }).click();
 	await page.keyboard.press("Escape");
 	await page.waitForTimeout(800);
-	await shot(page, language, "8-dark");
+	await shot(page, language, "9-dark");
 	// Images to PDF (019): the created document, whole pages, in light mode.
 	await page.getByRole("button", { name: label.more }).click();
 	await page.getByRole("menuitemradio", { name: label.light }).click();
@@ -590,11 +844,12 @@ for (const language of ["cs", "en"] as const) {
 	await page.waitForTimeout(1500);
 	await page.keyboard.press("Control+0");
 	await page.waitForTimeout(1200);
-	await shot(page, language, "5-images");
+	await shot(page, language, "6-images");
 	// The new document isn't saved: end without the question about changes.
 	await app
 		.evaluate(({ app: program }) => program.exit(0))
 		.catch(() => undefined);
 	await hidingShots(language, documents);
+	await formShot(language, documents);
 }
 console.log(`Snímky pro Microsoft Store: ${OUT}`);

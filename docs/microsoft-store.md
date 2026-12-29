@@ -34,22 +34,21 @@ Jak dostat Pentimento PDF do Microsoft Storu (specifikace [016](../specs/016-zve
 
 Snímky vytvoří `npm.cmd run store:screenshots` (`scripts/store-screenshots.ts`): sestaví program, vytvoří smyšlený ukázkový dokument (nabídka firmy Contoso pro „Klienta A“, česky i anglicky — žádné osobní údaje) a vyfotí skutečný program v rozlišení 1366 × 768 do `release\store\screenshots\`:
 
-| Soubor                                          | Co ukazuje                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------ |
-| `cs-1-hide-data.png` / `en-1-hide-data.png`     | „Skrýt citlivé údaje“ — smyšlená smlouva s vyznačenými údaji |
-| `cs-2-hidden-copy.png` / `en-2-hidden-copy.png` | hotová kopie téže smlouvy se štítky místo údajů              |
-| `cs-3-edit-text.png` / `en-3-edit-text.png`     | režim „Upravit text“ — přepis celkové ceny                   |
-| `cs-4-add-text.png` / `en-4-add-text.png`       | „Přidat text“ — jméno vepsané do řádku formuláře             |
-| `cs-5-images.png` / `en-5-images.png`           | PDF z obrázků — tři vyfocené účtenky (smyšlené)              |
-| `cs-6-viewing.png` / `en-6-viewing.png`         | otevřený dokument s náhledy stránek                          |
-| `cs-7-split.png` / `en-7-split.png`             | dialog „Rozdělit dokument“                                   |
-| `cs-8-dark.png` / `en-8-dark.png`               | tmavý režim                                                  |
+| Soubor                                          | Co ukazuje                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------- |
+| `cs-1-hide-data.png` / `en-1-hide-data.png`     | „Skrýt citlivé údaje“ — smyšlená smlouva s vyznačenými údaji    |
+| `cs-2-hidden-copy.png` / `en-2-hidden-copy.png` | hotová kopie téže smlouvy se štítky místo údajů                 |
+| `cs-3-fill-form.png` / `en-3-fill-form.png`     | vyplněná smyšlená objednávka se součtem, který spočítal program |
+| `cs-4-edit-text.png` / `en-4-edit-text.png`     | režim „Upravit text“ — přepis celkové ceny                      |
+| `cs-5-add-text.png` / `en-5-add-text.png`       | „Přidat text“ — jméno vepsané do řádku formuláře                |
+| `cs-6-images.png` / `en-6-images.png`           | PDF z obrázků — tři vyfocené účtenky (smyšlené)                 |
+| `cs-7-viewing.png` / `en-7-viewing.png`         | otevřený dokument s náhledy stránek                             |
+| `cs-8-split.png` / `en-8-split.png`             | dialog „Rozdělit dokument“                                      |
+| `cs-9-dark.png` / `en-9-dark.png`               | tmavý režim                                                     |
 
-Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí). U příští verze stačí příkaz spustit znovu. Pořadí a texty se skrytím údajů na prvním místě jsou od 2026-12-27 (dřív byl první přepis textu).
+Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí). U příští verze stačí příkaz spustit znovu. Pořadí a texty se skrytím údajů na prvním místě jsou od 2026-12-27 (dřív byl první přepis textu); vyplněný formulář je třetí od verze 1.4.0 (Store dovolí nejvýš 10 snímků na jazyk).
 
 Čtyři z těchto snímků (česky i anglicky) jsou i v README, ve složce `docs/images/` pod jmény bez čísla. Když se vzhled programu znatelně změní, zkopírovat je tam znovu. Jiné obrázky kontrola před zveřejněním (`scripts/public-check.ts`) nepustí.
-
-Věty o vyplňování formulářů a o skriptech patří až k verzi 1.4.0 (026); dřív je do Storu nevkládat.
 
 ## Texty do Storu — čeština
 
@@ -93,6 +92,8 @@ Skryjte citlivé údaje, než PDF pošlete dál nebo dáte AI. Přepište text, 
 - Úplně offline, bez účtů a telemetrie
 
 **Klíčová slova** (nejvýš 7, každé do 30 znaků): upravit PDF, přepsat text v PDF, začernit PDF, anonymizace PDF, skrýt osobní údaje, vyplnit PDF, sloučit PDF
+
+**Novinky ve verzi 1.4.0:** Formuláře vyplníte přímo v programu: klikněte do pole a pište, zaškrtněte políčko nebo vyberte ze seznamu. Součty a další běžné výpočty spočítá program sám, klávesa Tab přejde na další pole a hotový formulář uložíte i jako uzamčenou kopii, ve které jsou údaje běžný text. Skripty uvnitř dokumentů program kvůli bezpečnosti nikdy nespouští; když je formulář potřebuje, řekne to. Panel „Skrýt citlivé údaje“ je přehlednější: každý údaj má jeden řádek s ikonou, barvou podle druhu a počtem míst. Bezpečnostní opravy zabudovaného prohlížeče. Opraveno: skrývání údajů nevidělo vyplněné hodnoty některých formulářů.
 
 **Novinky ve verzi 1.3.0:** Nové „Skrýt citlivé údaje“ uloží kopii PDF, ve které jsou místo jmen, rodných čísel, účtů, telefonů a dalších údajů štítky, třeba pro předání AI modelu. Část údajů navrhne program sám, ostatní označíte vy; podpis, logo nebo část skenu začerníte obdélníkem. Text se štítky jde také zkopírovat. Nové „Vlastnosti dokumentu“: název, autora a klíčová slova jde přepsat a skryté údaje, přílohy a skripty odstranit, i datum a místo pořízení uvnitř fotek. Vyplněná pole formulářů a komentáře jsou vidět přímo na stránce. Opraveno: v PDF z některých programů skončil přepsaný řádek na špatném místě nebo Adobe Reader hlásil chybu na stránce. K tomu další drobné opravy.
 
@@ -158,6 +159,8 @@ Hide personal data before you share a PDF or give it to an AI. Rewrite text, fil
 - Fully offline, no accounts, no telemetry
 
 **Keywords:** edit PDF text, redact PDF, anonymize PDF, hide personal data, offline PDF editor, fill PDF, merge PDF
+
+**What's new in 1.4.0:** Fill in forms right in the program: click a field and type, tick a box or choose from a list. Totals and other usual calculations are done by the program itself, the Tab key goes to the next field, and a finished form can also be saved as a locked copy, where the data are ordinary text. For your security the program never runs scripts inside documents; when a form needs them, it tells you. The “Hide personal data” panel is clearer: every item has one row with an icon, a colour by its kind and the number of places. Security fixes for the built-in browser. Fixed: hiding personal data didn't see the filled-in values of some forms.
 
 **What's new in 1.3.0:** New “Hide personal data” saves a copy of the PDF with labels instead of names, birth numbers, accounts, phone numbers and other data, for example to give it to an AI model. The program suggests some of the data itself, you mark the rest; a signature, a logo or part of a scan can be blacked out with a rectangle. The text with the labels can also be copied. New “Document properties”: change the title, author and keywords, and remove hidden data, attachments and scripts, including when and where photos were taken. Filled-in form fields and comments are shown right on the page. Fixed: in PDFs from some programs a rewritten line ended up in the wrong place or Adobe Reader reported an error on the page. Plus other small fixes.
 
