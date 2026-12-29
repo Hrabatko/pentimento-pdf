@@ -56,26 +56,41 @@ async function pageDifference({
 	const sheet = document.querySelector(
 		`#viewer .page[data-page-number="${number}"]`,
 	);
-	const drawn = sheet?.querySelector<HTMLCanvasElement>(
-		".canvasWrapper canvas",
-	);
-	if (drawn == null || drawn.width === 0 || drawn.height === 0) {
+	// pdf.js may draw the page coarsely and put a sharp picture of its visible
+	// part over it (a big first page in a small window, walk 276548009). The user
+	// sees them together.
+	const layers = [
+		...(sheet?.querySelectorAll<HTMLCanvasElement>(".canvasWrapper canvas") ??
+			[]),
+	];
+	const [drawn] = layers;
+	if (
+		drawn === undefined ||
+		layers.some(({ width, height }) => width === 0 || height === 0)
+	) {
 		return Number.POSITIVE_INFINITY;
 	}
+	const place = drawn.getBoundingClientRect();
+	const scale = Math.max(
+		...layers.map((layer) => layer.width / layer.getBoundingClientRect().width),
+	);
 	// Some form fields have a picture of their own above the page (023), and so
 	// have the values just filled in (026). An empty field the file has no picture
 	// of is left out: the app and Acrobat draw it, the Windows reader doesn't.
-	const canvas = new OffscreenCanvas(drawn.width, drawn.height);
+	const canvas = new OffscreenCanvas(
+		Math.round(place.width * scale),
+		Math.round(place.height * scale),
+	);
 	const whole = canvas.getContext("2d");
 	if (whole === null) {
 		throw new Error("No 2D canvas.");
 	}
-	whole.drawImage(drawn, 0, 0);
-	const place = drawn.getBoundingClientRect();
-	const scale = drawn.width / place.width;
-	for (const field of document.querySelectorAll<HTMLCanvasElement>(
-		`.annotationLayer canvas, ${pictures}`,
-	)) {
+	for (const field of [
+		...layers,
+		...document.querySelectorAll<HTMLCanvasElement>(
+			`.annotationLayer canvas, ${pictures}`,
+		),
+	]) {
 		const { left, top, width, height } = field.getBoundingClientRect();
 		if (
 			field.width > 0 &&

@@ -95,6 +95,14 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [012](012-podpis.md), [020](020-pridani-textu.md).
 - **Zjištěno:** 2026-12-28 vlastníkem při ručním testu 026.
 
+### Z-061 – Stránky se po úpravě na okamžik ukážou rozmazaně, když je první stránka obří
+
+- **Dopad:** v dokumentu, jehož první stránka je mnohem větší než okno (třeba fotka 2000 × 1500 bodů v okně 900 × 640), nakreslí pdf.js po každé úpravě všechny stránky nejdřív hrubě a ostře je překreslí až potom (naměřeno 10–400 ms). Výsledek je správný a uložený soubor taky.
+- **Závažnost:** nízká.
+- **Návrh:** pdf.js odhadne rozlišení všech stránek podle první; ověřit v novější verzi pdf.js, případně nahlásit autorům.
+- **Patří k:** [002](002-prohlizeni.md).
+- **Zjištěno:** 2026-12-29 náhodným klikáním č. 276548009, ověřeno měřením.
+
 ## Údržba kódu
 
 ### Z-006 – Rozdělit `src/ui/editor.ts` před záložkami
