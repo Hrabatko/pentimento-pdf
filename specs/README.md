@@ -91,7 +91,7 @@ Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) ote
 | **M22 – Hezčí skrývání údajů**       | Jednodušší panel, barvy a ikony podle druhu údaje.                                                                                                        | 028         |
 | **M23 – Vyplňování formulářů**       | Vyplnit pole formuláře přímo v programu, běžné výpočty bez skriptů, uzamčená kopie.                                                                       | 026         |
 
-Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) je od 2026-12-24 odložená. Nejdřív se dohání základ, který mají lepší aplikace: 023 (M20) a 021 (M19) jsou hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Hotové je i skrytí citlivých údajů (M21, 027), i jeho nová podoba (M22, 028), a vyplňování formulářů (M23, 026).
+Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) se od 2026-12-29 staví. Základ, který mají lepší aplikace, se dohání dál: 023 (M20) a 021 (M19) jsou hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Hotové je i skrytí citlivých údajů (M21, 027), i jeho nová podoba (M22, 028), a vyplňování formulářů (M23, 026).
 
 Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější milníky může vlastník přeřadit.
 

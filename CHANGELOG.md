@@ -4,6 +4,9 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+- Dvojklik v režimu „Upravit text“ upraví celý odstavec, ne jen řádek: text se při psaní sám zalamuje a po potvrzení (Ctrl+Enter nebo klik mimo) se přelije do řádků se stejným písmem, zarovnáním a odsazením. Slova, kterých se změna netýká, si nechají svůj vzhled, třeba tučné písmo.
+- Alt a dvojklik upraví jako dosud jen jeden řádek. Nadpisy, adresy a buňky tabulky se po řádcích upravují dál.
+- Když se odstavec prodlouží přes text nebo obrázek pod ním nebo přes okraj stránky, program na to upozorní; obsah pod ním se neposouvá.
 - Po úpravě řádku si slova, kterých se změna netýká, nechají přesně svůj vzhled: kapitálky, tvary číslic, rozestupy písmen i mezery řádku zarovnaného do bloku.
 - Opraveno: řádek, před kterým stála samostatná jinak velká mezera, se po úpravě zvětšil nebo zmenšil podle ní.
 - Opraveno: stránka s tisíci kusy textu nulové velikosti na několik sekund zdržela úpravu textu.

@@ -119,3 +119,15 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 - Starý a nový text se porovnají po slovech a uvnitř změněných slov po písmenech (`text-change.ts`). Co zůstalo, zapíše se původními kódy znaků a s původními rozestupy; nové znaky berou tvar podle sousedního písmene.
 - Náhradní písmo u úpravy řádku dál platí pro celý řádek, jak je schváleno v [006](006-prepsani-textu.md); jen dotčené slovo se jím zapíše až v odstavci.
+
+2026-12-29 (dávky 2 a 3 spojené do jedné, technické poznámky a zvolené chování):
+
+- **Co je odstavec** (`paragraphs.ts`): aspoň dva řádky. Dva řádky samotné se spojí, jen když je vidět, že na sebe navazují (další začíná malým písmenem, předchozí končí spojovníkem nebo sahá ke kraji sloupce); adresy a krátké popisky tak zůstávají po řádcích. Řádek, za který by se první slovo dalšího řádku ještě vešlo, odstavec ukončí.
+- **Šířka textu s nerovným okrajem** v PDF není zapsaná, proto se odhaduje: podle sousedních řádků končících na stejném místě, jinak o kousek víc než nejdelší řádek. Když je vedle jiný text, čára nebo obrázek, pole k nim nesahá.
+- **Přepisují se jen řádky, kterých se změna dotkla.** Řádky nad změnou zůstanou v souboru beze změny, a když se zalomení vrátí do původního stavu, i řádky pod ní.
+- **Formát:** text, který nahradil jiný, má formát toho nahrazeného (stejně jako v Acrobatu); připsaný text má formát znaku před ním.
+- **Pole** ukazuje celý text jedním písmem (tučná slova v něm tučná nejsou), ale zalamuje ho na stejných místech jako dokument.
+- **Odmítne se** odstavec, jehož části se liší průhledností, vrstvou nebo ořezem; po řádcích (Alt a dvojklik) upravit jde.
+- **Známá omezení:** podtržení nakreslené jako čára a plochy odkazů zůstanou na původním místě, i když se text pod nimi posune.
+- Zbývá Z-037 (sousední buňky tabulky bez čar) a Z-049 (řádek přes okraj stránky, čeká na rozhodnutí vlastníka).
+- Automatické testy: `tests/unit/text/paragraphs.test.ts`, `paragraph-edit.test.ts` (i náhodné úpravy náhodných odstavců), `paragraph-info.test.ts` a `tests/e2e/paragraph.spec.ts`; odstavce přepisují i náhodné procházky. Ruční checklist: [`docs/testovani/018-uprava-odstavce.md`](../docs/testovani/018-uprava-odstavce.md).
