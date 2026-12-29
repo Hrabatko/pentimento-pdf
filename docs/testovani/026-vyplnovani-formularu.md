@@ -111,5 +111,5 @@ Samotnou chybu ručně vyvolat téměř nejde (jde o zlomek vteřiny), hlídají
 | #   | Krok                                                                                                                             | Očekávaný výsledek                          | Kritérium   |
 | --- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ----------- |
 | 1   | Otevřít `Formulář.pdf`, otočit stránku 1 tlačítkem **Otočit vpravo** a hned kliknout do „Jméno a příjmení“, napsat jméno a Enter | Jméno je vidět na otočené stránce           | Návaznost 4 |
-| 2   | Dvakrát **Zpět**                                                                                                                 | Zmizí jméno a potom se stránka otočí zpátky | Vyplnění 6  |
+| 2   | Dvakrát **Zpět**                                                                                                                 | Zmizí jméno a potom se stránka otočí zpátky | Uložení 1   |
 | 3   | Vyplnit jméno a hned po Enter stránku otočit; uložit a znovu otevřít                                                             | Jméno je vidět před uložením i po otevření  | Návaznost 4 |
