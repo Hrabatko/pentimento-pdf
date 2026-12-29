@@ -71,6 +71,9 @@ Program si do svého zavření pamatuje zvolenou tiskárnu a velikost; ostatní 
 1. **Jaké okno tisku?**
    - Doporučení: **vlastní okno s náhledem** a odkazem na okno Windows, jako má Acrobat. Uživatel vidí předem, co z tiskárny vyjede.
    - Druhá možnost: jen okno tisku Windows. Je to méně práce, ale není jisté, že ukáže náhled, a vybrat stránky z panelu náhledů v něm nejde.
+2. **Barva, oboustranný tisk a kopie bez tiskárny na zkoušku:** vlastník doma tiskárnu nemá (2026-12-29), takže je nejde ověřit.
+   - Doporučení: v okně programu nebudou; nastaví se v okně tisku Windows přes odkaz, který už specifikace má. Okno programu nabídne tiskárnu, stránky, velikost a náhled, tedy to, co ověřit jde.
+   - Druhá možnost: nechat je v okně programu a před vydáním je vyzkoušet na skutečné tiskárně.
 
 ## Poznámky
 
@@ -84,3 +87,11 @@ Program si do svého zavření pamatuje zvolenou tiskárnu a velikost; ostatní 
 - **Neověřeno:** skutečný tisk. Jako první krok stavby se vyzkouší tisk do „Microsoft Print to PDF“ a chování v balíčku pro Store; podle výsledku se způsob potvrdí, nebo se vlastník dozví o změně.
 - Automatické testy ověří složené stránky před odesláním na tiskárnu; samotný papír musí ověřit ruční test.
 - Odhad: 2 dávky – (1) ověření způsobu a tisk všech stránek s výběrem tiskárny, (2) náhled a ostatní volby.
+
+2026-12-29 (vlastník): tisk má být další funkce; doma nemá tiskárnu, takže papír sám neověří.
+
+2026-12-29 (zjištění Claude Code), co jde ověřit přes „Microsoft Print to PDF“ (jediná tiskárna na počítači vlastníka; tiskne do souboru PDF):
+
+- **Jde ověřit:** že se vytisknou správné stránky ve správném pořadí a natočení, velikost na papíře v milimetrech, přizpůsobení a skutečná velikost, vyplněná pole a komentáře, rozlišení (tiskárna má 600 bodů na palec) a okno programu s náhledem.
+- **Nejde ověřit:** oboustranný tisk (tiskárna ho neumí), víc kopií (umí jednu), okraje, na které skutečná tiskárna netiskne (tahle žádné nemá), a přesnost na skutečném papíře.
+- Netisknutelné okraje se dají aspoň napodobit v jednotkových testech rozložení. Papír ověří jednorázový ruční test na cizí tiskárně (asi 10 minut), nejlépe před vydáním.
