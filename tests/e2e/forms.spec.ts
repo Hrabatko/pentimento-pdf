@@ -1358,6 +1358,53 @@ test.describe("spolu s ostatními funkcemi (026)", () => {
 		});
 	});
 
+	for (const [name, isConfirmed] of [
+		[
+			"hodnota potvrzená, než se dokončí otočení stránky, je vidět i uložená",
+			true,
+		],
+		["text rozepsaný, když se dokončí otočení stránky, se neztratí", false],
+	] as const) {
+		test(name, async ({ page }) => {
+			await openForm(page);
+			await field(page, FILLABLE.price).fill("10");
+			await page.keyboard.press("Enter");
+			// In one go: the turned page can't be shown earlier.
+			await page.evaluate(
+				([label, confirms]) => {
+					document.getElementById("rotate-right")?.click();
+					const input = document.querySelector<HTMLInputElement>(
+						`.form-layer input[aria-label="${label}"]`,
+					);
+					if (input === null) {
+						throw new Error("no field");
+					}
+					input.focus();
+					input.value = "7";
+					input.dispatchEvent(new Event("input", { bubbles: true }));
+					if (confirms) {
+						input.blur();
+					}
+				},
+				[FILLABLE.quantity.label, isConfirmed] as const,
+			);
+			const sheet = page.locator('.page[data-page-number="1"]');
+			await expect
+				.poll(async () => {
+					const size = await sheet.boundingBox();
+					return size !== null && size.width > size.height;
+				})
+				.toBe(true);
+			await expect(field(page, FILLABLE.quantity)).toHaveValue("7");
+			await expect(picture(page, FILLABLE.quantity)).toBeVisible();
+			expect(await savedValues(page)).toMatchObject({
+				pocet: "7",
+				celkem: "70",
+			});
+			await expect(field(page, FILLABLE.quantity)).toHaveValue("7");
+		});
+	}
+
 	test("po otočení a smazání stránky hodnoty zůstanou a jdou dál měnit", async ({
 		page,
 	}) => {
