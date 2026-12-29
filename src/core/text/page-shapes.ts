@@ -1,6 +1,7 @@
 // Shapes drawn on a page (ISO 32000-1, 8.5), only as far as they matter for
-// lines of text: the area a reader clips the text to, and vertical lines
-// between pieces of text — the borders of table cells.
+// lines of text: the area a reader clips the text to, vertical and horizontal
+// lines between pieces of text — the borders of table cells — and small filled
+// shapes, the bullets of lists.
 import {
 	apply,
 	type Box,
@@ -21,10 +22,21 @@ const STROKES = new Set(["S", "s", "B", "B*", "b", "b*"]);
 const FILLS = new Set(["f", "F", "f*", "B", "B*", "b", "b*"]);
 const CLOSES = new Set(["s", "b", "b*"]);
 
-/** Follows path operators and collects vertical lines in page coordinates. */
+/** A higher shape isn't a horizontal line but a background (in points). */
+const MAX_LINE_HEIGHT = 3;
+
+/** Sizes of bullets (in points) and how much their sides may differ. */
+const DOT_SIZE = [1, 8] as const;
+const DOT_RATIO = 1.6;
+
+/** Follows path operators and collects lines in page coordinates. */
 export class PathReader {
 	/** Drawn lines and narrow shapes that are higher than wide. */
 	readonly verticals: Box[] = [];
+	/** The same for those that are wider than high. */
+	readonly horizontals: Box[] = [];
+	/** Small filled shapes about as wide as high. */
+	readonly dots: Box[] = [];
 	#subpaths: Subpath[] = [];
 	#clips = false;
 
@@ -107,16 +119,19 @@ export class PathReader {
 				? boxAround(subpaths.flatMap(({ points }) => points))
 				: null;
 		for (const { points, curved } of subpaths) {
+			if (FILLS.has(operator)) {
+				this.#addDot(points, area);
+			}
 			if (curved) {
 				continue;
 			}
 			if (STROKES.has(operator)) {
 				for (const [i, point] of points.slice(1).entries()) {
-					this.#addVertical([points[i] ?? point, point], area);
+					this.#addLine([points[i] ?? point, point], area);
 				}
 			}
 			if (FILLS.has(operator)) {
-				this.#addVertical(points, area);
+				this.#addLine(points, area);
 			}
 		}
 		this.#subpaths = [];
@@ -124,10 +139,28 @@ export class PathReader {
 		return clip;
 	}
 
-	#addVertical(points: readonly Point[], area: Box | null): void {
+	#addDot(points: readonly Point[], area: Box | null): void {
 		const box = visiblePart(boxAround(points), area);
-		if (box !== null && box[2] - box[0] < box[3] - box[1]) {
+		if (box === null) {
+			return;
+		}
+		const [width, height] = [box[2] - box[0], box[3] - box[1]];
+		const [small, big] = [Math.min(width, height), Math.max(width, height)];
+		if (small >= DOT_SIZE[0] && big <= DOT_SIZE[1] && big < DOT_RATIO * small) {
+			this.dots.push(box);
+		}
+	}
+
+	#addLine(points: readonly Point[], area: Box | null): void {
+		const box = visiblePart(boxAround(points), area);
+		if (box === null) {
+			return;
+		}
+		const [width, height] = [box[2] - box[0], box[3] - box[1]];
+		if (width < height) {
 			this.verticals.push(box);
+		} else if (width > 0 && height <= MAX_LINE_HEIGHT) {
+			this.horizontals.push(box);
 		}
 	}
 }

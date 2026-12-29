@@ -123,6 +123,10 @@ export interface PageText {
 	readonly nestedAreas: readonly Box[];
 	/** Areas of images (e.g. a scan) — text in them can't be edited. */
 	readonly imageAreas: readonly Box[];
+	/** Lines and small shapes drawn on the page: tables and bullets of lists. */
+	readonly verticals: readonly Box[];
+	readonly horizontals: readonly Box[];
+	readonly dots: readonly Box[];
 }
 
 /** Page content (several streams are joined, as a reader does). */
@@ -312,6 +316,8 @@ export interface PageUnits {
 	/** The page content first, then the objects in the order of drawing. */
 	readonly units: readonly DrawnUnit[];
 	readonly verticals: readonly Box[];
+	readonly horizontals: readonly Box[];
+	readonly dots: readonly Box[];
 	readonly nestedAreas: readonly Box[];
 	readonly imageAreas: readonly Box[];
 	/** Some nested object can't be read (with a text or without it). */
@@ -337,6 +343,8 @@ interface Collector {
 	 * texts by a nested object (finding Z-047).
 	 */
 	readonly verticals: Box[];
+	readonly horizontals: Box[];
+	readonly dots: Box[];
 	readonly layers: Layers;
 	readonly nestedAreas: Box[];
 	readonly imageAreas: Box[];
@@ -376,7 +384,7 @@ function readUnit(
 	const calls: FormCall[] = [];
 	const hiddenRecords: ShowRecord[] = [];
 	const layers = dictIn(resources, "Properties");
-	const { records, verticals } = collectShowRecords(
+	const { records, verticals, horizontals, dots } = collectShowRecords(
 		operations,
 		latin1(content),
 		{
@@ -392,12 +400,13 @@ function readUnit(
 	const unit: ContentUnit = { content, operations, fonts, resources, form };
 	const drawn = new Map<number, DrawnImage | ContentUnit>();
 	out.units.push({ unit, ctm: initialCtm, records, hiddenRecords, drawn });
-	for (const line of verticals) {
-		const visible = visiblePart(line, form?.clip ?? null);
-		if (visible !== null) {
-			out.verticals.push(visible);
-		}
-	}
+	const visible = (lines: readonly Box[]): Box[] =>
+		lines
+			.map((line) => visiblePart(line, form?.clip ?? null))
+			.filter((line) => line !== null);
+	out.verticals.push(...visible(verticals));
+	out.horizontals.push(...visible(horizontals));
+	out.dots.push(...visible(dots));
 	const xObjects = xObjectsOf(resources);
 	for (const { name, ctm, operationIndex } of calls) {
 		const raw = xObjects?.get(PDFName.of(name));
@@ -502,6 +511,8 @@ export function readPageUnits(
 	const out: Collector = {
 		units: [],
 		verticals: [],
+		horizontals: [],
+		dots: [],
 		layers: new Layers(doc),
 		nestedAreas: [],
 		imageAreas: [],
@@ -538,6 +549,9 @@ export function readPageText(
 				lines: linesOfPage(units),
 				nestedAreas: units.nestedAreas,
 				imageAreas: units.imageAreas,
+				verticals: units.verticals,
+				horizontals: units.horizontals,
+				dots: units.dots,
 			};
 }
 

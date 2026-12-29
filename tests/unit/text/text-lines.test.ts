@@ -16,6 +16,7 @@ const style = { serif: false, bold: false, italic: false };
 
 /** A simple font: code = latin1 character, width 500. */
 const simpleFont: FontInfo = {
+	name: "Helvetica",
 	unsupported: null,
 	codeLength: 1,
 	style,

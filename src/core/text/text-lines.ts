@@ -138,6 +138,8 @@ export interface TextLine {
 	/** Actual font size on the page (in points). */
 	readonly fontSize: number;
 	readonly style: FontStyle;
+	/** Name of the font without the mark of a subset ("" = unknown). */
+	readonly fontName: string;
 	readonly records: readonly ShowRecord[];
 	/**
 	 * The same text drawn again over the first one (imitated bold, a shadow).
@@ -201,10 +203,13 @@ export interface ContentNames {
 	onHiddenText?(record: ShowRecord): void;
 }
 
-/** Text pieces of the content and the vertical lines drawn in it. */
+/** Text pieces of the content and the lines drawn in it. */
 export interface PageRecords {
 	readonly records: readonly ShowRecord[];
 	readonly verticals: readonly Box[];
+	readonly horizontals: readonly Box[];
+	/** Small filled shapes that may be bullets of lists. */
+	readonly dots: readonly Box[];
 }
 
 const shifted = (matrix: Matrix, x: number): Matrix =>
@@ -666,7 +671,8 @@ export function collectShowRecords(
 			}
 		}
 	});
-	return { records, verticals: paths.verticals };
+	const { verticals, horizontals, dots } = paths;
+	return { records, verticals, horizontals, dots };
 }
 
 /**
@@ -976,7 +982,7 @@ function sameWriting(previous: ShowRecord, next: ShowRecord): boolean {
  * a line written into one of them would be cut off. Different clips don't
  * matter when neither cuts anything off (one is the whole page).
  */
-function sharesClip(previous: ShowRecord, next: ShowRecord): boolean {
+export function sharesClip(previous: ShowRecord, next: ShowRecord): boolean {
 	const [a, b] = [previous.clip, next.clip];
 	if (a === b || (a !== null && b !== null && sameBox(a, b))) {
 		return true;
@@ -1036,8 +1042,8 @@ function toLine(
 	const written = records.filter((record) => !isBlank(record));
 	const box = bboxOf(records);
 	const height = written.length === 0 ? box : bboxOf(written);
-	const fontName = first?.textState.font ?? null;
-	const font = fontName === null ? null : fonts(fontName);
+	const resource = first?.textState.font ?? null;
+	const font = resource === null ? null : fonts(resource);
 	let notEditable: Message | null = null;
 	if (records.every(isInvisible)) {
 		notEditable = INVISIBLE_TEXT;
@@ -1059,6 +1065,7 @@ function toLine(
 		bbox: [box[0], height[1], box[2], height[3]],
 		fontSize: first === undefined ? 0 : effectiveSize(first),
 		style: font?.style ?? { serif: false, bold: false, italic: false },
+		fontName: font?.name ?? "",
 		records,
 		copies: (drawn[0]?.copies ?? []).map((_, i) =>
 			drawn.flatMap(({ copies }) => copies[i] ?? []),
