@@ -89,6 +89,8 @@ Dávka 3 prošla ručním testem vlastníka 2026-12-28.
 
 ## Oprava 2026-12-29 – součet zakrytý starým obrázkem
 
+Oprava prošla ručním testem vlastníka 2026-12-29.
+
 ### Příprava
 
 1. Zavřít program, pokud běží, a znovu spustit `spustit.cmd`.

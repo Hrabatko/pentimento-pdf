@@ -191,3 +191,4 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (s
 - **Nalezeno při focení snímků pro Store, opraveno:** pole jen ke čtení, které má v souboru vlastní obrázek (typicky součet), kreslí pdf.js do samostatné vrstvy nad stránkou, a ta ležela i nad hodnotami, které kreslí program. Nový součet se spočítal a správně uložil, ale na stránce ho zakryl starý obrázek: prázdné pole, nebo v dřív uloženém formuláři minulý součet. V náhledu stránky byl správně. Verze 1.3.0 chybu nemá (vyplňovat neuměla).
 - **Proč to testy nenašly:** zkušební formulář neměl u součtu obrázek a testy kontrolovaly uloženou hodnotu, ne to, co je vidět. Nový test „součet je vidět i přes obrázek…“ měří skutečnou obrazovku; bez opravy selže na prázdném i na minulém součtu.
 - Zkušební `formular-k-vyplneni.pdf` má teď u součtu obrázek jako běžné formuláře z Acrobatu.
+- Ruční test opravy vlastníka prošel 2026-12-29.
