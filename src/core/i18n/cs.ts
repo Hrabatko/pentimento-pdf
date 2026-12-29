@@ -367,15 +367,28 @@ export const CS = {
 		"Úpravu se nepodařilo provést; dokument zůstal beze změny.",
 	"textEdit.fallbackFont":
 		"Upravený řádek používá náhradní písmo (Noto), protože písmo dokumentu některý znak nemá. Může vypadat trochu jinak.",
+	"textEdit.fallbackWords":
+		"Slova se znaky, které písmo dokumentu nemá, používají náhradní písmo (Noto). Mohou vypadat trochu jinak.",
+	"textEdit.mayOverlap":
+		"Odstavec je teď delší a může překrývat obsah pod ním nebo přesahovat okraj stránky. Případně ho zkraťte nebo vraťte přes Zpět.",
+	"textEdit.paragraphNotEditable":
+		"Tento odstavec najednou upravit nejde: {reason}. Alt a dvojklik upraví jen jeden řádek.",
+	"textEdit.noSuchParagraph":
+		"Odstavec už na stránce není, úprava se neprovedla.",
 	"textEdit.mayBeClipped":
 		"Nový text je delší než místo, které pro něj dokument má (např. buňka tabulky); část textu nemusí být vidět. Případně ho zkraťte nebo vraťte přes Zpět.",
 	"textEdit.hint": "Dvojklikem upravit",
+	"textEdit.hintParagraph":
+		"Dvojklikem upravit odstavec, s klávesou Alt jen řádek",
+	"textEdit.hintParagraphNotEditable":
+		"Odstavec najednou upravit nejde: {reason}. Alt a dvojklik upraví řádek.",
 	"textEdit.hintNotEditable": "Nejde upravit: {reason}",
 	"textEdit.hintNested":
 		"Nejde upravit: vnořený objekt stránky, který aplikace neumí přečíst",
 	"textEdit.hintField": "Nejde upravit: pole formuláře",
 	"textEdit.hintComment": "Nejde upravit: komentář",
 	"textEdit.input": "Upravit řádek textu",
+	"textEdit.paragraphInput": "Upravit odstavec",
 	"addText.empty": "Prázdný text se nevkládá.",
 	"addText.offPage":
 		"Část přidaného textu je mimo stránku a není vidět. Přetáhněte ho zpět na stránku, nebo ho vraťte přes Zpět.",
@@ -417,6 +430,8 @@ export const CS = {
 	"reason.noToUnicode": "písmo bez tabulky znaků (ToUnicode)",
 	"reason.nestedCopy": "vnořený objekt nejde bezpečně zkopírovat",
 	"reason.unterminated": "neukončený textový objekt",
+	"reason.mixedLook":
+		"jeho části mají různou průhlednost, vrstvu nebo oblast, ve které jsou vidět",
 
 	// Rozpoznání textu
 	"ocr.noScans":

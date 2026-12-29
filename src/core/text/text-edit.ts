@@ -270,7 +270,7 @@ export async function replaceTextLine(
 		});
 	}
 
-	const descriptions = removeOldDescriptions(doc, page, unit, line);
+	const descriptions = removeOldDescriptions(doc, page, unit, [line]);
 	let usedFallbackFont = false;
 	let mayBeClipped = false;
 	let newBox: Box | null = null;
@@ -331,7 +331,7 @@ export async function replaceTextLine(
 	}
 }
 
-function hexToBytes(hex: string): Uint8Array {
+export function hexToBytes(hex: string): Uint8Array {
 	const digits = hex.replace(/[<>\s]/g, "");
 	const out = new Uint8Array(digits.length / 2);
 	for (let i = 0; i < out.length; i++) {

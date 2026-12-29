@@ -23,7 +23,7 @@ import {
 	type TextState,
 } from "./text-lines.ts";
 
-type Records = readonly [ShowRecord, ...ShowRecord[]];
+export type Records = readonly [ShowRecord, ...ShowRecord[]];
 
 /** The new text: characters in the codes of one font, spaces as shifts. */
 export interface NewText {
@@ -49,7 +49,7 @@ export function drawingState(records: Records, line: TextLine): TextState {
  * The same for a copy of the line drawn over it: its own look, but the spacing
  * of the line, for which the shifts between the letters are counted.
  */
-function copyState(records: Records, line: TextState): TextState {
+export function copyState(records: Records, line: TextState): TextState {
 	const own = (firstWithLetters(records) ?? records[0]).textState;
 	// The size may be written differently (in the matrix).
 	const ratio = line.size === 0 ? 1 : own.size / line.size;
@@ -88,7 +88,10 @@ export function encodeWithFont(
 	return codesToBytes(font, codes);
 }
 
-function codesToBytes(font: FontInfo, codes: readonly number[]): Uint8Array {
+/** What of a font is needed for drawing its characters. */
+export type DrawnFont = Pick<FontInfo, "codeLength" | "width">;
+
+function codesToBytes(font: DrawnFont, codes: readonly number[]): Uint8Array {
 	const out = new Uint8Array(codes.length * font.codeLength);
 	codes.forEach((code, i) => {
 		if (font.codeLength === 2) {
@@ -105,14 +108,14 @@ function codesToBytes(font: FontInfo, codes: readonly number[]): Uint8Array {
  * Draws characters one after another and knows where the next one would be (in
  * text units from the start). Moving elsewhere is written as a shift.
  */
-class Pen {
-	readonly #font: FontInfo;
+export class Pen {
+	readonly #font: DrawnFont;
 	readonly #state: TextState;
 	readonly #items: Operand[] = [];
 	#codes: number[] = [];
 	#x = 0;
 
-	constructor(font: FontInfo, state: TextState) {
+	constructor(font: DrawnFont, state: TextState) {
 		this.#font = font;
 		this.#state = state;
 	}
@@ -155,14 +158,14 @@ class Pen {
 }
 
 /** Letters that stay together, with the text they stand for. */
-interface Piece {
+export interface Piece<L extends Letter = Letter> {
 	readonly text: string;
-	readonly letters: readonly [Letter, ...Letter[]];
+	readonly letters: readonly [L, ...L[]];
 }
 
 /** Characters without any text belong to the one before them. */
-function piecesOf(letters: readonly Letter[]): Piece[] {
-	const pieces: Piece[] = [];
+export function piecesOf<L extends Letter>(letters: readonly L[]): Piece<L>[] {
+	const pieces: Piece<L>[] = [];
 	for (const letter of letters) {
 		const last = pieces.at(-1);
 		if (last !== undefined && (letter.text === "" || last.text === "")) {
@@ -175,8 +178,8 @@ function piecesOf(letters: readonly Letter[]): Piece[] {
 	return pieces;
 }
 
-/** The codes the line has for its characters, for choosing among them. */
-function codeFinder(
+/** The codes a text has for its characters, for choosing among them. */
+export function codeFinder(
 	pieces: readonly Piece[],
 ): (char: string, near: number, beside: number | null) => number | undefined {
 	const byText = new Map<string, Array<{ index: number; code: number }>>();
@@ -291,7 +294,7 @@ export function encodeLine(
 export const setMatrix = (matrix: Matrix): string =>
 	`${matrix.map(formatExact).join(" ")} Tm`;
 
-const setFont = (name: string, size: number): string =>
+export const setFont = (name: string, size: number): string =>
 	formatOperation("Tf", [
 		{ kind: "name", value: name },
 		{ kind: "number", value: size },
@@ -305,7 +308,7 @@ export function draw(items: readonly Operand[]): string {
 }
 
 /** Operations changing the spacing and way of drawing from one state to another. */
-function stateChange(from: TextState, to: TextState): string[] {
+export function stateChange(from: TextState, to: TextState): string[] {
 	const change = (operator: string, old: number, value: number): string[] =>
 		old === value ? [] : [`${formatExact(value)} ${operator}`];
 	return [
@@ -391,7 +394,6 @@ export function rewriteLine(
 	newText: NewText | null,
 ): Edit[] {
 	const layers = [line.records, ...line.copies];
-	const rewritten = new Set(layers.flat().map((r) => r.operationIndex));
 
 	const write = (records: Records, last: ShowRecord): string[] => {
 		if (newText === null) {
@@ -415,34 +417,46 @@ export function rewriteLine(
 		];
 	};
 
-	return layers.flatMap((records) =>
-		records.map((record, i): Edit => {
-			const { operation, operationIndex, before, after } = record;
-			const [first, ...rest] = records;
-			// The new text goes to the place of the last piece: shapes drawn
-			// between the pieces (a highlight) would otherwise cover it.
-			const written =
-				i === records.length - 1 && first !== undefined
-					? write([first, ...rest], record)
-					: [];
-			const needed =
-				after.length > 0
-					? "text"
-					: neededAfter(operations, operationIndex, rewritten);
-			const moved = written.length > 0 || before.length > 0;
-			return {
-				start: operation.start,
-				end: operation.end,
-				text: [
-					...leadIn(operation),
-					...(before.length > 0 ? [draw(before)] : []),
-					...written,
-					...(needed === "line" && !moved
-						? []
-						: restorePosition(record, needed)),
-					...(after.length > 0 ? [draw(after)] : []),
-				].join("\n"),
-			};
-		}),
-	);
+	const written = new Map<ShowRecord, readonly string[]>();
+	for (const [first, ...rest] of layers) {
+		// The new text goes to the place of the last piece: shapes drawn
+		// between the pieces (a highlight) would otherwise cover it.
+		const last = rest.at(-1) ?? first;
+		if (first !== undefined && last !== undefined) {
+			written.set(last, write([first, ...rest], last));
+		}
+	}
+	return replaceRecords(operations, layers.flat(), written);
+}
+
+/**
+ * Edits removing the pieces of text and drawing something else in the place of
+ * some of them. What the content draws around them stays where it was.
+ */
+export function replaceRecords(
+	operations: readonly Operation[],
+	records: readonly ShowRecord[],
+	drawn: ReadonlyMap<ShowRecord, readonly string[]>,
+): Edit[] {
+	const rewritten = new Set(records.map((r) => r.operationIndex));
+	return records.map((record): Edit => {
+		const { operation, operationIndex, before, after } = record;
+		const written = drawn.get(record) ?? [];
+		const needed =
+			after.length > 0
+				? "text"
+				: neededAfter(operations, operationIndex, rewritten);
+		const moved = written.length > 0 || before.length > 0;
+		return {
+			start: operation.start,
+			end: operation.end,
+			text: [
+				...leadIn(operation),
+				...(before.length > 0 ? [draw(before)] : []),
+				...written,
+				...(needed === "line" && !moved ? [] : restorePosition(record, needed)),
+				...(after.length > 0 ? [draw(after)] : []),
+			].join("\n"),
+		};
+	});
 }

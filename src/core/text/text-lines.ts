@@ -216,7 +216,7 @@ const shifted = (matrix: Matrix, x: number): Matrix =>
 	multiply([1, 0, 0, 1, x, 0], matrix);
 
 /** The place of the text matrix on the page. */
-const origin = (tm: Matrix, ctm: Matrix): [number, number] =>
+export const origin = (tm: Matrix, ctm: Matrix): [number, number] =>
 	apply(multiply(tm, ctm), 0, 0);
 
 function sizeOnPage(tm: Matrix, ctm: Matrix, size: number): number {

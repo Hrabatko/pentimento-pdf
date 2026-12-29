@@ -3,13 +3,13 @@
 // below each other in the same font and size, with a common edge and regular
 // distances. When in doubt rows stay separate: editing a line is always
 // possible, joining what doesn't belong together would change the document.
-import type { Message } from "../i18n/index.ts";
+import { type Message, message } from "../i18n/index.ts";
 import { ADDED_TEXT_TAG } from "./add-text.ts";
 import type { ContentUnit, PageText, UnitLine } from "./content-units.ts";
 import type { Box } from "./geometry.ts";
 import { boxAround } from "./geometry.ts";
 import { lineBetween } from "./page-shapes.ts";
-import type { TextLine } from "./text-lines.ts";
+import { sharesClip, type TextLine } from "./text-lines.ts";
 import {
 	INDEX_SIZE,
 	isSpace,
@@ -27,6 +27,12 @@ export interface Paragraph {
 	/** Where the text starts in the letters of the first row, after a bullet. */
 	readonly from: number;
 	readonly alignment: Alignment;
+	/** How much longer than the longest row the text may get. */
+	readonly spare: number;
+	/** Pictures the rows end at. */
+	readonly pictures: readonly Box[];
+	/** Distance of baselines to the paragraph below (or above) it. */
+	readonly spacing: number | null;
 	readonly box: Box;
 	/** Why it can't be edited as a whole; null = it can. */
 	readonly notEditable: Message | null;
@@ -48,6 +54,8 @@ const EDGE_TOLERANCE = 0.12;
 const MAX_INDENT = 6;
 /** A bullet drawn as a shape is at most this far from its text. */
 const BULLET_GAP = 3;
+/** A paragraph further away doesn't show the usual distance of paragraphs. */
+const MAX_SPACING = 4;
 const SPACE = 0.25;
 /** A gap this wide among smaller ones divides columns of a table. */
 const TABLE_GAP = 0.9;
@@ -133,8 +141,8 @@ interface Placed {
 	readonly dotted: boolean;
 	/** Has a gap that divides columns of a table. */
 	readonly tabular: boolean;
-	/** Where the row had to end because of a picture next to it. */
-	readonly limit: number;
+	/** Pictures next to it, where the row had to end. */
+	readonly pictures: readonly Box[];
 	above: Placed | null;
 	below: Placed | null;
 	/** Short texts at the same height that lie in a column of short texts. */
@@ -177,13 +185,16 @@ const isDotted = ({ x0, y, size }: Row, dots: readonly Box[]): boolean =>
 			dot[3] <= y + 0.8 * size,
 	);
 
-/** The left edge of the nearest picture next to the row. */
-const pictureAt = ({ x1, y, size }: Row, pictures: readonly Box[]): number =>
-	Math.min(
-		...pictures
-			.filter((box) => box[0] >= x1 && box[1] < y + 0.7 * size && box[3] > y)
-			.map((box) => box[0]),
-	);
+/** Does the picture lie at the height of a row? */
+export const isBeside = (picture: Box, y: number, size: number): boolean =>
+	picture[1] < y + 0.7 * size && picture[3] > y;
+
+/** Pictures to the right of the row. */
+const picturesBeside = (
+	{ x1, y, size }: Row,
+	pictures: readonly Box[],
+): readonly Box[] =>
+	pictures.filter((box) => box[0] >= x1 && isBeside(box, y, size));
 
 /** Finds for every row the only one right above and below it. */
 function placeRows(
@@ -196,7 +207,7 @@ function placeRows(
 			row,
 			marker,
 			dotted: isDotted(row, dots),
-			limit: pictureAt(row, imageAreas),
+			pictures: picturesBeside(row, imageAreas),
 			tabular: isTabular(row, marker),
 			above: null,
 			below: null,
@@ -496,11 +507,12 @@ const endsWithHyphen = (row: Row): boolean =>
  * one would still have fitted in it.
  */
 function endsHere(
-	{ row, limit }: Placed,
+	{ row, pictures }: Placed,
 	next: Row,
 	width: number,
 	indent: number,
 ): boolean {
+	const limit = Math.min(...pictures.map(([left]) => left));
 	const room = Math.min(width - indent, limit - row.x0) - (row.x1 - row.x0);
 	return (
 		!endsWithHyphen(row) &&
@@ -564,10 +576,91 @@ function isText(
 	);
 }
 
+/** The nearest thing to the right of the rows: a text, a line, a picture. */
+type RoomAt = (rows: readonly Row[]) => number;
+
+/**
+ * How much longer than the longest row the text may get. The width of a text
+ * that isn't aligned to both edges isn't known, only that the beginning of the
+ * next row never fitted. The truth lies between, so half of it is taken:
+ * correcting a letter in the longest row then doesn't move its last word.
+ */
+function spareOf(
+	items: readonly Placed[],
+	column: readonly Row[],
+	alignment: Alignment,
+	roomAt: RoomAt,
+): number {
+	const rows = items.map(({ row }) => row);
+	const isLeft = alignment === "left";
+	const reach = ({ x0, x1 }: Row): number => (isLeft ? x1 : x1 - x0);
+	const longest = Math.max(...rows.map(reach));
+	const size = Math.max(...rows.map((row) => row.size));
+	const most = Math.min(
+		...items.flatMap(({ row, pictures }, i) => {
+			const next = rows[i + 1];
+			return next === undefined || pictures.length > 0
+				? []
+				: [reach(row) + SPACE * size + beginningOf(next)];
+		}),
+	);
+	const known = Math.max(
+		longest,
+		...(isLeft ? column.map(reach).filter((x1) => x1 < most) : []),
+	);
+	// More rows ending at the same place show the edge itself.
+	const others = new Set([...rows, ...column]);
+	const isKnown =
+		[...others].filter((row) => known - reach(row) <= EDGE_TOLERANCE * size)
+			.length > 1;
+	const guess = known + (isKnown ? 0 : Math.min((most - known) / 2, size));
+	const room = isLeft ? roomAt(rows) - 0.3 * size : guess;
+	return Math.max(0, Math.min(guess, room) - longest);
+}
+
+/** How far the next paragraph of the same column is; null = there is none. */
+function spacingOf(
+	rows: readonly Row[],
+	chain: readonly Placed[],
+): number | null {
+	const [first, last] = [rows[0], rows.at(-1)];
+	const from = chain.findIndex(({ row }) => row === first);
+	const [above, below] = [chain[from - 1], chain[from + rows.length]];
+	const distance = (a: Row | undefined, b: Row | undefined): number | null =>
+		a !== undefined &&
+		b !== undefined &&
+		sameWriting(a, b) &&
+		rows.some(({ x0 }) => near(x0, (a === last ? b : a).x0, 0.5 * a.size)) &&
+		a.y - b.y <= MAX_SPACING * a.size
+			? a.y - b.y
+			: null;
+	return distance(last, below?.row) ?? distance(above?.row, first);
+}
+
+/** Why the paragraph can't be rewritten at once, although its lines can. */
+function problemOf(lines: ReadonlySet<TextLine>): Message | null {
+	const all = [...lines];
+	const hindered = all.find(({ notEditable }) => notEditable !== null);
+	if (hindered !== undefined) {
+		return hindered.notEditable;
+	}
+	const records = all.flatMap((line) => [line.records, ...line.copies].flat());
+	const [first] = records;
+	return first !== undefined &&
+		records.every(
+			(record) => record.look === first.look && sharesClip(record, first),
+		)
+		? null
+		: message("reason.mixedLook");
+}
+
 function toParagraph(
 	items: readonly Placed[],
 	isItem: boolean,
 	alignment: Alignment,
+	column: readonly Row[],
+	chain: readonly Placed[],
+	roomAt: RoomAt,
 ): Paragraph | null {
 	const [first, second, ...rest] = items.map(({ row }) => row);
 	if (first === undefined || second === undefined) {
@@ -597,10 +690,11 @@ function toParagraph(
 		rows,
 		from,
 		alignment,
+		spare: spareOf(items, column, alignment, roomAt),
+		pictures: [...new Set(items.flatMap(({ pictures }) => pictures))],
+		spacing: spacingOf(rows, chain),
 		box: [marker === null ? box[0] : left, box[1], box[2], box[3]],
-		notEditable:
-			[...written].find(({ notEditable }) => notEditable !== null)
-				?.notEditable ?? null,
+		notEditable: problemOf(written),
 	};
 }
 
@@ -608,6 +702,7 @@ function toParagraph(
 function divideByEdges(
 	items: readonly Placed[],
 	chain: readonly Placed[],
+	roomAt: RoomAt,
 ): Paragraph[] {
 	const found: Paragraph[] = [];
 	for (let start = 0; start < items.length; ) {
@@ -644,7 +739,14 @@ function divideByEdges(
 					near(row.x0, left, EDGE_TOLERANCE * row.size),
 			);
 		if (paragraph.length > 1 && isText(paragraph, column, alignment)) {
-			const result = toParagraph(paragraph, isItem, alignment);
+			const result = toParagraph(
+				paragraph,
+				isItem,
+				alignment,
+				column,
+				chain,
+				roomAt,
+			);
 			if (result !== null) {
 				found.push(result);
 			}
@@ -700,7 +802,27 @@ export function findParagraphs(page: PageText): Paragraph[] {
 			({ line }) =>
 				!line.records.some(({ operationIndex }) => added.has(operationIndex)),
 		);
-		const chains = placeRows(rowsOf(written, crossed), page)
+		const all = rowsOf(written, crossed);
+		const roomAt = (rows: readonly Row[]): number => {
+			const [first, last] = [rows[0], rows.at(-1)];
+			const right = Math.max(...rows.map(({ x1 }) => x1));
+			const [high, low] = [
+				(first?.y ?? 0) + 0.7 * (first?.size ?? 0),
+				last?.y ?? 0,
+			];
+			return Math.min(
+				...rows.flatMap(({ base }) =>
+					base.records.map(({ clip }) => clip?.[2] ?? Infinity),
+				),
+				...all
+					.filter(({ x0, y }) => x0 >= right && y >= low && y <= high)
+					.map(({ x0 }) => x0),
+				...[...verticals, ...page.imageAreas]
+					.filter(([x0, y0, , y1]) => x0 >= right && y0 <= high && y1 >= low)
+					.map(([x0]) => x0),
+			);
+		};
+		const chains = placeRows(all, page)
 			.filter(({ above }) => above === null)
 			.map((first) => {
 				const chain: Placed[] = [];
@@ -718,7 +840,7 @@ export function findParagraphs(page: PageText): Paragraph[] {
 		);
 		return chains.flatMap((chain) =>
 			divideByLook(chain, usual, ruled).flatMap((items) =>
-				divideByEdges(items, chain),
+				divideByEdges(items, chain, roomAt),
 			),
 		);
 	});
