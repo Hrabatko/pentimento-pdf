@@ -106,6 +106,8 @@ Oprava prošla ručním testem vlastníka 2026-12-29.
 
 ## Oprava 2026-12-29 – psaní do pole během otáčení stránky
 
+Oprava prošla ručním testem vlastníka 2026-12-29.
+
 Samotnou chybu ručně vyvolat téměř nejde (jde o zlomek vteřiny), hlídají ji dva automatické testy. Ručně se ověří, že oprava nic nerozbila; příprava je stejná jako u předchozí opravy.
 
 | #   | Krok                                                                                                                             | Očekávaný výsledek                          | Kritérium   |

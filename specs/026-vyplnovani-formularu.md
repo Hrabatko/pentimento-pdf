@@ -197,3 +197,4 @@ Program nikdy nespustí skript uvnitř PDF. Je to záměr kvůli bezpečnosti (s
 
 - **Psaní do pole, než se dokončí předchozí úprava** (např. otočení stránky): potvrzená hodnota se uložila správně, ale na obrazovce zůstala stará; ještě nepotvrzený text se ztratil. Teď se rozepsaný text před výměnou dokumentu potvrdí jako po kliknutí jinam a program ukáže stav i s novou hodnotou. Dva testy v `tests/e2e/forms.spec.ts` to vyvolají pokaždé (procházky 513026004 a 513026034 jen asi v jednom případě z osmi).
 - **Chyba v testu:** klidná procházka mezi psaním a Esc přeskočila na jiné místo pole se stejným názvem, protože se mezitím dokreslila dřívější stránka. Teď drží jedno pole.
+- Ruční test opravy vlastníka prošel 2026-12-29.
