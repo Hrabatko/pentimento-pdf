@@ -16,11 +16,13 @@ import {
 } from "./fs-mock.ts";
 import {
 	asksWhenClosing,
+	type Box,
 	dataFile,
 	expectOpened,
 	fromMenu,
 	gotoApp,
 	openBytes,
+	settledBox,
 } from "./helpers.ts";
 import { expect, type Page, test } from "./test.ts";
 
@@ -108,13 +110,6 @@ async function removeItem(page: Page, text: string): Promise<void> {
 /** What the rows say under the texts: "JMÉNO 1 · 4 místa". */
 const about = (list: Locator): Locator => list.locator(".hiding-open small");
 
-interface Box {
-	readonly x: number;
-	readonly y: number;
-	readonly width: number;
-	readonly height: number;
-}
-
 /** Runs in the window: where the text is on the page. */
 function placeOfText(text: string): Box {
 	for (const span of document.querySelectorAll(".textLayer span")) {
@@ -131,37 +126,10 @@ function placeOfText(text: string): Box {
 	throw new Error(`Text „${text}“ na stránce není.`);
 }
 
-/**
- * Where the text is once it stays there. The page gets narrower when the panel
- * opens: the text moves and for a moment it's hidden, then its place is 0, 0.
- */
-async function settledPlace(page: Page, text: string): Promise<Box> {
-	const find = (): Promise<Box> => page.evaluate(placeOfText, text);
-	let box = await find();
-	let same = 0;
-	await expect(async () => {
-		const last = box;
-		await page.evaluate(
-			() =>
-				new Promise((resolve) => {
-					requestAnimationFrame(resolve);
-				}),
-		);
-		box = await find();
-		const stays =
-			box.width > 0 &&
-			box.x === last.x &&
-			box.y === last.y &&
-			box.width === last.width;
-		same = stays ? same + 1 : 0;
-		expect(same).toBeGreaterThanOrEqual(5);
-	}).toPass({ intervals: [0], timeout: 5000 });
-	return box;
-}
-
 /** Marks the text on the page with the mouse, from its first letter to its last. */
 async function markText(page: Page, text: string): Promise<void> {
-	const box = await settledPlace(page, text);
+	// The page gets narrower when the panel opens.
+	const box = await settledBox(page, () => page.evaluate(placeOfText, text));
 	const middle = box.y + box.height / 2;
 	await page.mouse.move(box.x + 1, middle);
 	await page.mouse.down();
