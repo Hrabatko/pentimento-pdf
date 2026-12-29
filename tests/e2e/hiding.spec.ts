@@ -131,18 +131,37 @@ function placeOfText(text: string): Box {
 	throw new Error(`Text „${text}“ na stránce není.`);
 }
 
+/**
+ * Where the text is once it stays there. The page gets narrower when the panel
+ * opens: the text moves and for a moment it's hidden, then its place is 0, 0.
+ */
+async function settledPlace(page: Page, text: string): Promise<Box> {
+	const find = (): Promise<Box> => page.evaluate(placeOfText, text);
+	let box = await find();
+	let same = 0;
+	await expect(async () => {
+		const last = box;
+		await page.evaluate(
+			() =>
+				new Promise((resolve) => {
+					requestAnimationFrame(resolve);
+				}),
+		);
+		box = await find();
+		const stays =
+			box.width > 0 &&
+			box.x === last.x &&
+			box.y === last.y &&
+			box.width === last.width;
+		same = stays ? same + 1 : 0;
+		expect(same).toBeGreaterThanOrEqual(5);
+	}).toPass({ intervals: [0], timeout: 5000 });
+	return box;
+}
+
 /** Marks the text on the page with the mouse, from its first letter to its last. */
 async function markText(page: Page, text: string): Promise<void> {
-	const find = (): Promise<Box> => page.evaluate(placeOfText, text);
-	// The page moves when the panel opens.
-	let box = await find();
-	await expect
-		.poll(async () => {
-			const last = box;
-			box = await find();
-			return Math.abs(last.x - box.x) + Math.abs(last.y - box.y);
-		})
-		.toBe(0);
+	const box = await settledPlace(page, text);
 	const middle = box.y + box.height / 2;
 	await page.mouse.move(box.x + 1, middle);
 	await page.mouse.down();
