@@ -35,7 +35,7 @@ import {
 	openBytes,
 	openViaPicker,
 } from "./helpers.ts";
-import { expect, type Page, test } from "./test.ts";
+import { expect, type Locator, type Page, test } from "./test.ts";
 
 const FILE = DATA_FILES.fillable;
 const CZECH = "Žluťoučký kůň Příšerně";
@@ -170,8 +170,11 @@ async function chosenRow(page: Page, of: { label: string }): Promise<number> {
 }
 
 /** The share of the box that isn't white, in the page and over it. */
-async function ink(page: Page, of: { label: string }): Promise<number> {
-	const image = await box(page, of).screenshot();
+const ink = (page: Page, of: { label: string }): Promise<number> =>
+	inkIn(page, box(page, of));
+
+async function inkIn(page: Page, area: Locator): Promise<number> {
+	const image = await area.screenshot();
 	return page.evaluate(async (png) => {
 		const loaded = new Image();
 		loaded.src = `data:image/png;base64,${png}`;
@@ -753,6 +756,52 @@ test.describe("výpočty a čísla (026)", () => {
 			pocet: "2",
 			celkem: "2501",
 		});
+	});
+
+	test("součet je vidět i přes obrázek, který má pole v souboru: prázdný i s minulým součtem", async ({
+		page,
+	}) => {
+		const quantity = field(page, FILLABLE.quantity);
+		// Read-only: the contract number is the first one, then the total.
+		const total = page.locator(".form-field:not(:has(.form-control))").nth(1);
+		const seen = () => inkIn(page, total);
+		await openForm(page, { pictured: true });
+		await quantity.fill("3");
+		await field(page, FILLABLE.price).fill("1 234,5");
+		await page.keyboard.press("Enter");
+		await expect.poll(seen).toBeGreaterThan(0.02);
+
+		// The saved picture shows the total; the new one replaces it.
+		const reopen = async (name: string, from: string) => {
+			const saved = await readSimulatedFile(page, from);
+			await openBytes(page, name, saved ?? new Uint8Array());
+			await expectOpened(page, name, 2);
+			await expect.poll(seen).toBeGreaterThan(0.02);
+		};
+		expect(await savedValues(page)).toMatchObject({ celkem: "3703.5" });
+		await reopen("podruhe.pdf", FILE);
+		const before = await seen();
+		await quantity.fill("");
+		await field(page, FILLABLE.price).fill("1");
+		await quantity.fill("1");
+		await page.keyboard.press("Enter");
+		await expect.poll(seen).toBeLessThan(0.8 * before);
+		const after = await seen();
+		expect(await savedValues(page, "podruhe.pdf")).toMatchObject({
+			celkem: "1",
+		});
+		await reopen("potreti.pdf", "podruhe.pdf");
+		await expect
+			.poll(async () => Math.abs((await seen()) / after - 1))
+			.toBeLessThan(0.15);
+
+		// Another zoom draws the page again.
+		await quantity.fill("4444444");
+		await page.keyboard.press("Enter");
+		await expect.poll(seen).toBeGreaterThan(1.3 * after);
+		await page.getByRole("button", { name: "Přiblížit" }).click();
+		await page.waitForTimeout(500);
+		await expect.poll(seen).toBeGreaterThan(1.3 * after);
 	});
 
 	test("do pole na číslo nejde napsat něco jiného; stejné číslo není změna", async ({

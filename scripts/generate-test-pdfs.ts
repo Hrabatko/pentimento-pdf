@@ -1136,7 +1136,9 @@ async function main(): Promise<void> {
 		[DATA_FILES.bookmarks]: await bookmarksDocument(),
 		[DATA_FILES.layers]: await layersDocument(),
 		[DATA_FILES.formAndComments]: await formAndCommentsDocument(),
-		[DATA_FILES.fillable]: await (await fillableForm()).save(),
+		[DATA_FILES.fillable]: await (
+			await fillableForm({ pictured: true })
+		).save(),
 		[DATA_FILES.hiddenData]: await (await withHiddenData()).save(),
 		[DATA_FILES.contract]: await (await contractDocument()).save(),
 		[DATA_FILES.signatureAndScan]: await signatureAndScanDocument(),

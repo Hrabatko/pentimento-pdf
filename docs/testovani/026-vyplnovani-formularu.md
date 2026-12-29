@@ -86,3 +86,18 @@ Dávka 3 prošla ručním testem vlastníka 2026-12-28.
 | 9   | Ve formuláři přesunout stranu 2 na začátek, otočit ji a vyplnit na ní „Klient“ | Pole sedí na svém místě, dřív vyplněné hodnoty zůstaly                                                        | Návaznost 4 |
 | 10  | Nastavit formuláři heslo, uložit uzamčenou kopii a otevřít ji                  | Kopie chce stejné heslo                                                                                       | Návaznost 6 |
 | 11  | Vlastní vyplněný formulář: uložit uzamčenou kopii a otevřít ji v Readeru       | Všechny údaje jsou vidět a na svém místě                                                                      | Kopie 2     |
+
+## Oprava 2026-12-29 – součet zakrytý starým obrázkem
+
+### Příprava
+
+1. Zavřít program, pokud běží, a znovu spustit `spustit.cmd`.
+2. Zkopírovat nový `tests/data/formular-k-vyplneni.pdf` na plochu pod názvem `Formulář.pdf` (starou kopii přepsat).
+
+### Kroky
+
+| #   | Krok                                                                 | Očekávaný výsledek                                               | Kritérium |
+| --- | -------------------------------------------------------------------- | ---------------------------------------------------------------- | --------- |
+| 1   | Otevřít `Formulář.pdf`, „Počet kusů“ 3, „Cena za kus“ 1234,5 a Enter | „Celkem“ ukáže 3.703,50 Kč                                       | Výpočty 1 |
+| 2   | Uložit, zavřít a soubor znovu otevřít; změnit počet na 4             | „Celkem“ ukáže 4.938,00 Kč, nic ze starého čísla nezůstane vidět | Výpočty 1 |
+| 3   | **Zpět** a potom přiblížit stránku                                   | „Celkem“ se vrátí na 3.703,50 Kč a po přiblížení zůstane         | Výpočty 1 |

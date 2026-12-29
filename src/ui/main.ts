@@ -150,6 +150,7 @@ const view = new PdfView(ui.viewerContainer, ui.viewer, {
 		hidingMode.pageDrawn(pageIndex);
 		void formMode.pageDrawn(pageIndex);
 	},
+	onLayerDrawn: (pageIndex) => formMode.layerDrawn(pageIndex),
 	onDocumentChange: () => formMode.documentLoaded(),
 });
 
