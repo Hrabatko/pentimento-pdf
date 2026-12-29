@@ -108,8 +108,7 @@ export async function askPassword(
 // --- Heslo k souboru (005) ----------------------------------------------------
 
 export type PasswordChange =
-	| { action: "set"; password: string }
-	| { action: "remove" };
+	{ action: "set"; password: string } | { action: "remove" };
 
 /**
  * The "Password…" dialog: set or change the password (entered twice, at least
@@ -210,8 +209,7 @@ export async function askInsertPosition(
 // --- Splitting (004) ---------------------------------------------------------
 
 type SplitPlan =
-	| { ok: true; ranges: PageRange[] }
-	| { ok: false; error: Message };
+	{ ok: true; ranges: PageRange[] } | { ok: false; error: Message };
 
 function splitPlan(form: HTMLElement, pageCount: number): SplitPlan {
 	const mode =

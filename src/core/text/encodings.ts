@@ -3,9 +3,7 @@
 // character = the line can't be edited (better refuse).
 
 export type BaseEncoding =
-	| "WinAnsiEncoding"
-	| "StandardEncoding"
-	| "MacRomanEncoding";
+	"WinAnsiEncoding" | "StandardEncoding" | "MacRomanEncoding";
 
 function decoderTable(label: string): string[] {
 	const decoder = new TextDecoder(label);

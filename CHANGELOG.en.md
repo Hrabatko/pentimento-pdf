@@ -18,6 +18,7 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - Hidden data have a colour by what they are, in the panel and on the page: names purple, companies green, other data blue and similar forms to check orange.
 - Data divided into two lines have just one black box with the label in the saved copy; no empty black box is left in the other line.
 - A click on a marked place on the page shows its item in the panel, and a click on an eye in the panel shows the place in the document.
+- The program runs on the updated Electron 45.8.2 with security fixes for the built-in browser; the build and test tools are updated too.
 - Fixed: "Hide personal data" didn't see filled-in values in forms that leave drawing them to the reader; they couldn't be hidden and were missing in the copy.
 - Fixed: when an added text lay over a placed signature, the Delete key deleted the signature instead of the selected text.
 - Fixed: after changing the language, the labels of data already in the list stayed in the previous one (e.g. [JMÉNO 1] instead of [NAME 1]).

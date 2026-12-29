@@ -4,11 +4,11 @@ Jak projekt připravit, spustit a otestovat. Technologie viz [specifikace 001](.
 
 ## Potřebné nástroje
 
-| Nástroj       | Verze                 | Odkud                                                        | Poznámka                                               |
-| ------------- | --------------------- | ------------------------------------------------------------ | ------------------------------------------------------ |
-| Node.js (LTS) | 26.13.0 (npm 11.20.0) | `winget install --id OpenJS.NodeJS.LTS -e --version 26.13.0` | nainstalováno 2026-11-05 do `C:\Program Files\nodejs\` |
-| Git           | 2.56.0                | už nainstalovaný (`C:Program FilesGit`)                      | místní historie verzí, viz „Verze (git)“ níže          |
-| Google Chrome | 156                   | už nainstalovaný                                             | cílový prohlížeč; používají ho i testy UI              |
+| Nástroj       | Verze                 | Odkud                                                        | Poznámka                                                                         |
+| ------------- | --------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| Node.js (LTS) | 26.15.1 (npm 11.21.3) | `winget install --id OpenJS.NodeJS.LTS -e --version 26.15.1` | nainstalováno 2026-11-05, aktualizováno 2026-12-28, v `C:\Program Files\nodejs\` |
+| Git           | 2.56.1                | už nainstalovaný (`C:\Program Files\Git`)                    | místní historie verzí, viz „Verze (git)“ níže                                    |
+| Google Chrome | 156                   | už nainstalovaný                                             | cílový prohlížeč; používají ho i testy UI                                        |
 
 Ostatní nástroje (TypeScript, Vite, Biome, Playwright) se instalují do projektu příkazem níže.
 
@@ -183,6 +183,7 @@ Rozhodnutí vlastníka 2026-11-20. Program otevírá cizí PDF (nedůvěryhodné
 - **Měsíční kontrola na GitHubu:** úloha „Kontrola knihoven“ (`.github/workflows/dependency-check.yml`) běží 1. dne v měsíci, spustí `scripts/dependency-report.ts` (`npm outdated` a `npm audit`) a když něco najde, založí issue „Kontrola knihoven RRRR-MM“ s českým přehledem. GitHub o něm pošle vlastníkovi e-mail. Nic nemění ani neinstaluje. Když se kontrola nepovede (např. výpadek serveru npm), úloha skončí chybou a GitHub pošle e-mail o neúspěšné úloze; pak ji stačí spustit znovu. Ručně: na GitHubu **Actions → Kontrola knihoven → Run workflow**; místně `npm.cmd run deps:check`.
 - **Před každým vydáním** (oddíl „Vydání verze“) se kontrola spustí taky.
 - **Upozornění GitHubu (Dependabot alerts)** jsou zapnutá: e-mail hned, když se v některé knihovně objeví bezpečnostní chyba. Automatické pull requesty (Dependabot updates) se nezapínají — cizí úpravy se nepřijímají.
+- **Opravy Chromia v Electronu** kontrola neukáže: při každé údržbě a před vydáním projít poznámky k novějším verzím Electronu a podle čísla Chromia i <https://chromereleases.googleblog.com/> (od 2026-12-28).
 - **Každou aktualizaci schvaluje vlastník** (i drobnou): Claude Code přečte hlášení, navrhne, co aktualizovat a proč (bezpečnost, v programu / jen vývojový nástroj, drobná / hlavní verze), a čeká na souhlas.
 - **Postup aktualizace:** vlastní větev (např. `udrzba-2026-12`), přesné verze v `package.json`, `npm.cmd run verify`, aktualizovat `docs/zavislosti.md` (přehled licencí v programu se vytvoří sám), CHANGELOG česky i anglicky, ruční test vlastníka, sloučení do `main`.
 - **Vydání:** bezpečnostní oprava knihovny v programu (Electron, pdf.js, pdf-lib…) = hned technická verze se zvýšeným posledním číslem (např. 1.0.2) postupem „Vydání verze“; ostatní aktualizace se přibalí k nejbližší verzi s novou funkcí. Aktualizace jen vývojových nástrojů vydání nepotřebují.
