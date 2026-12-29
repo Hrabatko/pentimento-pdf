@@ -1291,11 +1291,17 @@ export class Walk {
 					const index = random.pick(pagesWith(hasFields));
 					const field = random.pick(this.#model.pages[index]?.fields ?? []);
 					await this.#goTo(index);
-					// Any of its places; a page not drawn yet has no controls.
-					const control = page
+					// Any of its places; a page not drawn yet has no controls. One element
+					// for all the steps: an earlier page drawn meanwhile may put another
+					// place of the same field before it (walk 513026034).
+					const control = await page
 						.locator(".form-layer")
 						.getByLabel(field.name, { exact: true })
-						.first();
+						.first()
+						.elementHandle();
+					if (control === null) {
+						throw new Error(`pole ${field.name} není na stránce`);
+					}
 					const old = this.#model.values[field.name] ?? "";
 					if (field.kind === "check") {
 						const value = old === "" ? TICKED : "";

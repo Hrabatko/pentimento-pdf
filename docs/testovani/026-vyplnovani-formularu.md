@@ -103,3 +103,15 @@ Oprava prošla ručním testem vlastníka 2026-12-29.
 | 1   | Otevřít `Formulář.pdf`, „Počet kusů“ 3, „Cena za kus“ 1234,5 a Enter | „Celkem“ ukáže 3.703,50 Kč                                       | Výpočty 1 |
 | 2   | Uložit, zavřít a soubor znovu otevřít; změnit počet na 4             | „Celkem“ ukáže 4.938,00 Kč, nic ze starého čísla nezůstane vidět | Výpočty 1 |
 | 3   | **Zpět** a potom přiblížit stránku                                   | „Celkem“ se vrátí na 3.703,50 Kč a po přiblížení zůstane         | Výpočty 1 |
+
+## Oprava 2026-12-29 – psaní do pole během otáčení stránky
+
+Oprava prošla ručním testem vlastníka 2026-12-29.
+
+Samotnou chybu ručně vyvolat téměř nejde (jde o zlomek vteřiny), hlídají ji dva automatické testy. Ručně se ověří, že oprava nic nerozbila; příprava je stejná jako u předchozí opravy.
+
+| #   | Krok                                                                                                                             | Očekávaný výsledek                          | Kritérium   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ----------- |
+| 1   | Otevřít `Formulář.pdf`, otočit stránku 1 tlačítkem **Otočit vpravo** a hned kliknout do „Jméno a příjmení“, napsat jméno a Enter | Jméno je vidět na otočené stránce           | Návaznost 4 |
+| 2   | Dvakrát **Zpět**                                                                                                                 | Zmizí jméno a potom se stránka otočí zpátky | Uložení 1   |
+| 3   | Vyplnit jméno a hned po Enter stránku otočit; uložit a znovu otevřít                                                             | Jméno je vidět před uložením i po otevření  | Návaznost 4 |

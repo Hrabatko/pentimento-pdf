@@ -43,6 +43,8 @@ export interface FilledField {
 	readonly again: boolean;
 	/** Can the value be written? Reports the reason when it can't. */
 	accept(): Promise<boolean>;
+	/** false = an earlier edit has meanwhile replaced the document on the screen. */
+	isShown(): boolean;
 }
 
 export interface FormDeps {
@@ -237,6 +239,8 @@ export class FormMode {
 
 	/** Another document, or another state of it, is in the viewer. */
 	documentLoaded(): void {
+		// Typed while an earlier edit was being finished (random walk 513026034).
+		this.finishTyping();
 		const hadFocus = this.#layer.contains(document.activeElement);
 		this.#pages.clear();
 		this.#layer.replaceChildren();
@@ -616,6 +620,10 @@ export class FormMode {
 			placed.control?.show(value);
 			void this.#paint(placed);
 		}
+		if (pdf !== this.#deps.view.pdfDocument) {
+			// Being replaced; the new document isn't to be drawn again.
+			return;
+		}
 		for (const pageIndex of mustDraw) {
 			this.#deps.view.redrawPage(pageIndex);
 		}
@@ -681,6 +689,7 @@ export class FormMode {
 				}
 				return missing.length === 0;
 			},
+			isShown: () => pdf === this.#pdf,
 		});
 		if (pdf !== this.#pdf) {
 			return;

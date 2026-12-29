@@ -1115,6 +1115,9 @@ export class Editor {
 				const change = textChange(pageIndex, box, box);
 				const calculated = session.fillField(name, value, change, again);
 				this.updateState();
+				if (!field.isShown()) {
+					await this.showState(this.currentIndex(), true);
+				}
 				if (
 					session.current.form.hasOtherScripts &&
 					!session.knowsAboutScripts
