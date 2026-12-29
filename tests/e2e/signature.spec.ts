@@ -16,6 +16,7 @@ import {
 	gotoApp,
 	openBytes,
 	openViaPicker,
+	settledBox,
 } from "./helpers.ts";
 import { numberedPdf, opensWith } from "./pdf-inspect.ts";
 import { expect, type Page, test } from "./test.ts";
@@ -331,15 +332,12 @@ async function storeSignatures(page: Page, names: string[]): Promise<void> {
 	);
 }
 
-const pageBox = async (page: Page, number: number) => {
-	const box = await page
-		.locator(`.page[data-page-number="${number}"] .canvasWrapper`)
-		.boundingBox();
-	if (box === null) {
-		throw new Error(`Stránka ${number} není vidět.`);
-	}
-	return box;
-};
+const pageBox = (page: Page, number: number) =>
+	settledBox(page, () =>
+		page
+			.locator(`.page[data-page-number="${number}"] .canvasWrapper`)
+			.boundingBox(),
+	);
 
 const frame = (page: Page) => page.locator(".signature-frame:visible");
 

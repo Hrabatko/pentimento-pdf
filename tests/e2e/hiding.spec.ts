@@ -16,11 +16,13 @@ import {
 } from "./fs-mock.ts";
 import {
 	asksWhenClosing,
+	type Box,
 	dataFile,
 	expectOpened,
 	fromMenu,
 	gotoApp,
 	openBytes,
+	settledBox,
 } from "./helpers.ts";
 import { expect, type Page, test } from "./test.ts";
 
@@ -108,13 +110,6 @@ async function removeItem(page: Page, text: string): Promise<void> {
 /** What the rows say under the texts: "JMÉNO 1 · 4 místa". */
 const about = (list: Locator): Locator => list.locator(".hiding-open small");
 
-interface Box {
-	readonly x: number;
-	readonly y: number;
-	readonly width: number;
-	readonly height: number;
-}
-
 /** Runs in the window: where the text is on the page. */
 function placeOfText(text: string): Box {
 	for (const span of document.querySelectorAll(".textLayer span")) {
@@ -133,16 +128,8 @@ function placeOfText(text: string): Box {
 
 /** Marks the text on the page with the mouse, from its first letter to its last. */
 async function markText(page: Page, text: string): Promise<void> {
-	const find = (): Promise<Box> => page.evaluate(placeOfText, text);
-	// The page moves when the panel opens.
-	let box = await find();
-	await expect
-		.poll(async () => {
-			const last = box;
-			box = await find();
-			return Math.abs(last.x - box.x) + Math.abs(last.y - box.y);
-		})
-		.toBe(0);
+	// The page gets narrower when the panel opens.
+	const box = await settledBox(page, () => page.evaluate(placeOfText, text));
 	const middle = box.y + box.height / 2;
 	await page.mouse.move(box.x + 1, middle);
 	await page.mouse.down();

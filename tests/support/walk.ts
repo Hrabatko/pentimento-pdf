@@ -1684,7 +1684,8 @@ export class Walk {
 		await this.#goTo(index);
 		const notice = this.#page
 			.locator("#message:visible")
-			.getByText("mimo stránku");
+			// In the language the walk has chosen (walk 632621005).
+			.getByText(/je mimo stránku|is outside the page/);
 		// Either the whole text is there, or the app says it isn't.
 		let whole = false;
 		await expect(async () => {

@@ -12,6 +12,48 @@ import {
 export const dataFile = (name: string): string =>
 	join(import.meta.dirname, "..", "data", name);
 
+export interface Box {
+	readonly x: number;
+	readonly y: number;
+	readonly width: number;
+	readonly height: number;
+}
+
+/**
+ * Where something on a page is once it stays there. After an edit or a change
+ * of the width the page is drawn again: things move, and for a moment they are
+ * missing or hidden (their place is then 0, 0).
+ */
+export async function settledBox(
+	page: Page,
+	find: () => Promise<Box | null>,
+): Promise<Box> {
+	let last: Box | null = null;
+	let same = 0;
+	await expect(async () => {
+		await page.evaluate(
+			() =>
+				new Promise((resolve) => {
+					requestAnimationFrame(resolve);
+				}),
+		);
+		const box = await find();
+		const stays =
+			box !== null &&
+			box.width > 0 &&
+			box.x === last?.x &&
+			box.y === last.y &&
+			box.width === last.width;
+		same = stays ? same + 1 : 0;
+		last = box;
+		expect(same, "místo na stránce se ustálilo").toBeGreaterThanOrEqual(5);
+	}).toPass({ intervals: [0], timeout: 5000 });
+	if (last === null) {
+		throw new Error("Místo na stránce není.");
+	}
+	return last;
+}
+
 /** Opens the app with simulated file dialogs (fs-mock.ts). */
 export async function gotoApp(page: Page): Promise<void> {
 	await installFsMock(page);
