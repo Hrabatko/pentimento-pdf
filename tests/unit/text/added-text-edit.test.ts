@@ -10,6 +10,13 @@ import {
 	type TextFormat,
 } from "../../../src/core/text/add-text.ts";
 import {
+	areaOf,
+	onlyRow,
+	rowAt,
+	widthOf,
+	withRow,
+} from "../../../src/core/text/added-text-block.ts";
+import {
 	addedTextNotice,
 	type ReplacedAddedText,
 	replaceAddedText,
@@ -19,6 +26,7 @@ import {
 	moveAddedText,
 	removeAddedText,
 } from "../../../src/core/text/added-texts.ts";
+import { apply } from "../../../src/core/text/geometry.ts";
 import { formatOptions } from "../../../src/core/text/text-format.ts";
 import { DATA_FILES } from "../../data/test-data.ts";
 import { Random } from "../../support/random.ts";
@@ -205,6 +213,49 @@ describe("přidaný text se upraví jako celek (020, po 018)", () => {
 				"Jana Nováková",
 			);
 			await assertLooksLike(bytes, await add(page, "Jana Nováková"), "otočený");
+		}
+	});
+
+	it("jeden řádek jde upravit samostatně, i na otočené stránce a při kliknutí mezi řádky", async () => {
+		const text = "Jan Novák\n\nDlouhá 12\nPraha 1";
+		for (const rotation of [0, 90, 180, 270]) {
+			const page = await blank(rotation);
+			const bytes = await add(page, text);
+			const [added] = value(await listAddedTexts(bytes, 0));
+			const whole = added?.whole;
+			assert.ok(whole);
+			assert.equal(added.lines.length, 3);
+			for (const [clicked, expected] of [
+				[0, "Jan Novák"],
+				[-1.15, "Dlouhá 12"],
+				[-2, "Dlouhá 12"],
+				[-9, "Praha 1"],
+			] as const) {
+				const place = apply(whole.space, 5, clicked * 1.2 * whole.size);
+				assert.equal(rowAt(whole, ...place).text, expected, `${rotation}°`);
+			}
+			const row = rowAt(whole, ...apply(whole.space, 5, -2 * 1.2 * whole.size));
+			const alone = onlyRow(whole, row);
+			assert.equal(alone.text, "Dlouhá 12");
+			// Its area lies within the whole text.
+			const area = areaOf(alone, widthOf(alone), 1);
+			const { box } = added;
+			assert.ok(
+				area[0] > box[0] - 2 &&
+					area[1] > box[1] - 2 &&
+					area[2] < box[2] + 2 &&
+					area[3] < box[3] + 2,
+				`${area} mimo ${box}`,
+			);
+			const { bytes: after } = await rewrite(
+				bytes,
+				withRow(whole, row, "Krátká 7"),
+			);
+			await assertLooksLike(
+				after,
+				await add(page, "Jan Novák\n\nKrátká 7\nPraha 1"),
+				`${rotation}°`,
+			);
 		}
 	});
 

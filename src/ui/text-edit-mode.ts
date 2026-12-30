@@ -6,7 +6,14 @@
 // user clicks; added text can be dragged to another place or selected with a
 // click and deleted with Delete.
 import type { Message } from "../core/i18n/index.ts";
-import type { AddedTextBlock } from "../core/text/added-text-block.ts";
+import {
+	type AddedTextBlock,
+	areaOf,
+	onlyRow,
+	rowAt,
+	widthOf,
+	withRow,
+} from "../core/text/added-text-block.ts";
 import type { EditedAddedText } from "../core/text/added-text-edit.ts";
 import {
 	type AddedTextInfo,
@@ -537,7 +544,7 @@ export class TextEditMode {
 		const added = this.addedAt(target);
 		this.deps.container.classList.toggle("over-added-text", added !== null);
 		if (added !== null) {
-			this.showOutline(target, added.box, tr("addText.hintAdded"), false);
+			this.showAddedOutline(target, added, event.altKey);
 			return;
 		}
 		const above = textAbovePage(page, target.pdfX, target.pdfY);
@@ -596,6 +603,23 @@ export class TextEditMode {
 		this.outline.hidden = true;
 	}
 
+	/** Outlines what a double click edits: the added text or its line (Alt). */
+	private showAddedOutline(
+		target: PagePoint,
+		{ box, whole }: AddedTextInfo,
+		alt: boolean,
+	): void {
+		if (whole === null || whole.rows.length === 1) {
+			this.showOutline(target, box, tr("addText.hintAdded"), false);
+		} else if (alt) {
+			const row = onlyRow(whole, rowAt(whole, target.pdfX, target.pdfY));
+			const area = areaOf(row, widthOf(row), 1);
+			this.showOutline(target, area, tr("textEdit.hint"), false);
+		} else {
+			this.showOutline(target, box, tr("addText.hintAddedLines"), false);
+		}
+	}
+
 	private showOutline(
 		target: PagePoint,
 		bbox: readonly [number, number, number, number],
@@ -632,22 +656,27 @@ export class TextEditMode {
 		// A form field or a comment lies above the line; an added text (020) can be
 		// edited even there, otherwise it could only be moved away.
 		const added = this.addedAt(target);
-		if (added !== null && added.whole !== null && !event.altKey) {
-			this.startAddedText(target, added.id, added.whole);
+		if (added !== null && added.whole !== null) {
+			this.startAddedText(target, added.id, added.whole, event.altKey);
 			return;
 		}
 		const above =
 			added === null ? textAbovePage(page, target.pdfX, target.pdfY) : null;
 		const paragraph =
-			above === null && !event.altKey
+			above === null && added === null && !event.altKey
 				? paragraphAt(page, target.pdfX, target.pdfY)
 				: null;
 		if (paragraph !== null) {
 			this.startParagraph(target, paragraph);
 			return;
 		}
+		// The added text may lie over a text of the document: that one isn't meant.
+		const lines =
+			added === null
+				? page.lines
+				: page.lines.filter(({ index }) => added.lines.includes(index));
 		const line =
-			above === null ? lineAt(page.lines, target.pdfX, target.pdfY) : null;
+			above === null ? lineAt(lines, target.pdfX, target.pdfY) : null;
 		if (line === null) {
 			this.deps.showMessage(
 				textEditErrorMessage(noLineReason(page, target.pdfX, target.pdfY)),
@@ -690,18 +719,25 @@ export class TextEditMode {
 		);
 	}
 
-	/** Opens the field for all lines of an added text (020). */
+	/** Opens the field for all lines of an added text (020), or for one (Alt). */
 	private startAddedText(
 		target: PagePoint,
 		id: string,
-		block: AddedTextBlock,
+		whole: AddedTextBlock,
+		onlyLine: boolean,
 	): void {
-		const { text } = block;
+		const { text } = whole;
+		const row = onlyLine ? rowAt(whole, target.pdfX, target.pdfY) : null;
+		const block = row === null ? whole : onlyRow(whole, row);
 		this.openField(
-			text,
-			(onFinish) => openAddedTextField({ target, block, onFinish }),
+			block.text,
+			(onFinish) => openAddedTextField({ target, block, onlyLine, onFinish }),
 			(typed) =>
-				this.deps.commitAddedText(target.pageIndex, { id, text }, typed),
+				this.deps.commitAddedText(
+					target.pageIndex,
+					{ id, text },
+					row === null ? typed : withRow(whole, row, typed),
+				),
 		);
 	}
 

@@ -6,7 +6,11 @@
 // (src/core/text/paragraph-edit.ts, added-text-edit.ts).
 
 import { LINE_HEIGHT } from "../core/text/add-text.ts";
-import { type AddedTextBlock, inBlock } from "../core/text/added-text-block.ts";
+import {
+	type AddedTextBlock,
+	inBlock,
+	widthOf,
+} from "../core/text/added-text-block.ts";
 import { apply } from "../core/text/geometry.ts";
 import { caretAt, type ParagraphInfo } from "../core/text/paragraph-info.ts";
 import type { TypingField } from "./add-text-field.ts";
@@ -27,6 +31,8 @@ export interface ParagraphFieldOptions extends FieldOptions {
 
 export interface AddedTextFieldOptions extends FieldOptions {
 	readonly block: AddedTextBlock;
+	/** Only a single line is edited: Enter confirms it. */
+	readonly onlyLine: boolean;
 }
 
 export interface ParagraphField extends TypingField {
@@ -158,10 +164,11 @@ export function openParagraphField({
 export function openAddedTextField({
 	target,
 	block,
+	onlyLine,
 	onFinish,
 }: AddedTextFieldOptions): ParagraphField {
 	const { viewport, pageElement, pdfX, pdfY } = target;
-	const { rows, space, size, text } = block;
+	const { space, size, text } = block;
 	const { style, name } = block.font;
 	const { scale } = viewport;
 	const fontSize = size * scale;
@@ -173,7 +180,8 @@ export function openAddedTextField({
 	const [right = 0, below = 0] = onScreen(1, top);
 	const angle = (Math.atan2(below - above, right - left) * 180) / Math.PI;
 
-	const input = createInput(text, tr("addText.editInput"));
+	const label = tr(onlyLine ? "textEdit.input" : "addText.editInput");
+	const input = createInput(text, label);
 	input.classList.add("unwrapped");
 	input.wrap = "off";
 	Object.assign(input.style, {
@@ -187,9 +195,13 @@ export function openAddedTextField({
 		transform: `rotate(${angle}deg)`,
 	});
 	// The original text must not be seen beside a shorter one.
-	const least = Math.max(...rows.map(({ edges }) => edges.at(-1) ?? 0)) * scale;
+	const least = widthOf(block) * scale;
 	const count = text.split("\n").length;
 	const grow = (): void => {
+		if (onlyLine && input.value.includes("\n")) {
+			// Pasted lines are put on this one.
+			input.value = input.value.replace(/\n/g, " ");
+		}
 		const lines = Math.max(count, input.value.split("\n").length);
 		input.style.height = `${lines * rowHeight}px`;
 		input.style.width = "0px";
@@ -198,7 +210,7 @@ export function openAddedTextField({
 	};
 	pageElement.append(input);
 	const caret = caretAt(block, ...inBlock(block, pdfX, pdfY), size);
-	return startField(input, grow, caret, onFinish);
+	return startField(input, grow, caret, onFinish, onlyLine);
 }
 
 function createInput(text: string, label: string): HTMLTextAreaElement {
@@ -216,6 +228,7 @@ function startField(
 	grow: () => void,
 	caret: number,
 	onFinish: (text: string | null) => void,
+	enterConfirms = false,
 ): ParagraphField {
 	const text = input.value;
 	grow();
@@ -236,7 +249,7 @@ function startField(
 			event.preventDefault();
 			event.stopPropagation();
 			finish(false);
-		} else if (keyName(event) === "enter" && event.ctrlKey) {
+		} else if (keyName(event) === "enter" && (event.ctrlKey || enterConfirms)) {
 			event.preventDefault();
 			finish(true);
 		}

@@ -31,6 +31,7 @@ import { applyEdits, type Edit } from "./content-writer.ts";
 import { streamBytes } from "./fonts.ts";
 import type { Box } from "./geometry.ts";
 import type { TextEditError } from "./text-edit.ts";
+import type { TextLine } from "./text-lines.ts";
 
 /** Marked-content tag of added text (the same as in add-text.ts). */
 const TAG = "PentimentoText";
@@ -39,6 +40,8 @@ export interface AddedTextInfo {
 	readonly id: string;
 	/** Rectangle of the text on the page. */
 	readonly box: Box;
+	/** Indexes of its lines among the text lines of the page. */
+	readonly lines: readonly number[];
 	/** The text to edit as a whole; null = it is edited line by line. */
 	readonly whole: AddedTextBlock | null;
 }
@@ -143,9 +146,9 @@ export function findMarked(doc: PDFDocument, page: PDFPage): Marked[] {
 }
 
 /** Rectangle of an added text: all its lines together. */
-export function boxOf(page: PageText | null, marked: Marked): Box | null {
-	const lines =
-		page?.lines.filter(
+const linesOf = (page: PageText | null, marked: Marked): TextLine[] =>
+	(page?.lines ?? [])
+		.filter(
 			({ line, unit }) =>
 				unit.form === null &&
 				line.records.some(
@@ -153,11 +156,16 @@ export function boxOf(page: PageText | null, marked: Marked): Box | null {
 						operation.start >= marked.joinedStart &&
 						operation.end <= marked.joinedEnd,
 				),
-		) ?? [];
+		)
+		.map(({ line }) => line);
+
+/** Rectangle of the added text; null = it has nothing to show. */
+export function boxOf(page: PageText | null, marked: Marked): Box | null {
+	const lines = linesOf(page, marked);
 	if (lines.length === 0) {
 		return null;
 	}
-	const boxes = lines.map(({ line }) => line.bbox);
+	const boxes = lines.map(({ bbox }) => bbox);
 	return [
 		Math.min(...boxes.map((b) => b[0])),
 		Math.min(...boxes.map((b) => b[1])),
@@ -220,7 +228,8 @@ export async function listAddedTexts(
 			}
 			const block = readBlock(text, marked);
 			const whole = block !== null && isEditedWhole(block) ? block : null;
-			return [{ id: marked.id, box, whole }];
+			const lines = linesOf(text, marked).map(({ index }) => index);
+			return [{ id: marked.id, box, lines, whole }];
 		}),
 	);
 }

@@ -7,6 +7,8 @@ import type { PageText } from "./content-units.ts";
 import type { FontInfo } from "./fonts.ts";
 import {
 	apply,
+	type Box,
+	boxAround,
 	IDENTITY,
 	invert,
 	type Matrix,
@@ -237,6 +239,58 @@ export function readBlock(
  */
 export const isEditedWhole = ({ rows, space }: AddedTextBlock): boolean =>
 	rows.length > 1 || !isUpright(space);
+
+/** Height of a line above and below its baseline, in font sizes. */
+const [ABOVE, BELOW] = [0.85, 0.25];
+
+/** Rectangle on the page around `count` lines, the longest `width` long. */
+export function areaOf(
+	{ space, size }: Pick<AddedTextBlock, "space" | "size">,
+	width: number,
+	count: number,
+): Box {
+	const bottom = -((count - 1) * LINE_HEIGHT + BELOW) * size;
+	const corners = [0, width].flatMap((x) => [
+		apply(space, x, ABOVE * size),
+		apply(space, x, bottom),
+	]);
+	return boxAround(corners);
+}
+
+/** The line nearest to the point on the page: a click may be between two. */
+export function rowAt(block: AddedTextBlock, x: number, y: number): BlockRow {
+	const [, down] = inBlock(block, x, y);
+	const middle = ((ABOVE - BELOW) / 2) * block.size;
+	const away = (row: BlockRow): number => Math.abs(row.y + middle - down);
+	return block.rows.reduce((best, row) =>
+		away(row) < away(best) ? row : best,
+	);
+}
+
+/** One line as a text of its own, to edit just that one. */
+export function onlyRow(block: AddedTextBlock, row: BlockRow): AddedTextBlock {
+	return {
+		...block,
+		text: row.text,
+		rows: [{ ...row, index: 0, from: 0, y: 0 }],
+		space: multiply([1, 0, 0, 1, 0, row.y], block.space),
+	};
+}
+
+/** The whole text with one line changed. */
+export const withRow = (
+	{ text }: AddedTextBlock,
+	{ index }: BlockRow,
+	newText: string,
+): string =>
+	text
+		.split("\n")
+		.map((line, i) => (i === index ? newText : line))
+		.join("\n");
+
+/** Length of the longest line. */
+export const widthOf = ({ rows }: AddedTextBlock): number =>
+	Math.max(...rows.map(({ edges }) => edges.at(-1) ?? 0));
 
 /** The place on the page in the space of the text. */
 export function inBlock(

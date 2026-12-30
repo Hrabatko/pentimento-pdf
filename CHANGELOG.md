@@ -10,6 +10,7 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Když se jeden řádek přepíše na text, který se nevejde na stránku, program upozorní, že jeho konec není vidět.
 - Přidaný text s více řádky se dvojklikem upraví celý najednou: řádky jdou přepsat, přidat i smazat a písmo, barva, podtržení i místo zůstanou. Jeden řádek z něj upraví Alt a dvojklik.
 - Text přidaný na otočené stránce jde také upravit dvojklikem; dřív šel jen přesunout nebo smazat.
+- Opraveno: dvojklik na přidaný text, který leží přes text dokumentu, otevře přidaný text, ne ten původní.
 - Po úpravě řádku si slova, kterých se změna netýká, nechají přesně svůj vzhled: kapitálky, tvary číslic, rozestupy písmen i mezery řádku zarovnaného do bloku.
 - Opraveno: řádek, před kterým stála samostatná jinak velká mezera, se po úpravě zvětšil nebo zmenšil podle ní.
 - Opraveno: stránka s tisíci kusy textu nulové velikosti na několik sekund zdržela úpravu textu.

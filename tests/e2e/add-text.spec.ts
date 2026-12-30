@@ -780,6 +780,101 @@ test.describe("přesun a smazání přidaného textu (020, dávka 3)", () => {
 		await expect(whole(page)).toHaveValue("Jan Novák\nKrátká 7\nPraha 1");
 	});
 
+	const oneLine = (page: Page) => page.getByLabel("Upravit řádek textu");
+
+	async function editWithAlt(page: Page, text: string): Promise<void> {
+		const place = await centerOf(page, text);
+		await page.keyboard.down("Alt");
+		await page.mouse.dblclick(...place);
+		await page.keyboard.up("Alt");
+	}
+
+	/** Adds text starting in the middle of the text `over` of the document. */
+	async function addOver(page: Page, over: string, text: string) {
+		await modeButton(page).click();
+		const place = await centerOf(page, over);
+		await addButton(page).click();
+		await page.mouse.click(...place);
+		await field(page).fill(text);
+		await page.keyboard.press("Control+Enter");
+		await expect(span(page, text.split("\n")[0] ?? "")).toBeAttached();
+	}
+
+	test("Alt a dvojklik na otočené stránce upraví řádek přidaného textu", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await page.locator("#rotate-right").click();
+		await expect(page).toHaveTitle(/^\*/);
+		await addLines(page);
+		await editWithAlt(page, "Dlouhá 12");
+		await expect(oneLine(page)).toHaveValue("Dlouhá 12");
+		await expect(oneLine(page)).toBeFocused();
+		const [box, line] = [
+			await oneLine(page).boundingBox(),
+			await span(page, "Dlouhá 12").boundingBox(),
+		];
+		expect(Math.abs((box?.x ?? 0) - (line?.x ?? 0))).toBeLessThan(3);
+		expect(Math.abs((box?.y ?? 0) - (line?.y ?? 0))).toBeLessThan(5);
+		await oneLine(page).fill("Krátká 7");
+		await page.keyboard.press("Enter");
+		await expect(span(page, "Krátká 7")).toBeAttached();
+		expect((await saveAndReadTexts(page))[0]).toMatch(
+			/Jan Novák\s+Krátká 7\s+Praha 1/,
+		);
+	});
+
+	test("přidaný text přes text dokumentu: dvojklik ani Alt neotevře ten původní", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await addOver(page, "Total: 1250 CZK", "Jan Novák\nDlouhá 12");
+		await editWithAlt(page, "Jan Novák");
+		await expect(oneLine(page)).toHaveValue("Jan Novák");
+		await page.keyboard.press("Escape");
+		await editAt(page, "Jan Novák");
+		await expect(whole(page)).toHaveValue("Jan Novák\nDlouhá 12");
+		await whole(page).fill("Eva");
+		await page.keyboard.press("Control+Enter");
+		// Now it has just one line.
+		await expect(span(page, "Jan Novák")).toHaveCount(0);
+		await editAt(page, "Eva");
+		await expect(oneLine(page)).toHaveValue("Eva");
+		await page.keyboard.press("Escape");
+		expect((await saveAndReadTexts(page))[0]).toContain("Total: 1250 CZK");
+	});
+
+	test("jednořádkový přidaný text přes odstavec: dvojklik otevře přidaný text", async ({
+		page,
+	}) => {
+		await gotoApp(page);
+		await openViaPicker(page, DATA_FILES.paragraphs);
+		await expectOpened(page, DATA_FILES.paragraphs, 2);
+		await addOver(page, "Odstavec zarovnaný", "Eva");
+		await editAt(page, "Eva");
+		await expect(oneLine(page)).toHaveValue("Eva");
+	});
+
+	test("s klávesou Alt se orámuje jen řádek přidaného textu", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await addLines(page);
+		const [x, y] = await centerOf(page, "Dlouhá 12");
+		const outline = page.locator(".text-line-outline");
+		await page.mouse.move(x, y);
+		await expect(outline).toHaveAttribute("title", /s klávesou Alt jen řádek/);
+		const all = await outline.boundingBox();
+		await page.keyboard.down("Alt");
+		await page.mouse.move(x + 1, y);
+		await expect(outline).toHaveAttribute("title", "Dvojklikem upravit");
+		const row = await outline.boundingBox();
+		await page.keyboard.up("Alt");
+		expect(row?.height ?? 0).toBeLessThan((all?.height ?? 0) / 2);
+		expect(row?.y ?? 0).toBeLessThan(y);
+		expect((row?.y ?? 0) + (row?.height ?? 0)).toBeGreaterThan(y);
+	});
+
 	test("na otočené stránce jde přidaný text upravit a pole se otáčí s textem", async ({
 		page,
 	}) => {

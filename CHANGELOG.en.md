@@ -10,6 +10,7 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - When a single line is rewritten to text that doesn't fit on the page, the program tells you that its end can't be seen.
 - An added text with more lines is edited whole by a double-click: lines can be rewritten, added and deleted, and the font, colour, underline and place stay. Alt and a double-click edit just one line of it.
 - Text added on a turned page can be edited by a double-click too; before, it could only be moved or deleted.
+- Fixed: a double-click on an added text lying over a text of the document opens the added text, not the original one.
 - After a line is edited, the words the change doesn't concern keep exactly their look: small capitals, shapes of digits, distances of letters and the spaces of a justified line.
 - Fixed: a line with a separate space of another size before it got larger or smaller after an edit.
 - Fixed: a page with thousands of pieces of text of zero size delayed text editing by several seconds.

@@ -16,7 +16,7 @@ import {
 	placementOf,
 	textLines,
 } from "./add-text.ts";
-import { type ReadBlock, readBlock } from "./added-text-block.ts";
+import { areaOf, type ReadBlock, readBlock } from "./added-text-block.ts";
 import {
 	boxOf,
 	type ChangedText,
@@ -27,7 +27,7 @@ import {
 } from "./added-texts.ts";
 import { readPageText } from "./content-units.ts";
 import type { FontInfo } from "./fonts.ts";
-import { apply, boxAround, invert, multiply, overflow } from "./geometry.ts";
+import { invert, multiply, overflow } from "./geometry.ts";
 import { encodeWithFont } from "./line-rewrite.ts";
 import type { FallbackFontLoader, TextEditError } from "./text-edit.ts";
 
@@ -41,9 +41,6 @@ export interface ReplacedAddedText extends ChangedText {
 	/** Some lines look a little different: their font lacked a character. */
 	readonly usedFallbackFont: boolean;
 }
-
-/** Height of a line above and below its baseline, in font sizes. */
-const [ABOVE, BELOW] = [0.85, 0.25];
 
 /** The fonts Noto the program adds texts with. */
 const isNoto = ({ name }: FontInfo): boolean => /^Noto ?S(ans|erif)/.test(name);
@@ -154,15 +151,7 @@ export async function replaceAddedText(
 		const width = Math.max(
 			...written.map(({ text, writer }) => writer.width(text.trimEnd())),
 		);
-		const last = lines.length - 1;
-		const newBox = boxAround(
-			[
-				[0, ABOVE * size],
-				[width, ABOVE * size],
-				[0, -last * leading - BELOW * size],
-				[width, -last * leading - BELOW * size],
-			].map(([x = 0, y = 0]) => apply(space, x, y)),
-		);
+		const newBox = areaOf(block, width, lines.length);
 		const [before, after] = [oldBox, newBox].map((box) =>
 			placementOf(page, box),
 		);

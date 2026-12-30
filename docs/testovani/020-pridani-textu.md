@@ -70,17 +70,20 @@ Specifikace: [`specs/020-pridani-textu.md`](../../specs/020-pridani-textu.md)
 
 Projekt je ve větvi `020-pridany-text-odstavec`. Spustit `spustit.cmd`.
 
-| #   | Krok                                                                                    | Očekávaný výsledek                                                                                  | Kritérium   |
-| --- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------- |
-| 40  | Přidat text se třemi řádky (třeba adresu), vložit ho a dvojkliknout na prostřední řádek | Otevře se pole s celým textem přesně na jeho místě; kurzor je tam, kam jsem klikl                   | Úpravy 1    |
-| 41  | Prostřední řádek prodloužit, pod něj Enterem přidat další a poslední smazat; Ctrl+Enter | Pole při psaní roste; text je na stránce tak, jak byl v poli, se stejným písmem, velikostí a barvou | Úpravy 1    |
-| 42  | Ctrl+Z, pak Ctrl+Y                                                                      | Zpět vrátí celou úpravu najednou, Znovu ji zase provede                                             | Návaznost 1 |
-| 43  | Dvojklik, něco přepsat, Esc                                                             | Nic se nezmění                                                                                      | Úpravy 1    |
-| 44  | Alt a dvojklik na jeden řádek téhož textu                                               | Otevře se jen ten řádek; Enter ho potvrdí                                                           | Úpravy 1    |
-| 45  | Podtržený text s více řádky upravit dvojklikem, pak ho přetáhnout a znovu upravit       | Čáry mají délku řádků; text zůstane tam, kam jsem ho přetáhl                                        | Úpravy 1–2  |
-| 46  | Dvojklik, všechno smazat, Ctrl+Enter; pak Ctrl+Z                                        | Text zmizí i s podtržením; Zpět ho vrátí                                                            | Úpravy 1, 4 |
-| 47  | Otočit stránku, přidat na ni text a dvojklikem ho upravit                               | Pole leží na textu ve stejném směru; úprava se zapíše                                               | Návaznost 2 |
-| 48  | Uložit a otevřít v **Adobe Readeru**; pak znovu v Pentimento PDF a text upravit         | V Readeru je upravený text na svém místě a starý nikde není; úprava funguje i po znovuotevření      | Úpravy 1, 3 |
+| #   | Krok                                                                                                        | Očekávaný výsledek                                                                                  | Kritérium             |
+| --- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------- |
+| 40  | Přidat text se třemi řádky (třeba adresu), vložit ho a dvojkliknout na prostřední řádek                     | Otevře se pole s celým textem přesně na jeho místě; kurzor je tam, kam jsem klikl                   | Úpravy 1              |
+| 41  | Prostřední řádek prodloužit, pod něj Enterem přidat další a poslední smazat; Ctrl+Enter                     | Pole při psaní roste; text je na stránce tak, jak byl v poli, se stejným písmem, velikostí a barvou | Úpravy 1              |
+| 42  | Ctrl+Z, pak Ctrl+Y                                                                                          | Zpět vrátí celou úpravu najednou, Znovu ji zase provede                                             | Návaznost 1           |
+| 43  | Dvojklik, něco přepsat, Esc                                                                                 | Nic se nezmění                                                                                      | Úpravy 1              |
+| 44  | Alt a dvojklik na jeden řádek téhož textu                                                                   | Otevře se jen ten řádek; Enter ho potvrdí                                                           | Úpravy 1              |
+| 45  | Podtržený text s více řádky upravit dvojklikem, pak ho přetáhnout a znovu upravit                           | Čáry mají délku řádků; text zůstane tam, kam jsem ho přetáhl                                        | Úpravy 1–2            |
+| 46  | Dvojklik, všechno smazat, Ctrl+Enter; pak Ctrl+Z                                                            | Text zmizí i s podtržením; Zpět ho vrátí                                                            | Úpravy 1, 4           |
+| 47  | Otočit stránku, přidat na ni text a dvojklikem ho upravit                                                   | Pole leží na textu ve stejném směru; úprava se zapíše                                               | Návaznost 2           |
+| 48  | Uložit a otevřít v **Adobe Readeru**; pak znovu v Pentimento PDF a text upravit                             | V Readeru je upravený text na svém místě a starý nikde není; úprava funguje i po znovuotevření      | Úpravy 1, 3           |
+| 49  | Na otočené stránce Alt a dvojklik na jeden řádek přidaného textu                                            | Otevře se jen ten řádek ve směru textu; Enter ho potvrdí                                            | Úpravy 1, Návaznost 2 |
+| 50  | Přidat text přes existující text dokumentu (i přes odstavec); dvojklik a pak Alt a dvojklik na přidaný text | Vždy se otevře přidaný text, nikdy ten původní pod ním                                              | Úpravy 1              |
+| 51  | Najet na přidaný text s více řádky, pak podržet Alt a pohnout myší                                          | Bez Alt se orámuje celý text, s Alt jen řádek pod myší                                              | Úpravy 1              |
 
 ## Výsledky
 

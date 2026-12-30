@@ -644,7 +644,6 @@ export class Walk {
 		const pagesWith = (what: (page: ModelPage) => boolean) =>
 			this.#model.pages.flatMap((item, index) => (what(item) ? [index] : []));
 		const hasFields = (item: ModelPage) => (item.fields ?? []).length > 0;
-		const hasEditable = (item: ModelPage) => item.texts.some((t) => !t.turned);
 		const hasParagraph = (item: ModelPage) => item.paragraph !== undefined;
 		const hasText = (item: ModelPage) => item.texts.length > 0;
 		const hasAdded = (item: ModelPage) => item.texts.some((t) => t.added);
@@ -1364,13 +1363,11 @@ export class Walk {
 			{
 				name: "přepsat řádek",
 				weight: 6,
-				possible: () => pagesWith(hasEditable).length > 0,
+				possible: () => pagesWith(hasText).length > 0,
 				run: async () => {
-					const index = random.pick(pagesWith(hasEditable));
+					const index = random.pick(pagesWith(hasText));
 					const texts = this.#model.pages[index]?.texts ?? [];
-					const t = random.pick(
-						texts.flatMap((text, i) => (text.turned ? [] : [i])),
-					);
+					const t = random.whole(0, texts.length - 1);
 					const lines = texts[t]?.lines ?? [];
 					const l = random.whole(0, lines.length - 1);
 					const before = lines[l] ?? "";
@@ -1380,19 +1377,22 @@ export class Walk {
 					]);
 					await this.#setEditing(true);
 					const at = await this.#lineOnScreen(index, before);
-					if (!(await this.#fitsOnPage(index, before, after))) {
+					// One line of an added text edited as a whole: with Alt.
+					const text = texts[t];
+					const alt = text !== undefined && isWhole(text);
+					if (!alt && !(await this.#fitsOnPage(index, before, after))) {
 						return `strana ${index + 1}: „${after}“ se na stránku nevejde`;
 					}
-					// One line of an added text with more of them: with Alt.
-					const isAlone = lines.length === 1;
-					if (!isAlone) {
+					if (alt) {
 						await page.keyboard.down("Alt");
 					}
 					await page.mouse.dblclick(at.x, at.y);
-					if (!isAlone) {
+					if (alt) {
 						await page.keyboard.up("Alt");
 					}
-					const field = page.locator(".text-line-editor");
+					const field = page.locator(
+						alt ? ".text-paragraph-editor" : ".text-line-editor",
+					);
 					await expect(field).toHaveValue(before);
 					await field.fill(after);
 					await field.press("Enter");
@@ -1409,7 +1409,8 @@ export class Walk {
 								: text,
 						),
 					}));
-					return `strana ${index + 1}: „${before}“ → „${after}“`;
+					const back = alt ? await this.#takeBackCutOff(index, [after]) : "";
+					return `strana ${index + 1}: „${before}“ → „${after}“${back}`;
 				},
 			},
 			{
