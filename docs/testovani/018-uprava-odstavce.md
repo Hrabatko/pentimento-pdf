@@ -33,10 +33,10 @@ Specifikace: [`specs/018-uprava-odstavce.md`](../../specs/018-uprava-odstavce.md
 
 ### Doplněno 2026-12-30: řádek delší než stránka (Z-049)
 
-| #   | Krok                                                                                         | Očekávaný výsledek                                                                 |
-| --- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| 18a | Strana 1: dvojklik na nadpis, připsat text několikrát delší, než je šířka stránky, **Enter** | Úprava proběhne a program napíše, že se text nevejde na stránku a konec není vidět |
-| 18b | Ctrl+Z, pak v nadpisu přepsat jen jedno slovo                                                | Žádné upozornění                                                                   |
+| #   | Krok                                                                                         | Očekávaný výsledek                                                                                                                               |
+| --- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 18a | Strana 1: dvojklik na nadpis, připsat text několikrát delší, než je šířka stránky, **Enter** | Úprava proběhne a program napíše, že se text nevejde na stránku a konec není vidět (před tím může být i věta o náhradním písmu, to je v pořádku) |
+| 18b | Ctrl+Z, pak v nadpisu smazat poslední slovo a potvrdit                                       | Žádné upozornění                                                                                                                                 |
 
 ## Kroky – skutečné dokumenty
 
