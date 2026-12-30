@@ -824,6 +824,25 @@ test.describe("přesun a smazání přidaného textu (020, dávka 3)", () => {
 		);
 	});
 
+	test("Alt a dvojklik vedle krátkého řádku, ale v rámečku textu, otevře ten řádek", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await clickToAdd(page);
+		await field(page).fill("Dlouhá ulice 1234/56\nBrno\n60200");
+		await page.keyboard.press("Control+Enter");
+		await expect(span(page, "60200")).toBeAttached();
+		const [x] = await centerOf(page, "Dlouhá ulice");
+		for (const line of ["Brno", "60200"]) {
+			const [, y] = await centerOf(page, line);
+			await page.keyboard.down("Alt");
+			await page.mouse.dblclick(x + 40, y);
+			await page.keyboard.up("Alt");
+			await expect(oneLine(page)).toHaveValue(line);
+			await page.keyboard.press("Escape");
+		}
+	});
+
 	test("přidaný text přes text dokumentu: dvojklik ani Alt neotevře ten původní", async ({
 		page,
 	}) => {
