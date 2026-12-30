@@ -378,6 +378,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"The paragraph is no longer on the page; nothing was changed.",
 	"textEdit.mayBeClipped":
 		"The new text is longer than the space the document has for it (e.g. a table cell); part of it may not be visible. Shorten it, or use Undo.",
+	"textEdit.offPage":
+		"The new text doesn't fit on the page and its end can't be seen. Shorten it, or use Undo.",
 	"textEdit.hint": "Double-click to edit",
 	"textEdit.hintParagraph":
 		"Double-click to edit the paragraph, with Alt only the line",

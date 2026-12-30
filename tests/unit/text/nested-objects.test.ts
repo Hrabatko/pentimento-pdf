@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
 	decodePDFRawStream,
+	degrees,
 	PDFDict,
 	PDFDocument,
 	PDFName,
@@ -322,7 +323,7 @@ describe("hranice objektu, otočený objekt, rychlost", () => {
 		);
 	});
 
-	it("objekt přes celou stránku a text přímo na stránce: bez upozornění", async () => {
+	it("objekt přes celou stránku a text, který se na stránku vejde: bez upozornění", async () => {
 		const bytes = await nested();
 		const inForm = await replace(
 			bytes,
@@ -330,34 +331,86 @@ describe("hranice objektu, otočený objekt, rychlost", () => {
 			NESTED.levels[0]?.text ?? "",
 			"Scaled form title edited",
 		);
-		assert.equal(inForm.mayBeClipped, false);
+		assert.equal(replaceNotice(inForm), null);
 		const onPage = await replace(
 			await dataFile(DATA_FILES.textEdit),
 			0,
 			"Paid",
-			"Paid in full, with a much longer text than before",
+			"Paid in full, with a longer text",
 		);
-		assert.equal(onPage.mayBeClipped, false);
+		assert.equal(replaceNotice(onPage), null);
 	});
 
-	it("upozornění: náhradní písmo, přesah, obojí, nic", () => {
-		assert.equal(
-			replaceNotice({ usedFallbackFont: false, mayBeClipped: false }),
-			null,
+	it("řádek delší, než se vejde na stránku: úprava proběhne a upozorní (Z-049)", async () => {
+		const long = "Paid in full, with a much longer text than before";
+		const onPage = await replace(
+			await dataFile(DATA_FILES.textEdit),
+			0,
+			"Paid",
+			long,
 		);
+		assert.equal(onPage.offPage, true);
+		assert.match(cs(replaceNotice(onPage)), /nevejde na stránku/);
+		// The document has the whole text; a reader leaves out what isn't seen.
+		find(await lines(onPage.bytes, 0), long);
+		assert.doesNotMatch(await pdfJsText(onPage.bytes, 1), new RegExp(long));
+		// The line already runs off the page: a notice only when it gets worse.
+		const shorter = await replace(
+			onPage.bytes,
+			0,
+			long,
+			"Paid in full, with a much longer text than",
+		);
+		assert.equal(replaceNotice(shorter), null);
+		const longer = await replace(onPage.bytes, 0, long, `${long} it`);
+		assert.equal(longer.offPage, true);
+		const deleted = await replace(onPage.bytes, 0, long, "");
+		assert.equal(replaceNotice(deleted), null);
+	});
+
+	it("okraj stránky se bere podle viditelného výřezu, i na otočené stránce", async () => {
+		const doc = await PDFDocument.load(await dataFile(DATA_FILES.textEdit));
+		const page = doc.getPage(0);
+		page.setCropBox(0, 0, 500, page.getHeight());
+		page.setRotation(degrees(90));
+		const bytes = await doc.save();
+		const fits = await replace(bytes, 0, "Paid", "Paid in full");
+		assert.equal(replaceNotice(fits), null);
+		const cut = await replace(
+			bytes,
+			0,
+			"Paid",
+			"Paid in full, with a longer text",
+		);
+		assert.equal(cut.offPage, true);
+	});
+
+	it("upozornění: náhradní písmo, přesah, okraj stránky, víc najednou, nic", () => {
+		const nothing = {
+			usedFallbackFont: false,
+			mayBeClipped: false,
+			offPage: false,
+		};
+		assert.equal(replaceNotice(nothing), null);
 		assert.match(
-			cs(replaceNotice({ usedFallbackFont: true, mayBeClipped: false })),
+			cs(replaceNotice({ ...nothing, usedFallbackFont: true })),
 			/náhradní písmo/,
 		);
 		assert.match(
-			cs(replaceNotice({ usedFallbackFont: false, mayBeClipped: true })),
+			cs(replaceNotice({ ...nothing, mayBeClipped: true })),
 			/nemusí být vidět/,
 		);
 		const both = cs(
-			replaceNotice({ usedFallbackFont: true, mayBeClipped: true }),
+			replaceNotice({ ...nothing, usedFallbackFont: true, mayBeClipped: true }),
 		);
 		assert.match(both, /náhradní písmo/);
 		assert.match(both, /nemusí být vidět/);
+		// The page edge says it more exactly; two similar messages would confuse.
+		const offPage = cs(
+			replaceNotice({ ...nothing, mayBeClipped: true, offPage: true }),
+		);
+		assert.match(offPage, /nevejde na stránku/);
+		assert.doesNotMatch(offPage, /buňka tabulky/);
 	});
 
 	it("úprava ve vnořeném i sdíleném objektu trvá méně než 1 sekundu", async () => {

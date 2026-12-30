@@ -11,6 +11,7 @@ import {
 	annotationAreas,
 	annotationAt,
 } from "../page-annotations.ts";
+import { visibleArea } from "../page-attributes.ts";
 import { fail, ok, type Result } from "../result.ts";
 import { type PageText, readPageText } from "./content-units.ts";
 import { prepareWrite } from "./content-writer.ts";
@@ -71,6 +72,11 @@ export interface ReplaceResult {
 	 * could appear.
 	 */
 	readonly mayBeClipped: boolean;
+	/**
+	 * The new text runs off the visible part of the page further than the old
+	 * one, so its end can't be seen (Z-049). A single line doesn't wrap.
+	 */
+	readonly offPage: boolean;
 	/** Rectangle of the original line on the page (for Undo, 009). */
 	readonly oldBox: Box;
 	/** Rectangle of the new line; null = the line was deleted (009). */
@@ -297,6 +303,7 @@ export async function replaceTextLine(
 	const descriptions = removeOldDescriptions(doc, page, unit, [line]);
 	let usedFallbackFont = false;
 	let mayBeClipped = false;
+	let offPage = false;
 	let newBox: Box | null = null;
 	let written: NewText | null = null;
 	const text = newText.replace(/[\r\n]+/g, " ");
@@ -334,6 +341,7 @@ export async function replaceTextLine(
 		mayBeClipped =
 			(boundary !== null && overflow(newBox, boundary) > 0.5) ||
 			isCutOff(newBox, line.bbox, first.clip);
+		offPage = isCutOff(newBox, line.bbox, visibleArea(page));
 	}
 
 	target.commit(
@@ -347,6 +355,7 @@ export async function replaceTextLine(
 			bytes: await doc.save(),
 			usedFallbackFont,
 			mayBeClipped,
+			offPage,
 			oldBox: line.bbox,
 			newBox,
 		});
@@ -366,13 +375,16 @@ export function hexToBytes(hex: string): Uint8Array {
 
 /** A warning about the edit made (null = nothing to report). */
 export function replaceNotice(
-	result: Pick<ReplaceResult, "usedFallbackFont" | "mayBeClipped">,
+	result: Pick<ReplaceResult, "usedFallbackFont" | "mayBeClipped" | "offPage">,
 ): Message | null {
 	const notices: Message[] = [];
 	if (result.usedFallbackFont) {
 		notices.push(message("textEdit.fallbackFont"));
 	}
-	if (result.mayBeClipped) {
+	// Both say that the end isn't seen; the page edge says it more exactly.
+	if (result.offPage) {
+		notices.push(message("textEdit.offPage"));
+	} else if (result.mayBeClipped) {
 		notices.push(message("textEdit.mayBeClipped"));
 	}
 	return notices.length === 0 ? null : joinMessages(notices);

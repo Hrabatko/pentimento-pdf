@@ -477,6 +477,21 @@ test("na překryv s obsahem pod odstavcem aplikace upozorní", async () => {
 	assert.equal((await rewrite(low, longer)).mayOverlap, true, "okraj stránky");
 });
 
+test("odstavec u okraje stránky se zalomí před okrajem", async () => {
+	// The page is 400 wide; the rows end just before its edge.
+	for (const width of [180, 200, 260, 270]) {
+		const bytes = await pageOf(
+			typeset(TEXT, { ...PLACE, x: 398 - width, width }),
+		);
+		const { bytes: after } = await rewrite(bytes, () =>
+			"iii ".repeat(150).trim(),
+		);
+		for (const { x1 } of await drawnRows(after)) {
+			assert.ok(x1 <= 400, `šířka ${width}: řádek končí na ${x1}`);
+		}
+	}
+});
+
 test("odstavec s řádky v různých výřezech se odmítne", async () => {
 	const rows = rowsOfText(TEXT, PLACE);
 	const bytes = await pageOf(

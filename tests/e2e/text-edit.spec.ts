@@ -448,6 +448,23 @@ test.describe("úprava řádku", () => {
 	});
 });
 
+test("řádek delší, než se vejde na stránku: úprava proběhne a aplikace upozorní (Z-049)", async ({
+	page,
+}) => {
+	await openTextDoc(page);
+	await modeButton(page).click();
+	const { paid } = TEXT_EDIT.page1;
+	await startEditing(page, 1, paid);
+	const long = `${paid} in full, with a much longer text than before`;
+	await editor(page).fill(long);
+	await editor(page).press("Enter");
+	await expect(page).toHaveTitle(/^\*/);
+	await expect(page.getByRole("alert")).toContainText("nevejde na stránku");
+	await page.keyboard.press("Control+z");
+	await expect(textSpan(page, 1, paid)).toBeAttached();
+	await expect(page).toHaveTitle(`${DATA_FILES.textEdit} – Pentimento PDF`);
+});
+
 test.describe("PDF z PowerPointu", () => {
 	test("slova zapsaná zvlášť se upravují jako celý řádek", async ({ page }) => {
 		await openTextDoc(page);

@@ -31,6 +31,13 @@ Specifikace: [`specs/018-uprava-odstavce.md`](../../specs/018-uprava-odstavce.md
 | 17  | Uložit a otevřít v **Adobe Readeru**                                                  | Vypadá stejně jako v programu                                                                                                    | Návaznost 4            |
 | 18  | ⋯ → Jazyk → English a upravit odstavec                                                | Nápověda i upozornění jsou anglicky                                                                                              | Návaznost 7            |
 
+### Doplněno 2026-12-30: řádek delší než stránka (Z-049)
+
+| #   | Krok                                                                                         | Očekávaný výsledek                                                                 |
+| --- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 18a | Strana 1: dvojklik na nadpis, připsat text několikrát delší, než je šířka stránky, **Enter** | Úprava proběhne a program napíše, že se text nevejde na stránku a konec není vidět |
+| 18b | Ctrl+Z, pak v nadpisu přepsat jen jedno slovo                                                | Žádné upozornění                                                                   |
+
 ## Kroky – skutečné dokumenty
 
 | #   | Krok                                                       | Očekávaný výsledek                                                             | Kritérium      |
@@ -42,5 +49,6 @@ Co program poznal špatně, stačí popsat slovy (odkud dokument je a co se spoj
 
 ## Výsledky
 
-| Datum | Verze | Tester | Výsledek | Poznámka |
-| ----- | ----- | ------ | -------- | -------- |
+| Datum      | Verze                                      | Tester   | Výsledek  | Poznámka                                                                                                              |
+| ---------- | ------------------------------------------ | -------- | --------- | --------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | rozpracovaná (větev `018-uprava-odstavce`) | vlastník | v pořádku | Kroky 1–20; jestli zahrnovaly i Adobe Reader a vlastní dokumenty, vlastník neuvedl. Kroky 18a a 18b ještě neproběhly. |

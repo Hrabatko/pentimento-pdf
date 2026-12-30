@@ -814,6 +814,7 @@ export function findParagraphs(page: PageText): Paragraph[] {
 				last?.y ?? 0,
 			];
 			return Math.min(
+				page.visible?.[2] ?? Infinity,
 				...rows.flatMap(({ base }) =>
 					base.records.map(({ clip }) => clip?.[2] ?? Infinity),
 				),

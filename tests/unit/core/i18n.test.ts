@@ -137,7 +137,16 @@ describe("zprávy z jádra (dávka 2)", () => {
 			ocrErrorMessage("nothing-recognized"),
 			ocrDoneMessage("2-4"),
 			textEditErrorMessage({ kind: "not-editable", reason: INVISIBLE_TEXT }),
-			replaceNotice({ usedFallbackFont: true, mayBeClipped: true }),
+			replaceNotice({
+				usedFallbackFont: true,
+				mayBeClipped: true,
+				offPage: false,
+			}),
+			replaceNotice({
+				usedFallbackFont: false,
+				mayBeClipped: false,
+				offPage: true,
+			}),
 		];
 		const undo = passwordChange(null, "heslo-123").undo;
 		assert.ok(undo.kind === "message");

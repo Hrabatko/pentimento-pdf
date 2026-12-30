@@ -32,7 +32,7 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [006](006-prepsani-textu.md), [020](020-pridani-textu.md).
 - **Opraví se:** s [018](018-uprava-odstavce.md) (rozhodnutí vlastníka 2026-12-24).
 - **Zjištěno:** 2026-12-23 při opravě Z-040.
-- **Stav:** čeká na rozhodnutí vlastníka (007 upozornění popisuje jen u hranice vnořeného objektu a test u běžného řádku hlídá, že žádné není).
+- **Stav:** opraveno ve větvi `018-uprava-odstavce` (rozhodnutí vlastníka 2026-12-30), odstraní se odsud po sloučení do `main`.
 
 ### Z-050 – Kapitálky a číslice jiného tvaru se po úpravě řádku pomíchají
 

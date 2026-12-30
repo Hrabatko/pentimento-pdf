@@ -14,6 +14,7 @@ import {
 	PDFRawStream,
 	PDFRef,
 } from "@cantoo/pdf-lib";
+import { visibleArea } from "../page-attributes.ts";
 import { Layers } from "../page-layers.ts";
 import {
 	ContentSyntaxError,
@@ -127,6 +128,8 @@ export interface PageText {
 	readonly verticals: readonly Box[];
 	readonly horizontals: readonly Box[];
 	readonly dots: readonly Box[];
+	/** The part of the page a reader shows; null = it can't be read. */
+	readonly visible: Box | null;
 }
 
 /** Page content (several streams are joined, as a reader does). */
@@ -552,6 +555,7 @@ export function readPageText(
 				verticals: units.verticals,
 				horizontals: units.horizontals,
 				dots: units.dots,
+				visible: visibleArea(page),
 			};
 }
 

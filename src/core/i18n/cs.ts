@@ -377,6 +377,8 @@ export const CS = {
 		"Odstavec už na stránce není, úprava se neprovedla.",
 	"textEdit.mayBeClipped":
 		"Nový text je delší než místo, které pro něj dokument má (např. buňka tabulky); část textu nemusí být vidět. Případně ho zkraťte nebo vraťte přes Zpět.",
+	"textEdit.offPage":
+		"Nový text se nevejde na stránku a jeho konec není vidět. Případně ho zkraťte nebo vraťte přes Zpět.",
 	"textEdit.hint": "Dvojklikem upravit",
 	"textEdit.hintParagraph":
 		"Dvojklikem upravit odstavec, s klávesou Alt jen řádek",

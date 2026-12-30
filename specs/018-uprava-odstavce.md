@@ -129,5 +129,10 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - **Pole** ukazuje celý text jedním písmem (tučná slova v něm tučná nejsou), ale zalamuje ho na stejných místech jako dokument.
 - **Odmítne se** odstavec, jehož části se liší průhledností, vrstvou nebo ořezem; po řádcích (Alt a dvojklik) upravit jde.
 - **Známá omezení:** podtržení nakreslené jako čára a plochy odkazů zůstanou na původním místě, i když se text pod nimi posune.
-- Zbývá Z-037 (sousední buňky tabulky bez čar) a Z-049 (řádek přes okraj stránky, čeká na rozhodnutí vlastníka).
+- Zbývá Z-037 (sousední buňky tabulky bez čar).
 - Automatické testy: `tests/unit/text/paragraphs.test.ts`, `paragraph-edit.test.ts` (i náhodné úpravy náhodných odstavců), `paragraph-info.test.ts` a `tests/e2e/paragraph.spec.ts`; odstavce přepisují i náhodné procházky. Ruční checklist: [`docs/testovani/018-uprava-odstavce.md`](../docs/testovani/018-uprava-odstavce.md).
+
+2026-12-30 (rozhodnutí vlastníka): před sloučením se dodělá i Z-049.
+
+- Když se jeden řádek přepíše na text, který přesáhne okraj viditelné části stránky víc než původní, úprava proběhne a program upozorní, že konec textu není vidět. Platí i pro přidaný text (020) upravený dvojklikem. Mění to dosavadní chování z [007](007-text-ve-vnorenych-objektech.md), kde se upozorňovalo jen na hranici vnořeného objektu nebo buňky tabulky.
+- Přitom opraveno: odstavec, který končí těsně u okraje stránky, se mohl zalomit až kousek za ním; teď se zalomí před okrajem.
