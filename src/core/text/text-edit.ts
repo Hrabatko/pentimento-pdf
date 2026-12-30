@@ -11,6 +11,7 @@ import {
 	annotationAreas,
 	annotationAt,
 } from "../page-annotations.ts";
+import { visibleArea } from "../page-attributes.ts";
 import { fail, ok, type Result } from "../result.ts";
 import { type PageText, readPageText } from "./content-units.ts";
 import { prepareWrite } from "./content-writer.ts";
@@ -24,12 +25,13 @@ import {
 	overflow,
 } from "./geometry.ts";
 import {
-	advanceOf,
 	drawingState,
 	encodeLine,
 	type NewText,
 	rewriteLine,
+	startMatrix,
 } from "./line-rewrite.ts";
+import { type ParagraphInfo, paragraphInfos } from "./paragraph-info.ts";
 import { removeOldDescriptions } from "./text-descriptions.ts";
 import type { TextState } from "./text-lines.ts";
 
@@ -70,6 +72,11 @@ export interface ReplaceResult {
 	 * could appear.
 	 */
 	readonly mayBeClipped: boolean;
+	/**
+	 * The new text runs off the visible part of the page further than the old
+	 * one, so its end can't be seen (Z-049). A single line doesn't wrap.
+	 */
+	readonly offPage: boolean;
 	/** Rectangle of the original line on the page (for Undo, 009). */
 	readonly oldBox: Box;
 	/** Rectangle of the new line; null = the line was deleted (009). */
@@ -98,6 +105,8 @@ function isCutOff(newBox: Box, oldBox: Box, clip: Box | null): boolean {
 /** Page text for the UI. */
 export interface PageLines {
 	readonly lines: readonly LineInfo[];
+	/** Paragraphs with more rows, edited as a whole (018). */
+	readonly paragraphs: readonly ParagraphInfo[];
 	/** Areas of nested objects with text that the app can't read. */
 	readonly nestedAreas: readonly Box[];
 	/** Image areas; double-clicking them explains why text can't be edited. */
@@ -108,6 +117,7 @@ export interface PageLines {
 
 export const NO_LINES: PageLines = {
 	lines: [],
+	paragraphs: [],
 	nestedAreas: [],
 	imageAreas: [],
 	annotations: [],
@@ -155,6 +165,7 @@ export async function listTextLines(
 			fontSize: line.fontSize,
 			style: line.style,
 		})),
+		paragraphs: paragraphInfos(text),
 		nestedAreas: text.nestedAreas,
 		imageAreas: text.imageAreas,
 		annotations: annotationAreas(page),
@@ -221,6 +232,25 @@ export function lineAt(
 }
 
 /**
+ * The paragraph under the point, or null. The line there decides: one lying
+ * in the paragraph may not belong to it.
+ */
+export function paragraphAt(
+	{ lines, paragraphs }: Pick<PageLines, "lines" | "paragraphs">,
+	x: number,
+	y: number,
+): ParagraphInfo | null {
+	const line = lineAt(lines, x, y);
+	return (
+		paragraphs.find((paragraph) =>
+			line === null
+				? areaAt([paragraph.box], x, y)
+				: paragraph.lines.includes(line.index),
+		) ?? null
+	);
+}
+
+/**
  * Replaces the text of line `lineIndex` on page `pageIndex`. Empty text
  * removes the line. On error the document doesn't change.
  */
@@ -270,9 +300,10 @@ export async function replaceTextLine(
 		});
 	}
 
-	const descriptions = removeOldDescriptions(doc, page, unit, line);
+	const descriptions = removeOldDescriptions(doc, page, unit, [line]);
 	let usedFallbackFont = false;
 	let mayBeClipped = false;
+	let offPage = false;
 	let newBox: Box | null = null;
 	let written: NewText | null = null;
 	const text = newText.replace(/[\r\n]+/g, " ");
@@ -280,11 +311,11 @@ export async function replaceTextLine(
 		const ts = drawingState([first, ...rest], line);
 		const fontName = ts.font ?? "";
 		const font = fonts.get(fontName) ?? null;
-		const items = font === null ? null : encodeLine(font, text, line);
+		const encoded = font === null ? null : encodeLine(font, text, line);
 		let advance = 0;
-		if (font !== null && items !== null) {
-			written = { font: fontName, items };
-			advance = advanceOf(font, items, ts);
+		if (encoded !== null) {
+			written = { font: fontName, items: encoded.items };
+			advance = encoded.advance;
 		} else {
 			usedFallbackFont = true;
 			doc.registerFontkit(fontkit);
@@ -301,11 +332,16 @@ export async function replaceTextLine(
 					[...text].length * ts.charSpacing) *
 				(ts.scale / 100);
 		}
-		newBox = textBox(multiply(first.startTm, first.ctm), advance, ts);
+		newBox = textBox(
+			multiply(startMatrix([first, ...rest]), first.ctm),
+			advance,
+			ts,
+		);
 		const boundary = unit.form?.clip ?? null;
 		mayBeClipped =
 			(boundary !== null && overflow(newBox, boundary) > 0.5) ||
 			isCutOff(newBox, line.bbox, first.clip);
+		offPage = isCutOff(newBox, line.bbox, visibleArea(page));
 	}
 
 	target.commit(
@@ -319,6 +355,7 @@ export async function replaceTextLine(
 			bytes: await doc.save(),
 			usedFallbackFont,
 			mayBeClipped,
+			offPage,
 			oldBox: line.bbox,
 			newBox,
 		});
@@ -327,7 +364,7 @@ export async function replaceTextLine(
 	}
 }
 
-function hexToBytes(hex: string): Uint8Array {
+export function hexToBytes(hex: string): Uint8Array {
 	const digits = hex.replace(/[<>\s]/g, "");
 	const out = new Uint8Array(digits.length / 2);
 	for (let i = 0; i < out.length; i++) {
@@ -338,13 +375,16 @@ function hexToBytes(hex: string): Uint8Array {
 
 /** A warning about the edit made (null = nothing to report). */
 export function replaceNotice(
-	result: Pick<ReplaceResult, "usedFallbackFont" | "mayBeClipped">,
+	result: Pick<ReplaceResult, "usedFallbackFont" | "mayBeClipped" | "offPage">,
 ): Message | null {
 	const notices: Message[] = [];
 	if (result.usedFallbackFont) {
 		notices.push(message("textEdit.fallbackFont"));
 	}
-	if (result.mayBeClipped) {
+	// Both say that the end isn't seen; the page edge says it more exactly.
+	if (result.offPage) {
+		notices.push(message("textEdit.offPage"));
+	} else if (result.mayBeClipped) {
 		notices.push(message("textEdit.mayBeClipped"));
 	}
 	return notices.length === 0 ? null : joinMessages(notices);

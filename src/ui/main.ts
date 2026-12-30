@@ -258,6 +258,8 @@ const textMode = new TextEditMode({
 	ready: () => editor.ready(),
 	commit: (pageIndex, lineIndex, text) =>
 		editor.editText(pageIndex, lineIndex, text),
+	commitParagraph: (pageIndex, paragraph, text) =>
+		editor.editParagraph(pageIndex, paragraph, text),
 	showMessage,
 });
 

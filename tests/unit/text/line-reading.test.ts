@@ -240,6 +240,29 @@ describe("čáry tabulky a text v různém obsahu stránky (Z-047)", () => {
 	});
 });
 
+describe("krajní případy se čtou rychle (Z-055)", () => {
+	const readingTime = async (content: string): Promise<number> => {
+		const bytes = await pageWith(content);
+		const start = performance.now();
+		await lines(bytes, 0);
+		return performance.now() - start;
+	};
+
+	it("tisíce kusů textu nulové velikosti na jednom místě", async () => {
+		const time = await readingTime(
+			`BT /F1 0 Tf 50 300 Td ${"(a)Tj ".repeat(10_000)}ET`,
+		);
+		assert.ok(time < 1500, `${time.toFixed(0)} ms`);
+	});
+
+	it("řádek s tisíci samostatných mezer", async () => {
+		const time = await readingTime(
+			`BT /F1 12 Tf 0.01 0 0 1 50 300 Tm ${"( )Tj ".repeat(20_000)}(a)Tj ET`,
+		);
+		assert.ok(time < 1500, `${time.toFixed(0)} ms`);
+	});
+});
+
 describe("mnoho stejných textů na stránce (Z-046)", () => {
 	it("tisíce stejných buněk čtení nezdrží", async () => {
 		const cell = (i: number): string =>

@@ -35,6 +35,8 @@ export interface FontStyle {
 }
 
 export interface FontInfo {
+	/** Name of the font without the mark of a subset ("" = unknown). */
+	readonly name: string;
 	/** Why the font can't be used for editing; null = it can. */
 	readonly unsupported: Message | null;
 	/** Bytes per code: 1 for simple fonts, 2 for Identity-H. */
@@ -175,7 +177,10 @@ function hasEmbeddedProgram(descriptor: PDFDict | undefined): boolean {
 	);
 }
 
-function unsupportedFont(reason: Message, style: FontStyle): FontInfo {
+/** A font without its name, which is the same for all kinds. */
+type FontReading = Omit<FontInfo, "name">;
+
+function unsupportedFont(reason: Message, style: FontStyle): FontReading {
 	return {
 		unsupported: reason,
 		codeLength: 1,
@@ -227,8 +232,22 @@ function codesByChar(
 
 /** Font description from the font dictionary in the page resources. */
 export function readFont(doc: PDFDocument, fontDict: PDFDict): FontInfo {
-	const subtype = nameOf(doc, get(fontDict, "Subtype")) ?? "";
 	const baseFont = nameOf(doc, get(fontDict, "BaseFont")) ?? "";
+	return {
+		...readFontOfType(doc, fontDict, baseFont),
+		name: withoutSubsetMark(baseFont),
+	};
+}
+
+const withoutSubsetMark = (name: string): string =>
+	name.replace(/^[A-Z]{6}\+/, "");
+
+function readFontOfType(
+	doc: PDFDocument,
+	fontDict: PDFDict,
+	baseFont: string,
+): FontReading {
+	const subtype = nameOf(doc, get(fontDict, "Subtype")) ?? "";
 	if (subtype === "Type0") {
 		return readCidFont(doc, fontDict, baseFont);
 	}
@@ -252,7 +271,7 @@ function readSimpleFont(
 	baseFont: string,
 	descriptor: PDFDict | undefined,
 	style: FontStyle,
-): FontInfo {
+): FontReading {
 	// Code → text: the encoding first (+Differences), ToUnicode takes precedence.
 	const encodingValue = lookup(doc, get(fontDict, "Encoding"));
 	let baseName: BaseEncoding | undefined;
@@ -263,7 +282,7 @@ function readSimpleFont(
 		baseName = encodingName(nameOf(doc, get(encodingValue, "BaseEncoding")));
 		differences = arrayOf(doc, get(encodingValue, "Differences"));
 	}
-	const fontName = baseFont.replace(/^[A-Z]{6}\+/, "");
+	const fontName = withoutSubsetMark(baseFont);
 	// Symbol and ZapfDingbats have their own encoding: the code of "a" is "α".
 	const symbols = baseName === undefined ? symbolEncoding(fontName) : null;
 	const table =
@@ -451,7 +470,7 @@ function readCidFont(
 	doc: PDFDocument,
 	fontDict: PDFDict,
 	baseFont: string,
-): FontInfo {
+): FontReading {
 	const descendants = arrayOf(doc, get(fontDict, "DescendantFonts"));
 	const cidFont = dictOf(doc, descendants?.get(0));
 	const descriptor = dictOf(doc, get(cidFont, "FontDescriptor"));

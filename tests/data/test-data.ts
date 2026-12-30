@@ -30,6 +30,8 @@ export const DATA_FILES = {
 	contract: "smlouva.pdf",
 	/** For rectangles and scans of hiding personal data (027). */
 	signatureAndScan: "podpis-a-sken.pdf",
+	/** Paragraphs of all kinds (018): tests/support/paragraph-document.ts. */
+	paragraphs: "odstavce.pdf",
 } as const;
 
 // An imitation of a scan with text for text recognition (008): page 1 is only

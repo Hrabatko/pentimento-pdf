@@ -19,7 +19,7 @@ The documents in the pictures are made up.
 ## What it can do
 
 - **Hide personal data:** save a copy with labels (e.g. [NAME 1]) instead of names, account numbers, phone numbers and other data, or copy the text with the labels, for example for an AI model. The program suggests birth numbers, company IDs, accounts, phone numbers and emails; you mark names, companies and addresses and the program finds their other places. Black out a signature, a logo or part of a scan with a rectangle.
-- **Rewrite existing text** in a PDF, line by line — the old text is really removed and the new one is written in the same font, size and colour. It also works inside embedded objects (e.g. PDFs exported from PowerPoint).
+- **Rewrite existing text** in a PDF, by lines or whole paragraphs — the old text is really removed and the new one is written in the same font, size and colour. The text of a paragraph flows into rows by itself. It also works inside embedded objects (e.g. PDFs exported from PowerPoint).
 - **Add new text**, for example your name and address in a form without fields — choose the font, size and colour, move it by dragging or delete it.
 - **Fill in forms:** click a field and type, tick a box or choose from a list. The program does the usual calculations (sum, product, average) itself, and the saved form can still be changed in Adobe Reader. A finished form can also be saved as a locked copy, where the data are ordinary text.
 - **Images to PDF:** turn photos and scans (JPG, PNG) into a new PDF, or insert them into an open document.
@@ -34,7 +34,7 @@ The documents in the pictures are made up.
 ## What it can't do
 
 - Text in a scan can't be rewritten (a scan is a picture; recognised text is only for searching and copying).
-- Rotated or slanted text, and editing whole paragraphs with text reflow.
+- Slanted text and text rotated differently from the page. When a paragraph grows, what is below it doesn't move; the program warns about the overlap.
 - Writing comments and certificate-based digital signatures — use the free Adobe Reader for those. Comments that are already in the document are shown.
 - Scripts in forms: the program deliberately never runs them, for your security. When a form needs one for a calculation or a check, the program tells you and you fill in or check the result yourself.
 - Forms that only Adobe Reader can show (dynamic XFA, mostly large official forms) — the program tells you when you open one.

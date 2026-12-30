@@ -42,7 +42,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"toolbar.addText.title":
 		"Click a place on the page and type the text (Ctrl+Enter adds it, Esc cancels)",
 	"toolbar.editText.title":
-		"Text editing mode: double-click a line to edit it (Esc turns it off)",
+		"Text editing mode: double-click edits a paragraph, with Alt only a line (Esc turns it off)",
 	"toolbar.ocr": "Recognize text",
 	"toolbar.find": "Find",
 	"toolbar.find.title": "Find in document (Ctrl+F)",
@@ -368,15 +368,30 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"textEdit.failed": "The edit couldn't be made; the document is unchanged.",
 	"textEdit.fallbackFont":
 		"The edited line uses a substitute font (Noto) because the document's font is missing a character. It may look slightly different.",
+	"textEdit.fallbackWords":
+		"Words with characters the document's font lacks use a substitute font (Noto). They may look slightly different.",
+	"textEdit.mayOverlap":
+		"The paragraph is longer now and may overlap what is below it or run off the page. Shorten it, or use Undo.",
+	"textEdit.paragraphNotEditable":
+		"This paragraph can't be edited as a whole: {reason}. Alt and a double-click edit a single line.",
+	"textEdit.noSuchParagraph":
+		"The paragraph is no longer on the page; nothing was changed.",
 	"textEdit.mayBeClipped":
 		"The new text is longer than the space the document has for it (e.g. a table cell); part of it may not be visible. Shorten it, or use Undo.",
+	"textEdit.offPage":
+		"The new text doesn't fit on the page and its end can't be seen. Shorten it, or use Undo.",
 	"textEdit.hint": "Double-click to edit",
+	"textEdit.hintParagraph":
+		"Double-click to edit the paragraph, with Alt only the line",
+	"textEdit.hintParagraphNotEditable":
+		"The paragraph can't be edited as a whole: {reason}. Alt and a double-click edit the line.",
 	"textEdit.hintNotEditable": "Can't be edited: {reason}",
 	"textEdit.hintNested":
 		"Can't be edited: a nested page object that the app can't read",
 	"textEdit.hintField": "Can't be edited: form field",
 	"textEdit.hintComment": "Can't be edited: comment",
 	"textEdit.input": "Edit text line",
+	"textEdit.paragraphInput": "Edit paragraph",
 	"addText.empty": "Empty text is not added.",
 	"addText.offPage":
 		"Part of the added text is outside the page and can't be seen. Drag it back onto the page, or use Undo.",
@@ -418,6 +433,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"reason.noToUnicode": "font without a character map (ToUnicode)",
 	"reason.nestedCopy": "the nested object can't be copied safely",
 	"reason.unterminated": "unterminated text object",
+	"reason.mixedLook":
+		"its parts differ in transparency, layer or the area they are visible in",
 
 	// Text recognition
 	"ocr.noScans":

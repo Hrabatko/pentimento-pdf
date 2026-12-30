@@ -19,7 +19,7 @@ Dokumenty na obrázcích jsou smyšlené.
 ## Co umí
 
 - **Skrýt citlivé údaje:** uložit kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky (např. [JMÉNO 1]), nebo zkopírovat text se štítky, třeba pro AI model. Rodná čísla, IČO, účty, telefony a e-maily navrhne program; jména, firmy a adresy označíte vy a program k nim najde další výskyty. Podpis, logo nebo část skenu začerníte obdélníkem.
-- **Přepsat existující text** v PDF po řádcích — starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou. Funguje i uvnitř vnořených objektů (např. PDF z PowerPointu).
+- **Přepsat existující text** v PDF po řádcích i po celých odstavcích — starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou. Text odstavce se sám přelije do řádků. Funguje i uvnitř vnořených objektů (např. PDF z PowerPointu).
 - **Doplnit nový text**, třeba jméno a adresu do formuláře bez vyplňovacích polí — s volbou písma, velikosti a barvy; text jde přesunout tažením nebo smazat.
 - **Vyplnit formulář:** kliknout do pole a psát, zaškrtnout políčko nebo vybrat ze seznamu. Běžné výpočty (součet, součin, průměr) spočítá program sám a uložený formulář jde dál měnit i v Adobe Readeru. Hotový formulář jde uložit i jako uzamčenou kopii, ve které jsou údaje běžný text.
 - **Obrázky do PDF:** z fotek a skenů (JPG, PNG) udělat nové PDF, nebo je vložit do otevřeného dokumentu.
@@ -34,7 +34,7 @@ Dokumenty na obrázcích jsou smyšlené.
 ## Co neumí
 
 - Text ve skenu nejde přepsat (sken je obrázek; rozpoznaný text slouží jen k hledání a kopírování).
-- Otočený nebo šikmý text a úprava celých odstavců s přelitím textu.
+- Šikmý text a text otočený jinak než stránka. Když se odstavec prodlouží, obsah pod ním se neposune; program na překryv upozorní.
 - Psaní komentářů a elektronické podpisy certifikátem — na ty je bezplatný Adobe Reader. Komentáře, které v dokumentu už jsou, program ukáže.
 - Skripty ve formulářích: program je záměrně nikdy nespouští, kvůli bezpečnosti. Když formulář nějaký potřebuje k výpočtu nebo kontrole, program to řekne a výsledek doplníte nebo zkontrolujete sami.
 - Formuláře, které umí ukázat jen Adobe Reader (dynamické XFA, většinou velké úřední formuláře) — program to řekne hned po otevření.

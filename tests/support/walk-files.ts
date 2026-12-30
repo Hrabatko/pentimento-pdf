@@ -158,7 +158,10 @@ export async function expectFile(
 		})),
 	);
 	pages.forEach((page, index) => {
-		const lines = page.texts.flatMap((text) => text.lines);
+		const lines = [
+			...page.texts.flatMap((text) => text.lines),
+			...(page.paragraph === undefined ? [] : [page.paragraph]),
+		];
 		const text = found[index]?.text ?? "";
 		// Recognition (008) also adds words the model doesn't know.
 		if (page.recognized === undefined) {

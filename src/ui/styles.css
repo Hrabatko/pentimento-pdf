@@ -707,6 +707,30 @@ label.checkbox {
 	z-index: 6;
 }
 
+/* The field for a paragraph (018). Its frame lies around it, so that the text
+   in it is exactly where it is in the document. */
+.text-paragraph-editor {
+	position: absolute;
+	box-sizing: content-box;
+	padding: 0;
+	margin: 0;
+	border: none;
+	outline: 1px solid var(--accent);
+	outline-offset: 3px;
+	/* White up to the frame: the original text must not be seen under it. */
+	box-shadow:
+		0 0 0 3px #fff,
+		0 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
+	background: #fff;
+	color: #000;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	overflow: hidden;
+	resize: none;
+	transform-origin: 0 0;
+	z-index: 6;
+}
+
 .field {
 	display: flex;
 	flex-direction: column;
