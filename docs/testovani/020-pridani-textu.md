@@ -66,6 +66,22 @@ Specifikace: [`specs/020-pridani-textu.md`](../../specs/020-pridani-textu.md)
 | 38  | Podtržený text upravit dvojklikem: zkrátit, pak prodloužit, pak celý smazat (prázdný řádek + Enter); Ctrl+Z   | Čára má vždy délku textu; po smazání textu zmizí; Zpět vrátí text i čáru najednou                                 | Úpravy 1         |
 | 39  | Přidat text těsně u pravého okraje stránky tak, aby přečníval, a vložit ho; pak ho přetáhnout zpět na stránku | Po vložení hláška, že část textu je mimo stránku; text zůstane, kde byl. Po přetažení je celý a hláška se neukáže | Oprava Z-040     |
 
+## Kroky – úprava víceřádkového přidaného textu (2026-12-30)
+
+Projekt je ve větvi `020-pridany-text-odstavec`. Spustit `spustit.cmd`.
+
+| #   | Krok                                                                                    | Očekávaný výsledek                                                                                  | Kritérium   |
+| --- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------- |
+| 40  | Přidat text se třemi řádky (třeba adresu), vložit ho a dvojkliknout na prostřední řádek | Otevře se pole s celým textem přesně na jeho místě; kurzor je tam, kam jsem klikl                   | Úpravy 1    |
+| 41  | Prostřední řádek prodloužit, pod něj Enterem přidat další a poslední smazat; Ctrl+Enter | Pole při psaní roste; text je na stránce tak, jak byl v poli, se stejným písmem, velikostí a barvou | Úpravy 1    |
+| 42  | Ctrl+Z, pak Ctrl+Y                                                                      | Zpět vrátí celou úpravu najednou, Znovu ji zase provede                                             | Návaznost 1 |
+| 43  | Dvojklik, něco přepsat, Esc                                                             | Nic se nezmění                                                                                      | Úpravy 1    |
+| 44  | Alt a dvojklik na jeden řádek téhož textu                                               | Otevře se jen ten řádek; Enter ho potvrdí                                                           | Úpravy 1    |
+| 45  | Podtržený text s více řádky upravit dvojklikem, pak ho přetáhnout a znovu upravit       | Čáry mají délku řádků; text zůstane tam, kam jsem ho přetáhl                                        | Úpravy 1–2  |
+| 46  | Dvojklik, všechno smazat, Ctrl+Enter; pak Ctrl+Z                                        | Text zmizí i s podtržením; Zpět ho vrátí                                                            | Úpravy 1, 4 |
+| 47  | Otočit stránku, přidat na ni text a dvojklikem ho upravit                               | Pole leží na textu ve stejném směru; úprava se zapíše                                               | Návaznost 2 |
+| 48  | Uložit a otevřít v **Adobe Readeru**; pak znovu v Pentimento PDF a text upravit         | V Readeru je upravený text na svém místě a starý nikde není; úprava funguje i po znovuotevření      | Úpravy 1, 3 |
+
 ## Výsledky
 
 | Datum      | Verze                                                         | Kroky | Výsledek                                                                                                            |

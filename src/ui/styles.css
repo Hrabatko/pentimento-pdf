@@ -731,6 +731,11 @@ label.checkbox {
 	z-index: 6;
 }
 
+/* An added text (020): lines are divided only by Enter. */
+.text-paragraph-editor.unwrapped {
+	white-space: pre;
+}
+
 .field {
 	display: flex;
 	flex-direction: column;

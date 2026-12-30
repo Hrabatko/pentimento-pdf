@@ -4,7 +4,7 @@
 // /PentimentoText (ISO 32000-1, section 14.6), so that the program can find
 // it again (moving and deleting, later batches); other readers ignore the tag.
 import fontkit from "@cantoo/fontkit";
-import { PDFDocument, type PDFPage } from "@cantoo/pdf-lib";
+import { PDFDocument, type PDFFont, type PDFPage } from "@cantoo/pdf-lib";
 import { joinMessages, type Message, message } from "../i18n/index.ts";
 import { isUnderField } from "../page-annotations.ts";
 import { visibleArea } from "../page-attributes.ts";
@@ -17,8 +17,8 @@ import {
 import { formatNumber, hexString } from "./content-stream.ts";
 import { readPageText } from "./content-units.ts";
 import type { FontInfo } from "./fonts.ts";
-import { type Box, overflow, SEEN_OVERFLOW } from "./geometry.ts";
-import { encodeWithFont } from "./line-rewrite.ts";
+import { type Box, type Matrix, overflow, SEEN_OVERFLOW } from "./geometry.ts";
+import { encodeWithFont, setFont } from "./line-rewrite.ts";
 import type { FallbackFontLoader, TextEditError } from "./text-edit.ts";
 import type { TextFormat } from "./text-format.ts";
 
@@ -143,7 +143,7 @@ export function lineOrigin(
 export function lineMatrix(
 	origin: readonly [number, number],
 	rotation: Rotation,
-): [number, number, number, number, number, number] {
+): Matrix {
 	const { along } = directions(rotation);
 	// Columns: the text's x axis along the line, its y axis "up" for the user.
 	return [along[0], along[1], -along[1], along[0], origin[0], origin[1]];
@@ -223,11 +223,82 @@ function hexToBytes(hex: string): Uint8Array {
 }
 
 /** How the lines are written in the chosen font. */
-interface LineWriter {
+export interface LineWriter {
+	/** Name of the font in the resources of the page. */
 	readonly fontName: string;
 	encode(line: string): Uint8Array;
 	/** Width of the line in points. */
 	width(line: string): number;
+}
+
+/** Writing with a Noto font embedded into the document. */
+export function embeddedWriter(
+	page: PDFPage,
+	font: PDFFont,
+	size: number,
+): LineWriter {
+	return {
+		fontName: page.node.newFontDictionary("Noto", font.ref).decodeText(),
+		encode: (line) => hexToBytes(font.encodeText(line).toString()),
+		width: (line) => font.widthOfTextAtSize(line, size),
+	};
+}
+
+/** Writing with a font the page already has. */
+export function documentWriter(
+	fontName: string,
+	font: FontInfo,
+	size: number,
+): LineWriter {
+	return {
+		fontName,
+		encode: (line) => encodeWithFont(font, line) ?? new Uint8Array(),
+		width: (line) => advance(font, encodeWithFont(font, line), size),
+	};
+}
+
+/** A line of an added text and where it starts. */
+export interface AddedLine {
+	readonly text: string;
+	readonly matrix: Matrix;
+	readonly writer: LineWriter;
+}
+
+/** What is written between the marks of an added text. */
+export function addedContent(
+	lines: readonly AddedLine[],
+	look: {
+		/** Operations setting the colour. */
+		readonly color: readonly string[];
+		readonly size: number;
+		readonly underline: boolean;
+	},
+): string[] {
+	let font: string | null = null;
+	const shown: string[] = [];
+	for (const { text, matrix, writer } of lines) {
+		if (text === "") {
+			continue;
+		}
+		if (writer.fontName !== font) {
+			font = writer.fontName;
+			shown.push(setFont(font, look.size));
+		}
+		shown.push(
+			`${matrix.map(formatNumber).join(" ")} Tm`,
+			`${hexString(writer.encode(text))} Tj`,
+		);
+	}
+	// Underlines go after the text object, in the same fill colour and inside
+	// the marker: moving and deleting the text takes them along.
+	const underlines = look.underline
+		? lines.flatMap(({ text, matrix, writer }) =>
+				text.trim() === ""
+					? []
+					: underlineOperations(matrix, writer.width(text), look.size),
+			)
+		: [];
+	return [...look.color, "BT", ...shown, "ET", ...underlines];
 }
 
 /** A font of the page content by its resource name (null = not usable). */
@@ -301,11 +372,7 @@ export async function addText(
 			const font = await doc.embedFont(await loadFont(style), {
 				subset: true,
 			});
-			writer = {
-				fontName: page.node.newFontDictionary("Noto", font.ref).decodeText(),
-				encode: (line) => hexToBytes(font.encodeText(line).toString()),
-				width: (line) => font.widthOfTextAtSize(line, size),
-			};
+			writer = embeddedWriter(page, font, size);
 		} else {
 			// Read before the page is changed (wrapping normalises its resources).
 			const font = documentFontOf(doc, added.pageIndex, documentFont);
@@ -317,49 +384,22 @@ export async function addText(
 					reason: message("addText.fontLacksCharacters"),
 				});
 			}
-			writer = {
-				fontName: documentFont,
-				encode: (line) => encodeWithFont(font, line) ?? new Uint8Array(),
-				width: (line) => advance(font, encodeWithFont(font, line), size),
-			};
+			writer = documentWriter(documentFont, font, size);
 		}
 		const widths = lines.map(writer.width);
-		const shown = lines.flatMap((line, index) =>
-			line === ""
-				? []
-				: [
-						`${lineMatrix(lineOrigin(added.at, size, rotation, index), rotation)
-							.map(formatNumber)
-							.join(" ")} Tm`,
-						`${hexString(writer.encode(line))} Tj`,
-					],
-		);
-		const fontName = writer.fontName;
-		// Underlines go after the text object, in the same fill colour and inside
-		// the marker: moving and deleting the text takes them along.
-		const underlines = added.format.underline
-			? lines.flatMap((line, index) =>
-					line.trim() === ""
-						? []
-						: underlineOperations(
-								lineMatrix(
-									lineOrigin(added.at, size, rotation, index),
-									rotation,
-								),
-								widths[index] ?? 0,
-								size,
-							),
-				)
-			: [];
+		const written = lines.map((text, index) => ({
+			text,
+			matrix: lineMatrix(lineOrigin(added.at, size, rotation, index), rotation),
+			writer,
+		}));
 		const content = [
 			"q",
 			`/${ADDED_TEXT_TAG} <</Id (${markerId(added.id)})>> BDC`,
-			`${color.map(formatNumber).join(" ")} rg`,
-			"BT",
-			`/${fontName} ${formatNumber(size)} Tf`,
-			...shown,
-			"ET",
-			...underlines,
+			...addedContent(written, {
+				color: [`${color.map(formatNumber).join(" ")} rg`],
+				size,
+				underline: added.format.underline,
+			}),
 			"EMC",
 			"Q",
 		].join("\n");

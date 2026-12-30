@@ -139,3 +139,14 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-26 (nalezeno testy při stavbě 027, oprava): kliknutí pro nový text se ztratilo, když se stránka po Zpět nebo jiné úpravě zrovna překreslovala. Místo na stránce se teď počítá ze stránky samotné, ne z jejího obrázku (`src/ui/page-point.ts`); stejně i u podpisu (012) a přepsání řádku (006). Test: „Přidat text: kliknutí na stránku, která se po Zpět zrovna překresluje…“ v `tests/e2e/unsaved-text.spec.ts`.
 
 2026-12-30: úprava odstavce (018) je hotová, ale text přidaný v programu záměrně vynechává (`addedOperations` v `paragraphs.ts`), protože má vlastní značku, přesun, smazání a podtržení. Kritérium „víceřádkový jako odstavec (po 018)“ je proto dál otevřené, už ale na nic nečeká; kdy se udělá, určí vlastník.
+
+2026-12-30 (rozhodnutí vlastníka, dodělání otevřeného kritéria): víceřádkový přidaný text se dvojklikem upraví celý najednou. Čeká na ruční test vlastníka (kroky 40–48 v [checklistu](../docs/testovani/020-pridani-textu.md)); kritérium se odškrtne po něm. Volby Claude Code:
+
+- Řádky zůstanou tak, jak je uživatel oddělil Enterem; program je sám nezalamuje, stejně jako při přidání textu. Na příliš dlouhý text upozorní. Pole roste s nejdelším řádkem a na otočené stránce se otáčí s textem.
+- Písmo, velikost, barva, podtržení, místo i značka přidaného textu zůstanou. Změna formátu dál patří do nápadu [022](022-uprava-pridaneho-textu.md).
+- Text s jedním řádkem se upravuje jako dosud (006, Enter potvrdí). Alt a dvojklik upraví i u delšího textu jen jeden řádek, stejně jako u odstavce (018).
+- Text přidaný na otočené stránce dřív nešel upravit vůbec; teď jde, i když má jen jeden řádek.
+- Vymazaný text zmizí celý i s podtržením, jako po klávese Delete.
+- Když text mezitím změnil jiný program tak, že už nemá podobu, v jaké ho Pentimento zapisuje, upravuje se dál po řádcích.
+
+Čtení je v `src/core/text/added-text-block.ts`, zápis v `src/core/text/added-text-edit.ts`; obsah skládá stejný kód jako při přidání (`addedContent` v `add-text.ts`). Testy: `tests/unit/text/added-text-edit.test.ts` porovnává upravený text s textem, který se tak rovnou přidal; v aplikaci `tests/e2e/add-text.spec.ts`; náhodné klikání má nový krok „přepsat přidaný text“.

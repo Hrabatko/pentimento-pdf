@@ -8,6 +8,8 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Alt a dvojklik upraví jako dosud jen jeden řádek. Nadpisy, adresy a buňky tabulky se po řádcích upravují dál.
 - Když se odstavec prodlouží přes text nebo obrázek pod ním nebo přes okraj stránky, program na to upozorní; obsah pod ním se neposouvá.
 - Když se jeden řádek přepíše na text, který se nevejde na stránku, program upozorní, že jeho konec není vidět.
+- Přidaný text s více řádky se dvojklikem upraví celý najednou: řádky jdou přepsat, přidat i smazat a písmo, barva, podtržení i místo zůstanou. Jeden řádek z něj upraví Alt a dvojklik.
+- Text přidaný na otočené stránce jde také upravit dvojklikem; dřív šel jen přesunout nebo smazat.
 - Po úpravě řádku si slova, kterých se změna netýká, nechají přesně svůj vzhled: kapitálky, tvary číslic, rozestupy písmen i mezery řádku zarovnaného do bloku.
 - Opraveno: řádek, před kterým stála samostatná jinak velká mezera, se po úpravě zvětšil nebo zmenšil podle ní.
 - Opraveno: stránka s tisíci kusy textu nulové velikosti na několik sekund zdržela úpravu textu.

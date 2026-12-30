@@ -6,6 +6,8 @@
 // user clicks; added text can be dragged to another place or selected with a
 // click and deleted with Delete.
 import type { Message } from "../core/i18n/index.ts";
+import type { AddedTextBlock } from "../core/text/added-text-block.ts";
+import type { EditedAddedText } from "../core/text/added-text-edit.ts";
 import {
 	type AddedTextInfo,
 	listAddedTexts,
@@ -39,7 +41,11 @@ import {
 	pageCorner,
 	pagePoint,
 } from "./page-point.ts";
-import { openParagraphField } from "./paragraph-field.ts";
+import {
+	openAddedTextField,
+	openParagraphField,
+	type ParagraphField,
+} from "./paragraph-field.ts";
 import type { PdfView } from "./pdf-view.ts";
 
 export interface TextEditModeDeps {
@@ -58,6 +64,12 @@ export interface TextEditModeDeps {
 	commitParagraph(
 		pageIndex: number,
 		paragraph: EditedParagraph,
+		text: string,
+	): Promise<void>;
+	/** The same for an added text as a whole (020). */
+	commitAddedText(
+		pageIndex: number,
+		edited: EditedAddedText,
 		text: string,
 	): Promise<void>;
 	/** Adds new text whose first line starts at `at` (page coordinates, 020). */
@@ -619,10 +631,13 @@ export class TextEditMode {
 		}
 		// A form field or a comment lies above the line; an added text (020) can be
 		// edited even there, otherwise it could only be moved away.
+		const added = this.addedAt(target);
+		if (added !== null && added.whole !== null && !event.altKey) {
+			this.startAddedText(target, added.id, added.whole);
+			return;
+		}
 		const above =
-			this.addedAt(target) === null
-				? textAbovePage(page, target.pdfX, target.pdfY)
-				: null;
+			added === null ? textAbovePage(page, target.pdfX, target.pdfY) : null;
 		const paragraph =
 			above === null && !event.altKey
 				? paragraphAt(page, target.pdfX, target.pdfY)
@@ -656,7 +671,7 @@ export class TextEditMode {
 
 	/** Opens the field for a paragraph (018), or says why it can't be edited. */
 	private startParagraph(target: PagePoint, paragraph: ParagraphInfo): void {
-		const { notEditable, index, text: oldText } = paragraph;
+		const { notEditable, index, text } = paragraph;
 		if (notEditable !== null) {
 			this.deps.showMessage(
 				paragraphErrorMessage({
@@ -667,27 +682,46 @@ export class TextEditMode {
 			);
 			return;
 		}
+		this.openField(
+			text,
+			(onFinish) => openParagraphField({ target, paragraph, onFinish }),
+			(typed) =>
+				this.deps.commitParagraph(target.pageIndex, { index, text }, typed),
+		);
+	}
+
+	/** Opens the field for all lines of an added text (020). */
+	private startAddedText(
+		target: PagePoint,
+		id: string,
+		block: AddedTextBlock,
+	): void {
+		const { text } = block;
+		this.openField(
+			text,
+			(onFinish) => openAddedTextField({ target, block, onFinish }),
+			(typed) =>
+				this.deps.commitAddedText(target.pageIndex, { id, text }, typed),
+		);
+	}
+
+	/** A field with more rows; a changed text is written into the document. */
+	private openField(
+		oldText: string,
+		open: (onFinish: (text: string | null) => void) => ParagraphField,
+		commit: (text: string) => Promise<void>,
+	): void {
 		this.outline.hidden = true;
-		const field = openParagraphField({
-			target,
-			paragraph,
-			onFinish: (text) => {
-				if (this.input === field.input) {
-					this.input = null;
-				}
-				if (this.current === field) {
-					this.current = null;
-				}
-				if (text !== null && text !== oldText) {
-					this.write(
-						this.deps.commitParagraph(
-							target.pageIndex,
-							{ index, text: oldText },
-							text,
-						),
-					);
-				}
-			},
+		const field = open((text) => {
+			if (this.input === field.input) {
+				this.input = null;
+			}
+			if (this.current === field) {
+				this.current = null;
+			}
+			if (text !== null && text !== oldText) {
+				this.write(commit(text));
+			}
 		});
 		this.input = field.input;
 		this.current = field;

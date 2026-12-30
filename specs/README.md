@@ -292,3 +292,5 @@ Tisk se v podkladech objevuje málo; lidé ho nejspíš berou jako samozřejmost
 2026-12-29 (rozhodnutí vlastníka): staví se úprava odstavce (018, milník M5), která se odkládala nejdéle. Pořadí funkcí z průzkumu z téhož dne se rozhodne po ní.
 
 2026-12-30 (rozhodnutí vlastníka): úprava odstavce (018, milník M5) je ručně ověřená, hotová a v `main`. Spolu s ní jsou opravená zjištění Z-049 až Z-052 a Z-055. Zbývá Z-037 (buňky tabulky bez čar) a kritérium v 020, že se víceřádkový přidaný text upraví jako odstavec. Pořadí dalších funkcí teď určí vlastník.
+
+2026-12-30 (rozhodnutí vlastníka): dodělá se otevřené kritérium z 020 – víceřádkový přidaný text se dvojklikem upraví celý. Staví se ve větvi `020-pridany-text-odstavec` hned po 018; vyjde spolu s ní.

@@ -399,6 +399,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 		"There is a form field here that may cover the added text. Move the text elsewhere, or use Undo.",
 	"addText.hintAdded":
 		"Drag to move, click to select (Delete removes it), double-click to edit",
+	"addText.editInput": "Edit added text (Enter = new line, Ctrl+Enter = save)",
 	"addText.bar": "Format of the new text",
 	"addText.font": "Font",
 	"addText.fontList": "Choose a font from the list",

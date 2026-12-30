@@ -57,6 +57,14 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [002](002-prohlizeni.md).
 - **Zjištěno:** 2026-12-29 náhodným klikáním č. 276548009, ověřeno měřením.
 
+### Z-062 – Znak, který nemá ani náhradní písmo, se zapíše prázdný a program to neřekne
+
+- **Dopad:** když uživatel napíše třeba „→“, „✓“, čínský znak nebo emotikon a písmo dokumentu ani náhradní Noto ho nemá, zapíše se do PDF prázdný znak: nejde najít ani zkopírovat a místo něj je na stránce nanejvýš prázdný rámeček. Program neupozorní (u přepsaného řádku řekne jen, že použil náhradní písmo). Řádek s takovým znakem pak nejde znovu upravit. Vrátit to jde přes Zpět. Čeština ani řecká písmena se toho netýkají.
+- **Závažnost:** střední.
+- **Návrh:** před zápisem ověřit, že náhradní písmo všechny znaky má (formuláře 026 to už dělají), a jinak úpravu nezapsat a říct, který znak chybí. Druhá možnost je přidat písmo se symboly; to je nová závislost a rozhodne o ní vlastník.
+- **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md), [020](020-pridani-textu.md).
+- **Zjištěno:** 2026-12-30 při dodělávání 020, ověřeno pokusem u přidání textu a přepsání řádku; chová se tak i verze v `main`. U odstavce (018) zatím jen podle kódu.
+
 ## Údržba kódu
 
 ### Z-006 – Rozdělit `src/ui/editor.ts` před záložkami

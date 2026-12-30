@@ -15,7 +15,7 @@ export interface ModelText {
 	readonly lines: readonly string[];
 	/**
 	 * Text added on a turned page is written at an angle to the page, and such
-	 * a line can't be rewritten (006) – only moved and deleted.
+	 * a line can't be rewritten alone (006) – only the text as a whole.
 	 */
 	readonly turned?: boolean;
 }

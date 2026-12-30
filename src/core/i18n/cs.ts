@@ -398,6 +398,8 @@ export const CS = {
 		"Na tomto místě je pole formuláře, které může přidaný text zakrýt. Přesuňte text jinam, nebo ho vraťte přes Zpět.",
 	"addText.hintAdded":
 		"Přetažením přesunout, kliknutím vybrat (Delete smaže), dvojklikem upravit",
+	"addText.editInput":
+		"Upravit přidaný text (Enter = nový řádek, Ctrl+Enter = uložit)",
 	"addText.bar": "Formát nového textu",
 	"addText.font": "Písmo",
 	"addText.fontList": "Vybrat písmo ze seznamu",

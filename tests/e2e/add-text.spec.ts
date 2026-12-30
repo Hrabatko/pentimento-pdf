@@ -669,6 +669,154 @@ test.describe("přesun a smazání přidaného textu (020, dávka 3)", () => {
 			.toBeGreaterThan(y + 50);
 	});
 
+	const LINES = ["Jan Novák", "Dlouhá 12", "Praha 1"];
+	/** The field for all lines of an added text (020 after 018). */
+	const whole = (page: Page) =>
+		page.getByLabel(
+			"Upravit přidaný text (Enter = nový řádek, Ctrl+Enter = uložit)",
+		);
+
+	async function addLines(page: Page): Promise<void> {
+		await clickToAdd(page);
+		await field(page).fill(LINES.join("\n"));
+		await page.keyboard.press("Control+Enter");
+		await expect(span(page, LINES[2] ?? "")).toBeAttached();
+	}
+
+	async function editAt(page: Page, text: string): Promise<void> {
+		await page.mouse.dblclick(...(await centerOf(page, text)));
+	}
+
+	test("víceřádkový přidaný text se dvojklikem upraví celý; je to jeden krok Zpět", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await addLines(page);
+		await editAt(page, "Dlouhá 12");
+		await expect(whole(page)).toBeFocused();
+		await expect(whole(page)).toHaveValue(LINES.join("\n"));
+		// The caret is where the user clicked: in the middle of the second line.
+		const caret = await whole(page).evaluate((input) =>
+			input instanceof HTMLTextAreaElement ? input.selectionStart : -1,
+		);
+		expect(Math.abs(caret - "Jan Novák\nDlouh".length)).toBeLessThan(3);
+		// The field lies over the text.
+		const [box, first, last] = [
+			await whole(page).boundingBox(),
+			await span(page, "Jan Novák").boundingBox(),
+			await span(page, "Praha 1").boundingBox(),
+		];
+		expect(Math.abs((box?.x ?? 0) - (first?.x ?? 0))).toBeLessThan(3);
+		expect(Math.abs((box?.y ?? 0) - (first?.y ?? 0))).toBeLessThan(5);
+		const bottom = (item: typeof box) => (item?.y ?? 0) + (item?.height ?? 0);
+		expect(Math.abs(bottom(box) - bottom(last))).toBeLessThan(5);
+
+		await page.keyboard.press("End");
+		await page.keyboard.press("Enter");
+		await page.keyboard.type("120 00 a hodně dlouhý řádek, který se nezalomí");
+		const grown = await whole(page).boundingBox();
+		expect(grown?.width ?? 0).toBeGreaterThan((box?.width ?? 0) * 2);
+		expect(
+			await whole(page).evaluate(
+				(input) => input.scrollWidth <= input.clientWidth,
+			),
+		).toBe(true);
+		await page.keyboard.press("Control+Enter");
+		await expect(whole(page)).toBeHidden();
+		await expect(span(page, "120 00 a hodně")).toBeAttached();
+		const texts = await saveAndReadTexts(page);
+		expect(texts[0]).toMatch(
+			/Jan Novák\s+Dlouhá 12\s+120 00 a hodně dlouhý řádek, který se nezalomí\s+Praha 1/,
+		);
+		await page.keyboard.press("Control+Z");
+		await expect(span(page, "120 00 a hodně")).toHaveCount(0);
+		await expect(span(page, "Dlouhá 12")).toBeAttached();
+		await page.keyboard.press("Control+Y");
+		await expect(span(page, "120 00 a hodně")).toBeAttached();
+	});
+
+	test("úprava přidaného textu: Esc nic nezmění, Ctrl+S uloží i rozepsané, prázdné pole text smaže", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await addLines(page);
+		await editAt(page, "Praha 1");
+		await whole(page).fill("Jiný text");
+		await page.keyboard.press("Escape");
+		await expect(whole(page)).toBeHidden();
+		await expect(span(page, "Praha 1")).toBeAttached();
+
+		await editAt(page, "Praha 1");
+		await whole(page).fill("Brno\nSlovensko");
+		const texts = await saveAndReadTexts(page);
+		expect(texts[0]).toMatch(/Brno\s+Slovensko/);
+		expect(texts[0]).not.toContain("Praha 1");
+		// The comparison with Windows leaves the last page on the screen.
+		await page.locator("#page-input").fill("1");
+		await page.locator("#page-input").press("Enter");
+
+		await editAt(page, "Brno");
+		await expect(whole(page)).toHaveValue("Brno\nSlovensko");
+		await whole(page).fill("");
+		await page.keyboard.press("Control+Enter");
+		await expect(span(page, "Brno")).toHaveCount(0);
+		expect((await saveAndReadTexts(page))[0]).not.toContain("Slovensko");
+	});
+
+	test("Alt a dvojklik upraví jen jeden řádek přidaného textu", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await addLines(page);
+		await page.keyboard.down("Alt");
+		await editAt(page, "Dlouhá 12");
+		await page.keyboard.up("Alt");
+		const line = page.getByLabel("Upravit řádek textu");
+		await expect(line).toHaveValue("Dlouhá 12");
+		await line.fill("Krátká 7");
+		await line.press("Enter");
+		await expect(span(page, "Krátká 7")).toBeAttached();
+		await editAt(page, "Krátká 7");
+		await expect(whole(page)).toHaveValue("Jan Novák\nKrátká 7\nPraha 1");
+	});
+
+	test("na otočené stránce jde přidaný text upravit a pole se otáčí s textem", async ({
+		page,
+	}) => {
+		await openDoc(page);
+		await page.locator("#rotate-right").click();
+		await expect(page).toHaveTitle(/^\*/);
+		await addLines(page);
+		await editAt(page, "Dlouhá 12");
+		await expect(whole(page)).toHaveValue(LINES.join("\n"));
+		const [upright, line] = [
+			await whole(page).boundingBox(),
+			await span(page, "Jan Novák").boundingBox(),
+		];
+		expect(upright?.width ?? 0).toBeGreaterThan(upright?.height ?? 0);
+		expect(Math.abs((upright?.x ?? 0) - (line?.x ?? 0))).toBeLessThan(3);
+		expect(Math.abs((upright?.y ?? 0) - (line?.y ?? 0))).toBeLessThan(5);
+		await whole(page).fill("Jana Nováková\nPraha 1");
+		await page.keyboard.press("Control+Enter");
+		await expect(span(page, "Jana Nováková")).toBeAttached();
+
+		// The page is turned further: the text lies on its side, and so does the field.
+		await page.locator("#rotate-right").click();
+		await expect
+			.poll(async () => {
+				const box = await span(page, "Jana Nováková").boundingBox();
+				return (box?.height ?? 0) > (box?.width ?? 0);
+			})
+			.toBe(true);
+		await editAt(page, "Jana Nováková");
+		const side = await whole(page).boundingBox();
+		expect(side?.height ?? 0).toBeGreaterThan(side?.width ?? 0);
+		await whole(page).fill("Eva\nBrno");
+		await page.keyboard.press("Control+Enter");
+		await expect(span(page, "Eva")).toBeAttached();
+		expect((await saveAndReadTexts(page))[0]).toMatch(/Eva\s+Brno/);
+	});
+
 	/** Widths of the underlines on page 1 of the saved file. */
 	async function savedUnderlines(page: Page): Promise<number[]> {
 		await page.keyboard.press("Control+S");

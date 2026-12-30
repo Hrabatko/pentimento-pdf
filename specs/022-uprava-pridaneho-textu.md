@@ -46,3 +46,5 @@ Návrh Claude Code (2026-12-20), zatím neschválený:
 2026-12-20 (technická poznámka Claude Code): formát (písmo, velikost, barva, řez, podtržení) a text se zapíšou do slovníku značky přidaného textu (`/PentimentoText <</Id … >> BDC`); ostatní programy ho ignorují. Úprava = nahrazení obsahu značky novým zápisem se zachováním posunutí (`cm`) z přesunu.
 
 2026-12-20 (zjištění z náhodného klikání): text přidaný na **otočené stránce** nejde dvojklikem upravit vůbec – program ohlásí „šikmý nebo otočený text“, protože text je vůči stránce natočený (006 takové řádky neupravuje). Jde ho jen přesunout a smazat. Znovuotevření pole s lištou to vyřeší i pro otočené stránky; přidat do kritérií.
+
+2026-12-30: část nápadu je hotová v [020](020-pridani-textu.md): dvojklik otevře pole s celým víceřádkovým textem a jde upravit i text na otočené stránce. Zbývá **změna formátu** (lišta při úpravě) a stejné pole i pro text s jedním řádkem. Formát program umí z textu přečíst, takže se do značky zapisovat nemusí a půjde to i u textů přidaných dřív.
