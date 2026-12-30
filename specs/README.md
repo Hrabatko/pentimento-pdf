@@ -42,7 +42,7 @@ Priorita: `P1` (nutné) · `P2` (mělo by být) · `P3` (hezké mít)
 | 015 | [Více dokumentů v záložkách](015-zalozky.md)                               | pripraveno              | P2       |
 | 016 | [Zveřejnění (GitHub a Microsoft Store)](016-zverejneni.md)                 | hotovo                  | P2       |
 | 017 | [Viditelné neuložené změny](017-neulozene-zmeny.md)                        | hotovo                  | P2       |
-| 018 | [Úprava odstavce](018-uprava-odstavce.md)                                  | rozpracovano            | P1       |
+| 018 | [Úprava odstavce](018-uprava-odstavce.md)                                  | hotovo                  | P1       |
 | 019 | [Obrázky do PDF](019-obrazky-do-pdf.md)                                    | hotovo                  | P2       |
 | 020 | [Přidání nového textu](020-pridani-textu.md)                               | hotovo                  | P2       |
 | 021 | [Vlastnosti dokumentu a skryté údaje](021-vlastnosti-dokumentu.md)         | hotovo                  | P2       |
@@ -91,7 +91,7 @@ Pořadí stavby. Každý milník končí verzí, kterou vlastník (Hrabatko) ote
 | **M22 – Hezčí skrývání údajů**       | Jednodušší panel, barvy a ikony podle druhu údaje.                                                                                                        | 028         |
 | **M23 – Vyplňování formulářů**       | Vyplnit pole formuláře přímo v programu, běžné výpočty bez skriptů, uzamčená kopie.                                                                       | 026         |
 
-Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; úprava odstavce (M5, 018) se od 2026-12-29 staví. Základ, který mají lepší aplikace, se dohání dál: 023 (M20) a 021 (M19) jsou hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Hotové je i skrytí citlivých údajů (M21, 027), i jeho nová podoba (M22, 028), a vyplňování formulářů (M23, 026).
+Přidání textu (M18, 020) a obrázky do PDF (M17, 019) jsou hotové; od 2026-12-30 je hotová i úprava odstavce (M5, 018). Základ, který mají lepší aplikace, se dohání dál: 023 (M20) a 021 (M19) jsou hotové, návrhy 024 a 025 čekají na schválení a milník, k nim patří záložky (M16, 015). Hotové je i skrytí citlivých údajů (M21, 027), i jeho nová podoba (M22, 028), a vyplňování formulářů (M23, 026).
 
 Pravidla: milník používá jen specifikace ve stavu `pripraveno`; pozdější milníky může vlastník přeřadit.
 
@@ -290,3 +290,5 @@ Pravidlo pro novinky: každá patří k jedné ze tří věcí – opravit, vypl
 Tisk se v podkladech objevuje málo; lidé ho nejspíš berou jako samozřejmost.
 
 2026-12-29 (rozhodnutí vlastníka): staví se úprava odstavce (018, milník M5), která se odkládala nejdéle. Pořadí funkcí z průzkumu z téhož dne se rozhodne po ní.
+
+2026-12-30 (rozhodnutí vlastníka): úprava odstavce (018, milník M5) je ručně ověřená, hotová a v `main`. Spolu s ní jsou opravená zjištění Z-049 až Z-052 a Z-055. Zbývá Z-037 (buňky tabulky bez čar) a kritérium v 020, že se víceřádkový přidaný text upraví jako odstavec. Pořadí dalších funkcí teď určí vlastník.

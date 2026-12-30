@@ -49,6 +49,7 @@ Co program poznal špatně, stačí popsat slovy (odkud dokument je a co se spoj
 
 ## Výsledky
 
-| Datum      | Verze                                      | Tester   | Výsledek  | Poznámka                                                                                                              |
-| ---------- | ------------------------------------------ | -------- | --------- | --------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-30 | rozpracovaná (větev `018-uprava-odstavce`) | vlastník | v pořádku | Kroky 1–20; jestli zahrnovaly i Adobe Reader a vlastní dokumenty, vlastník neuvedl. Kroky 18a a 18b ještě neproběhly. |
+| Datum      | Verze                                      | Tester   | Výsledek  | Poznámka                                                                            |
+| ---------- | ------------------------------------------ | -------- | --------- | ----------------------------------------------------------------------------------- |
+| 2026-12-30 | rozpracovaná (větev `018-uprava-odstavce`) | vlastník | v pořádku | Kroky 1–20; jestli zahrnovaly i Adobe Reader a vlastní dokumenty, vlastník neuvedl. |
+| 2026-12-30 | rozpracovaná (větev `018-uprava-odstavce`) | vlastník | v pořádku | Kroky 18a a 18b: vlastník po nich potvrdil sloučení, výsledek zvlášť nepopsal.      |

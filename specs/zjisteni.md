@@ -20,55 +20,9 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 
 - **Dopad:** v tabulce, která nemá svislé čáry ani ořez buněk, se blízké buňky upravují společně (např. „1500 Kč ks“). Když je mezera mezi nimi menší než mezera mezi slovy, jsou v poli slepené.
 - **Závažnost:** střední, jen u části tabulek; text nezmizí a jde to vrátit.
-- **Návrh:** poznat sloupce podle více řádků pod sebou. Souvisí s rozpoznáním odstavce, proto řešit až v [018](018-uprava-odstavce.md).
+- **Návrh:** poznat sloupce podle více řádků pod sebou. Úprava odstavce (018) je od 2026-12-30 hotová a tohle nemění; opraví se samostatně.
 - **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md).
 - **Zjištěno:** 2026-12-23 při opravě bodu 5 nezávislé revize, ověřeno pokusem.
-
-### Z-049 – Přepsaný řádek může přesáhnout okraj stránky bez upozornění
-
-- **Dopad:** když se řádek na stránce (původní i přidaný) dvojklikem přepíše na text, který se do šířky stránky nevejde, jeho konec není vidět a program nic neřekne. V dokumentu je text celý, jde ho zkrátit nebo vrátit Zpět. U vložení a přetažení přidaného textu a u buněk tabulky program upozorní.
-- **Závažnost:** nízká.
-- **Návrh:** ukázat stejné upozornění jako u buňky tabulky, když řádek přesáhne okraj víc než před úpravou.
-- **Patří k:** [006](006-prepsani-textu.md), [020](020-pridani-textu.md).
-- **Opraví se:** s [018](018-uprava-odstavce.md) (rozhodnutí vlastníka 2026-12-24).
-- **Zjištěno:** 2026-12-23 při opravě Z-040.
-- **Stav:** opraveno ve větvi `018-uprava-odstavce` (rozhodnutí vlastníka 2026-12-30), odstraní se odsud po sloučení do `main`.
-
-### Z-050 – Kapitálky a číslice jiného tvaru se po úpravě řádku pomíchají
-
-- **Dopad:** když má řádek pro stejný znak dva tvary (malé „a“ a kapitálku, zarovnané a „skákavé“ číslice), po úpravě dostane celý řádek jen jeden z nich. Změní se tak i slova, kterých se uživatel nedotkl.
-- **Závažnost:** střední, jen u dokumentů s kapitálkami nebo dvojími číslicemi v jednom řádku; text zůstane správný a jde to vrátit.
-- **Návrh:** nezměněnému začátku a konci řádku nechat původní kódy znaků a posuny (`encodeLine` v `line-rewrite.ts`), tvar vybírat jen pro změněný prostředek. Vyřeší to i Z-051 a řádek pak kvůli jednomu chybějícímu znaku nedostane celý náhradní písmo. Udělat na začátku [018](018-uprava-odstavce.md).
-- **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md).
-- **Opraví se:** s [018](018-uprava-odstavce.md) (rozhodnutí vlastníka 2026-12-24).
-- **Zjištěno:** 2026-12-24, druhá kontrola oprav; ověřeno pokusem. Stejně se chová 1.2.4.
-
-### Z-051 – Roztažené slovo uprostřed řádku ztratí rozestupy
-
-- **Dopad:** slovo s roztaženými písmeny (např. „R O Z T A Ž E N Ě“ z prohlížeče) se po úpravě jiného slova ve stejném řádku stáhne a text za ním se posune. Rozestupy zapsané jiným způsobem (`Tc`) zůstanou.
-- **Závažnost:** nízká.
-- **Návrh:** společně se Z-050.
-- **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md).
-- **Opraví se:** s [018](018-uprava-odstavce.md) (rozhodnutí vlastníka 2026-12-24).
-- **Zjištěno:** 2026-12-24, druhá kontrola oprav; ověřeno pokusem. Stejně se chová 1.2.4.
-
-### Z-052 – Řádek, který začíná jinak velkou mezerou, se přepíše velikostí té mezery
-
-- **Dopad:** když před textem stojí samostatná mezera jiné velikosti, nový text se zvětší nebo zmenší podle ní (v pokusu z 12 na 30 bodů) a stejně velké je i pole pro úpravu.
-- **Závažnost:** nízká; skutečný dokument s tímto zápisem není známý a změna je hned vidět.
-- **Návrh:** velikost a tvar brát z prvního písmene, z první mezery jen místo (`rewriteLine` v `line-rewrite.ts`).
-- **Patří k:** [006](006-prepsani-textu.md).
-- **Opraví se:** s [018](018-uprava-odstavce.md) (rozhodnutí vlastníka 2026-12-24).
-- **Zjištěno:** 2026-12-24, druhá kontrola oprav; ověřeno pokusem.
-
-### Z-055 – Pomalé čtení textu v uměle krajních případech
-
-- **Dopad:** stránka s tisíci kusy textu nulové velikosti na jednom místě se čte asi 3 s, stejně tak řádek s 20 000 samostatnými mezerami. U běžných dokumentů se to neprojeví.
-- **Závažnost:** nízká.
-- **Návrh:** text nulové velikosti nehledat jako dvojitý (`DrawnTexts`).
-- **Patří k:** [006](006-prepsani-textu.md).
-- **Opraví se:** s [018](018-uprava-odstavce.md) (rozhodnutí vlastníka 2026-12-24).
-- **Zjištěno:** 2026-12-24, druhá kontrola oprav (vlastním měřením zatím neověřeno).
 
 ### Z-057 – Malá stránka se někdy ukáže o pár bodů nižší
 

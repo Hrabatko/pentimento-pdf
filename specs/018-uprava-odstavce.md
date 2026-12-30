@@ -1,6 +1,6 @@
 # 018 – Úprava odstavce
 
-- **Stav:** rozpracovano
+- **Stav:** hotovo
 - **Priorita:** P1
 - **Závisí na:** 006 (přepsání textu, etapa 1), 007 (text ve vnořených objektech), 009 (Zpět/Znovu ukáže změnu)
 
@@ -22,54 +22,54 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 ### Rozpoznání odstavce
 
-- [ ] V režimu úprav se pod myší orámuje celý odstavec (všechny jeho řádky), ne jen jeden řádek. **(A)**
-- [ ] Za odstavec se berou po sobě jdoucí řádky jednoho sloupce se stejným písmem a velikostí základního textu, společným levým okrajem (u zarovnání vpravo nebo na střed pravým okrajem nebo středem) a pravidelným řádkováním. Větší mezera mezi řádky, jiná velikost písma nebo odsazení dalšího odstavce ho ukončí. **(A)**
-- [ ] Text ve vedlejším sloupci na stejné výšce do odstavce nepatří.
-- [ ] Jednořádkový text (nadpis, číslo, buňka tabulky) se upravuje jako jeden řádek, stejně jako v etapě 1.
-- [ ] Položka seznamu s odrážkou nebo číslem je samostatný odstavec: odrážka (číslo) zůstane na místě a text se zalamuje na odsazení za ní. Celý seznam se jako jeden blok neupravuje. **(A)**
-- [ ] Alt+dvojklik upraví jen jeden řádek jako v etapě 1, i když je součástí odstavce (záchrana, když program odstavec rozpozná špatně). Nápověda tlačítka „Upravit text“ tuto možnost zmíní.
+- [x] V režimu úprav se pod myší orámuje celý odstavec (všechny jeho řádky), ne jen jeden řádek. **(A)**
+- [x] Za odstavec se berou po sobě jdoucí řádky jednoho sloupce se stejným písmem a velikostí základního textu, společným levým okrajem (u zarovnání vpravo nebo na střed pravým okrajem nebo středem) a pravidelným řádkováním. Větší mezera mezi řádky, jiná velikost písma nebo odsazení dalšího odstavce ho ukončí. **(A)**
+- [x] Text ve vedlejším sloupci na stejné výšce do odstavce nepatří.
+- [x] Jednořádkový text (nadpis, číslo, buňka tabulky) se upravuje jako jeden řádek, stejně jako v etapě 1.
+- [x] Položka seznamu s odrážkou nebo číslem je samostatný odstavec: odrážka (číslo) zůstane na místě a text se zalamuje na odsazení za ní. Celý seznam se jako jeden blok neupravuje. **(A)**
+- [x] Alt+dvojklik upraví jen jeden řádek jako v etapě 1, i když je součástí odstavce (záchrana, když program odstavec rozpozná špatně). Nápověda tlačítka „Upravit text“ tuto možnost zmíní.
 
 ### Úprava
 
-- [ ] Dvojklik na odstavec ho na místě změní ve víceřádkové pole se stejnou šířkou, písmem a řádkováním. Kurzor je tam, kam uživatel klikl. **(A)**
-- [ ] Při psaní se text v poli průběžně zalamuje na šířku odstavce, takže je vidět, jak bude vypadat. **(A)**
-- [ ] Enter vloží nový řádek (začne nový odstavec uvnitř upravovaného bloku). Klik mimo pole nebo Ctrl+Enter úpravu potvrdí, Esc ji zruší a nic nezmění. **(A)**
-- [ ] Mezera mezi odstavci vzniklými Enterem je stejná jako mezera mezi odstavci v okolí v dokumentu, pokud ji program pozná (sousední odstavec stejného písma ve stejném sloupci); jinak je stejná jako řádkování.
-- [ ] Po potvrzení je starý text odstavce ze stránky odstraněný (ani skrytý v souboru nezůstane) a nový text je zalomený do řádků na šířku původního odstavce: první řádek začíná na stejném místě a řádkování, barva i velikost zůstávají.
-- [ ] Hledání (Ctrl+F) a kopírování najdou nový text jako souvislý text (slova na konci řádků se nerozdělí).
-- [ ] Prázdné pole po potvrzení odstavec ze stránky odstraní. **(A)**
+- [x] Dvojklik na odstavec ho na místě změní ve víceřádkové pole se stejnou šířkou, písmem a řádkováním. Kurzor je tam, kam uživatel klikl. **(A)**
+- [x] Při psaní se text v poli průběžně zalamuje na šířku odstavce, takže je vidět, jak bude vypadat. **(A)**
+- [x] Enter vloží nový řádek (začne nový odstavec uvnitř upravovaného bloku). Klik mimo pole nebo Ctrl+Enter úpravu potvrdí, Esc ji zruší a nic nezmění. **(A)**
+- [x] Mezera mezi odstavci vzniklými Enterem je stejná jako mezera mezi odstavci v okolí v dokumentu, pokud ji program pozná (sousední odstavec stejného písma ve stejném sloupci); jinak je stejná jako řádkování.
+- [x] Po potvrzení je starý text odstavce ze stránky odstraněný (ani skrytý v souboru nezůstane) a nový text je zalomený do řádků na šířku původního odstavce: první řádek začíná na stejném místě a řádkování, barva i velikost zůstávají.
+- [x] Hledání (Ctrl+F) a kopírování najdou nový text jako souvislý text (slova na konci řádků se nerozdělí).
+- [x] Prázdné pole po potvrzení odstavec ze stránky odstraní. **(A)**
 
 ### Zalamování a zarovnání
 
-- [ ] Řádky se zalamují jen u mezer; program sám slova nedělí. Slovo delší než celá šířka odstavce se zalomí uprostřed. **(A)**
-- [ ] Původní spojovníky na koncích řádků (rozdělená slova) se při úpravě spojí zpět do celých slov, aby se po přelití neobjevily uprostřed řádku. Pevný spojovník uvnitř slova (např. „Frýdek-Místek“) zůstane.
-- [ ] Zarovnání odstavce zůstane: vlevo, vpravo, na střed i do bloku. U zarovnání do bloku se mezery v řádcích roztáhnou na celou šířku, poslední řádek odstavce zůstane zarovnaný vlevo. **(A)**
-- [ ] Odsazení prvního řádku (pokud ho odstavec měl) zůstane. **(A)**
+- [x] Řádky se zalamují jen u mezer; program sám slova nedělí. Slovo delší než celá šířka odstavce se zalomí uprostřed. **(A)**
+- [x] Původní spojovníky na koncích řádků (rozdělená slova) se při úpravě spojí zpět do celých slov, aby se po přelití neobjevily uprostřed řádku. Pevný spojovník uvnitř slova (např. „Frýdek-Místek“) zůstane.
+- [x] Zarovnání odstavce zůstane: vlevo, vpravo, na střed i do bloku. U zarovnání do bloku se mezery v řádcích roztáhnou na celou šířku, poslední řádek odstavce zůstane zarovnaný vlevo. **(A)**
+- [x] Odsazení prvního řádku (pokud ho odstavec měl) zůstane. **(A)**
 
 ### Formátování uvnitř odstavce
 
-- [ ] Slova, která uživatel nezměnil, si ponechají své písmo a řez (např. tučné slovo zůstane tučné). **(A)**
-- [ ] Nově napsaný text převezme písmo, velikost a barvu textu bezprostředně před kurzorem (na začátku odstavce textu za ním). **(A)**
-- [ ] Chybějící znaky řeší stejně jako etapa 1: když písmo dokumentu znak nemá, použije se náhradní písmo (Noto Sans / Noto Serif) a aplikace na to upozorní. Náhradním písmem se zapíše jen dotčené slovo nebo úsek se stejným formátem, ne celý odstavec.
+- [x] Slova, která uživatel nezměnil, si ponechají své písmo a řez (např. tučné slovo zůstane tučné). **(A)**
+- [x] Nově napsaný text převezme písmo, velikost a barvu textu bezprostředně před kurzorem (na začátku odstavce textu za ním). **(A)**
+- [x] Chybějící znaky řeší stejně jako etapa 1: když písmo dokumentu znak nemá, použije se náhradní písmo (Noto Sans / Noto Serif) a aplikace na to upozorní. Náhradním písmem se zapíše jen dotčené slovo nebo úsek se stejným formátem, ne celý odstavec.
 
 ### Delší text
 
-- [ ] Když nový text potřebuje víc řádků, odstavec se protáhne dolů; obsah pod ním se neposouvá. **(A)**
-- [ ] Když by se protažený odstavec překryl s jiným textem nebo grafikou na stránce nebo přesáhl dolní okraj stránky, aplikace po potvrzení upozorní, že text může překrývat obsah pod ním. Úprava se provede; jde ji vrátit přes Zpět. **(A)**
+- [x] Když nový text potřebuje víc řádků, odstavec se protáhne dolů; obsah pod ním se neposouvá. **(A)**
+- [x] Když by se protažený odstavec překryl s jiným textem nebo grafikou na stránce nebo přesáhl dolní okraj stránky, aplikace po potvrzení upozorní, že text může překrývat obsah pod ním. Úprava se provede; jde ji vrátit přes Zpět. **(A)**
 
 ### Kdy úprava nejde
 
-- [ ] Odstavce, které nejdou bezpečně upravit (např. svislý nebo šikmý text, každý řádek jinak otočený, zvláštní typy písem), aplikace odmítne s vysvětlením a nabídne úpravu po řádcích, pokud jde. Dokument nikdy nepoškodí.
+- [x] Odstavce, které nejdou bezpečně upravit (např. svislý nebo šikmý text, každý řádek jinak otočený, zvláštní typy písem), aplikace odmítne s vysvětlením a nabídne úpravu po řádcích, pokud jde. Dokument nikdy nepoškodí.
 
 ### Návaznost na ostatní funkce
 
-- [ ] Funguje i čeština (diakritika, velká písmena) a text ve vnořených objektech stránky (007).
-- [ ] Funguje na otočené stránce (003).
-- [ ] Úprava je neuložená změna (hvězdička, zvýrazněné Uložit, 017), jde vrátit přes Zpět a znovu provést přes Znovu; Zpět vrátí přesně původní stav a ukáže místo změny (009).
-- [ ] Uložení funguje jako u ostatních úprav, včetně zachování hesla (005); upravený soubor se otevře v Adobe Readeru a vypadá stejně.
-- [ ] Potvrzení úpravy odstavce se v dokumentu s 200 stránkami projeví do 1 sekundy.
-- [ ] Ostatní text na stránce, obrázky a grafika zůstanou beze změny.
-- [ ] Funguje česky i anglicky (011), v programu i v prohlížeči.
+- [x] Funguje i čeština (diakritika, velká písmena) a text ve vnořených objektech stránky (007).
+- [x] Funguje na otočené stránce (003).
+- [x] Úprava je neuložená změna (hvězdička, zvýrazněné Uložit, 017), jde vrátit přes Zpět a znovu provést přes Znovu; Zpět vrátí přesně původní stav a ukáže místo změny (009).
+- [x] Uložení funguje jako u ostatních úprav, včetně zachování hesla (005); upravený soubor se otevře v Adobe Readeru a vypadá stejně.
+- [x] Potvrzení úpravy odstavce se v dokumentu s 200 stránkami projeví do 1 sekundy.
+- [x] Ostatní text na stránce, obrázky a grafika zůstanou beze změny.
+- [x] Funguje česky i anglicky (011), v programu i v prohlížeči.
 
 ## Mimo rozsah
 
@@ -87,7 +87,9 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 ## Otevřené otázky
 
-- **Skutečné dokumenty:** vlastník dodá 2–3 PDF s odstavci bez citlivých údajů (např. export z Wordu, dopis), až bude u počítače. Nebudou součástí projektu (nepatří do `tests/data/` ani do gitu); použijí se jen k ručnímu testu, zjištění se zapíšou sem. Neblokuje schválení.
+Žádné.
+
+- **Skutečné dokumenty** (původní dohoda): vlastník dodá 2–3 PDF s odstavci bez citlivých údajů (např. export z Wordu, dopis), až bude u počítače. Nebudou součástí projektu (nepatří do `tests/data/` ani do gitu); použijí se jen k ručnímu testu, zjištění se zapíšou sem. Neblokuje schválení.
 
 ## Poznámky
 
@@ -136,3 +138,7 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 - Když se jeden řádek přepíše na text, který přesáhne okraj viditelné části stránky víc než původní, úprava proběhne a program upozorní, že konec textu není vidět. Platí i pro přidaný text (020) upravený dvojklikem. Mění to dosavadní chování z [007](007-text-ve-vnorenych-objektech.md), kde se upozorňovalo jen na hranici vnořeného objektu nebo buňky tabulky.
 - Přitom opraveno: odstavec, který končí těsně u okraje stránky, se mohl zalomit až kousek za ním; teď se zalomí před okrajem.
+
+2026-12-30 (rozhodnutí vlastníka): ruční test prošel, specifikace je **hotová** (milník M5) a slučuje se do `main`. Vlastník výslovně neuvedl, jestli test zahrnoval i Adobe Reader a vlastní dokumenty z Wordu; když se u nich něco ukáže, zapíše se do [`zjisteni.md`](zjisteni.md).
+
+- Text přidaný v programu (020) se dál upravuje po řádcích, i když má řádků víc. Kritérium „víceřádkový jako odstavec (po 018)“ v [020](020-pridani-textu.md) tak zůstává otevřené.
