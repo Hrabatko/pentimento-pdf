@@ -1726,7 +1726,9 @@ export class Walk {
 				await keyboard.press("Control+W");
 			}
 			if (isDirty()) {
-				await page.locator('dialog[open] button[value="discard"]').click();
+				await expect(page.locator("#choice-text")).toContainText(OTHER);
+				// Save, Don't save, Cancel: in any language.
+				await page.locator("#choice-buttons button").nth(1).click();
 			}
 			await expect(tab(OTHER)).toHaveCount(0);
 			done.push("zavřít");
