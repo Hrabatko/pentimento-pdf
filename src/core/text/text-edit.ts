@@ -15,6 +15,10 @@ import { visibleArea } from "../page-attributes.ts";
 import { fail, ok, type Result } from "../result.ts";
 import { type PageText, readPageText } from "./content-units.ts";
 import { prepareWrite } from "./content-writer.ts";
+import {
+	type MissingCharacters,
+	missingCharactersMessage,
+} from "./font-characters.ts";
 import type { FontStyle } from "./fonts.ts";
 import {
 	apply,
@@ -24,12 +28,13 @@ import {
 	multiply,
 	overflow,
 } from "./geometry.ts";
+import { encodeWithFallback } from "./line-fallback.ts";
 import {
 	drawingState,
 	encodeLine,
-	type NewText,
 	rewriteLine,
 	startMatrix,
+	type TextPart,
 } from "./line-rewrite.ts";
 import { type ParagraphInfo, paragraphInfos } from "./paragraph-info.ts";
 import { removeOldDescriptions } from "./text-descriptions.ts";
@@ -46,7 +51,8 @@ export type TextEditError =
 	| { kind: "comment" }
 	| { kind: "page-not-readable" }
 	/** Adding text (020): there is nothing to add. */
-	| { kind: "empty-text" };
+	| { kind: "empty-text" }
+	| MissingCharacters;
 
 /** A line as the UI needs it (without internal details). */
 export interface LineInfo {
@@ -305,7 +311,7 @@ export async function replaceTextLine(
 	let mayBeClipped = false;
 	let offPage = false;
 	let newBox: Box | null = null;
-	let written: NewText | null = null;
+	let written: readonly TextPart[] = [];
 	const text = newText.replace(/[\r\n]+/g, " ");
 	if (text !== "") {
 		const ts = drawingState([first, ...rest], line);
@@ -314,7 +320,7 @@ export async function replaceTextLine(
 		const encoded = font === null ? null : encodeLine(font, text, line);
 		let advance = 0;
 		if (encoded !== null) {
-			written = { font: fontName, items: encoded.items };
+			written = [{ font: fontName, items: encoded.items }];
 			advance = encoded.advance;
 		} else {
 			usedFallbackFont = true;
@@ -322,15 +328,18 @@ export async function replaceTextLine(
 			const fallback = await doc.embedFont(await loadFallbackFont(line.style), {
 				subset: true,
 			});
-			const bytes = hexToBytes(fallback.encodeText(text).toString());
-			written = {
-				font: target.addFont(fallback.ref),
-				items: [{ kind: "string", bytes }],
-			};
-			advance =
-				(fallback.widthOfTextAtSize(text, ts.size) +
-					[...text].length * ts.charSpacing) *
-				(ts.scale / 100);
+			const mixed = encodeWithFallback(
+				text,
+				line,
+				ts,
+				{ name: fontName, font },
+				{ name: target.addFont(fallback.ref), font: fallback },
+			);
+			if (!mixed.ok) {
+				return mixed;
+			}
+			written = mixed.value.parts;
+			advance = mixed.value.advance;
 		}
 		newBox = textBox(
 			multiply(startMatrix([first, ...rest]), first.ctm),
@@ -362,15 +371,6 @@ export async function replaceTextLine(
 	} catch {
 		return fail({ kind: "load-failed" });
 	}
-}
-
-export function hexToBytes(hex: string): Uint8Array {
-	const digits = hex.replace(/[<>\s]/g, "");
-	const out = new Uint8Array(digits.length / 2);
-	for (let i = 0; i < out.length; i++) {
-		out[i] = Number.parseInt(digits.slice(2 * i, 2 * i + 2), 16);
-	}
-	return out;
 }
 
 /** A warning about the edit made (null = nothing to report). */
@@ -409,6 +409,8 @@ export function textEditErrorMessage(error: TextEditError): Message {
 			return message("textEdit.comment");
 		case "empty-text":
 			return message("addText.empty");
+		case "missing-characters":
+			return missingCharactersMessage(error.characters);
 		case "load-failed":
 			return message("textEdit.failed");
 	}

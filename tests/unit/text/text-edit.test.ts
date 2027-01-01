@@ -187,7 +187,7 @@ describe("přepsání řádku", () => {
 		assert.match(await pdfJsText(result.bytes, 1), /TEST/);
 	});
 
-	it("znak pod kódem jiného písmene, které písmo má: náhradní písmo (Z-036)", async () => {
+	it("znak pod kódem jiného písmene, které písmo má, se tím písmenem nezapíše (Z-036)", async () => {
 		// The encoding gives the code of "A" to a character that the font lacks.
 		// Finding "A" under that code must not count as finding the character.
 		const doc = await PDFDocument.create({ updateMetadata: false });
@@ -224,8 +224,14 @@ describe("přepsání řádku", () => {
 		const bytes = await doc.save();
 		const known = await replace(bytes, 0, "text", "tě");
 		assert.equal(known.usedFallbackFont, false);
-		const unknown = await replace(bytes, 0, "text", "t\u0f40");
-		assert.equal(unknown.usedFallbackFont, true);
+		// The fallback font doesn't have it either (Z-062).
+		assert.deepEqual(
+			await replaceTextLine(bytes, 0, 0, "t\u0f40", loadFallback),
+			{
+				ok: false,
+				error: { kind: "missing-characters", characters: ["\u0f40"] },
+			},
+		);
 	});
 
 	it("znak s nulovou šířkou v tabulce šířek písma: náhradní písmo (chyba z PowerPointu)", async () => {

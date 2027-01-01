@@ -152,6 +152,7 @@ import { askImageOptions, prepareImages, sortByName } from "./image-import.ts";
 import { recognizePage } from "./ocr.ts";
 import type { PdfView } from "./pdf-view.ts";
 import { askProperties } from "./properties-dialog.ts";
+import type { OnRefused } from "./text-edit-mode.ts";
 import { ThumbnailPanel } from "./thumbnails.ts";
 
 export interface EditorDeps {
@@ -175,6 +176,8 @@ export interface EditorDeps {
 		hasText(): boolean;
 		/** Confirms the open field, like a click elsewhere. */
 		finish(): void;
+		/** The open field holds a text that can't be written (Z-062). */
+		isRefused(): boolean;
 	};
 	readonly elements: {
 		readonly panel: HTMLElement;
@@ -235,6 +238,16 @@ export type PageAction =
 	| "insert"
 	| "insert-images"
 	| "extract";
+
+/** Gives the user back a text that no font can write (Z-062). */
+function reportRefused(
+	error: TextEditError | ParagraphEditError | null,
+	onRefused: OnRefused,
+): void {
+	if (error?.kind === "missing-characters") {
+		onRefused(error.characters);
+	}
+}
 
 /** The browser has nothing else to do now, or `timeout` ms have passed. */
 function whenIdle(timeout: number): Promise<IdleDeadline> {
@@ -324,6 +337,8 @@ export class Editor {
 	 * `harmless` = closing the window during the action loses nothing.
 	 * Values filled into form fields are written into the document first, unless
 	 * the action `keepsValues` as they are: it takes seconds in a long form (026).
+	 * After a text that can't be written the action doesn't run either: saving
+	 * without it would lose it (Z-062).
 	 */
 	private enqueue<T>(
 		task: () => Promise<T>,
@@ -336,6 +351,7 @@ export class Editor {
 		const run = this.queue
 			.then(async () =>
 				started === this.documentNumber &&
+				!this.deps.typing.isRefused() &&
 				(keepsValues || (await this.writeValues()))
 					? task()
 					: skipped,
@@ -485,6 +501,9 @@ export class Editor {
 		this.deps.typing.finish();
 		// A running edit isn't an unsaved change yet; it is once it finishes.
 		await this.idle();
+		if (this.deps.typing.isRefused()) {
+			return false;
+		}
 		const session = this.session;
 		if (session === null || !session.isDirty) {
 			return true;
@@ -1320,7 +1339,12 @@ export class Editor {
 	}
 
 	/** Rewrites a line of text (in the edit queue, can be undone). */
-	editText(pageIndex: number, lineIndex: number, text: string): Promise<void> {
+	editText(
+		pageIndex: number,
+		lineIndex: number,
+		text: string,
+		onRefused: OnRefused,
+	): Promise<void> {
 		return this.enqueue(async () => {
 			const session = this.session;
 			if (session === null) {
@@ -1366,6 +1390,7 @@ export class Editor {
 						: textEditErrorMessage(textError),
 					"error",
 				);
+				reportRefused(textError, onRefused);
 				return;
 			}
 			await this.showState(pageIndex, true);
@@ -1380,6 +1405,7 @@ export class Editor {
 		pageIndex: number,
 		paragraph: EditedParagraph,
 		text: string,
+		onRefused: OnRefused,
 	): Promise<void> {
 		return this.enqueue(async () => {
 			const session = this.session;
@@ -1420,6 +1446,7 @@ export class Editor {
 						: paragraphErrorMessage(paragraphError),
 					"error",
 				);
+				reportRefused(paragraphError, onRefused);
 				return;
 			}
 			await this.showState(pageIndex, true);
@@ -1469,12 +1496,14 @@ export class Editor {
 		pageIndex: number,
 		edited: EditedAddedText,
 		text: string,
+		onRefused: OnRefused,
 	): Promise<void> {
 		return this.changeAddedText<ReplacedAddedText>(
 			pageIndex,
 			(bytes) =>
 				replaceAddedText(bytes, pageIndex, edited, text, loadFallbackFont),
 			addedTextNotice,
+			onRefused,
 		);
 	}
 
@@ -1483,6 +1512,7 @@ export class Editor {
 		change: (bytes: Uint8Array) => Promise<Result<T, TextEditError>>,
 		noticeOf: (changed: T) => Message | null = ({ placement }) =>
 			placement === null ? null : placementNotice(placement),
+		onRefused: OnRefused = () => undefined,
 	): Promise<void> {
 		return this.enqueue(async () => {
 			const session = this.session;
@@ -1517,6 +1547,7 @@ export class Editor {
 						: textEditErrorMessage(textError),
 					"error",
 				);
+				reportRefused(textError, onRefused);
 				return;
 			}
 			await this.showState(pageIndex, true);
@@ -1532,6 +1563,7 @@ export class Editor {
 		at: readonly [number, number],
 		text: string,
 		format: TextFormat,
+		onRefused: OnRefused,
 	): Promise<void> {
 		return this.enqueue(async () => {
 			const session = this.session;
@@ -1572,6 +1604,7 @@ export class Editor {
 						: textEditErrorMessage(textError),
 					"error",
 				);
+				reportRefused(textError, onRefused);
 				return;
 			}
 			await this.showState(pageIndex, true);

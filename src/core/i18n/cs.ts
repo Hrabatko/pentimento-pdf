@@ -365,6 +365,8 @@ export const CS = {
 		"Tohle je komentář k dokumentu. Upravit ho jde v Adobe Readeru.",
 	"textEdit.failed":
 		"Úpravu se nepodařilo provést; dokument zůstal beze změny.",
+	"textEdit.missingCharacters":
+		"Tyto znaky program do dokumentu zapsat neumí: {characters}. Opravte text v poli, nebo úpravu zrušte klávesou Esc.",
 	"textEdit.fallbackFont":
 		"Upravený řádek používá náhradní písmo (Noto), protože písmo dokumentu některý znak nemá. Může vypadat trochu jinak.",
 	"textEdit.fallbackWords":

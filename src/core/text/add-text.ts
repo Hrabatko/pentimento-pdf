@@ -16,6 +16,7 @@ import {
 } from "../signature/signature-pdf.ts";
 import { formatNumber, hexString } from "./content-stream.ts";
 import { readPageText } from "./content-units.ts";
+import { charactersOf, codesIn } from "./font-characters.ts";
 import type { FontInfo } from "./fonts.ts";
 import { type Box, type Matrix, overflow, SEEN_OVERFLOW } from "./geometry.ts";
 import { encodeWithFont, setFont } from "./line-rewrite.ts";
@@ -213,15 +214,6 @@ function markerId(id: string): string {
 	return id.replace(/[^A-Za-z0-9-]/g, "");
 }
 
-function hexToBytes(hex: string): Uint8Array {
-	const digits = hex.replace(/[<>\s]/g, "");
-	const out = new Uint8Array(digits.length / 2);
-	for (let i = 0; i < out.length; i++) {
-		out[i] = Number.parseInt(digits.slice(2 * i, 2 * i + 2), 16);
-	}
-	return out;
-}
-
 /** How the lines are written in the chosen font. */
 export interface LineWriter {
 	/** Name of the font in the resources of the page. */
@@ -237,10 +229,11 @@ export function embeddedWriter(
 	font: PDFFont,
 	size: number,
 ): LineWriter {
+	const { writable } = charactersOf(font);
 	return {
 		fontName: page.node.newFontDictionary("Noto", font.ref).decodeText(),
-		encode: (line) => hexToBytes(font.encodeText(line).toString()),
-		width: (line) => font.widthOfTextAtSize(line, size),
+		encode: (line) => codesIn(font, writable(line)),
+		width: (line) => font.widthOfTextAtSize(writable(line), size),
 	};
 }
 
@@ -372,6 +365,10 @@ export async function addText(
 			const font = await doc.embedFont(await loadFont(style), {
 				subset: true,
 			});
+			const characters = charactersOf(font).missing(lines.join(""));
+			if (characters.length > 0) {
+				return fail({ kind: "missing-characters", characters });
+			}
 			writer = embeddedWriter(page, font, size);
 		} else {
 			// Read before the page is changed (wrapping normalises its resources).

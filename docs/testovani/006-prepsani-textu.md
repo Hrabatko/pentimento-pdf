@@ -49,6 +49,19 @@ Specifikace: [`specs/006-prepsani-textu.md`](../../specs/006-prepsani-textu.md)
 | 32  | `vrstvy-a-popisky.pdf`, stránka 2: „Dodání:“ přepsat na „Termín:“, pak světlé „do 14 dnů“ na „do 30 dnů“                   | V poli je vždy jen ta část; světlá část zůstane světlá a černá černá                       | Oprava Z-042          |
 | 33  | Stránka 3: v tabulce přepsat „1500 Kč“ na „1750 Kč“                                                                        | V poli je jen „1500 Kč“; „ks“ vedle se nezmění                                             | Oprava Z-047          |
 
+### Doplněno 2027-01-01: znaky, které program napsat neumí (Z-062)
+
+Projekt je ve větvi `oprava-z062-chybejici-znaky`; spustit `spustit.cmd` a otevřít `tests/data/znaky-na-zkousku.pdf`. Znaky k vložení zkopírujte odsud: → ✓ (emotikony nabídne Windows + tečka).
+
+| #   | Krok                                                                                                            | Očekávaný výsledek                                                                         | Kritérium    |
+| --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------ |
+| 34  | Upravit text, dvojklik na druhý odstavec, doprostřed vložit „→“ a kliknout mimo pole                            | Červená hláška znak jmenuje, pole zůstane otevřené s celým textem a znak je v něm označený | Oprava Z-062 |
+| 35  | S otevřeným polem zkusit Ctrl+S, Zpět a otočení stránky                                                         | Nic z toho se neprovede, text zůstane v poli a hláška se ukáže znovu                       | Oprava Z-062 |
+| 36  | Přepsat označený znak třeba na „-“ a kliknout mimo pole                                                         | Text se zapíše a hláška zmizí                                                              | Oprava Z-062 |
+| 37  | Alt a dvojklik na jeden řádek, vložit „✓“, Enter; pak Esc                                                       | Totéž jako v kroku 34; Esc úpravu zruší, hláška zmizí a řádek je, jak byl                  | Oprava Z-062 |
+| 38  | „Přidat text“, zapnout tučné, napsat text s emotikonem a vložit ho (Ctrl+Enter); emotikon smazat a vložit znovu | Poprvé se pole vrátí s textem i tučným písmem; podruhé se text vloží                       | Oprava Z-062 |
+| 39  | V prvním odstavci přepsat „≤ 5“ na „≤57“ a „vypne“ na „VYPNE žluťoučký“; uložit a otevřít v **Adobe Readeru**   | Všechny znaky ≤, ≥ a → jsou na svém místě; program řekne jen to, že použil náhradní písmo  | Oprava Z-062 |
+
 Ke krokům 18 a 30 prosím zapište do poznámky, co se dělo u každého dokumentu (jaký program ho vytvořil, co šlo a co ne) — zjištění se zapíší do specifikace a budou podkladem pro etapu 2.
 
 ## Výsledky
@@ -61,3 +74,4 @@ Ke krokům 18 a 30 prosím zapište do poznámky, co se dělo u každého dokume
 | 2026-12-23 | 1.2.4 + opravy z nezávislé revize                             | Hrabatko    | prošlo (kroky 23–30)   | ruční test vlastníka                                                                                                                                           |
 | 2026-12-23 | 1.2.4 + čtvrtá dávka oprav z nezávislé revize                 | Hrabatko    | prošlo (krok 31)       | ruční test vlastníka                                                                                                                                           |
 | 2026-12-24 | 1.2.5 z Microsoft Storu (pátá dávka oprav z nezávislé revize) | Hrabatko    | prošlo (kroky 32 a 33) | ruční test vlastníka                                                                                                                                           |
+| 2027-01-01 | rozpracovaná (větev `oprava-z062-chybejici-znaky`)            | Hrabatko    | prošlo (kroky 34–39)   | ruční test vlastníka                                                                                                                                           |

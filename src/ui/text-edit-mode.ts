@@ -66,18 +66,25 @@ export interface TextEditModeDeps {
 	/** Resolves once edits already started are finished and shown. */
 	ready(): Promise<void>;
 	/** Performs the rewrite (through the Editor's edit queue). */
-	commit(pageIndex: number, lineIndex: number, text: string): Promise<void>;
+	commit(
+		pageIndex: number,
+		lineIndex: number,
+		text: string,
+		onRefused: OnRefused,
+	): Promise<void>;
 	/** The same for a whole paragraph (018). */
 	commitParagraph(
 		pageIndex: number,
 		paragraph: EditedParagraph,
 		text: string,
+		onRefused: OnRefused,
 	): Promise<void>;
 	/** The same for an added text as a whole (020). */
 	commitAddedText(
 		pageIndex: number,
 		edited: EditedAddedText,
 		text: string,
+		onRefused: OnRefused,
 	): Promise<void>;
 	/** Adds new text whose first line starts at `at` (page coordinates, 020). */
 	addText(
@@ -85,6 +92,7 @@ export interface TextEditModeDeps {
 		at: readonly [number, number],
 		text: string,
 		format: TextFormat,
+		onRefused: OnRefused,
 	): Promise<void>;
 	/** Moves an added text by (dx, dy) in page coordinates (020). */
 	moveAddedText(
@@ -100,10 +108,32 @@ export interface TextEditModeDeps {
 		pageIndex: number,
 		at: readonly [number, number],
 	): Promise<FormatOptions>;
+	/** Ends what can't go on beside the open field (a signature, marking). */
+	endOtherModes(): void;
+	/** The user has corrected the refused text or given it up (Z-062). */
+	hideRefusal(): void;
 	showMessage(text: Message, kind: "error" | "info"): void;
 }
 
+/**
+ * Called when no font has some of the typed characters, so the text can't be
+ * written (finding Z-062). It is called before the actions started after this
+ * one, so that they don't run without the text.
+ */
+export type OnRefused = (characters: readonly string[]) => void;
+
 type Box = readonly [number, number, number, number];
+
+/** A text edited in a field with more rows. */
+interface EditedText {
+	/** As it is in the document. */
+	readonly text: string;
+	open(
+		target: PagePoint,
+		onFinish: (text: string | null) => void,
+	): ParagraphField;
+	commit(text: string, onRefused: OnRefused): Promise<void>;
+}
 
 /** Dragging an added text in progress. */
 interface Drag {
@@ -121,6 +151,8 @@ export class TextEditMode {
 	private input: HTMLInputElement | HTMLTextAreaElement | null = null;
 	/** The open field: a line being rewritten or new text. */
 	private current: TypingField | null = null;
+	/** The field opened again with a text that can't be written (Z-062). */
+	private refused: TypingField | null = null;
 	/** Confirmed texts still being written into the document. */
 	private writing = 0;
 	private lines = new Map<number, Promise<PageLines>>();
@@ -153,7 +185,10 @@ export class TextEditMode {
 	}
 
 	setActive(active: boolean): void {
-		if (active && this.deps.currentBytes() === null) {
+		if (
+			(active && this.deps.currentBytes() === null) ||
+			this.returnToRefused()
+		) {
 			return;
 		}
 		this.cancelEditing();
@@ -172,6 +207,22 @@ export class TextEditMode {
 		return this.writing > 0 || (this.current?.hasText() ?? false);
 	}
 
+	/**
+	 * The open field holds a text that can't be written and waits for the user
+	 * to correct it or to cancel it with Esc. Until then nothing else is done.
+	 */
+	get isRefused(): boolean {
+		return this.refused !== null && this.refused === this.current;
+	}
+
+	/** Such a text isn't thrown away by a click on a button. */
+	private returnToRefused(): boolean {
+		if (this.isRefused) {
+			this.input?.focus();
+		}
+		return this.isRefused;
+	}
+
 	/** Confirms the open field, like a click elsewhere (saving, another file). */
 	finishTyping(): void {
 		this.current?.confirm();
@@ -188,6 +239,9 @@ export class TextEditMode {
 	setAdding(adding: boolean): void {
 		const on = adding && this.active;
 		if (on !== this.adding) {
+			if (this.returnToRefused()) {
+				return;
+			}
 			this.cancelEditing();
 		}
 		this.adding = on;
@@ -225,6 +279,7 @@ export class TextEditMode {
 
 	/** The document changed (another one was opened): turn the mode off. */
 	reset(): void {
+		this.refused = null;
 		this.setActive(false);
 		this.lines.clear();
 		this.added.clear();
@@ -711,12 +766,18 @@ export class TextEditMode {
 			);
 			return;
 		}
-		this.openField(
+		this.openField(target, {
 			text,
-			(onFinish) => openParagraphField({ target, paragraph, onFinish }),
-			(typed) =>
-				this.deps.commitParagraph(target.pageIndex, { index, text }, typed),
-		);
+			open: (place, onFinish) =>
+				openParagraphField({ target: place, paragraph, onFinish }),
+			commit: (typed, onRefused) =>
+				this.deps.commitParagraph(
+					target.pageIndex,
+					{ index, text },
+					typed,
+					onRefused,
+				),
+		});
 	}
 
 	/** Opens the field for all lines of an added text (020), or for one (Alt). */
@@ -729,44 +790,78 @@ export class TextEditMode {
 		const { text } = whole;
 		const row = onlyLine ? rowAt(whole, target.pdfX, target.pdfY) : null;
 		const block = row === null ? whole : onlyRow(whole, row);
-		this.openField(
-			block.text,
-			(onFinish) => openAddedTextField({ target, block, onlyLine, onFinish }),
-			(typed) =>
+		this.openField(target, {
+			text: block.text,
+			open: (place, onFinish) =>
+				openAddedTextField({ target: place, block, onlyLine, onFinish }),
+			commit: (typed, onRefused) =>
 				this.deps.commitAddedText(
 					target.pageIndex,
 					{ id, text },
 					row === null ? typed : withRow(whole, row, typed),
+					onRefused,
 				),
-		);
+		});
 	}
 
 	/** A field with more rows; a changed text is written into the document. */
-	private openField(
-		oldText: string,
-		open: (onFinish: (text: string | null) => void) => ParagraphField,
-		commit: (text: string) => Promise<void>,
-	): void {
+	private openField(target: PagePoint, edited: EditedText): void {
 		this.outline.hidden = true;
-		const field = open((text) => {
-			if (this.input === field.input) {
-				this.input = null;
-			}
-			if (this.current === field) {
-				this.current = null;
-			}
-			if (text !== null && text !== oldText) {
-				this.write(commit(text));
+		const field = edited.open(target, (text) => {
+			this.fieldClosed(field, field.input);
+			if (text !== null && text !== edited.text) {
+				const onRefused = this.openAgain(target, text, (place) =>
+					this.openField(place, edited),
+				);
+				this.write(edited.commit(text, onRefused));
 			}
 		});
 		this.input = field.input;
 		this.current = field;
 	}
 
+	/**
+	 * Opens the field again when its text can't be written: typing a long text
+	 * once more because of one character would be a punishment. The first of the
+	 * characters is selected.
+	 */
+	private openAgain(
+		{ pageIndex, pdfX, pdfY }: PagePoint,
+		text: string,
+		open: (target: PagePoint) => void,
+	): OnRefused {
+		return ([first = ""]) => {
+			const viewport = this.deps.view.pageViewport(pageIndex);
+			const pageElement = this.deps.container.querySelector<HTMLElement>(
+				`.page[data-page-number="${pageIndex + 1}"]`,
+			);
+			if (viewport === null || pageElement === null) {
+				return;
+			}
+			// The click out of the field may have started something else.
+			this.deps.endOtherModes();
+			this.setActive(true);
+			open({ pageIndex, pageElement, viewport, pdfX, pdfY });
+			this.refused = this.current;
+			const { input } = this;
+			if (input === null) {
+				return;
+			}
+			if (input.value !== text) {
+				input.value = text;
+				input.dispatchEvent(new Event("input"));
+			}
+			const at = Math.max(0, text.indexOf(first));
+			input.setSelectionRange(at, at + first.length);
+			input.scrollIntoView({ block: "nearest", inline: "nearest" });
+		};
+	}
+
+	/** `event` = the double click the caret goes to. */
 	private openInput(
 		target: PagePoint,
 		line: LineInfo,
-		event: MouseEvent,
+		event: MouseEvent | null,
 	): void {
 		const { viewport, pageElement } = target;
 		const rotation = ((viewport.rotation % 360) + 360) % 360;
@@ -815,14 +910,14 @@ export class TextEditMode {
 			finished = true;
 			const text = input.value;
 			input.remove();
-			if (this.input === input) {
-				this.input = null;
-			}
-			if (this.current === field) {
-				this.current = null;
-			}
+			this.fieldClosed(field, input);
 			if (save && text !== line.text) {
-				this.write(this.deps.commit(target.pageIndex, line.index, text));
+				const onRefused = this.openAgain(target, text, (place) =>
+					this.openInput(place, line, null),
+				);
+				this.write(
+					this.deps.commit(target.pageIndex, line.index, text, onRefused),
+				);
 			}
 		};
 		const field: TypingField = {
@@ -848,6 +943,9 @@ export class TextEditMode {
 		this.current = field;
 
 		input.focus();
+		if (event === null) {
+			return;
+		}
 		// The caret where the user clicked (by the ratio along the line length).
 		const along = sideways
 			? Math.abs(event.clientY - input.getBoundingClientRect().top)
@@ -872,7 +970,7 @@ export class TextEditMode {
 				const at = [target.pdfX, target.pdfY] as const;
 				const options = await this.deps.formatOptions(target.pageIndex, at);
 				if (this.adding) {
-					this.openTextField(target, options);
+					this.openTextField(target, options, "");
 				}
 			}
 		} finally {
@@ -884,35 +982,66 @@ export class TextEditMode {
 		}
 	}
 
-	private openTextField(target: PagePoint, options: FormatOptions): void {
+	private openTextField(
+		target: PagePoint,
+		options: FormatOptions,
+		typed: string,
+	): void {
 		const { pageIndex, pageElement, viewport, pdfX, pdfY } = target;
-		let field: HTMLTextAreaElement | null = null;
-		this.current = openAddTextField({
+		let input: HTMLTextAreaElement | null = null;
+		const field = openAddTextField({
 			pageElement,
 			viewport,
 			at: [pdfX, pdfY],
 			options,
+			text: typed,
 			onFinish: (text, format) => {
-				if (this.input === field) {
-					this.input = null;
-				}
-				this.current = null;
+				this.fieldClosed(field, input);
 				if (text !== null && text.trim() !== "") {
 					// After adding, the button turns off (more text = the button again).
 					this.setAdding(false);
-					this.write(this.deps.addText(pageIndex, [pdfX, pdfY], text, format));
+					const onRefused = this.openAgain(target, text, (place) =>
+						this.openTextField(
+							place,
+							{ ...options, defaultFormat: format },
+							text,
+						),
+					);
+					this.write(
+						this.deps.addText(pageIndex, [pdfX, pdfY], text, format, onRefused),
+					);
 				}
 			},
 		});
-		field = pageElement.querySelector<HTMLTextAreaElement>(
+		input = pageElement.querySelector<HTMLTextAreaElement>(
 			".text-add-box:last-of-type .text-add-editor",
 		);
-		this.input = field;
+		this.current = field;
+		this.input = input;
+	}
+
+	private fieldClosed(
+		field: TypingField,
+		input: HTMLInputElement | HTMLTextAreaElement | null,
+	): void {
+		if (this.input === input) {
+			this.input = null;
+		}
+		if (this.current === field) {
+			this.forgetCurrent();
+		}
+	}
+
+	private forgetCurrent(): void {
+		if (this.isRefused) {
+			this.deps.hideRefusal();
+		}
+		this.current = null;
 	}
 
 	private cancelEditing(): void {
 		const field = this.current;
-		this.current = null;
+		this.forgetCurrent();
 		field?.cancel();
 	}
 }

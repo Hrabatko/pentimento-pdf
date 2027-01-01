@@ -182,6 +182,7 @@ const editor = new Editor({
 			textMode.finishTyping();
 			formMode.finishTyping();
 		},
+		isRefused: () => textMode.isRefused,
 	},
 	elements: {
 		panel: ui.panel,
@@ -248,20 +249,29 @@ const textMode = new TextEditMode({
 	container: ui.viewerContainer,
 	button: ui.editText,
 	addButton: ui.addText,
-	addText: (pageIndex, at, text, format) =>
-		editor.addText(pageIndex, at, text, format),
+	addText: (...added) => editor.addText(...added),
 	formatOptions: (pageIndex, at) => editor.formatOptions(pageIndex, at),
 	moveAddedText: (pageIndex, id, dx, dy) =>
 		editor.moveAddedText(pageIndex, id, dx, dy),
 	removeAddedText: (pageIndex, id) => editor.removeAddedText(pageIndex, id),
 	currentBytes: () => editor.currentBytes(),
 	ready: () => editor.ready(),
-	commit: (pageIndex, lineIndex, text) =>
-		editor.editText(pageIndex, lineIndex, text),
-	commitAddedText: (pageIndex, edited, text) =>
-		editor.editAddedText(pageIndex, edited, text),
-	commitParagraph: (pageIndex, paragraph, text) =>
-		editor.editParagraph(pageIndex, paragraph, text),
+	commit: (...edited) => editor.editText(...edited),
+	commitAddedText: (...edited) => editor.editAddedText(...edited),
+	commitParagraph: (...edited) => editor.editParagraph(...edited),
+	endOtherModes: () => {
+		signatureMode.cancel();
+		hidingMode.stopMarking();
+	},
+	hideRefusal: () => {
+		if (
+			shownMessage !== null &&
+			"key" in shownMessage &&
+			shownMessage.key === "textEdit.missingCharacters"
+		) {
+			hideMessage();
+		}
+	},
 	showMessage,
 });
 
