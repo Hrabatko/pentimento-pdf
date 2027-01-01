@@ -38,7 +38,7 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 ### Další úpravy a přesun
 
-- [ ] Přidaný text jde znovu upravit dvojklikem jako ostatní text (006); víceřádkový jako odstavec (po 018) — do té doby po řádcích.
+- [x] Přidaný text jde znovu upravit dvojklikem jako ostatní text (006); víceřádkový jako odstavec (po 018) — do té doby po řádcích.
 - [x] V režimu úprav se přidaný text pod myší orámuje a jde ho tažením přesunout na jiné místo na stejné stránce; Esc během tažení přesun zruší. **(A)**
 - [x] Přesouvat jde přidaný text i po uložení a znovuotevření dokumentu v Pentimento PDF.
 - [x] Delete nebo Backspace u orámovaného (vybraného) přidaného textu ho smaže. **(A)**
@@ -154,3 +154,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-30 (nahlášeno vlastníkem při ručním testu, oprava): Alt a dvojklik u přidaného textu nefungoval ve dvou situacích. Na otočené stránce program ohlásil „šikmý nebo otočený text“; když přidaný text ležel přes text dokumentu, otevřel se ten původní. Stejně se místo jednořádkového přidaného textu otevřel odstavec pod ním i obyčejným dvojklikem. Teď se vždy upravuje přidaný text, na který uživatel klikl, a kliknutí mezi dva řádky vezme ten bližší. S klávesou Alt se orámuje jen řádek a nápověda to říká. Testy: čtyři nové v `tests/e2e/add-text.spec.ts` (před opravou selhaly) a „jeden řádek jde upravit samostatně…“ v `tests/unit/text/added-text-edit.test.ts`.
 
 2026-12-30 (příčina hlášení vlastníka, nalezená na jeho dokumentu): v rámečku přidaného textu fungovalo Alt a dvojklik jen přesně na písmenech. Vedle krátkého řádku (třeba města pod delší ulicí) program řekl, že tam žádný text není. Teď se v rámečku vždy otevře řádek, na jehož výšce uživatel klikl. Test: „Alt a dvojklik vedle krátkého řádku…“ v `tests/e2e/add-text.spec.ts` (ve verzi před opravou selhal).
+
+2027-01-01 (potvrzení vlastníka): úprava víceřádkového přidaného textu i oprava Alt a dvojkliku prošly ručním testem. Kritérium je odškrtnuté a specifikace tím má splněná všechna kritéria.
