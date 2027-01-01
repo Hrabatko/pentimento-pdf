@@ -31,9 +31,23 @@ Specifikace: [`specs/015-zalozky.md`](../../specs/015-zalozky.md)
 | 18  | V jednom dokumentu otevřít **Skrýt citlivé údaje**, něco přidat a přepnout na jiný                                            | Panel je jen u svého dokumentu a po návratu je v něm vše                                  | Přepínání 4       |
 | 19  | Tmavý režim; ⋯ → Jazyk → English                                                                                              | Aktivní záložka je dobře poznat, názvy jsou čitelné; popisky anglicky                     | Lišta 1, Návaz. 3 |
 
-Soubor z Průzkumníku se v téhle dávce ještě otevírá v novém okně a zavření okna se ptá jednou za všechny záložky; obojí mění dávka 2.
+## Kroky – dávka 2 (Průzkumník, zavření okna, rychlost)
+
+V Průzkumníku musí být soubory předané zkoušené verzi, ne nainstalované: přetažení souborů na `spustit.cmd` je otevře v ní, i když už běží.
+
+| #   | Krok                                                                                                                   | Očekávaný výsledek                                                                                             | Kritérium       |
+| --- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------- |
+| 20  | Spustit program, otevřít jedno PDF a okno minimalizovat; v Průzkumníku přetáhnout jiné PDF na `spustit.cmd`            | Okno se obnoví a PDF je v nové záložce; žádné druhé okno                                                       | Otevírání 3     |
+| 21  | Totéž se souborem, který už je otevřený                                                                                | Jen se ukáže jeho záložka                                                                                      | Otevírání 3 a 4 |
+| 22  | Ve skenu spustit **Rozpoznat text** a během něj přetáhnout další PDF na `spustit.cmd`                                  | Program řekne, že se soubor otevře, až práce skončí; po ní se otevře sám                                       | Otevírání 3     |
+| 23  | Otevřít tři PDF, první a třetí změnit, zavřít okno křížkem; u prvního dát **Neukládat**, u třetího **Zrušit**          | Program postupně ukáže první a třetí dokument a zeptá se; po Zrušit zůstanou otevřené všechny tři i se změnami | Zavírání 5      |
+| 24  | Zavřít okno znovu; u prvního dát **Uložit**, u třetího **Neukládat**                                                   | Program skončí; první soubor je uložený, třetí beze změny                                                      | Zavírání 5      |
+| 25  | Zavřít okno, když nikde není hvězdička                                                                                 | Zavře se hned bez ptaní                                                                                        | Zavírání 5      |
+| 26  | Otevřít několik velkých PDF (stovky stránek), každým kus projít a přepínat mezi nimi                                   | Dokument je vidět hned, na stejném místě; stránky okolo se dokreslí                                            | Přepínání 4     |
+| 27  | Po instalaci další verze ze Storu: v Průzkumníku vybrat tři PDF → pravé tlačítko → Otevřít v programu → Pentimento PDF | Všechna tři jsou v záložkách jednoho okna                                                                      | Otevírání 3     |
 
 ## Výsledky
 
-| Datum | Verze | Výsledek |
-| ----- | ----- | -------- |
+| Datum      | Verze                                     | Výsledek                    |
+| ---------- | ----------------------------------------- | --------------------------- |
+| 2027-01-01 | 1.5.0 (rozpracovaná), větev `015-zalozky` | Kroky 1–19 (dávka 1) prošly |

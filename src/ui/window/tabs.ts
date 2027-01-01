@@ -68,12 +68,6 @@ export class Tabs {
 			onContextMenu: (x, y) => this.menus.openAt(x, y),
 			pickTarget: (tab, suggested) => this.#pickTarget(tab, suggested),
 		};
-		window.addEventListener("beforeunload", (event) => {
-			if (this.all.some((tab) => tab.hasUnsavedWork)) {
-				// Chrome then shows its own warning about unsaved changes (003).
-				event.preventDefault();
-			}
-		});
 	}
 
 	/** The document the user sees; null = none is open. */
@@ -88,6 +82,11 @@ export class Tabs {
 
 	get isFull(): boolean {
 		return this.all.length >= MAX_TABS;
+	}
+
+	/** Closing the window now would lose something. */
+	get hasUnsavedWork(): boolean {
+		return this.all.some((tab) => tab.hasUnsavedWork);
 	}
 
 	/** Fields to fill in have a light colour (026), in all documents. */
@@ -228,6 +227,29 @@ export class Tabs {
 			// After a question about another document back to the one before it.
 			this.#use(last === null || last === tab ? open : withActive(open, last));
 			tab.close();
+		});
+	}
+
+	/**
+	 * Asks about the unsaved documents from the left, each one shown; true = the
+	 * window may be closed. Nothing is closed until everything is answered: after
+	 * Cancel the user has all the documents, also those not to be saved.
+	 */
+	confirmClosing(): Promise<boolean> {
+		return this.change(async () => {
+			// What is being typed becomes a change, or the user has to decide (Z-062).
+			if (!(await this.canLeave())) {
+				return false;
+			}
+			for (const tab of this.all) {
+				if (
+					tab.hasUnsavedWork &&
+					!((await this.leaveFor(tab)) && (await tab.confirmClosing()))
+				) {
+					return false;
+				}
+			}
+			return true;
 		});
 	}
 

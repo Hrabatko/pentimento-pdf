@@ -128,6 +128,21 @@ const canBeReset = (pageView: unknown): pageView is ResettablePage =>
 	"reset" in pageView &&
 	typeof pageView.reset === "function";
 
+/** A pdf.js page view it keeps drawn. */
+interface DrawnPage {
+	/** Number of the page. */
+	readonly id: number;
+	destroy(): void;
+}
+
+const isDrawnPage = (pageView: unknown): pageView is DrawnPage =>
+	typeof pageView === "object" &&
+	pageView !== null &&
+	"id" in pageView &&
+	typeof pageView.id === "number" &&
+	"destroy" in pageView &&
+	typeof pageView.destroy === "function";
+
 /** View place: a page and the page point (PDF) at the top left corner of the window. */
 interface ViewPlace {
 	readonly pageNumber: number;
@@ -658,6 +673,19 @@ export class PdfView {
 		this.linkService.setDocument(document);
 		this.callbacks.onDocumentChange();
 		await previous?.destroy();
+	}
+
+	/**
+	 * Another tab is going to be shown (015): releases the pages drawn around the
+	 * visible ones, as pdf.js does with the pages the user has scrolled away
+	 * from. The visible ones stay, so that the document is back at once.
+	 */
+	left(): void {
+		for (const pageView of this.viewer.getCachedPageViews()) {
+			if (isDrawnPage(pageView) && !this.isPageVisible(pageView.id)) {
+				pageView.destroy();
+			}
+		}
 	}
 
 	/** The tab is shown again (015): draws what isn't drawn. */

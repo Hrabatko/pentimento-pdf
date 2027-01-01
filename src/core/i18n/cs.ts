@@ -213,6 +213,7 @@ export const CS = {
 	"tabs.notOpened": "Neotevřelo se: {files}.",
 	"tabs.busy":
 		"Program teď pracuje s tímto dokumentem. Počkejte, až skončí, nebo práci zrušte.",
+	"tabs.opensLater": "Další soubor se otevře, až tahle práce skončí.",
 	"tabs.target.title": "Soubor je otevřený v jiné záložce",
 	"tabs.target.open":
 		"„{file}“ je otevřený v jiné záložce. Uložte dokument pod jiným názvem, nebo nejdřív zavřete tu záložku.",

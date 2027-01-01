@@ -251,6 +251,7 @@ export class DocumentTab {
 	left(): void {
 		// The signature follows the mouse, which will be over another document.
 		this.signatureMode.stopPlacing();
+		this.view.left();
 	}
 
 	/** The tab is in the window again. */

@@ -6,7 +6,12 @@ import { expectOpened } from "../e2e/helpers.ts";
 import { FILLABLE, fillableForm } from "../support/fillable-form.ts";
 import { filePages } from "../support/walk-files.ts";
 import { expectSameInWindows } from "../support/windows-reader.ts";
-import { launchProgram, type Program, tempFolder } from "./helpers.ts";
+import {
+	endProgram,
+	launchProgram,
+	type Program,
+	tempFolder,
+} from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
 const NAME = "Přihláška.pdf";
@@ -19,7 +24,7 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(async () => {
-	await program?.app.close();
+	await endProgram(program);
 	for (const path of [folder, program?.userData]) {
 		if (path !== undefined) {
 			await rm(path, { recursive: true, force: true });

@@ -9,6 +9,7 @@ import { pngImage } from "../support/png.ts";
 import {
 	answerDialogs,
 	dropFromDisk,
+	endProgram,
 	launchProgram,
 	type Program,
 	tempFolder,
@@ -33,11 +34,7 @@ test.beforeEach(async ({ errorWatch }) => {
 });
 
 test.afterEach(async () => {
-	// Unsaved changes: close without saving (a real dialog would stop the test).
-	await program.app.evaluate(({ dialog }) => {
-		Reflect.set(dialog, "showMessageBoxSync", () => 0);
-	});
-	await program.app.close();
+	await endProgram(program);
 	await release();
 	await rm(program.userData, { recursive: true, force: true });
 	await rm(folder, { recursive: true, force: true });

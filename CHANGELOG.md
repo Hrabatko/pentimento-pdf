@@ -8,6 +8,8 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 - Mezi záložkami přepíná klik, Ctrl+Tab a Ctrl+Shift+Tab; zavře je křížek, Ctrl+W nebo prostřední tlačítko myši. U neuložených změn se program nejdřív zeptá.
 - Každý dokument si po návratu pamatuje místo, přiblížení, výběr stránek, historii Zpět/Znovu, hledání i rozpracované skrývání údajů.
 - Soubor, který už je otevřený, se neotevře podruhé: program ukáže jeho záložku.
+- PDF nebo obrázek otevřený z Průzkumníku se přidá jako záložka do okna běžícího programu a okno se ukáže; dřív se otevřelo další okno. Když program zrovna pracuje, třeba rozpoznává text, soubor počká a otevře se potom.
+- Zavření okna s neuloženými změnami se ptá na jeden dokument po druhém (Uložit / Neukládat / Zrušit); dřív šlo okno jen zavřít bez uložení. Zrušit nechá otevřené všechno.
 
 ### 1.5.0 – Úprava celého odstavce (M5)
 

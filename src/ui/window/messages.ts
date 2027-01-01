@@ -63,6 +63,13 @@ export class Messages {
 		this.#bar.hidden = true;
 	}
 
+	/** Hides the message unless it is about a document. */
+	hideAboutWindow(): void {
+		if (this.#shown?.about === null) {
+			this.hide();
+		}
+	}
+
 	/** Hides the message with the key, not another one. */
 	hideOne(key: MessageKey): void {
 		const text = this.#shown?.text;

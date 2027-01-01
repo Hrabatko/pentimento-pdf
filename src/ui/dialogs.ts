@@ -301,6 +301,24 @@ export function showProgress(text: string | null, onCancel?: () => void): void {
 	progress.hidden = text === null;
 	cancel.hidden = onCancel === undefined || text === null;
 	cancel.onclick = onCancel === undefined ? null : () => onCancel();
+	if (text === null) {
+		for (const goOn of waitingForEnd.splice(0)) {
+			goOn();
+		}
+	}
+}
+
+const waitingForEnd: (() => void)[] = [];
+
+/** Resolves once the longer work in progress ends. */
+export function progressEnded(): Promise<void> {
+	return new Promise((resolve) => {
+		if (isInProgress()) {
+			waitingForEnd.push(resolve);
+		} else {
+			resolve();
+		}
+	});
 }
 
 /** Is a longer work in progress, which the user can only wait for or cancel? */

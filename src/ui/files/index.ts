@@ -11,6 +11,7 @@ export type {
 	Files,
 	FolderRef,
 	OpenedFile,
+	TakeFiles,
 	WriteError,
 } from "./types.ts";
 

@@ -26,6 +26,9 @@ export interface OpenedFile {
 	readonly ref: FileRef | null;
 }
 
+/** Reads the files that are waiting; the next time it returns only new ones. */
+export type TakeFiles = () => Promise<OpenedFile[]>;
+
 export type WriteError = WriteFailure;
 
 export interface Files {
@@ -53,8 +56,12 @@ export interface Files {
 		name: string,
 		bytes: Uint8Array,
 	): Promise<Result<void, WriteError>>;
-	/** Files Windows started the app with (Open with). */
-	onLaunchedFiles(open: (files: OpenedFile[]) => Promise<void>): void;
+	/**
+	 * Files Windows started the app with (Open with), also when it was running
+	 * already: `open` is called whenever there may be some. They wait until
+	 * `take` reads them.
+	 */
+	onLaunchedFiles(open: (take: TakeFiles) => Promise<void>): void;
 	/**
 	 * Language of the program's own dialogs (Open, closing with unsaved
 	 * changes) = the language chosen in the app (011). The browser has none.

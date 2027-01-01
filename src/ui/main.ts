@@ -23,6 +23,7 @@ import {
 	loadThemePreference,
 	setThemePreference,
 } from "./theme.ts";
+import { setupClosing } from "./window/closing.ts";
 import { Messages } from "./window/messages.ts";
 import { Opening } from "./window/opening.ts";
 import { Shortcuts } from "./window/shortcuts.ts";
@@ -54,6 +55,7 @@ window.addEventListener("error", (event) => {
 const tabs = new Tabs(messages);
 const opening = new Opening(tabs, messages);
 new Shortcuts(tabs, opening);
+setupClosing(tabs);
 
 // --- Menus -------------------------------------------------------------------
 
@@ -133,7 +135,7 @@ window.addEventListener("drop", (event) => {
 });
 
 // A PDF opened from File Explorer (Open with → Pentimento PDF, 014).
-files.onLaunchedFiles((launched) => opening.open(launched));
+files.onLaunchedFiles((take) => opening.openLaunched(take));
 
 // --- Texts -------------------------------------------------------------------
 

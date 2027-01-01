@@ -9,8 +9,13 @@ import {
 import { loadErrorMessage } from "../../core/load-error.ts";
 import { limitMessage } from "../../core/open-tabs.ts";
 import { hasPdfSignature } from "../../core/pdf-signature.ts";
-import { askPassword, showProgress } from "../dialogs.ts";
-import { files, type OpenedFile } from "../files/index.ts";
+import {
+	askPassword,
+	isInProgress,
+	progressEnded,
+	showProgress,
+} from "../dialogs.ts";
+import { files, type OpenedFile, type TakeFiles } from "../files/index.ts";
 import { tr } from "../i18n.ts";
 import {
 	askImageOptions,
@@ -52,7 +57,30 @@ export class Opening {
 	}
 
 	open(picked: readonly OpenedFile[]): Promise<void> {
-		return this.#tabs.change(() => this.#open(picked));
+		return this.#tabs.change(() => {
+			// What was wrong with the files tried before.
+			this.#messages.hideAboutWindow();
+			return this.#open(picked);
+		});
+	}
+
+	/**
+	 * Files from File Explorer. During a longer work they aren't refused like
+	 * the ones opened in the window: they open when it ends.
+	 */
+	async openLaunched(take: TakeFiles): Promise<void> {
+		const openNow = (): Promise<boolean> =>
+			this.#tabs.change(async () => {
+				if (isInProgress()) {
+					return false;
+				}
+				await this.#open(await take());
+				return true;
+			});
+		while (!(await openNow())) {
+			this.#messages.show(message("tabs.opensLater"), "info");
+			await progressEnded();
+		}
 	}
 
 	async #open(picked: readonly OpenedFile[]): Promise<void> {
@@ -152,7 +180,6 @@ export class Opening {
 			return true;
 		}
 		const { password } = loaded.value;
-		this.#messages.hide();
 		return this.#tabs.add(
 			{ fileName, bytes, password, handle, unsaved },
 			loaded.value,

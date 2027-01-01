@@ -626,6 +626,64 @@ test.describe("přepínání (015)", () => {
 		await expect(message(page)).toBeHidden();
 	});
 
+	test("zpráva o souboru, který nejde otevřít, zmizí s dalším otevíráním; zpráva o dokumentu na něj počká", async ({
+		page,
+	}) => {
+		await openSome(page, ["a.pdf"]);
+		// All pages can't be deleted: the message is about the document.
+		await thumb(page, 0).click();
+		await page.keyboard.press("Control+A");
+		await page.keyboard.press("Delete");
+		await expect(message(page)).toBeVisible();
+		const about = (await page.locator("#message-text").textContent()) ?? "";
+		await openSome(page, ["b.pdf"]);
+		await expect(message(page)).toBeHidden();
+		await openBytes(page, "neni-to.pdf", new Uint8Array([1, 2, 3]));
+		await expect(message(page)).toContainText("neni-to.pdf");
+		await openBytes(page, "c.pdf", await numberedPdf(2));
+		await expectShown(page, "c.pdf");
+		await expect(message(page)).toBeHidden();
+		await nameOf(page, "a.pdf").click();
+		await expect(message(page)).toContainText(about);
+	});
+
+	test("dokument, který není vidět, uvolní nakreslené stránky; po návratu se zase nakreslí", async ({
+		page,
+	}) => {
+		await openSome(page, ["a.pdf"]);
+		await openViaPicker(page, DATA_FILES.long);
+		await expectOpened(page, DATA_FILES.long, 200);
+		const viewer = await page.locator("#viewer-container").elementHandle();
+		const drawn = (): Promise<(string | undefined)[] | undefined> =>
+			viewer?.evaluate((each) =>
+				[...each.querySelectorAll<HTMLElement>(".page")]
+					.filter((sheet) => sheet.querySelector("canvas") !== null)
+					.map((sheet) => sheet.dataset["pageNumber"]),
+			) ?? Promise.resolve(undefined);
+		const scroll = (pages: number): Promise<void> | undefined =>
+			viewer?.evaluate((each, count) => {
+				const sheet = each.querySelector<HTMLElement>(".page");
+				each.scrollTop += (sheet?.offsetHeight ?? 0) * count;
+			}, pages);
+		for (let i = 0; i < 5; i++) {
+			await scroll(1);
+			await page.waitForTimeout(150);
+		}
+		await expect.poll(async () => (await drawn())?.length).toBeGreaterThan(5);
+
+		await nameOf(page, "a.pdf").click();
+		await expectShown(page, "a.pdf");
+		const left = (await drawn()) ?? [];
+		// Only what the user saw; the document is back at once.
+		expect(left.length).toBeGreaterThan(0);
+		expect(left.length).toBeLessThanOrEqual(2);
+
+		await nameOf(page, DATA_FILES.long).click();
+		await expectShown(page, DATA_FILES.long);
+		await scroll(-2);
+		await expect.poll(drawn).toContain(String(Number(left[0]) - 2));
+	});
+
 	test("rozpracované skrývání údajů zůstane ve své záložce", async ({
 		page,
 	}) => {
@@ -657,6 +715,56 @@ test.describe("přepínání (015)", () => {
 		await page.getByRole("button", { name: "Zrušit", exact: true }).click();
 		await expect(tabs(page)).toHaveCount(2);
 	});
+});
+
+// @vykon: measures time, runs after the other tests (playwright.config.ts).
+test("přepnutí mezi dokumenty s 200 stránkami se projeví do 0,5 sekundy (015) @vykon", async ({
+	page,
+}) => {
+	await openViaPicker(page, DATA_FILES.long);
+	await expectOpened(page, DATA_FILES.long, 200);
+	const original = await readSimulatedFile(page, DATA_FILES.long);
+	await openBytes(page, "druhy.pdf", original ?? new Uint8Array());
+	await expectOpened(page, "druhy.pdf", 200);
+	// In the middle of both documents.
+	for (const number of ["150", "90"]) {
+		await page.locator("#page-input").fill(number);
+		await page.keyboard.press("Enter");
+		await expect(
+			page.locator(`.page[data-page-number="${number}"] canvas`),
+		).toBeVisible();
+		await page.keyboard.press("Control+Tab");
+	}
+	for (const [name, number] of [
+		["druhy.pdf", "150"],
+		[DATA_FILES.long, "90"],
+		["druhy.pdf", "150"],
+	] as const) {
+		const took = await page.evaluate(
+			async ([file, shown]) => {
+				const start = performance.now();
+				document
+					.querySelector<HTMLElement>(`.tab-name[title="${file}"]`)
+					?.click();
+				const isShown = (): boolean =>
+					document.title.startsWith(file) &&
+					document.querySelector<HTMLInputElement>("#page-input")?.value ===
+						shown &&
+					document.querySelector(
+						`.page[data-page-number="${shown}"] canvas`,
+					) !== null;
+				while (!isShown() && performance.now() - start < 5000) {
+					await new Promise(requestAnimationFrame);
+				}
+				// Painted on the screen.
+				await new Promise(requestAnimationFrame);
+				await new Promise(requestAnimationFrame);
+				return performance.now() - start;
+			},
+			[name, number] as const,
+		);
+		expect(took, name).toBeLessThan(500);
+	}
 });
 
 test.describe("zavírání (015)", () => {

@@ -8,6 +8,8 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - A click, Ctrl+Tab and Ctrl+Shift+Tab switch between tabs; the cross, Ctrl+W or the middle mouse button closes them. With unsaved changes the program asks first.
 - When you come back to a document, its place, zoom, selected pages, Undo/Redo history, search and unfinished hiding of data are as you left them.
 - A file that is already open isn't opened twice: the program shows its tab.
+- A PDF or an image opened from File Explorer is added as a tab to the window of the running program and the window comes forward; before, another window opened. When the program is busy, for example recognising text, the file waits and opens afterwards.
+- Closing a window with unsaved changes asks about one document after another (Save / Don't save / Cancel); before, the window could only be closed without saving. Cancel leaves everything open.
 
 ### 1.5.0 – Editing a whole paragraph (M5)
 

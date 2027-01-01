@@ -213,6 +213,7 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"tabs.notOpened": "Not opened: {files}.",
 	"tabs.busy":
 		"The app is working with this document. Wait until it finishes, or cancel it.",
+	"tabs.opensLater": "The other file will open when this work is finished.",
 	"tabs.target.title": "The file is open in another tab",
 	"tabs.target.open":
 		"“{file}” is open in another tab. Save the document under a different name, or close that tab first.",

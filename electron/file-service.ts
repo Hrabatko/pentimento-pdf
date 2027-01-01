@@ -79,10 +79,13 @@ export interface DialogLanguages {
 	set(event: IpcMainInvokeEvent, language: DialogLanguage): void;
 }
 
-/** Registers handlers for the page's requests. `windowOf` = the sender's window. */
+/**
+ * Registers handlers for the page's requests. `windowOf` = the sender's window,
+ * `takeLaunched` = the files Windows started the program with, each only once.
+ */
 export function registerFileService(
 	windowOf: (event: IpcMainInvokeEvent) => BrowserWindow | null,
-	launchedFor: (event: IpcMainInvokeEvent) => readonly string[],
+	takeLaunched: () => readonly string[],
 	languages: DialogLanguages,
 ): void {
 	const open = async (
@@ -240,7 +243,5 @@ export function registerFileService(
 		return null;
 	});
 
-	handle("files:launched", (event) =>
-		Promise.all(launchedFor(event).map(pickedFile)),
-	);
+	handle("files:launched", () => Promise.all(takeLaunched().map(pickedFile)));
 }

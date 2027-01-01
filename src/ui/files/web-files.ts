@@ -9,6 +9,7 @@ import type {
 	Files,
 	FolderRef,
 	OpenedFile,
+	TakeFiles,
 	WriteError,
 } from "./types.ts";
 
@@ -217,7 +218,7 @@ const isSame = async (a: FileRef, b: FileRef): Promise<boolean> =>
  * File Explorer (installing through Chrome, 013, was removed in 014; files
  * from File Explorer are opened by the program).
  */
-function onLaunchedFiles(_open: (files: OpenedFile[]) => Promise<void>): void {
+function onLaunchedFiles(_open: (take: TakeFiles) => Promise<void>): void {
 	// Intentionally nothing.
 }
 

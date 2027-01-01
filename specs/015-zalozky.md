@@ -109,3 +109,21 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - **Ve webové verzi pro vývoj** si Ctrl+W, Ctrl+Tab a Ctrl+Shift+Tab bere Chrome pro svoje karty; v programu fungují.
 
 Testy, které popisovaly „v okně jeden dokument“ (002, 003, 019, 026, 027), teď ověřují totéž při zavření záložky. Kritéria starších specifikací zůstávají v původním znění.
+
+2027-01-01 (ruční test vlastníka): dávka 1 (kroky 1–19 v `docs/testovani/015-zalozky.md`) prošla.
+
+2027-01-01 (dávka 2, chování, které kritéria neříkají; pravidlo 4 v `CLAUDE.md`):
+
+- **Okno je jen jedno.** Další soubor z Průzkumníku, i spuštění programu bez souboru, ukáže okno, které už je otevřené; „naposledy použité okno“ je tedy vždy to jediné. Minimalizované okno se obnoví.
+- **Soubor z Průzkumníku během delší práce** (rozpoznávání textu, kopie bez údajů…) se neodmítne jako soubor otevřený v okně, ale počká a otevře se, až práce skončí; program to řekne. Stejně počká, dokud uživatel neodpoví na otevřený dialog.
+- **Víc souborů vybraných v Průzkumníku** předává Windows po jednom. Zpráva o souboru, který nejde otevřít, proto zůstane, i když se další otevřou.
+- **Zavření okna** se ptá zleva a každý dokument, na který se ptá, ukáže. Nic se nezavře, dokud nejsou zodpovězené všechny: po Zrušit zůstanou otevřené i dokumenty s odpovědí Neukládat, včetně změn. Co uživatel uložil, zůstane uložené. Program skončí na dokumentu, u kterého uživatel dal Zrušit.
+- **Zavření okna během delší práce** nebo když se ukládání zasekne (víc než 5 sekund bez otázky) nabídne jako dosud jedním dialogem „Zavřít bez uložení“. Okno tak jde zavřít vždycky.
+- **Zavření okna s otevřeným dialogem** a neuloženými změnami nechá dialog být; uživatel na něj nejdřív odpoví.
+
+2027-01-01 (paměť a rychlost, měřeno s deseti dokumenty po 200 stránkách):
+
+- Neaktivní záložka uvolní stránky nakreslené okolo; ty, které uživatel viděl, si nechá, aby byl dokument po návratu vidět hned.
+- Po projití všech dokumentů zabere okno asi 640 MB místo 1 730 MB. Opakované přepínání paměť trvale nepřidává.
+- Přepnutí trvá kolem 15 ms (limit je 0,5 s), i při zvětšení 800 %.
+- Testy: `tests/program/files.spec.ts`, `tests/program/images.spec.ts` a `tests/e2e/tabs.spec.ts` (rychlost a uvolnění stránek).

@@ -33,6 +33,8 @@ Dvojklik na **`spustit.cmd`** v kořeni projektu (od specifikace 014). Skript:
 
 Server ani Chrome už potřeba nejsou. **Ukončení:** zavřít okno programu. Během práce ve větvi se spustí rozpracovaná verze (v liště „(rozpracovaná)“). Totéž udělá `npm.cmd run program`.
 
+**Otevírání z Průzkumníku bez instalace** (015): soubory přetažené na `spustit.cmd` se otevřou v záložkách programu, i když už běží. V tom případě se nic nesestavuje, použije se poslední sestavení.
+
 Program (`electron/main.ts`) načítá aplikaci z vlastní adresy `app://pentimento/` (soubory z `dist/`, bezpečný převod adresy na soubor v `electron/app-files.ts`). Okno nemá přístup k Node.js (`contextIsolation`, `sandbox`), nesmí nikam přesměrovat ani otevírat nová okna, nepovolí žádná oprávnění a nic nenačte z internetu. Testy programu jsou v `tests/program/` (Playwright spouští Electron nad `dist-e2e/` přes proměnnou `PENTIMENTO_WEB_DIR`; ta funguje jen u programu spuštěného ze složky, ne v nainstalovaném).
 
 Instalace přes Chrome (013) je ve specifikaci 014 zrušená (service worker, manifest, položka „Nainstalovat jako aplikaci…“ a otevírání přes Chrome jsou odstraněné). Ikony: návrhy `public/icons/*.svg`, PNG se vykreslí `node scripts/generate-icons.ts`; `icon-512.png` je ikona okna programu, `icon.ico` ikona zástupců, instalátoru a Otevřít v programu. Pozůstatky 013 (ikony pro Chrome, oznámení nové verze přes service worker) jsou odstraněné (úklid 2026-11-17).
