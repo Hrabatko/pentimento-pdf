@@ -301,6 +301,6 @@ Tisk se v podkladech objevuje málo; lidé ho nejspíš berou jako samozřejmost
 
 2027-01-01 (rozhodnutí vlastníka): oprava Z-062 je ručně ověřená a v `main`; vyjde spolu s 018 a 020. Písmo se šipkami, zaškrtnutím a matematickými znaky (Z-063) je nová závislost a čeká na rozhodnutí vlastníka.
 
-2027-01-01 (rozhodnutí vlastníka): připravuje se verze 1.5.0 s úpravou odstavce (018, M5), úpravou víceřádkového přidaného textu (020) a opravou Z-062, ve větvi `priprava-1.5.0`. Patří do ní i Electron 45.8.3: je venku jen dva dny, ale má sedm bezpečnostních oprav Chromia, a ty nemají čekat. Ruční test vlastníka prošel 2027-01-01, sloučeno do `main`. 1.4.0 mezitím čeká na certifikaci v Microsoft Storu.
+2027-01-01 (rozhodnutí vlastníka): připravuje se verze 1.5.0 s úpravou odstavce (018, M5), úpravou víceřádkového přidaného textu (020) a opravou Z-062, ve větvi `priprava-1.5.0`. Patří do ní i Electron 45.8.3: je venku jen dva dny, ale má sedm bezpečnostních oprav Chromia, a ty nemají čekat. Ruční test vlastníka prošel 2027-01-01, sloučeno do `main`. Verzi 1.4.0 schválil Microsoft Store už 2026-12-29 (dřívější zápis, že ještě čeká na certifikaci, byl mylný).
 
-2027-01-01: verze 1.5.0 je na GitHubu (větev `main` a značka `v1.5.0`), kontroly tam prošly, a vlastník ji odeslal do Microsoft Storu k certifikaci.
+2027-01-01: verze 1.5.0 je na GitHubu (větev `main` a značka `v1.5.0`), kontroly tam prošly, a vlastník ji odeslal do Microsoft Storu k certifikaci. Store ji téhož dne schválil; zbývá test aktualizace vlastníkem (krok 16 v `docs/testovani/016-zverejneni.md`).
