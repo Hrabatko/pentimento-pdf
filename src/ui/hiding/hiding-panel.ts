@@ -15,7 +15,7 @@ import {
 import { toneOf } from "../../core/hiding/tones.ts";
 import type { Message } from "../../core/i18n/index.ts";
 import { describePages } from "../../core/page-order.ts";
-import { element } from "../dialogs.ts";
+import { elementIn, findIn } from "../elements.ts";
 import { tr, trm } from "../i18n.ts";
 import { insertIcons } from "../icons.ts";
 
@@ -149,28 +149,29 @@ const goId = (item: string, index: number): string =>
 
 export class HidingPanel {
 	readonly #actions: PanelActions;
-	readonly #panel = element("hiding-panel", HTMLElement);
-	readonly #total = element("hiding-total", HTMLElement);
-	readonly #text = element("hiding-text", HTMLInputElement);
-	readonly #kinds = element("hiding-kinds", HTMLElement);
-	readonly #error = element("hiding-error", HTMLElement);
-	readonly #status = element("hiding-status", HTMLElement);
-	readonly #search = element("hiding-search", HTMLButtonElement);
-	readonly #empty = element("hiding-empty", HTMLElement);
-	readonly #added = element("hiding-added", HTMLElement);
-	readonly #list = element("hiding-list", HTMLUListElement);
-	readonly #suggested = element("hiding-suggested", HTMLElement);
-	readonly #suggestedList = element("hiding-suggested-list", HTMLUListElement);
-	readonly #none = element("hiding-none", HTMLElement);
-	readonly #area = element("hiding-area", HTMLButtonElement);
-	readonly #areaHint = element("hiding-area-hint", HTMLElement);
-	readonly #areas = element("hiding-areas", HTMLElement);
-	readonly #areaList = element("hiding-area-list", HTMLUListElement);
-	readonly #scans = element("hiding-scans", HTMLElement);
-	readonly #scansText = element("hiding-scans-text", HTMLElement);
-	readonly #result = element("hiding-result", HTMLElement);
-	readonly #save = element("hiding-save", HTMLButtonElement);
-	readonly #copy = element("hiding-copy", HTMLButtonElement);
+	/** #hiding-panel of the document's own tab (015). */
+	readonly #panel: HTMLElement;
+	readonly #total: HTMLElement;
+	readonly #text: HTMLInputElement;
+	readonly #kinds: HTMLElement;
+	readonly #error: HTMLElement;
+	readonly #status: HTMLElement;
+	readonly #search: HTMLButtonElement;
+	readonly #empty: HTMLElement;
+	readonly #added: HTMLElement;
+	readonly #list: HTMLUListElement;
+	readonly #suggested: HTMLElement;
+	readonly #suggestedList: HTMLUListElement;
+	readonly #none: HTMLElement;
+	readonly #area: HTMLButtonElement;
+	readonly #areaHint: HTMLElement;
+	readonly #areas: HTMLElement;
+	readonly #areaList: HTMLUListElement;
+	readonly #scans: HTMLElement;
+	readonly #scansText: HTMLElement;
+	readonly #result: HTMLElement;
+	readonly #save: HTMLButtonElement;
+	readonly #copy: HTMLButtonElement;
 	/** The item that is open. */
 	#open: string | null = null;
 	/** How many of its places are listed. */
@@ -185,8 +186,32 @@ export class HidingPanel {
 	/** null = no document has been searched yet. */
 	#state: SearchState | null = null;
 
-	constructor(actions: PanelActions) {
+	constructor(panel: HTMLElement, actions: PanelActions) {
+		this.#panel = panel;
 		this.#actions = actions;
+		const element = <T extends HTMLElement>(id: string, type: new () => T): T =>
+			elementIn(panel, id, type);
+		this.#total = element("hiding-total", HTMLElement);
+		this.#text = element("hiding-text", HTMLInputElement);
+		this.#kinds = element("hiding-kinds", HTMLElement);
+		this.#error = element("hiding-error", HTMLElement);
+		this.#status = element("hiding-status", HTMLElement);
+		this.#search = element("hiding-search", HTMLButtonElement);
+		this.#empty = element("hiding-empty", HTMLElement);
+		this.#added = element("hiding-added", HTMLElement);
+		this.#list = element("hiding-list", HTMLUListElement);
+		this.#suggested = element("hiding-suggested", HTMLElement);
+		this.#suggestedList = element("hiding-suggested-list", HTMLUListElement);
+		this.#none = element("hiding-none", HTMLElement);
+		this.#area = element("hiding-area", HTMLButtonElement);
+		this.#areaHint = element("hiding-area-hint", HTMLElement);
+		this.#areas = element("hiding-areas", HTMLElement);
+		this.#areaList = element("hiding-area-list", HTMLUListElement);
+		this.#scans = element("hiding-scans", HTMLElement);
+		this.#scansText = element("hiding-scans-text", HTMLElement);
+		this.#result = element("hiding-result", HTMLElement);
+		this.#save = element("hiding-save", HTMLButtonElement);
+		this.#copy = element("hiding-copy", HTMLButtonElement);
 		element("hiding-form", HTMLFormElement).addEventListener(
 			"submit",
 			(event) => {
@@ -218,6 +243,7 @@ export class HidingPanel {
 		element("hiding-close", HTMLButtonElement).addEventListener("click", () =>
 			actions.close(),
 		);
+		this.setOpen(false);
 	}
 
 	get isOpen(): boolean {
@@ -227,10 +253,6 @@ export class HidingPanel {
 
 	setOpen(open: boolean): void {
 		this.#panel.hidden = !open;
-		element("document-area", HTMLElement).classList.toggle(
-			"with-hiding-panel",
-			open,
-		);
 		if (!open) {
 			this.#open = null;
 			this.#at = null;
@@ -249,7 +271,7 @@ export class HidingPanel {
 	}
 
 	focusArea(id: string): void {
-		document.getElementById(`hiding-area-${id}`)?.focus();
+		findIn(this.#panel, `hiding-area-${id}`)?.focus();
 	}
 
 	/** The button that turns marking a rectangle on. */
@@ -325,7 +347,7 @@ export class HidingPanel {
 				: tr("hide.scans", { pages: describePages(scans) });
 		this.#showSuggested();
 		if (focused !== "") {
-			(document.getElementById(focused) ?? this.#text).focus();
+			(findIn(this.#panel, focused) ?? this.#text).focus();
 		}
 		this.#save.disabled = !hidesAnything;
 		this.#copy.disabled = !hidesAnything;
@@ -340,17 +362,18 @@ export class HidingPanel {
 		this.#content = { ...this.#content, items };
 		for (const item of items) {
 			const { id, hasRepeatedLabel } = item;
-			const about = document.getElementById(`hiding-about-${id}`);
-			const note = document.getElementById(`hiding-repeated-${id}`);
+			const about = findIn(this.#panel, `hiding-about-${id}`);
+			const note = findIn(this.#panel, `hiding-repeated-${id}`);
 			if (about !== null) {
 				about.textContent = describe(item);
 			}
 			if (note !== null) {
 				note.textContent = hasRepeatedLabel ? tr("hide.item.repeated") : "";
 			}
-			document
-				.getElementById(`hiding-label-${id}`)
-				?.setAttribute("aria-invalid", String(hasRepeatedLabel));
+			findIn(this.#panel, `hiding-label-${id}`)?.setAttribute(
+				"aria-invalid",
+				String(hasRepeatedLabel),
+			);
 		}
 	}
 
@@ -380,15 +403,15 @@ export class HidingPanel {
 		}
 		this.#goTo(place);
 		this.#bringIntoView(place.item);
-		document
-			.getElementById(goId(place.item, at))
-			?.scrollIntoView({ block: "nearest" });
+		findIn(this.#panel, goId(place.item, at))?.scrollIntoView({
+			block: "nearest",
+		});
 	}
 
 	showArea(id: string): void {
-		document
-			.getElementById(`hiding-area-go-${id}`)
-			?.scrollIntoView({ block: "nearest" });
+		findIn(this.#panel, `hiding-area-go-${id}`)?.scrollIntoView({
+			block: "nearest",
+		});
 	}
 
 	#itemOf(id: string): ListedItem | undefined {
@@ -405,9 +428,9 @@ export class HidingPanel {
 
 	/** The whole item, or its beginning when it is longer than the list. */
 	#bringIntoView(id: string): void {
-		const row = document
-			.getElementById(`hiding-open-${id}`)
-			?.closest<HTMLElement>(".hiding-item");
+		const row = findIn(this.#panel, `hiding-open-${id}`)?.closest<HTMLElement>(
+			".hiding-item",
+		);
 		const height = row?.closest<HTMLElement>(".hiding-items")?.clientHeight;
 		row?.scrollIntoView({
 			block: row.offsetHeight > (height ?? 0) ? "start" : "nearest",
@@ -426,7 +449,7 @@ export class HidingPanel {
 			more.addEventListener("click", () => {
 				this.#shownSuggested += SUGGESTED_AT_ONCE;
 				this.#showSuggested();
-				document.getElementById(`hiding-open-${suggested[count]?.id}`)?.focus();
+				findIn(this.#panel, `hiding-open-${suggested[count]?.id}`)?.focus();
 			});
 			const row = create("li", "hiding-next");
 			row.append(more);
@@ -610,9 +633,10 @@ export class HidingPanel {
 		this.#at = { item: place.item, key: place.key };
 		const { places = [] } = this.#itemOf(place.item) ?? {};
 		const index = places.findIndex(({ key }) => key === place.key);
-		document
-			.getElementById(goId(place.item, index))
-			?.setAttribute("aria-current", "true");
+		findIn(this.#panel, goId(place.item, index))?.setAttribute(
+			"aria-current",
+			"true",
+		);
 		this.#actions.goTo(place);
 	}
 
@@ -729,7 +753,7 @@ export class HidingPanel {
 			more.addEventListener("click", () => {
 				this.#shownPlaces += PLACES_AT_ONCE;
 				this.show(this.#content);
-				document.getElementById(`hiding-place-${id}-${count}`)?.focus();
+				findIn(this.#panel, `hiding-place-${id}-${count}`)?.focus();
 			});
 			const row = create("li", "hiding-next");
 			row.append(more);

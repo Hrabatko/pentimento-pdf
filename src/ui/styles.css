@@ -66,6 +66,13 @@ body {
 	overflow: hidden;
 	background: var(--bg-app);
 	color: var(--text);
+	/* The bar with open documents is there only when there are any (015). */
+	--tabs-height: 0px;
+	--content-top: calc(var(--toolbar-height) + var(--tabs-height));
+}
+
+body.with-tabs {
+	--tabs-height: 36px;
 }
 
 [hidden] {
@@ -179,7 +186,7 @@ input[type="password"]:not(.form-control):focus {
 
 .find-bar {
 	position: absolute;
-	top: calc(var(--toolbar-height) + 6px);
+	top: calc(var(--content-top) + 6px);
 	right: 1.5rem;
 	display: flex;
 	align-items: center;
@@ -242,14 +249,15 @@ input[type="password"]:not(.form-control):focus {
 
 .document-area {
 	position: absolute;
-	inset: var(--toolbar-height) 0 0 0;
+	inset: var(--content-top) 0 0 0;
 }
 
 .document-area.with-panel {
 	left: var(--panel-width);
 }
 
-.document-area.with-hiding-panel {
+/* The panel belongs to the document: only the one of the shown tab is here (015). */
+body:has(#hiding-panel:not([hidden])) .document-area {
 	right: var(--hiding-width);
 }
 
@@ -258,11 +266,98 @@ body:has(#hiding-panel:not([hidden])) :is(.message, .find-bar) {
 	right: calc(var(--hiding-width) + 1rem);
 }
 
+/* --- Open documents (015) --- */
+
+.tab-bar {
+	position: absolute;
+	inset: var(--toolbar-height) 0 auto 0;
+	height: var(--tabs-height);
+	box-sizing: border-box;
+	border-bottom: 1px solid var(--border);
+	background: var(--bg-app);
+	/* Tabs get narrower; when even that isn't enough, the bar scrolls. */
+	overflow: auto hidden;
+	scrollbar-width: none;
+}
+
+.tab-list {
+	display: flex;
+	gap: 2px;
+	height: 100%;
+	margin: 0;
+	padding: 4px 8px 0;
+	box-sizing: border-box;
+	list-style: none;
+}
+
+.tab {
+	position: relative;
+	display: flex;
+	align-items: center;
+	flex: 0 1 220px;
+	min-width: 96px;
+	border: 1px solid transparent;
+	border-bottom: none;
+	border-radius: var(--radius-large) var(--radius-large) 0 0;
+	color: var(--text-secondary);
+}
+
+.tab:hover {
+	background: var(--control-hover);
+}
+
+/* Which one is shown is told by the colour, the line and the thicker name. */
+.tab.is-active {
+	border-color: var(--border-strong);
+	background: var(--bg-raised);
+	color: var(--text);
+	font-weight: 600;
+	box-shadow: inset 0 2px var(--accent);
+}
+
+.tab-name {
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	padding: 0 0 0 10px;
+	border: none;
+	border-radius: inherit;
+	background: none;
+	color: inherit;
+	font-weight: inherit;
+	text-align: left;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.tab-name:is(:hover, :active) {
+	background: none;
+	color: inherit;
+}
+
+.tab-name:focus-visible {
+	outline-offset: -3px;
+}
+
+.tab-close {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 24px;
+	min-width: 0;
+	height: 24px;
+	margin: 0 4px;
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
+}
+
 /* --- Thumbnail panel (003) --- */
 
 .thumbnail-panel {
 	position: absolute;
-	inset: var(--toolbar-height) auto 0 0;
+	inset: var(--content-top) auto 0 0;
 	width: var(--panel-width);
 	display: flex;
 	flex-direction: column;
@@ -1346,7 +1441,7 @@ dialog h2 {
 
 .hiding-panel {
 	position: absolute;
-	inset: var(--toolbar-height) 0 0 auto;
+	inset: var(--content-top) 0 0 auto;
 	width: var(--hiding-width);
 	display: flex;
 	flex-direction: column;

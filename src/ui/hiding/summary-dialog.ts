@@ -1,7 +1,8 @@
 // The summary before the copy without personal data is made (spec 027).
 import type { Summary } from "../../core/hiding/hiding-texts.ts";
 import type { Message } from "../../core/i18n/index.ts";
-import { element, showAndWait } from "../dialogs.ts";
+import { showAndWait } from "../dialogs.ts";
+import { element } from "../elements.ts";
 import { tr, trm } from "../i18n.ts";
 
 function fill(id: string, texts: readonly Message[]): void {

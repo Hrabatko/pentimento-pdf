@@ -57,6 +57,53 @@ export async function launchProgram(
 	return { app, window, userData };
 }
 
+/** Ends the program, if it still runs, without its questions about changes. */
+export async function endProgram(program: Program | null): Promise<void> {
+	if (program === null || program.app.windows().length === 0) {
+		return;
+	}
+	const { app } = program;
+	await app.evaluate(({ webContents }) => {
+		for (const contents of webContents.getAllWebContents()) {
+			contents.on("will-prevent-unload", (event) => event.preventDefault());
+		}
+	});
+	await app.close();
+}
+
+/** The cross of the window. */
+export async function closeWindow({ app }: Program): Promise<void> {
+	await app.evaluate(({ BrowserWindow }) => {
+		BrowserWindow.getAllWindows()[0]?.close();
+	});
+}
+
+/**
+ * Answers the program's own question before closing with Cancel; returns what
+ * it has asked so far.
+ */
+export async function watchClosingQuestions({
+	app,
+}: Program): Promise<() => Promise<string[]>> {
+	await app.evaluate(({ dialog }) => {
+		const asked: string[] = [];
+		Reflect.set(globalThis, "closingQuestions", asked);
+		Reflect.set(
+			dialog,
+			"showMessageBox",
+			async (_window: unknown, { message }: Electron.MessageBoxOptions) => {
+				asked.push(message);
+				return { response: 1, checkboxChecked: false };
+			},
+		);
+	});
+	return () =>
+		app.evaluate(() => {
+			const list: unknown = Reflect.get(globalThis, "closingQuestions");
+			return Array.isArray(list) ? list.map(String) : [];
+		});
+}
+
 /**
  * A second start of the same program (another "Open with" from File
  * Explorer): hands the files over to the running program and ends right away.

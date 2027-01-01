@@ -9,6 +9,7 @@ import {
 	setNextSave,
 } from "./fs-mock.ts";
 import {
+	closeDocument,
 	expectOpened,
 	fromMenu,
 	gotoApp,
@@ -40,6 +41,7 @@ test("zadané heslo nezůstane v zavřeném dialogu, ani po zrušení (revize 20
 }) => {
 	await openProtected(page);
 	await expect(page.locator("#password-input")).toHaveValue("");
+	await closeDocument(page);
 	await openViaPicker(page, DATA_FILES.password);
 	await page.locator("#password-input").fill(TEST_PASSWORD);
 	await page
@@ -154,6 +156,7 @@ test.describe("nastavení hesla", () => {
 		expect(new TextDecoder("latin1").decode(saved)).not.toContain("Řeřicha");
 
 		// The app opens it only with the password and the pages are the same.
+		await closeDocument(page);
 		await setNextOpen(page, [NAME]);
 		await page.getByRole("button", { name: "Otevřít", exact: true }).click();
 		await page.getByLabel("Heslo", { exact: true }).fill(NEW_PASSWORD);

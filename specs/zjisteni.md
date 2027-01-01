@@ -67,10 +67,4 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 
 ## Údržba kódu
 
-### Z-006 – Rozdělit `src/ui/editor.ts` před záložkami
-
-- **Zjištěno:** 2026-12-21, revize kódu.
-- **Dopad:** pro uživatele žádný přímý. `editor.ts` je největší soubor rozhraní (asi 1 500 řádků): napojuje jeden otevřený dokument (stav drží jádro, `DocumentSession`) na stránky, dialogy, ukládání a soubory. Záložky (015) potřebují víc dokumentů najednou.
-- **Závažnost:** nízká.
-- **Návrh:** na začátku 015 rozdělit `editor.ts` na menší části (ukládání a soubory, práce se stránkami, úpravy textu) bez změny chování, ověřit stávajícími testy.
-- **Patří k:** [015](015-zalozky.md).
+Žádné.

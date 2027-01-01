@@ -1,12 +1,12 @@
 // Spec 014 – the desktop program: startup and security (batch 2).
 import { rm } from "node:fs/promises";
-import { launchProgram, type Program } from "./helpers.ts";
+import { endProgram, launchProgram, type Program } from "./helpers.ts";
 import { expect, test } from "./test.ts";
 
 let program: Program;
 
 test.afterEach(async () => {
-	await program.app.close();
+	await endProgram(program);
 	await rm(program.userData, { recursive: true, force: true });
 });
 
@@ -22,7 +22,7 @@ test("program se spustí do 3 s s úvodní plochou aplikace @vykon", async () =>
 	expect(page.url()).toBe("app://pentimento/index.html");
 });
 
-test("stránka nemá přístup k Node.js; most dává jen akce se soubory a zápis do schránky", async () => {
+test("stránka nemá přístup k Node.js; most dává jen akce se soubory, zápis do schránky a otázku před zavřením", async () => {
 	program = await launchProgram();
 	const facts = await program.window.evaluate(() => {
 		const bridge = (
@@ -46,13 +46,14 @@ test("stránka nemá přístup k Node.js; most dává jen akce se soubory a záp
 		require: "undefined",
 		process: "undefined",
 		runtime: "electron",
-		bridge: ["copyText", "files", "runtime"],
+		bridge: ["askToClose", "copyText", "files", "runtime"],
 		files: [
 			// The language of the program's dialogs (011); the program checks the value.
 			"dialogLanguage:function",
 			"dropped:function",
 			"exists:function",
 			"launched:function",
+			"onMoreLaunched:function",
 			"pickDocuments:function",
 			"pickFolder:function",
 			"pickImage:function",

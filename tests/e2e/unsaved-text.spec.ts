@@ -141,7 +141,7 @@ test("zavření s rozepsaným textem se zeptá, s nezměněným polem ne", async
 	expect(await asksWhenClosing(page)).toBe(false);
 });
 
-test("otevření jiného souboru s rozepsaným řádkem se zeptá a Uložit ho uloží", async ({
+test("otevření jiného souboru rozepsaný řádek potvrdí; zavření se zeptá a Uložit ho uloží", async ({
 	page,
 }) => {
 	await openForEditing(page);
@@ -149,8 +149,11 @@ test("otevření jiného souboru s rozepsaným řádkem se zeptá a Uložit ho u
 	await typeLine(page, TEXT_EDIT.page1.total, NEW_LINE);
 	await setNextOpen(page, ["jiny.pdf"]);
 	await page.keyboard.press("Control+O");
+	await expectOpened(page, "jiny.pdf", 2);
+	await page.getByRole("button", { name: `Zavřít ${NAME}` }).click();
 	const dialog = page.getByRole("dialog", { name: "Neuložené změny" });
 	await dialog.getByRole("button", { name: "Uložit", exact: true }).click();
+	await expect(page.locator(".tab-name")).toHaveText(["jiny.pdf"]);
 	await expectOpened(page, "jiny.pdf", 2);
 	expect(await savedFirstPage(page)).toContain(NEW_LINE);
 });

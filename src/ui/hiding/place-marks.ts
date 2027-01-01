@@ -92,7 +92,9 @@ export class PlaceMarks {
 	/** No place is the current one any more. */
 	leave(): void {
 		this.#current = null;
-		for (const mark of document.querySelectorAll(".hiding-mark.is-current")) {
+		for (const mark of this.#view.scrollContainer.querySelectorAll(
+			".hiding-mark.is-current",
+		)) {
 			mark.classList.remove("is-current");
 		}
 	}

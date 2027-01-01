@@ -116,7 +116,7 @@ test.describe("hlášky a dialogy v angličtině", () => {
 		await split.getByRole("button", { name: "Cancel" }).click();
 
 		await page.locator("#rotate-right").click();
-		await openBytes(page, "dalsi.pdf", await numberedPdf(1));
+		await page.keyboard.press("Control+W");
 		const question = page.getByRole("dialog", { name: "Unsaved changes" });
 		await expect(question).toContainText(
 			"“cisla.pdf” has unsaved changes. Do you want to save them?",

@@ -7,6 +7,7 @@ import { dataFile, expectOpened, fromMenu } from "../e2e/helpers.ts";
 import { drawn, pageWithRows, readByPdfJs } from "../support/hiding.ts";
 import {
 	answerDialogs,
+	endProgram,
 	launchProgram,
 	type Program,
 	tempFolder,
@@ -24,7 +25,7 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(async () => {
-	await program?.app.close();
+	await endProgram(program);
 	for (const path of [folder, program?.userData]) {
 		if (path !== undefined) {
 			await rm(path, { recursive: true, force: true });
@@ -99,11 +100,7 @@ test("sken: rozpoznaný údaj a obdélník jsou černé přímo v obrázku (027)
 	const original = await readFile(dataFile(DATA_FILES.scanText));
 	await writeFile(path, original);
 	program = await launchProgram([path]);
-	const { app, window } = program;
-	// The recognised text isn't saved, so closing asks: close without saving.
-	await app.evaluate(({ dialog }) => {
-		Reflect.set(dialog, "showMessageBoxSync", () => 0);
-	});
+	const { window } = program;
 	await expectOpened(window, NAME, 3);
 	const message = window.locator("#message-text");
 	await (await fromMenu(window, "Skrýt citlivé údaje…")).click();

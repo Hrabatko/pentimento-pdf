@@ -9,6 +9,7 @@ import { pngImage } from "../support/png.ts";
 import {
 	answerDialogs,
 	dropFromDisk,
+	endProgram,
 	launchAgain,
 	launchProgram,
 	type Program,
@@ -26,7 +27,7 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(async () => {
-	await program?.app.close();
+	await endProgram(program);
 	for (const path of [folder, program?.userData]) {
 		if (path !== undefined) {
 			await rm(path, { recursive: true, force: true });
@@ -96,25 +97,19 @@ test("Otevřít: JPG a PNG z disku se stanou novým PDF; uloží se na zvolené 
 	expect(await Promise.all([saved(png), saved(jpg)])).toEqual(originals);
 });
 
-test("Otevřít v programu: obrázek z Průzkumníku nabídne PDF, další se otevře v novém okně", async () => {
+test("Otevřít v programu: obrázek z Průzkumníku nabídne PDF, další se otevře v nové záložce (015)", async () => {
 	const running = await start([
 		await onDisk("prvni.png", pngImage(300, 400, RED)),
 	]);
 	await createPdf(running.window);
 	await expectOpened(running.window, "*prvni.pdf", 1);
 
-	const opened = running.app.waitForEvent("window");
 	const second = await onDisk("druhy.png", pngImage(400, 300, RED));
 	expect(await launchAgain(running, [second])).toBe(0);
-	const window = await opened;
-	await createPdf(window);
-	await expectOpened(window, "*druhy.pdf", 1);
-	await expectOpened(running.window, "*prvni.pdf", 1);
-
-	// Let the program close at the end of the test (without saving).
-	await running.app.evaluate(({ dialog }) => {
-		Reflect.set(dialog, "showMessageBoxSync", () => 0);
-	});
+	await createPdf(running.window);
+	await expectOpened(running.window, "*druhy.pdf", 1);
+	await expect(running.window.locator("#tab-list > li")).toHaveCount(2);
+	expect(running.app.windows()).toHaveLength(1);
 });
 
 test("přetažené obrázky ze složky se stanou novým PDF", async () => {
@@ -126,9 +121,6 @@ test("přetažené obrázky ze složky se stanou novým PDF", async () => {
 	]);
 	await createPdf(window);
 	await expectOpened(window, "*a.pdf", 2);
-	await running.app.evaluate(({ dialog }) => {
-		Reflect.set(dialog, "showMessageBoxSync", () => 0);
-	});
 });
 
 test("Vložit z obrázku: stránka se přidá do otevřeného PDF a Ctrl+S ho uloží zpět", async () => {
@@ -157,14 +149,15 @@ test("Vložit z obrázku: stránka se přidá do otevřeného PDF a Ctrl+S ho ul
 	]);
 });
 
-test("víc přetažených PDF: otevře se první, program to oznámí a Ctrl+S uloží jen do něj", async () => {
+test("víc přetažených PDF: každé má záložku a Ctrl+S uloží jen do toho, které je vidět (015)", async () => {
 	const first = await onDisk("prvni.pdf", await numberedPdf(3));
 	const second = await onDisk("druhy.pdf", await numberedPdf(2));
 	const untouched = await saved(second);
 	const { window } = await start();
 	await dropFromDisk(window, [first, second]);
+	await expectOpened(window, "druhy.pdf", 2);
+	await window.getByRole("button", { name: "prvni.pdf", exact: true }).click();
 	await expectOpened(window, "prvni.pdf", 3);
-	await expect(window.getByRole("alert")).toContainText("otevírá se jen první");
 
 	await window.locator('.thumb[data-index="0"]').click();
 	await window

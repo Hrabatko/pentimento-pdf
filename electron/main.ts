@@ -28,6 +28,7 @@ import {
 import { registerClipboardService } from "./clipboard-service.ts";
 import { type DialogLanguage, registerFileService } from "./file-service.ts";
 import { filePathsFromArgs, parseLaunchData } from "./launch-args.ts";
+import { handleRequest } from "./page-requests.ts";
 
 /** Identita programu ve Windows = appId v electron-builder.yml. */
 const APP_ID = "com.electron.pentimento-pdf";
@@ -85,7 +86,7 @@ const launchedPaths = filePathsFromArgs(
 );
 
 /** Files the window hasn't collected yet (it collects them only once). */
-const pendingFiles = new Map<number, readonly string[]>();
+let waitingFiles: readonly string[] = launchedPaths;
 
 // The custom address must be registered before the app starts. "standard"
 // and "secure": relative addresses, storage (IndexedDB) and workers (pdf.js,
@@ -145,7 +146,7 @@ function setUpSession(): Electron.Session {
 	return appSession;
 }
 
-function createWindow(paths: readonly string[] = []): BrowserWindow {
+function createWindow(): void {
 	const window = new BrowserWindow({
 		width: 1280,
 		height: 860,
@@ -162,10 +163,25 @@ function createWindow(paths: readonly string[] = []): BrowserWindow {
 			devTools: !app.isPackaged,
 		},
 	});
-	pendingFiles.set(window.webContents.id, paths);
 	window.once("ready-to-show", () => window.show());
 	void window.loadURL(START_URL);
-	return window;
+}
+
+/** Another start of the program: its files go into tabs of the window (015). */
+function openInWindow(paths: readonly string[]): void {
+	waitingFiles = [...waitingFiles, ...paths];
+	const [window] = BrowserWindow.getAllWindows();
+	if (window === undefined) {
+		createWindow();
+		return;
+	}
+	if (paths.length > 0) {
+		window.webContents.send("files:more-launched");
+	}
+	if (window.isMinimized()) {
+		window.restore();
+	}
+	window.focus();
 }
 
 app.on("web-contents-created", (_event, contents) => {
@@ -179,33 +195,27 @@ app.on("web-contents-created", (_event, contents) => {
 	});
 	contents.setWindowOpenHandler(() => ({ action: "deny" }));
 	contents.on("will-attach-webview", (event) => event.preventDefault());
-	// Unsaved changes: the page stops the close (beforeunload) — Electron doesn't
-	// ask by itself, so the program asks.
-	contents.on("will-prevent-unload", (event) => {
-		const window = BrowserWindow.fromWebContents(contents);
-		const lang = languageOf(contents);
-		const options: Electron.MessageBoxSyncOptions = {
-			type: "warning",
-			title: t(lang, "unsaved.title"),
-			message: t(lang, "program.closeUnsaved"),
-			buttons: [
-				t(lang, "program.closeWithoutSaving"),
-				t(lang, "common.cancel"),
-			],
-			defaultId: 1,
-			cancelId: 1,
-			noLink: true,
-		};
-		const choice =
-			window === null
-				? dialog.showMessageBoxSync(options)
-				: dialog.showMessageBoxSync(window, options);
-		if (choice === 0) {
-			// Close anyway: cancel the page's stop.
-			event.preventDefault();
-		}
-	});
 });
+
+/**
+ * The page asks about unsaved documents itself (015). This is the question for
+ * when it can't: a longer work isn't finished.
+ */
+async function askToClose(
+	window: BrowserWindow,
+	lang: DialogLanguage,
+): Promise<boolean> {
+	const { response } = await dialog.showMessageBox(window, {
+		type: "warning",
+		title: t(lang, "unsaved.title"),
+		message: t(lang, "program.closeUnsaved"),
+		buttons: [t(lang, "program.closeWithoutSaving"), t(lang, "common.cancel")],
+		defaultId: 1,
+		cancelId: 1,
+		noLink: true,
+	});
+	return response === 0;
+}
 
 /**
  * The window's own process ended (a crash, out of memory). Without this the
@@ -248,28 +258,13 @@ app.on("render-process-gone", (_event, contents, details) => {
 
 app.on("window-all-closed", () => app.quit());
 
-// Only one running program: another "Open with" from File Explorer sends the
-// files here and each file opens in a new window (as with Acrobat).
+// Only one running program with one window: another "Open with" from File
+// Explorer sends its files here (015).
 if (!app.requestSingleInstanceLock({ files: launchedPaths })) {
 	app.quit();
 } else {
 	app.on("second-instance", (_event, _argv, _cwd, additionalData) => {
-		const paths = parseLaunchData(additionalData);
-		if (paths.length > 0) {
-			for (const path of paths) {
-				createWindow([path]);
-			}
-			return;
-		}
-		const existing = BrowserWindow.getAllWindows()[0];
-		if (existing === undefined) {
-			createWindow();
-			return;
-		}
-		if (existing.isMinimized()) {
-			existing.restore();
-		}
-		existing.focus();
+		openInWindow(parseLaunchData(additionalData));
 	});
 
 	// The same identity as the installer's shortcuts (appId in electron-builder.yml):
@@ -286,9 +281,9 @@ if (!app.requestSingleInstanceLock({ files: launchedPaths })) {
 		setUpSession();
 		registerFileService(
 			(event) => BrowserWindow.fromWebContents(event.sender),
-			(event) => {
-				const paths = pendingFiles.get(event.sender.id) ?? [];
-				pendingFiles.set(event.sender.id, []);
+			() => {
+				const paths = waitingFiles;
+				waitingFiles = [];
 				return paths;
 			},
 			{
@@ -299,6 +294,10 @@ if (!app.requestSingleInstanceLock({ files: launchedPaths })) {
 			},
 		);
 		registerClipboardService();
-		createWindow(launchedPaths);
+		handleRequest("window:ask-to-close", async (event) => {
+			const window = BrowserWindow.fromWebContents(event.sender);
+			return window !== null && askToClose(window, languageOf(event.sender));
+		});
+		createWindow();
 	});
 }

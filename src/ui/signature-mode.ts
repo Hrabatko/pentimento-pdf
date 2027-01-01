@@ -200,7 +200,7 @@ export class SignatureMode {
 		return true;
 	}
 
-	private stopPlacing(): void {
+	stopPlacing(): void {
 		if (this.placing === null) {
 			return;
 		}

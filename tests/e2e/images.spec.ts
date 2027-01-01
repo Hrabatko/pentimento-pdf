@@ -341,7 +341,7 @@ test.describe("nové PDF z obrázků (019)", () => {
 		await expectOpened(page, "*sken.pdf", 1);
 	});
 
-	test("rozpracovaný dokument: nejdřív dotaz na neuložené změny", async ({
+	test("rozpracovaný dokument zůstane, nové PDF má vlastní záložku (015)", async ({
 		page,
 	}) => {
 		await openBytes(page, "cisla.pdf", await numberedPdf(2));
@@ -350,11 +350,17 @@ test.describe("nové PDF z obrázků (019)", () => {
 		await expect(page).toHaveTitle("*cisla.pdf – Pentimento PDF");
 		await seedImage(page, { name: "a.jpg", width: 300, height: 400 });
 		await openImages(page, ["a.jpg"]);
-		const question = page.getByRole("dialog", { name: "Neuložené změny" });
-		await expect(question).toBeVisible();
-		await question.getByRole("button", { name: "Zrušit" }).click();
-		await expect(imagesDialog(page, "PDF z obrázků")).toBeHidden();
+		const dialog = imagesDialog(page, "PDF z obrázků");
+		await dialog.getByRole("button", { name: "Zrušit" }).click();
 		await expect(page).toHaveTitle("*cisla.pdf – Pentimento PDF");
+
+		await openImages(page, ["a.jpg"]);
+		await dialog.getByRole("button", { name: "Vytvořit PDF" }).click();
+		await expect(page).toHaveTitle("*a.pdf – Pentimento PDF");
+		await expect(page.locator(".tab-name")).toHaveText([
+			"*cisla.pdf",
+			"*a.pdf",
+		]);
 	});
 });
 

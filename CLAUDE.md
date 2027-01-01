@@ -184,6 +184,8 @@ tsconfig.json, biome.jsonc, vite.config.ts, playwright.config.ts, playwright.pac
 src/core/             práce s PDF — bez DOM a prohlížečových API, testovatelné v Node.js
 src/ui/               rozhraní v prohlížeči: zobrazuje stav z core a předává mu akce
 src/ui/files/         práce se soubory jako jedno rozhraní (prohlížeč / program, 014)
+src/ui/window/        co je v okně jednou: lišta záložek, lišta nástrojů, nabídky, hledání, zprávy, klávesy, zavření okna (015)
+src/ui/editing/       úpravy jednoho otevřeného dokumentu; vše, co patří k jedné záložce, skládá src/ui/document-tab.ts (015)
 electron/             hlavní proces a most samostatného programu (Electron, 014); sestavuje se do dist-electron/
 tests/unit/           jednotkové testy core (node --test), soubory *.test.ts
 tests/e2e/            testy UI v Chrome (Playwright), soubory *.spec.ts

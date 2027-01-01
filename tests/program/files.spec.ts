@@ -8,13 +8,17 @@ import { DATA_FILES } from "../data/test-data.ts";
 import { dataFile, expectOpened, fromMenu } from "../e2e/helpers.ts";
 import { numberedPdf, pageIds } from "../e2e/pdf-inspect.ts";
 import { HIDDEN } from "../support/hidden-data.ts";
+import { pngImage } from "../support/png.ts";
 import { foundIn } from "../support/whole-file.ts";
 import {
 	answerDialogs,
+	closeWindow,
+	endProgram,
 	launchAgain,
 	launchProgram,
 	type Program,
 	tempFolder,
+	watchClosingQuestions,
 } from "./helpers.ts";
 import { expect, type Page, test } from "./test.ts";
 
@@ -31,7 +35,7 @@ test.beforeEach(async () => {
 });
 
 test.afterEach(async () => {
-	await program?.app.close();
+	await endProgram(program);
 	if (program !== null) {
 		temporary.push(program.userData);
 	}
@@ -61,6 +65,9 @@ async function openThroughDialog(path: string): Promise<Program> {
 	return running;
 }
 
+/** The names in the tab bar, with the asterisk of unsaved changes. */
+const tabNames = (page: Page) => page.locator("#tab-list .tab-name");
+
 async function rotateFirstPage(page: Page): Promise<void> {
 	await page.locator('.thumb[data-index="0"]').click();
 	await page
@@ -71,34 +78,25 @@ async function rotateFirstPage(page: Page): Promise<void> {
 }
 
 test("dialogy programu mluví jazykem zvoleným v aplikaci, ne jazykem Windows (revize 2026-12-21)", async () => {
-	const path = await numberedFile(2);
-	const { app, window } = await start([path]);
-	await expectOpened(window, NAME, 2);
-	// Records the program's dialogs instead of showing them; closing is cancelled.
+	const { app, window } = await start();
+	// Records the program's dialogs instead of showing them.
 	await app.evaluate(({ dialog }) => {
 		const seen: string[] = [];
 		Reflect.set(globalThis, "seenDialogs", seen);
-		const last = (args: unknown[]): Record<string, unknown> => {
-			const options = args.at(-1);
-			return typeof options === "object" && options !== null
-				? { ...options }
-				: {};
-		};
-		Reflect.set(dialog, "showOpenDialog", async (...args: unknown[]) => {
-			seen.push(String(last(args)["title"]));
-			return { canceled: true, filePaths: [] };
-		});
-		Reflect.set(dialog, "showMessageBoxSync", (...args: unknown[]) => {
-			seen.push(String(last(args)["message"]));
-			return 1;
-		});
+		Reflect.set(
+			dialog,
+			"showOpenDialog",
+			async (_window: unknown, { title }: Electron.OpenDialogOptions) => {
+				seen.push(String(title));
+				return { canceled: true, filePaths: [] };
+			},
+		);
 	});
 	const seen = (): Promise<string[]> =>
 		app.evaluate(() => {
 			const list: unknown = Reflect.get(globalThis, "seenDialogs");
 			return Array.isArray(list) ? list.map(String) : [];
 		});
-	await rotateFirstPage(window);
 	for (const [name, language, open] of [
 		["English", "en", "Open"],
 		["Čeština", "cs", "Otevřít"],
@@ -108,51 +106,34 @@ test("dialogy programu mluví jazykem zvoleným v aplikaci, ne jazykem Windows (
 		await expect(window.locator("html")).toHaveAttribute("lang", language);
 		await window.locator("#open-button").click();
 		await expect.poll(seen).toContain(open);
-		await app.evaluate(({ BrowserWindow }) => {
-			BrowserWindow.getAllWindows()[0]?.close();
-		});
-		await expect
-			.poll(seen)
-			.toContain(translate(language, "program.closeUnsaved"));
-		await expect(window.locator("#app-title")).toBeVisible();
 	}
-	// Let the program close at the end of the test (without saving).
-	await app.evaluate(({ dialog }) => {
-		Reflect.set(dialog, "showMessageBoxSync", () => 0);
-	});
 });
 
 test("zavření okna během rozpoznávání textu se zeptá, po něm už ne (Z-043)", async () => {
 	const path = join(folder, DATA_FILES.scanText);
 	await copyFile(dataFile(DATA_FILES.scanText), path);
-	const { app, window } = await start([path]);
+	const running = await start([path]);
+	const { app, window } = running;
 	await expectOpened(window, DATA_FILES.scanText, 3);
-	// Counts the questions instead of showing them; closing is cancelled.
-	await app.evaluate(({ dialog }) => {
-		Reflect.set(globalThis, "questions", 0);
-		Reflect.set(dialog, "showMessageBoxSync", () => {
-			const count = Number(Reflect.get(globalThis, "questions"));
-			Reflect.set(globalThis, "questions", count + 1);
-			return 1;
-		});
-	});
-	const questions = (): Promise<number> =>
-		app.evaluate(() => Number(Reflect.get(globalThis, "questions")));
+	const questions = await watchClosingQuestions(running);
 	const ocr = window.locator("#ocr-button");
 	await expect(ocr).toHaveAttribute("aria-disabled", "false");
 	await ocr.click();
 	await expect(window.locator("#progress")).toBeVisible();
-	await app.evaluate(({ BrowserWindow }) => {
-		BrowserWindow.getAllWindows()[0]?.close();
-	});
-	await expect.poll(questions).toBe(1);
+	await closeWindow(running);
+	// The program's own question speaks the language of the app.
+	const asked = [translate("cs", "program.closeUnsaved")];
+	await expect.poll(questions).toEqual(asked);
+	await window.locator("#more-button").click();
+	await window.getByRole("menuitemradio", { name: "English" }).click();
+	await closeWindow(running);
+	asked.push(translate("en", "program.closeUnsaved"));
+	await expect.poll(questions).toEqual(asked);
 	// The work goes on; without unfinished work the window closes at once.
 	await window.locator("#progress-cancel").click();
 	await expect(window.locator("#progress")).toBeHidden();
 	const closed = app.waitForEvent("close");
-	await app.evaluate(({ BrowserWindow }) => {
-		BrowserWindow.getAllWindows()[0]?.close();
-	});
+	await closeWindow(running);
 	await closed;
 	program = null;
 });
@@ -248,17 +229,207 @@ test("Otevřít v programu: soubor z příkazové řádky se otevře rovnou", as
 	await expectOpened(window, NAME, 2);
 });
 
-test("další soubor z Průzkumníku se otevře v novém okně běžícího programu", async () => {
-	const running = await start([await numberedFile(2)]);
-	await expectOpened(running.window, NAME, 2);
-	const other = await numberedFile(3, "dalsi.pdf");
-	const opened = running.app.waitForEvent("window");
+test("další soubor z Průzkumníku se otevře v záložce běžícího programu a okno je vidět (015)", async () => {
+	const first = await numberedFile(2);
+	const running = await start([first]);
+	const { app, window } = running;
+	await expectOpened(window, NAME, 2);
+	const isMinimized = (): Promise<boolean | undefined> =>
+		app.evaluate(({ BrowserWindow }) =>
+			BrowserWindow.getAllWindows()[0]?.isMinimized(),
+		);
+	await app.evaluate(({ BrowserWindow }) => {
+		BrowserWindow.getAllWindows()[0]?.minimize();
+	});
+	await expect.poll(isMinimized).toBe(true);
 	// The second start hands over the file and ends right away (no second program).
+	const other = await numberedFile(3, "dalsi.pdf");
 	expect(await launchAgain(running, [other])).toBe(0);
-	const window = await opened;
 	await expectOpened(window, "dalsi.pdf", 3);
-	expect(running.app.windows()).toHaveLength(2);
-	await expectOpened(running.window, NAME, 2);
+	expect(await isMinimized()).toBe(false);
+	await expect(tabNames(window)).toHaveText([NAME, "dalsi.pdf"]);
+
+	// A file that is open already, and a start without a file.
+	expect(await launchAgain(running, [first])).toBe(0);
+	await expectOpened(window, NAME, 2);
+	expect(await launchAgain(running, [])).toBe(0);
+	await expect(tabNames(window)).toHaveText([NAME, "dalsi.pdf"]);
+	expect(app.windows()).toHaveLength(1);
+});
+
+test("víc souborů z Průzkumníku za sebou: každý má záložku a chyba jednoho zůstane vidět (015)", async () => {
+	const running = await start();
+	const { window } = running;
+	const broken = join(folder, "neni-to.pdf");
+	await writeFile(broken, "tohle není PDF");
+	const files = await Promise.all(
+		["a.pdf", "b.pdf", "c.pdf"].map((name) => numberedFile(2, name)),
+	);
+	// Windows starts the program once for every selected file.
+	expect(await launchAgain(running, [broken])).toBe(0);
+	await expect(window.getByRole("alert")).toContainText("neni-to.pdf");
+	const ended = files.map((file) => launchAgain(running, [file]));
+	expect(await Promise.all(ended)).toEqual([0, 0, 0]);
+	await expect(tabNames(window)).toHaveCount(3);
+	expect((await tabNames(window).allTextContents()).sort()).toEqual([
+		"a.pdf",
+		"b.pdf",
+		"c.pdf",
+	]);
+	await expect(window.getByRole("alert")).toContainText("neni-to.pdf");
+});
+
+test("soubor z Průzkumníku během rozpoznávání textu počká a otevře se po něm (015)", async () => {
+	const path = join(folder, DATA_FILES.scanText);
+	await copyFile(dataFile(DATA_FILES.scanText), path);
+	const running = await start([path]);
+	const { window } = running;
+	await expectOpened(window, DATA_FILES.scanText, 3);
+	const ocr = window.locator("#ocr-button");
+	await expect(ocr).toHaveAttribute("aria-disabled", "false");
+	await ocr.click();
+	await expect(window.locator("#progress")).toBeVisible();
+	const other = await numberedFile(2);
+	expect(await launchAgain(running, [other])).toBe(0);
+	await expect(window.locator("#message-text")).toHaveText(
+		translate("cs", "tabs.opensLater"),
+	);
+	await expect(window.locator("#progress")).toBeVisible();
+	await expect(tabNames(window)).toHaveText([DATA_FILES.scanText]);
+	await window.locator("#progress-cancel").click();
+	await expectOpened(window, NAME, 2);
+	await expect(tabNames(window)).toHaveText([DATA_FILES.scanText, NAME]);
+});
+
+test.describe("zavření okna s neuloženými dokumenty (015)", () => {
+	const names = ["prvni.pdf", "druhy.pdf", "treti.pdf"] as const;
+	let running: Program;
+	let window: Page;
+	let originals: Buffer[];
+
+	const question = (name: string) =>
+		window
+			.getByRole("dialog", { name: "Neuložené změny" })
+			.filter({ hasText: `„${name}“` });
+	const answer = async (name: string, button: string): Promise<void> => {
+		await expect(question(name)).toBeVisible();
+		// The user is asked about the document they see.
+		await expect(window).toHaveTitle(`*${name} – Pentimento PDF`);
+		await question(name).getByRole("button", { name: button }).click();
+	};
+	const onDisk = (): Promise<Buffer[]> =>
+		Promise.all(names.map((name) => readFile(join(folder, name))));
+
+	test.beforeEach(async () => {
+		const files: string[] = [];
+		for (const name of names) {
+			files.push(await numberedFile(2, name));
+		}
+		originals = await onDisk();
+		running = await start(files);
+		window = running.window;
+		// The first and the last document are changed, the last one is seen.
+		await expectOpened(window, "treti.pdf", 2);
+		await rotateFirstPage(window);
+		await window
+			.getByRole("button", { name: "prvni.pdf", exact: true })
+			.click();
+		await expectOpened(window, "prvni.pdf", 2);
+		await rotateFirstPage(window);
+	});
+
+	test("ptá se na jeden po druhém; Zrušit nechá všechno otevřené", async () => {
+		await closeWindow(running);
+		await answer("prvni.pdf", "Neukládat");
+		await answer("treti.pdf", "Zrušit");
+		await expect(tabNames(window)).toHaveText([
+			"*prvni.pdf",
+			"druhy.pdf",
+			"*treti.pdf",
+		]);
+		await expect(window).toHaveTitle("*treti.pdf – Pentimento PDF");
+		expect(await onDisk()).toEqual(originals);
+
+		// The next time it asks about all of them again.
+		const closed = running.app.waitForEvent("close");
+		await closeWindow(running);
+		await answer("prvni.pdf", "Uložit");
+		await answer("treti.pdf", "Neukládat");
+		await closed;
+		program = null;
+		const [first, second, third] = await onDisk();
+		expect(first).not.toEqual(originals[0]);
+		expect(await pageIds(new Uint8Array(first ?? []))).toEqual([0, 1]);
+		expect([second, third]).toEqual(originals.slice(1));
+	});
+
+	test("rozepsaný text se před otázkou potvrdí; další zavření během otázky nic nepřidá", async () => {
+		const asked = await watchClosingQuestions(running);
+		await window
+			.getByRole("button", { name: "druhy.pdf", exact: true })
+			.click();
+		await expectOpened(window, "druhy.pdf", 2);
+		await window.getByRole("button", { name: "Upravit text" }).click();
+		await window.getByRole("button", { name: "Přidat text" }).click();
+		await window
+			.locator(".page")
+			.first()
+			.click({ position: { x: 60, y: 90 } });
+		await window.keyboard.type("Ano");
+		await closeWindow(running);
+		await expect(question("prvni.pdf")).toBeVisible();
+		await closeWindow(running);
+		await answer("prvni.pdf", "Neukládat");
+		await answer("druhy.pdf", "Zrušit");
+		await expect(tabNames(window)).toHaveText([
+			"*prvni.pdf",
+			"*druhy.pdf",
+			"*treti.pdf",
+		]);
+		expect(await asked()).toEqual([]);
+	});
+
+	test("nový dokument z obrázku: zrušení Uložit jako zavírání zastaví", async () => {
+		const image = join(folder, "foto.png");
+		await writeFile(image, pngImage(300, 400, [220, 30, 30]));
+		expect(await launchAgain(running, [image])).toBe(0);
+		await window.getByRole("button", { name: "Vytvořit PDF" }).click();
+		await expectOpened(window, "*foto.pdf", 1);
+		await answerDialogs(running, {});
+		await closeWindow(running);
+		await answer("prvni.pdf", "Neukládat");
+		await answer("treti.pdf", "Neukládat");
+		await answer("foto.pdf", "Uložit");
+		await expect(tabNames(window)).toHaveCount(4);
+		await expect(window).toHaveTitle("*foto.pdf – Pentimento PDF");
+
+		const target = join(folder, "foto.pdf");
+		await answerDialogs(running, { save: target });
+		const closed = running.app.waitForEvent("close");
+		await closeWindow(running);
+		await answer("prvni.pdf", "Neukládat");
+		await answer("treti.pdf", "Neukládat");
+		await answer("foto.pdf", "Uložit");
+		await closed;
+		program = null;
+		expect((await readFile(target)).subarray(0, 5).toString()).toBe("%PDF-");
+	});
+
+	test("když se ukládání zasekne, další zavření nabídne zavřít okno bez uložení", async () => {
+		const asked = await watchClosingQuestions(running);
+		await running.app.evaluate(({ ipcMain }) => {
+			ipcMain.removeHandler("files:write");
+			ipcMain.handle("files:write", () => new Promise(() => undefined));
+		});
+		await closeWindow(running);
+		await answer("prvni.pdf", "Uložit");
+		await closeWindow(running);
+		await window.waitForTimeout(500);
+		expect(await asked()).toEqual([]);
+		await window.waitForTimeout(5000);
+		await closeWindow(running);
+		await expect.poll(asked).toEqual([translate("cs", "program.closeUnsaved")]);
+	});
 });
 
 test("stránka nesmí zapisovat mimo soubory vybrané uživatelem", async ({

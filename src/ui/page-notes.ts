@@ -4,11 +4,6 @@ import { AnnotationType, type PDFDocumentProxy } from "pdfjs-dist";
 import { type AnnotationData, annotationsOf } from "./annotation-data.ts";
 import type { PdfView } from "./pdf-view.ts";
 
-export interface PageNotesDeps {
-	readonly view: PdfView;
-	readonly container: HTMLElement;
-}
-
 /** Their text is seen on the page, or they are not comments at all. */
 const WITHOUT_BUBBLE: ReadonlySet<number> = new Set([
 	AnnotationType.FREETEXT,
@@ -23,7 +18,8 @@ const contains = (box: DOMRect, x: number, y: number): boolean =>
 	x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 
 export class PageNotes {
-	private readonly deps: PageNotesDeps;
+	/** Of the document the user sees; null = none. */
+	private readonly view: () => PdfView | null;
 	private readonly bubble: HTMLElement;
 	private readonly author: HTMLElement;
 	private readonly text: HTMLElement;
@@ -34,8 +30,8 @@ export class PageNotes {
 	private notes = new Map<number, Promise<Notes>>();
 	private notesFor: PDFDocumentProxy | null = null;
 
-	constructor(deps: PageNotesDeps) {
-		this.deps = deps;
+	constructor(view: () => PdfView | null) {
+		this.view = view;
 		this.bubble = document.createElement("div");
 		this.bubble.className = "note-bubble";
 		this.bubble.role = "tooltip";
@@ -62,11 +58,19 @@ export class PageNotes {
 			void this.hover(event.target);
 		});
 		document.addEventListener("mouseleave", () => this.hide());
-		this.deps.container.addEventListener("scroll", () => this.hide());
-		this.deps.container.addEventListener("mousedown", () => this.hide());
+		// The container of every document, whichever is shown.
+		const hideOver = ({ target }: Event): void => {
+			const container = this.view()?.scrollContainer;
+			if (target instanceof Node && container?.contains(target) === true) {
+				this.hide();
+			}
+		};
+		document.addEventListener("scroll", hideOver, true);
+		document.addEventListener("mousedown", hideOver, true);
 	}
 
-	private hide(): void {
+	/** Also when another document is shown (015). */
+	hide(): void {
 		this.shown = null;
 		this.bubble.hidden = true;
 	}
@@ -102,13 +106,14 @@ export class PageNotes {
 	}
 
 	private async hover(target: EventTarget | null): Promise<void> {
-		const { view, container } = this.deps;
+		const view = this.view();
 		const page =
-			target instanceof Element && container.contains(target)
+			target instanceof Element &&
+			view?.scrollContainer.contains(target) === true
 				? target.closest<HTMLElement>(".page")
 				: null;
 		const pageIndex = Number(page?.dataset["pageNumber"]) - 1;
-		const pdf = view.pdfDocument;
+		const pdf = view?.pdfDocument ?? null;
 		if (page === null || pdf === null || !Number.isInteger(pageIndex)) {
 			this.hide();
 			return;

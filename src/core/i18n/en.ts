@@ -203,12 +203,20 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"load.readFailed":
 		"“{file}”: The file couldn't be read from disk. Check that it exists and isn't open in another program.",
 	"load.unknown": "“{file}”: The file couldn't be opened.",
-	"load.multipleFiles.one":
-		"{count} file dropped; only the first one opens. The app shows one document at a time.",
-	"load.multipleFiles.few":
-		"{count} files dropped; only the first one opens. The app shows one document at a time.",
-	"load.multipleFiles.other":
-		"{count} files dropped; only the first one opens. The app shows one document at a time.",
+
+	// Tabs (015)
+	"tabs.label": "Open documents",
+	"tabs.close": "Close {file}",
+	"tabs.close.title": "Close (Ctrl+W)",
+	"tabs.limit":
+		"You can have at most {count} documents open at once. Close one of them first.",
+	"tabs.notOpened": "Not opened: {files}.",
+	"tabs.busy":
+		"The app is working with this document. Wait until it finishes, or cancel it.",
+	"tabs.opensLater": "The other file will open when this work is finished.",
+	"tabs.target.title": "The file is open in another tab",
+	"tabs.target.open":
+		"“{file}” is open in another tab. Save the document under a different name, or close that tab first.",
 
 	// Editing and saving
 	"edit.allPages":

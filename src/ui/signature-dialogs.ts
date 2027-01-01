@@ -5,7 +5,8 @@ import {
 	type SavedSignature,
 	validateSignatureName,
 } from "../core/signature/signature-list.ts";
-import { element, showAndWait } from "./dialogs.ts";
+import { showAndWait } from "./dialogs.ts";
+import { element } from "./elements.ts";
 import { files } from "./files/index.ts";
 import { trm } from "./i18n.ts";
 import {

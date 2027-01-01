@@ -6,7 +6,6 @@ import {
 	editErrorMessage,
 	writeErrorMessage,
 } from "../../../src/core/edit-messages.ts";
-import { multipleFilesMessage } from "../../../src/core/file-choice.ts";
 import {
 	DEFAULT_LANGUAGE_PREFERENCE,
 	dictionary,
@@ -31,6 +30,7 @@ import {
 	ocrDoneMessage,
 	ocrErrorMessage,
 } from "../../../src/core/ocr/text-layer.ts";
+import { limitMessage } from "../../../src/core/open-tabs.ts";
 import { parseRanges } from "../../../src/core/page-ranges.ts";
 import { validatePassword } from "../../../src/core/password.ts";
 import {
@@ -133,7 +133,7 @@ describe("zprávy z jádra (dávka 2)", () => {
 			editErrorMessage("all-pages"),
 			writeErrorMessage("write-failed", "a.pdf"),
 			loadErrorMessage("not-pdf", "a.pdf"),
-			multipleFilesMessage(3),
+			limitMessage(["a.pdf", "b.pdf"]),
 			ocrErrorMessage("nothing-recognized"),
 			ocrDoneMessage("2-4"),
 			textEditErrorMessage({ kind: "not-editable", reason: INVISIBLE_TEXT }),

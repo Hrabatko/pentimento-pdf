@@ -4,7 +4,7 @@ import {
 	editErrorMessage,
 	writeErrorMessage,
 } from "../../../src/core/edit-messages.ts";
-import { windowTitle } from "../../../src/core/file-choice.ts";
+import { windowTitle } from "../../../src/core/window-title.ts";
 import { cs } from "../czech.ts";
 
 describe("hlášky úprav", () => {

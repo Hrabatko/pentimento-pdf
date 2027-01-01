@@ -536,7 +536,7 @@ test.describe("zpět a znovu", () => {
 		expect(facts[0]?.rotation).toBe(180);
 	});
 
-	test("otevřením jiného dokumentu se historie zahodí", async ({ page }) => {
+	test("jiný dokument má vlastní historii (015)", async ({ page }) => {
 		await openNumbered(page, 2);
 		await thumb(page, 1).click();
 		await tool(page, "Otočit vpravo").click();
@@ -617,33 +617,32 @@ test.describe("uložení", () => {
 		expect(original && (await pageIds(original))).toEqual([0, 1, 2]);
 	});
 
-	test("neuložené změny při otevření jiného dokumentu: Zrušit / Neukládat / Uložit", async ({
+	test("neuložené změny při zavření dokumentu: Zrušit / Neukládat / Uložit", async ({
 		page,
 	}) => {
 		await openNumbered(page, 3);
 		await thumb(page, 1).click();
 		await tool(page, "Smazat").click();
-		await seedDataFile(page, DATA_FILES.czech);
 		const dialog = page.getByRole("dialog", { name: "Neuložené změny" });
 
-		await setNextOpen(page, [DATA_FILES.czech]);
-		await page.getByRole("button", { name: "Otevřít", exact: true }).click();
+		await page.keyboard.press("Control+W");
 		await expect(dialog).toBeVisible();
 		await dialog.getByRole("button", { name: "Zrušit" }).click();
 		await expect(page).toHaveTitle(`*${NAME} – Pentimento PDF`);
 
-		await setNextOpen(page, [DATA_FILES.czech]);
-		await page.getByRole("button", { name: "Otevřít", exact: true }).click();
+		await page.keyboard.press("Control+W");
 		await dialog.getByRole("button", { name: "Uložit" }).click();
-		await expectOpened(page, DATA_FILES.czech, 3);
+		await expect(page.locator("#empty-state")).toBeVisible();
 		const saved = await readSimulatedFile(page, NAME);
 		expect(saved && (await pageIds(saved))).toEqual([1, 2]);
 
+		await openViaPicker(page, DATA_FILES.czech);
+		await expectOpened(page, DATA_FILES.czech, 3);
 		await thumb(page, 1).click();
 		await tool(page, "Smazat").click();
-		await openBytes(page, "jiny.pdf", await numberedPdf(1));
+		await page.keyboard.press("Control+W");
 		await dialog.getByRole("button", { name: "Neukládat" }).click();
-		await expectOpened(page, "jiny.pdf", 1);
+		await expect(page.locator("#empty-state")).toBeVisible();
 		const untouched = await readSimulatedFile(page, DATA_FILES.czech);
 		expect(untouched && (await pageTexts(untouched)).length).toBe(3);
 	});

@@ -69,6 +69,8 @@ Kritéria označená **(R)** nejsou z odpovědí vlastníka, ale z chování Ado
 
 ## Poznámky
 
+2027-01-01: pravidlo „v okně jeden dokument“ nahradily záložky ([015](015-zalozky.md)).
+
 2026-11-05 (odpovědi vlastníka): otevírání dialogem a přetažením; hledání textu ano, už v M1; jeden dokument najednou; plynulý posun bez náhledů (náhledy až s 003).
 
 2026-11-05 (rozhodnutí vlastníka): testovací PDF vytvoří Claude Code generátorem (`@cantoo/fontkit` + písmo Noto Sans, OFL-1.1, obojí schváleno). Akceptační kritéria včetně těch označených (R) **schválena**; stav `pripraveno`.

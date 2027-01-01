@@ -279,3 +279,5 @@ Návrh řešení (Claude Code, k ověření proti dokumentaci přesných verzí 
 - **Kontrola pravopisu** je v programu výslovně vypnutá (mohla by stahovat slovníky).
 - Instalátor MSI zůstává bez pojistek Electronu, protože musí mít nezměněný `electron.exe`; pojistky má balíček pro Store ([016](016-zverejneni.md)).
 - Testy: `tests/unit/electron/safe-write.test.ts`, `tests/program/program.spec.ts`.
+
+2027-01-01 (po 015, dávka 2): další soubor z Průzkumníku se otevře jako **záložka v okně běžícího programu**, ne v novém okně, a program má jen jedno okno. Zavření okna se na neuložené změny ptá po dokumentech a umí je uložit; dialog Windows „Zavřít bez uložení“ zůstal jen pro zavření během delší práce. Podrobnosti v [015](015-zalozky.md).

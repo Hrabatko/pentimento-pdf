@@ -203,12 +203,20 @@ export const CS = {
 	"load.readFailed":
 		"„{file}“: Soubor se nepodařilo načíst z disku. Zkontrolujte, že existuje a není otevřený jinde.",
 	"load.unknown": "„{file}“: Soubor se nepodařilo otevřít.",
-	"load.multipleFiles.one":
-		"Přetažen {count} soubor; otevírá se jen první. Aplikace zobrazuje vždy jeden dokument.",
-	"load.multipleFiles.few":
-		"Přetaženy {count} soubory; otevírá se jen první. Aplikace zobrazuje vždy jeden dokument.",
-	"load.multipleFiles.other":
-		"Přetaženo {count} souborů; otevírá se jen první. Aplikace zobrazuje vždy jeden dokument.",
+
+	// Záložky (015)
+	"tabs.label": "Otevřené dokumenty",
+	"tabs.close": "Zavřít {file}",
+	"tabs.close.title": "Zavřít (Ctrl+W)",
+	"tabs.limit":
+		"Otevřít jde nejvýš {count} dokumentů najednou. Nejdřív nějaký zavřete.",
+	"tabs.notOpened": "Neotevřelo se: {files}.",
+	"tabs.busy":
+		"Program teď pracuje s tímto dokumentem. Počkejte, až skončí, nebo práci zrušte.",
+	"tabs.opensLater": "Další soubor se otevře, až tahle práce skončí.",
+	"tabs.target.title": "Soubor je otevřený v jiné záložce",
+	"tabs.target.open":
+		"„{file}“ je otevřený v jiné záložce. Uložte dokument pod jiným názvem, nebo nejdřív zavřete tu záložku.",
 
 	// Úpravy a ukládání
 	"edit.allPages":

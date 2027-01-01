@@ -10,7 +10,7 @@ import {
 	setNextOpen,
 	setNextSave,
 } from "../e2e/fs-mock.ts";
-import { pageFacts } from "../e2e/pdf-inspect.ts";
+import { numberedPdf, pageFacts } from "../e2e/pdf-inspect.ts";
 import type { ErrorWatch } from "./error-watch.ts";
 import type { Random } from "./random.ts";
 import { writtenTightly } from "./sound-content.ts";
@@ -39,6 +39,9 @@ import {
 import { expectSameInWindows } from "./windows-reader.ts";
 
 const FILE = "prochazka.pdf";
+/** Another document the walk visits in its own tab (015). */
+const OTHER = "vedlejsi.pdf";
+const OTHER_PAGES = 3;
 /** The name of the signature prepared for the walk (012). */
 const SIGNATURE = "Podpis zkouška";
 /** Passwords the walk sets (005); with diacritics too. */
@@ -240,6 +243,8 @@ export class Walk {
 	/** The state with a text running off the page; the walk always leaves it. */
 	#cutOff: ModelPages | null = null;
 	#fitsWidth = true;
+	/** How many quarters the first page of the other document is turned (015). */
+	#otherTurns = 0;
 	readonly #withScan: boolean;
 	readonly #steps: readonly Step[];
 
@@ -351,7 +356,16 @@ export class Walk {
 			const index = this.#random.whole(0, Math.min(2, count - 1));
 			return page.locator(`.thumb[data-index="${index}"]`).click();
 		};
+		await this.#openOther();
+		await page.locator(`.tab-name[title="${FILE}"]`).click();
 		const actions: ReadonlyArray<readonly [string, () => Promise<void>]> = [
+			[
+				"jiná záložka a zpět",
+				async () => {
+					await keyboard.press("Control+Tab");
+					await keyboard.press("Control+Shift+Tab");
+				},
+			],
 			["vybrat náhled", thumb],
 			["vybrat náhled", thumb],
 			["otočit", click("#rotate-right")],
@@ -1603,10 +1617,19 @@ export class Walk {
 				},
 			},
 			{
+				name: "jiná záložka",
+				weight: 4,
+				run: () => this.#visitOther(),
+			},
+			{
 				name: "uložit a znovu otevřít",
 				weight: 2,
 				run: async () => {
 					await this.#saveAndCheck();
+					await page.keyboard.press("Control+W");
+					await expect(page.locator(`.tab-name[title="${FILE}"]`)).toHaveCount(
+						0,
+					);
 					await this.#openFile();
 					// After opening, signatures are part of the page (012).
 					this.#model = new DocumentModel(
@@ -1637,6 +1660,86 @@ export class Walk {
 		await expect(this.#page.locator("#undo-button")).toBeDisabled();
 		this.#editing = false;
 		this.#fitsWidth = true;
+	}
+
+	async #openOther(): Promise<void> {
+		const page = this.#page;
+		await seedFile(page, OTHER, await numberedPdf(OTHER_PAGES));
+		await setNextOpen(page, [OTHER]);
+		await page.locator("#open-button").click();
+		await expect(page).toHaveTitle(`${OTHER} – Pentimento PDF`);
+		await expect(page.locator(".thumb")).toHaveCount(OTHER_PAGES);
+		this.#otherTurns = 0;
+	}
+
+	/**
+	 * Goes to another document and back (015): each of them has to stay as it
+	 * was left. The check of the walk after the step looks at the main one.
+	 */
+	async #visitOther(): Promise<string> {
+		const page = this.#page;
+		const { keyboard } = page;
+		const tab = (name: string) => page.locator(`.tab-name[title="${name}"]`);
+		const done: string[] = [];
+		const viewer = page.locator("#viewer-container");
+		const place = () => viewer.evaluate((each) => each.scrollTop);
+		const before = await place();
+		if ((await tab(OTHER).count()) === 0) {
+			await this.#openOther();
+			done.push("otevřít");
+		} else if (this.#random.pick([true, false])) {
+			await keyboard.press("Control+Tab");
+		} else {
+			await tab(OTHER).click();
+		}
+		const isDirty = () => this.#otherTurns > 0;
+		const title = () => `${isDirty() ? "*" : ""}${OTHER} – Pentimento PDF`;
+		const ratio = () =>
+			page
+				.locator("#viewer .page")
+				.first()
+				.evaluate((each) => each.clientHeight / each.clientWidth);
+		const expectTurned = () =>
+			expect
+				.poll(async () => (await ratio()) > 1)
+				.toBe(this.#otherTurns % 2 === 0);
+		await expect(page).toHaveTitle(title());
+		await expect(page.locator(".thumb")).toHaveCount(OTHER_PAGES);
+		await expectTurned();
+		if (this.#random.pick([true, false])) {
+			await page.locator('.thumb[data-index="0"]').click();
+			await page.locator("#rotate-right").click();
+			this.#otherTurns++;
+			await expect(page).toHaveTitle(title());
+			await expectTurned();
+			done.push("otočit");
+		}
+		if (this.#random.pick([true, false, false])) {
+			// From the other one or from the main one; the user ends in the main one.
+			if (this.#random.pick([true, false])) {
+				await tab(FILE).click();
+				await page
+					.locator(".tab", { has: tab(OTHER) })
+					.locator(".tab-close")
+					.click();
+			} else {
+				await keyboard.press("Control+W");
+			}
+			if (isDirty()) {
+				await expect(page.locator("#choice-text")).toContainText(OTHER);
+				// Save, Don't save, Cancel: in any language.
+				await page.locator("#choice-buttons button").nth(1).click();
+			}
+			await expect(tab(OTHER)).toHaveCount(0);
+			done.push("zavřít");
+		} else if (this.#random.pick([true, false])) {
+			await keyboard.press("Control+Shift+Tab");
+		} else {
+			await tab(FILE).click();
+		}
+		await expect(page).toHaveTitle(new RegExp(`^\\*?${FILE} `));
+		expect(await place(), "místo v dokumentu po návratu").toBe(before);
+		return done.join(", ");
 	}
 
 	/** A signature ready in the app's storage, as if added earlier (012). */

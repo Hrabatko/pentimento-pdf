@@ -25,6 +25,7 @@ interface Bridge {
 	writeInto(token: string, name: string, bytes: Uint8Array): Promise<unknown>;
 	dropped(file: File): Promise<unknown>;
 	launched(): Promise<unknown>;
+	onMoreLaunched(run: () => void): void;
 	dialogLanguage(language: string): Promise<unknown>;
 }
 
@@ -41,6 +42,7 @@ const BRIDGE_METHODS = [
 	"writeInto",
 	"dropped",
 	"launched",
+	"onMoreLaunched",
 	"dialogLanguage",
 ] as const;
 
@@ -291,12 +293,12 @@ export function createProgramFiles(bridge: Bridge): Files {
 			);
 		},
 		onLaunchedFiles(open) {
-			void bridge.launched().then(async (value) => {
-				const launched = openedList(value, "soubory z Průzkumníku");
-				if (launched.length > 0) {
-					await open(launched);
-				}
-			});
+			const openThem = (): void =>
+				void open(async () =>
+					openedList(await bridge.launched(), "soubory z Průzkumníku"),
+				);
+			bridge.onMoreLaunched(openThem);
+			openThem();
 		},
 		setDialogLanguage(language) {
 			bridge.dialogLanguage(language).catch((error: unknown) => {

@@ -18,7 +18,8 @@ import {
 } from "../core/images/image-pages.ts";
 import { loadErrorMessage } from "../core/load-error.ts";
 import type { InsertPosition } from "../core/page-order.ts";
-import { element, showAndWait } from "./dialogs.ts";
+import { showAndWait } from "./dialogs.ts";
+import { element } from "./elements.ts";
 import { tr } from "./i18n.ts";
 
 export interface ImageOptions {

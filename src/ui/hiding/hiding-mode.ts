@@ -38,10 +38,10 @@ import { describePages } from "../../core/page-order.ts";
 import type { Box } from "../../core/text/geometry.ts";
 import { copyToClipboard } from "../clipboard.ts";
 import { choose, showProgress } from "../dialogs.ts";
-import type { CurrentDocument } from "../editor.ts";
+import type { CurrentDocument } from "../editing/editing-context.ts";
 import { loadFallbackFont } from "../fallback-fonts.ts";
 import { files } from "../files/index.ts";
-import { pickCopyTarget } from "../files/pick-copy.ts";
+import { type PickTarget, pickCopyTarget } from "../files/pick-copy.ts";
 import { currentLanguage, onLanguageChange, tr } from "../i18n.ts";
 import { loadPdf, type PdfView } from "../pdf-view.ts";
 import { AreaTool } from "./area-tool.ts";
@@ -55,8 +55,10 @@ import { confirmCopy } from "./summary-dialog.ts";
 export interface HidingDeps {
 	readonly view: PdfView;
 	readonly container: HTMLElement;
-	/** "⋯ → Hide personal data…" */
-	readonly button: HTMLButtonElement;
+	/** #hiding-panel of the document's own tab (015). */
+	readonly panel: HTMLElement;
+	/** The document has been closed. */
+	readonly closed: AbortSignal;
 	currentBytes(): Uint8Array | null;
 	/** Resolves once the values filled into a form are in the bytes (026). */
 	valuesWritten(): Promise<void>;
@@ -69,6 +71,8 @@ export interface HidingDeps {
 	isEditing(): boolean;
 	/** Recognises the text of the scans (008); the document changes. */
 	recognizeText(): Promise<void>;
+	/** Asks where to save a file. */
+	readonly pickTarget: PickTarget;
 	showMessage(text: Message, kind: "error" | "info"): void;
 }
 
@@ -149,7 +153,7 @@ export class HidingMode {
 					this.#showChange();
 				}
 			};
-		this.#panel = new HidingPanel({
+		this.#panel = new HidingPanel(deps.panel, {
 			add: (kind, text) => void this.#add(kind, text),
 			remove: change((list, id: string) => list.remove(id)),
 			rename: (id, label) => this.#rename(id, label),
@@ -187,17 +191,18 @@ export class HidingMode {
 			copyText: () => void this.#makeCopy("hide.copy"),
 			close: () => void this.#close(),
 		});
-		deps.button.addEventListener("click", () => void this.open());
-		document.addEventListener("pointerdown", ({ clientX: x, clientY: y }) => {
-			if (this.#panel.isOpen) {
-				this.#pressed = { x, y, marked: selectedText(deps.container) };
-			}
-		});
-		document.addEventListener("pointerup", (event) => this.#onPointer(event));
-		window.addEventListener("beforeunload", (event) => {
-			if (this.isUnfinished) {
-				event.preventDefault();
-			}
+		const { closed: signal } = deps;
+		document.addEventListener(
+			"pointerdown",
+			({ clientX: x, clientY: y }) => {
+				if (this.#isShown) {
+					this.#pressed = { x, y, marked: selectedText(deps.container) };
+				}
+			},
+			{ signal },
+		);
+		document.addEventListener("pointerup", (event) => this.#onPointer(event), {
+			signal,
 		});
 		onLanguageChange(() => {
 			if (this.#list !== null) {
@@ -205,7 +210,12 @@ export class HidingMode {
 				this.#showList();
 			}
 			this.#panel.updateTexts();
-		});
+		}, signal);
+	}
+
+	/** The user sees the panel: it is open in the tab that is shown (015). */
+	get #isShown(): boolean {
+		return this.#panel.isOpen && this.#deps.panel.isConnected;
 	}
 
 	/** Closing would lose the work of the user no copy was made of yet. */
@@ -215,12 +225,12 @@ export class HidingMode {
 
 	async open(): Promise<void> {
 		this.#deps.stopEditing();
-		this.#panel.setOpen(true);
+		this.#setPanelOpen(true);
 		this.#panel.focus();
 		await this.#readWhenWritten();
 	}
 
-	/** Another document has been opened. */
+	/** The panel is closed: the list with it. */
 	reset(): void {
 		this.#list = null;
 		this.#listed = null;
@@ -230,7 +240,13 @@ export class HidingMode {
 		this.#copied = 0;
 		this.#areaTool.cancel();
 		this.#marks.clear();
-		this.#panel.setOpen(false);
+		this.#setPanelOpen(false);
+	}
+
+	#setPanelOpen(isOpen: boolean): void {
+		this.#panel.setOpen(isOpen);
+		// Fields of a form can't be filled in beside it.
+		this.#deps.container.classList.toggle("with-hiding-panel", isOpen);
 	}
 
 	/** Another mode is starting: a rectangle isn't being marked any more. */
@@ -440,7 +456,7 @@ export class HidingMode {
 		const { container, view } = this.#deps;
 		const { target } = event;
 		if (
-			!this.#panel.isOpen ||
+			!this.#isShown ||
 			this.#areaTool.isActive ||
 			this.#deps.isEditing() ||
 			event.button !== 0 ||
@@ -588,6 +604,7 @@ export class HidingMode {
 		{ handle }: CurrentDocument,
 	): Promise<boolean> {
 		const target = await pickCopyTarget(
+			this.#deps.pickTarget,
 			suggested,
 			handle,
 			"hide.original.text",

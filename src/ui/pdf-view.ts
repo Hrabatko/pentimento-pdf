@@ -24,6 +24,7 @@ import { pageAtScroll } from "../core/current-page.ts";
 import type { FieldValues } from "../core/forms/field-values.ts";
 import type { FormFacts } from "../core/forms/form-facts.ts";
 import { classifyLoadError, type LoadErrorKind } from "../core/load-error.ts";
+import { fail, ok, type Result } from "../core/result.ts";
 import { clampZoom } from "../core/zoom.ts";
 import { prepareValues } from "./annotation-data.ts";
 import { setCaptions, startWith } from "./forms/filled-fields.ts";
@@ -35,10 +36,29 @@ GlobalWorkerOptions.workerSrc = workerUrl;
 // never from the internet.
 const ASSETS = `${import.meta.env.BASE_URL}pdfjs/`;
 
-export type OpenResult =
-	| { ok: true; pageCount: number; password?: string }
-	| { ok: false; reason: "cancelled" }
-	| { ok: false; reason: "error"; kind: LoadErrorKind };
+/** A document read by pdf.js, not shown yet. */
+export interface LoadedPdf {
+	readonly task: PDFDocumentLoadingTask;
+	readonly document: PDFDocumentProxy;
+	/** The one the user typed; null = none was needed. */
+	readonly password: string | null;
+}
+
+/** null = the user cancelled the password. */
+export type LoadResult = Result<LoadedPdf | null, LoadErrorKind>;
+
+/** Where the view stays after an edit of the document. */
+export interface KeptView {
+	readonly page: number;
+	/**
+	 * At exactly the same place of the page (text edit, Undo/Redo) if the page
+	 * count didn't change; otherwise at the top of the page.
+	 */
+	readonly samePlace: boolean;
+	/** Filled into the `form`, but not in the data yet (026). */
+	readonly values: FieldValues;
+	readonly form: FormFacts;
+}
 
 /** Asks the user for a password; `null` means cancelled. */
 export type PasswordPrompt = (incorrect: boolean) => Promise<string | null>;
@@ -108,6 +128,21 @@ const canBeReset = (pageView: unknown): pageView is ResettablePage =>
 	"reset" in pageView &&
 	typeof pageView.reset === "function";
 
+/** A pdf.js page view it keeps drawn. */
+interface DrawnPage {
+	/** Number of the page. */
+	readonly id: number;
+	destroy(): void;
+}
+
+const isDrawnPage = (pageView: unknown): pageView is DrawnPage =>
+	typeof pageView === "object" &&
+	pageView !== null &&
+	"id" in pageView &&
+	typeof pageView.id === "number" &&
+	"destroy" in pageView &&
+	typeof pageView.destroy === "function";
+
 /** View place: a page and the page point (PDF) at the top left corner of the window. */
 interface ViewPlace {
 	readonly pageNumber: number;
@@ -161,6 +196,35 @@ export function loadPdf(data: Uint8Array): PDFDocumentLoadingTask {
 	});
 }
 
+/** Reads a document the user is opening; asks for its password. */
+export async function loadWithPassword(
+	data: Uint8Array,
+	askPassword: PasswordPrompt,
+): Promise<LoadResult> {
+	const task = loadPdf(data);
+	let cancelled = false;
+	let used: string | null = null;
+	task.onPassword = (update: (password: string) => void, reason: number) => {
+		const incorrect = reason === PasswordResponses.INCORRECT_PASSWORD;
+		void askPassword(incorrect).then((password) => {
+			if (password === null) {
+				cancelled = true;
+				void task.destroy();
+			} else {
+				used = password;
+				update(password);
+			}
+		});
+	};
+	try {
+		return ok({ task, document: await task.promise, password: used });
+	} catch (error) {
+		await task.destroy();
+		return cancelled ? ok(null) : fail(classifyLoadError(errorName(error)));
+	}
+}
+
+/** Shows one document; every tab has its own view (015). */
 export class PdfView {
 	private readonly eventBus = new EventBus();
 	private readonly linkService: PDFLinkService;
@@ -225,10 +289,12 @@ export class PdfView {
 	private readonly viewerElement: HTMLDivElement;
 	private readonly callbacks: PdfViewCallbacks;
 
+	/** `closed` = the document has been closed: its memory is released. */
 	constructor(
 		container: HTMLDivElement,
 		viewerElement: HTMLDivElement,
 		callbacks: PdfViewCallbacks,
+		closed: AbortSignal,
 	) {
 		this.callbacks = callbacks;
 		this.viewerElement = viewerElement;
@@ -263,7 +329,8 @@ export class PdfView {
 		});
 		this.linkService.setViewer(this.viewer);
 		this.listen();
-		this.refitOnResize(container);
+		this.refitOnResize(container, closed);
+		closed.addEventListener("abort", () => void this.release());
 		for (const type of ["wheel", "keydown", "pointerdown", "touchstart"]) {
 			container.addEventListener(type, () => {
 				this.movedByUser = true;
@@ -278,15 +345,28 @@ export class PdfView {
 	 * after an edit (bug from the manual test 2026-11-12). A fixed percentage
 	 * (e.g. 150 %) doesn't change.
 	 */
-	private refitOnResize(container: HTMLElement): void {
+	private refitOnResize(container: HTMLElement, closed: AbortSignal): void {
 		let pending = false;
-		new ResizeObserver(() => {
+		/** What the view has been fitted to. */
+		let fitted = "";
+		const observer = new ResizeObserver(() => {
 			if (pending) {
 				return;
 			}
 			pending = true;
 			requestAnimationFrame(() => {
 				pending = false;
+				if (container.clientWidth === 0) {
+					// Another tab is shown now (015).
+					return;
+				}
+				const size = `${container.clientWidth}×${container.clientHeight}`;
+				if (size === fitted) {
+					// The tab is shown again and the window has the same size: fitting
+					// could choose another page than the user did (random walk 359993007).
+					return;
+				}
+				fitted = size;
 				const value = this.scaleMode;
 				if (this.document !== null && isPreset(value)) {
 					this.applyScale(value);
@@ -301,7 +381,18 @@ export class PdfView {
 					this.showPage(this.pageByScroll());
 				}
 			});
-		}).observe(container);
+		});
+		observer.observe(container);
+		closed.addEventListener("abort", () => observer.disconnect());
+	}
+
+	private async release(): Promise<void> {
+		const { loadingTask } = this;
+		this.loadingTask = null;
+		this.document = null;
+		this.viewer.setDocument(null);
+		this.linkService.setDocument(null);
+		await loadingTask?.destroy();
 	}
 
 	/** Applies a zoom mode or a fixed number. */
@@ -518,60 +609,33 @@ export class PdfView {
 		return null;
 	}
 
+	/** Shows a document just opened, from its first page. */
+	show({ task, document }: LoadedPdf): Promise<void> {
+		return this.use(task, document, null);
+	}
+
 	/**
-	 * Opens a document. The old document stays shown until the new one loads
-	 * successfully; on error or cancel nothing changes.
-	 * `keepView` = after an edit stay on the given page with the same zoom.
-	 * `samePlace` = additionally at exactly the same place of the page (text
-	 * edit, Undo/Redo) if the page count didn't change; otherwise at the top of
-	 * the page.
-	 * `values` = filled into its `form`, but not in the data yet (026).
+	 * Shows the document after an edit, on the given page with the same zoom.
+	 * The state before stays shown until the new one is read; false = it can't
+	 * be and nothing changes.
 	 */
-	async open(
-		data: Uint8Array,
-		askPassword: PasswordPrompt,
-		keepView?: {
-			page: number;
-			samePlace?: boolean;
-			values: FieldValues;
-			form: FormFacts;
-		},
-	): Promise<OpenResult> {
-		const task = loadPdf(data);
-		let cancelled = false;
-		let usedPassword: string | undefined;
-		task.onPassword = (update: (password: string) => void, reason: number) => {
-			const incorrect = reason === PasswordResponses.INCORRECT_PASSWORD;
-			void askPassword(incorrect).then((password) => {
-				if (password === null) {
-					cancelled = true;
-					void task.destroy();
-				} else {
-					usedPassword = password;
-					update(password);
-				}
-			});
-		};
-
-		let document: PDFDocumentProxy;
-		try {
-			document = await task.promise;
-		} catch (error) {
-			await task.destroy();
-			if (cancelled) {
-				return { ok: false, reason: "cancelled" };
-			}
-			return {
-				ok: false,
-				reason: "error",
-				kind: classifyLoadError(errorName(error)),
-			};
+	async reload(data: Uint8Array, keepView: KeptView): Promise<boolean> {
+		const loaded = await loadWithPassword(data, () => Promise.resolve(null));
+		if (!loaded.ok || loaded.value === null) {
+			return false;
 		}
+		const { task, document } = loaded.value;
+		startWith(document, keepView.values);
+		setCaptions(document, keepView.form.captions);
+		await this.use(task, document, keepView);
+		return true;
+	}
 
-		if (keepView !== undefined) {
-			startWith(document, keepView.values);
-			setCaptions(document, keepView.form.captions);
-		}
+	private async use(
+		task: PDFDocumentLoadingTask,
+		document: PDFDocumentProxy,
+		keepView: KeptView | null,
+	): Promise<void> {
 		// So that the page seen first is drawn only once.
 		const valuesReady = new Set<number>();
 		await prepareFieldValues(document, keepView?.page ?? 1, valuesReady);
@@ -589,7 +653,7 @@ export class PdfView {
 		const samePlace =
 			keepView?.samePlace === true && document.numPages === this.pageCount;
 		this.restoreView =
-			keepView === undefined
+			keepView === null
 				? null
 				: {
 						scaleMode: this.scaleMode,
@@ -618,11 +682,26 @@ export class PdfView {
 		this.linkService.setDocument(document);
 		this.callbacks.onDocumentChange();
 		await previous?.destroy();
-		return {
-			ok: true,
-			pageCount: document.numPages,
-			...(usedPassword === undefined ? {} : { password: usedPassword }),
-		};
+	}
+
+	/**
+	 * Another tab is going to be shown (015): releases the pages drawn around the
+	 * visible ones, as pdf.js does with the pages the user has scrolled away
+	 * from. The visible ones stay, so that the document is back at once.
+	 */
+	left(): void {
+		for (const pageView of this.viewer.getCachedPageViews()) {
+			if (isDrawnPage(pageView) && !this.isPageVisible(pageView.id)) {
+				pageView.destroy();
+			}
+		}
+	}
+
+	/** The tab is shown again (015): draws what isn't drawn. */
+	shownAgain(): void {
+		if (!this.isWithoutPages) {
+			this.viewer.update();
+		}
 	}
 
 	/** Draws a page again: a value of its field has changed (026). */
