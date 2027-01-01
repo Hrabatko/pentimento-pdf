@@ -1394,6 +1394,7 @@ export class Walk {
 						alt ? ".text-paragraph-editor" : ".text-line-editor",
 					);
 					await expect(field).toHaveValue(before);
+					await this.#tryUnwritable(field, after, "Enter");
 					await field.fill(after);
 					await field.press("Enter");
 					this.#model.editPage(index, (item) => ({
@@ -1437,6 +1438,7 @@ export class Walk {
 					await page.mouse.dblclick(place.x, place.y);
 					const field = page.locator(".text-paragraph-editor");
 					await expect(field).toHaveValue(before);
+					await this.#tryUnwritable(field, after, "Control+Enter");
 					await field.fill(after);
 					await field.press("Control+Enter");
 					this.#model.editPage(index, (item) => ({
@@ -1475,6 +1477,11 @@ export class Walk {
 						}
 						await page.keyboard.type(line);
 					}
+					const field = page.locator(".text-add-editor");
+					const typed = lines.join("\n");
+					if (await this.#tryUnwritable(field, typed, "Control+Enter")) {
+						await field.fill(typed);
+					}
 					await page.keyboard.press("Control+Enter");
 					this.#model.editPage(index, (item) => ({
 						...item,
@@ -1510,6 +1517,7 @@ export class Walk {
 					await page.mouse.dblclick(place.x, place.y);
 					const field = page.locator(".text-paragraph-editor");
 					await expect(field).toHaveValue(before.join("\n"));
+					await this.#tryUnwritable(field, after.join("\n"), "Control+Enter");
 					await field.fill(after.join("\n"));
 					await field.press("Control+Enter");
 					// The same text isn't written: nothing is drawn again.
@@ -1756,6 +1764,30 @@ export class Walk {
 		});
 		expect(Math.abs(middle.x - scan.x), "slovo vodorovně").toBeLessThan(0.04);
 		expect(Math.abs(middle.y - scan.y), "slovo svisle").toBeLessThan(0.05);
+	}
+
+	/**
+	 * Now and then the text has a character no font has: the document mustn't
+	 * change and the field comes back with the text (finding Z-062).
+	 */
+	async #tryUnwritable(
+		field: Locator,
+		text: string,
+		confirm: string,
+	): Promise<boolean> {
+		if (this.#random.next() >= 0.15) {
+			return false;
+		}
+		const typed = `${text} ${this.#random.pick(["→", "✓", "😀"])}`;
+		await field.fill(typed);
+		await field.press(confirm);
+		const notice = this.#page
+			.locator("#message:visible")
+			.getByText(/zapsat neumí|can't write these characters/);
+		await expect(notice).toBeVisible();
+		await expect(field).toBeFocused();
+		await expect(field).toHaveValue(typed);
+		return true;
 	}
 
 	/**

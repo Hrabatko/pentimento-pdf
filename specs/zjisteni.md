@@ -64,6 +64,15 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Návrh:** před zápisem ověřit, že náhradní písmo všechny znaky má (formuláře 026 to už dělají), a jinak úpravu nezapsat a říct, který znak chybí. Druhá možnost je přidat písmo se symboly; to je nová závislost a rozhodne o ní vlastník.
 - **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md), [020](020-pridani-textu.md).
 - **Zjištěno:** 2026-12-30 při dodělávání 020, ověřeno pokusem u přidání textu a přepsání řádku; chová se tak i verze v `main`. U odstavce (018) zatím jen podle kódu.
+- **Stav:** opraveno ve větvi `oprava-z062-chybejici-znaky`, čeká na ruční test vlastníka. Popis opravy je v poznámkách [006](006-prepsani-textu.md).
+
+### Z-063 – Šipky, zaškrtnutí a matematické znaky program napsat neumí
+
+- **Dopad:** znaky jako →, ✓, □, ●, ≤, ≥, ≠, ≈ nebo ∞ jdou v textu použít, jen když je má písmo dokumentu. Písma Noto Sans a Noto Serif, která jsou v programu, je nemají, takže program úpravu odmítne a řekne proč (od opravy Z-062). Totéž platí pro vyplňování formulářů (026).
+- **Závažnost:** nízká.
+- **Návrh:** přidat písmo se symboly (třeba Noto Sans Math a Noto Sans Symbols 2, licence OFL-1.1) a brát z něj znaky, které ostatní písma nemají. Je to nová závislost a program o něco naroste; rozhodne vlastník.
+- **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md), [020](020-pridani-textu.md), [026](026-vyplnovani-formularu.md).
+- **Zjištěno:** 2027-01-01 při opravě Z-062, ověřeno v souborech písem.
 
 ## Údržba kódu
 

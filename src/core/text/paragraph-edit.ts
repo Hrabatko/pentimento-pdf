@@ -9,6 +9,12 @@ import { fail, ok, type Result } from "../result.ts";
 import { type PageText, readPageText } from "./content-units.ts";
 import { prepareWrite } from "./content-writer.ts";
 import {
+	charactersOf,
+	codesIn,
+	type MissingCharacters,
+	missingCharactersMessage,
+} from "./font-characters.ts";
+import {
 	type Box,
 	boxAround,
 	invert,
@@ -31,7 +37,7 @@ import type { Glyph, Letters, NamedFont } from "./paragraph-letters.ts";
 import type { ParagraphText, Shape } from "./paragraph-text.ts";
 import { findParagraphs, type Paragraph } from "./paragraphs.ts";
 import { removeOldDescriptions } from "./text-descriptions.ts";
-import { type FallbackFontLoader, hexToBytes } from "./text-edit.ts";
+import type { FallbackFontLoader } from "./text-edit.ts";
 import type { ShowRecord, TextLine } from "./text-lines.ts";
 import type { RowLetter } from "./text-rows.ts";
 
@@ -40,7 +46,8 @@ export type ParagraphEditError =
 	| { kind: "page-not-readable" }
 	/** The paragraph isn't there (the page changed meanwhile). */
 	| { kind: "no-such-paragraph" }
-	| { kind: "paragraph-not-editable"; reason: Message };
+	| { kind: "paragraph-not-editable"; reason: Message }
+	| MissingCharacters;
 
 export interface ReplacedParagraph {
 	readonly bytes: Uint8Array;
@@ -121,6 +128,10 @@ export async function replaceParagraph(
 			subset: true,
 		});
 		letters.addFallback(style, fallbackFont(target.addFont(font.ref), font));
+	}
+	const characters = letters.missingCharacters(words);
+	if (characters.length > 0) {
+		return fail({ kind: "missing-characters", characters });
 	}
 	const rows = text === "" ? [] : layOut(old.text, old.shape, letters, units);
 
@@ -210,12 +221,13 @@ export async function replaceParagraph(
 /** Characters of an embedded fallback font as codes with widths. */
 function fallbackFont(name: string, font: PDFFont): NamedFont {
 	const widths = new Map<number, number>();
+	const { has } = charactersOf(font);
 	return {
 		name,
 		codeLength: 2,
 		width: (code) => widths.get(code) ?? 0,
 		encode: (char) => {
-			const [high, low] = hexToBytes(font.encodeText(char).toString());
+			const [high, low] = has(char) ? codesIn(font, char) : [];
 			if (high === undefined || low === undefined) {
 				return undefined;
 			}
@@ -483,6 +495,8 @@ export function paragraphErrorMessage(error: ParagraphEditError): Message {
 			return message("textEdit.pageNotReadable");
 		case "no-such-paragraph":
 			return message("textEdit.noSuchParagraph");
+		case "missing-characters":
+			return missingCharactersMessage(error.characters);
 		case "load-failed":
 			return message("textEdit.failed");
 	}

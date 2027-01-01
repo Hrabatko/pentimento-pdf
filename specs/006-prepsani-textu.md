@@ -183,3 +183,12 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - **Části řádku s jiným vzhledem** (Z-042): zvlášť se upravují i části s jinou průhledností, barvou obrysu (jen u písma s obrysem) nebo vrstvou a části, které se liší velikostí o víc než 2 %, zúžením o víc než 15 %, rozestupem písmen o víc než 5 % velikosti nebo svislým posunem o víc než 5 % velikosti. Menší rozdíly dělá i Word v běžném řádku. U neviditelného textu a mezer se vzhled neporovnává.
 - **Dvojitý text** (Z-044) se pozná i tehdy, když je každá vrstva rozdělená na jiné kusy; hledá se podle textu a místa, takže stránka s 8 000 stejnými buňkami se přečte asi za 0,1 s místo 0,75 s (Z-046).
 - Testy: `tests/unit/text/line-rewrite.test.ts`, `line-reading.test.ts`, `tests/unit/core/page-layers.test.ts`.
+
+2027-01-01 (oprava Z-062, rozhodnutí vlastníka 2027-01-01 opravit před verzí 1.5.0): znak, který nemá písmo dokumentu ani náhradní Noto (třeba → nebo ✓), se dřív zapsal prázdný a bez upozornění. Platí pro řádek (006), odstavec (018) i přidaný text (020). Volby Claude Code:
+
+- **Dokument se nezmění** a hláška znaky vyjmenuje (nejvýš deset). Stejně to dělá vyplňování formulářů (026).
+- **Pole zůstane otevřené s celým napsaným textem** a první z těch znaků je označený, takže jde rovnou přepsat. Esc úpravu zruší.
+- **Dokud uživatel text neopraví nebo nezruší, nic dalšího se s dokumentem neprovede:** uložení, Zpět, otočení stránky ani otevření jiného souboru. Jinak by se uložil dokument bez textu, který uživatel považuje za napsaný.
+- **Znak, který v řádku nebo slově už byl, zůstane v písmu dokumentu,** i když jiný znak potřebuje náhradní písmo. Dřív se celý řádek (nebo slovo odstavce) zapsal náhradním písmem a „≤“ z něj zmizelo. Řádek se pak při další úpravě nabídne po částech, jako každý řádek s víc písmy; u odstavce se to neprojeví. U přidaného textu (020) program takovou úpravu odmítne.
+- **Neviditelné znaky** (přidávají je telefony a webové stránky) se vynechají a zvláštní mezera se zapíše jako obyčejná; upozornění by u nich jen mátlo.
+- Které znaky písmo má, zjišťuje `src/core/text/font-characters.ts`. Testy: `tests/unit/text/missing-characters.test.ts` (před opravou všechny selhaly), `tests/e2e/missing-characters.spec.ts`; náhodné klikání takový znak občas napíše. Psát tyto znaky by umožnilo až další písmo ([Z-063](zjisteni.md)).

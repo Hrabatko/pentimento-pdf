@@ -156,3 +156,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-30 (příčina hlášení vlastníka, nalezená na jeho dokumentu): v rámečku přidaného textu fungovalo Alt a dvojklik jen přesně na písmenech. Vedle krátkého řádku (třeba města pod delší ulicí) program řekl, že tam žádný text není. Teď se v rámečku vždy otevře řádek, na jehož výšce uživatel klikl. Test: „Alt a dvojklik vedle krátkého řádku…“ v `tests/e2e/add-text.spec.ts` (ve verzi před opravou selhal).
 
 2027-01-01 (potvrzení vlastníka): úprava víceřádkového přidaného textu i oprava Alt a dvojkliku prošly ručním testem. Kritérium je odškrtnuté a specifikace tím má splněná všechna kritéria.
+
+2027-01-01 (oprava Z-062): přidaný text se znakem, který nemá žádné písmo, se nevloží a pole zůstane otevřené s textem i nastaveným formátem; podrobnosti jsou v poznámkách [006](006-prepsani-textu.md).

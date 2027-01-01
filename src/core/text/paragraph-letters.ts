@@ -1,7 +1,9 @@
 // Letters of the new text of a paragraph (018): how each of them is drawn. What
 // the user didn't change keeps its shape, font and distances; new text looks
 // like the text it was written into. A character the document's font lacks
-// takes its whole word to a fallback font, the rest stays in the document's.
+// takes its whole word to a fallback font, the rest stays in the document's;
+// so does a sign in that word the fallback font lacks (≤, →).
+import { substituteFor } from "./font-characters.ts";
 import type { FontInfo, FontStyle } from "./fonts.ts";
 import { type Matrix, multiply } from "./geometry.ts";
 import {
@@ -283,11 +285,30 @@ export class Letters {
 	#lacking(word: readonly Unit[]): Set<Format> {
 		const lacking = new Set<Format>();
 		for (const unit of word) {
-			if (unit.piece === null && this.#find(unit, 0, null) === null) {
+			if (
+				unit.piece === null &&
+				this.#find(unit, 0, null) === null &&
+				substituteFor(unit.text) === null
+			) {
 				lacking.add(unit.format);
 			}
 		}
 		return lacking;
+	}
+
+	/** Characters no font has, each once; the fallback ones are added already. */
+	missingCharacters(words: readonly (readonly Unit[])[]): string[] {
+		const missing = words.flatMap((word) => {
+			const lacking = this.#lacking(word);
+			return word.filter(
+				(unit) =>
+					unit.piece === null &&
+					lacking.has(unit.format) &&
+					this.#find(unit, 0, null) === null &&
+					this.#fallback(unit) === null,
+			);
+		});
+		return [...new Set(missing.map(({ text }) => text))];
 	}
 
 	/** The character in the font of its format, or in another part of it. */
@@ -345,8 +366,8 @@ export class Letters {
 		let last: { readonly piece: PlacedPiece; readonly x: number } | null = null;
 		for (const unit of units) {
 			const { piece, format } = unit;
-			const isLacking = lacking.has(format);
-			if (piece !== null && !isLacking) {
+			const fallback = lacking.has(format) ? this.#fallback(unit) : null;
+			if (piece !== null && fallback === null) {
 				const [first] = piece.letters;
 				if (
 					last !== null &&
@@ -373,10 +394,11 @@ export class Letters {
 				continue;
 			}
 			last = null;
-			const drawn = isLacking
-				? this.#fallback(format, unit.text)
-				: this.#find(unit, near, glyphs.at(-1)?.code ?? null);
-			for (const { font, code } of drawn === null ? [] : [drawn].flat()) {
+			const own =
+				fallback === null
+					? this.#find(unit, near, glyphs.at(-1)?.code ?? null)
+					: null;
+			for (const { font, code } of fallback ?? (own === null ? [] : [own])) {
 				const end = x + this.#advance(format, font, code);
 				glyphs.push({ code, font, format, x, end });
 				x = end;
@@ -392,15 +414,23 @@ export class Letters {
 		};
 	}
 
-	#fallback(
-		{ line }: Format,
-		text: string,
-	): Array<{ readonly font: NamedFont; readonly code: number }> {
+	/** The characters in the fallback font; null = it lacks some of them. */
+	#fallback({
+		format: { line },
+		text,
+	}: Unit): Array<{ readonly font: NamedFont; readonly code: number }> | null {
 		const font = this.#fallbacks.get(styleKey(line.style));
-		return [...text].flatMap((char) => {
+		const drawn: Array<{ readonly font: NamedFont; readonly code: number }> =
+			[];
+		for (const char of text) {
 			const code = font?.encode(char);
-			return font === undefined || code === undefined ? [] : [{ font, code }];
-		});
+			if (font !== undefined && code !== undefined) {
+				drawn.push({ font, code });
+			} else if (substituteFor(char) === null) {
+				return null;
+			}
+		}
+		return drawn;
 	}
 
 	/** Spaces of a gap as characters, so that copying the text finds them. */

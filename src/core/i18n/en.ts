@@ -366,6 +366,8 @@ export const EN: Readonly<Record<MessageKey, string>> = {
 	"textEdit.comment":
 		"This is a comment on the document. It can be edited in Adobe Reader.",
 	"textEdit.failed": "The edit couldn't be made; the document is unchanged.",
+	"textEdit.missingCharacters":
+		"The app can't write these characters into the document: {characters}. Correct the text in the field, or press Esc to cancel the edit.",
 	"textEdit.fallbackFont":
 		"The edited line uses a substitute font (Noto) because the document's font is missing a character. It may look slightly different.",
 	"textEdit.fallbackWords":

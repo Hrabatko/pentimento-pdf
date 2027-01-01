@@ -11,6 +11,7 @@ import {
 	type Operation,
 } from "./content-stream.ts";
 import type { Edit } from "./content-writer.ts";
+import { substituteFor } from "./font-characters.ts";
 import type { FontInfo } from "./fonts.ts";
 import { type Matrix, multiply } from "./geometry.ts";
 import { keptCharacters } from "./text-change.ts";
@@ -25,8 +26,8 @@ import {
 
 export type Records = readonly [ShowRecord, ...ShowRecord[]];
 
-/** The new text: characters in the codes of one font, spaces as shifts. */
-export interface NewText {
+/** A part of the new text: characters in the codes of one font, spaces as shifts. */
+export interface TextPart {
 	/** Name of the font in the page resources. */
 	readonly font: string;
 	readonly items: readonly Operand[];
@@ -79,11 +80,15 @@ export function encodeWithFont(
 ): Uint8Array | null {
 	const codes: number[] = [];
 	for (const char of text) {
-		const code = font.encode(char);
-		if (code === undefined) {
+		const substitute = substituteFor(char);
+		const code =
+			font.encode(char) ??
+			(substitute === " " ? font.encode(substitute) : undefined);
+		if (code !== undefined) {
+			codes.push(code);
+		} else if (substitute !== "") {
 			return null;
 		}
-		codes.push(code);
 	}
 	return codesToBytes(font, codes);
 }
@@ -273,11 +278,18 @@ export function encodeLine(
 			i += piece.text.length;
 			continue;
 		}
+		const typed = String.fromCodePoint(text.codePointAt(i) ?? 0);
+		i += typed.length;
+		const codeOf = (char: string): number | undefined =>
+			ownCode(char, near, beside) ?? font.encode(char);
+		const char =
+			codeOf(typed) === undefined ? (substituteFor(typed) ?? typed) : typed;
+		if (char === "") {
+			continue;
+		}
 		pen.moveTo(nextX());
 		last = null;
-		const char = String.fromCodePoint(text.codePointAt(i) ?? 0);
-		const code: number | undefined =
-			ownCode(char, near, beside) ?? font.encode(char);
+		const code = codeOf(char);
 		if (code !== undefined) {
 			pen.draw(code);
 		} else if (char === " ") {
@@ -286,9 +298,21 @@ export function encodeLine(
 			return null;
 		}
 		beside = char === " " ? null : (code ?? null);
-		i += char.length;
 	}
 	return { items: pen.finish(), advance: pen.x };
+}
+
+/** Where the line has its characters, for those a fallback font lacks. */
+export function ownCharacters(
+	font: FontInfo | null,
+	line: TextLine,
+): (char: string, near: number) => number | undefined {
+	const [first, ...others] = line.records;
+	if (font === null || first === undefined) {
+		return () => undefined;
+	}
+	const ownCode = codeFinder(piecesOf(lettersOf([first, ...others])));
+	return (char, near) => ownCode(char, near, null) ?? font.encode(char);
 }
 
 export const setMatrix = (matrix: Matrix): string =>
@@ -386,33 +410,36 @@ function restorePosition(record: ShowRecord, needed: Needed): string[] {
 
 /**
  * Edits replacing the line's text (and its copies drawn over it) with the new
- * one; null = the text is only removed.
+ * one; no parts = the text is only removed.
  */
 export function rewriteLine(
 	operations: readonly Operation[],
 	line: TextLine,
-	newText: NewText | null,
+	newText: readonly TextPart[],
 ): Edit[] {
 	const layers = [line.records, ...line.copies];
 
 	const write = (records: Records, last: ShowRecord): string[] => {
-		if (newText === null) {
-			return [];
-		}
 		const [first, ...rest] = line.records;
-		if (first === undefined) {
+		if (first === undefined || newText.length === 0) {
 			return [];
 		}
 		const own = drawingState([first, ...rest], line);
 		const state = records[0] === first ? own : copyState(records, own);
 		const { font, size } = state;
-		const other = font !== null && newText.font !== font;
+		let current = font;
+		const change = (to: string | null): string[] => {
+			if (font === null || to === null || to === current) {
+				return [];
+			}
+			current = to;
+			return [setFont(to, size)];
+		};
 		return [
 			...stateChange(last.textState, state),
 			setMatrix(startMatrix(records)),
-			...(other ? [setFont(newText.font, size)] : []),
-			draw(newText.items),
-			...(other ? [setFont(font, size)] : []),
+			...newText.flatMap((part) => [...change(part.font), draw(part.items)]),
+			...change(font),
 			...stateChange(state, last.textState),
 		];
 	};

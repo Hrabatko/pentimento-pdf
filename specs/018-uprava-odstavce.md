@@ -142,3 +142,5 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-30 (rozhodnutí vlastníka): ruční test prošel, specifikace je **hotová** (milník M5) a slučuje se do `main`. Vlastník výslovně neuvedl, jestli test zahrnoval i Adobe Reader a vlastní dokumenty z Wordu; když se u nich něco ukáže, zapíše se do [`zjisteni.md`](zjisteni.md).
 
 - Text přidaný v programu (020) se dál upravuje po řádcích, i když má řádků víc. Kritérium „víceřádkový jako odstavec (po 018)“ v [020](020-pridani-textu.md) tak zůstává otevřené.
+
+2027-01-01 (oprava Z-062): odstavec se znakem, který nemá žádné písmo, se nezapíše a pole zůstane otevřené i s textem; podrobnosti jsou v poznámkách [006](006-prepsani-textu.md).

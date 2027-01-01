@@ -21,6 +21,8 @@ export interface AddTextFieldOptions {
 	/** The clicked point in page coordinates. */
 	readonly at: readonly [number, number];
 	readonly options: FormatOptions;
+	/** What is in the field when it opens. */
+	readonly text: string;
 	/** text = null: cancelled (Esc). */
 	onFinish(text: string | null, format: TextFormat): void;
 }
@@ -164,6 +166,7 @@ export function openAddTextField(field: AddTextFieldOptions): TypingField {
 	input.rows = 1;
 	input.wrap = "off";
 	input.spellcheck = false;
+	input.value = field.text;
 	input.setAttribute("aria-label", tr("addText.input"));
 
 	box.append(bar, input);

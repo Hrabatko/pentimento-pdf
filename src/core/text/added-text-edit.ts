@@ -26,6 +26,7 @@ import {
 	rewrite,
 } from "./added-texts.ts";
 import { readPageText } from "./content-units.ts";
+import { charactersOf, type FontCharacters } from "./font-characters.ts";
 import type { FontInfo } from "./fonts.ts";
 import { invert, multiply, overflow } from "./geometry.ts";
 import { encodeWithFont } from "./line-rewrite.ts";
@@ -65,6 +66,25 @@ function fontFor(
 		}
 	}
 	return null;
+}
+
+/**
+ * Characters of a line that can't be written, when neither a font of the text
+ * nor the fallback one has the whole of it. Those no font has come first:
+ * without them the line may fit into the font it had.
+ */
+function missingIn(
+	line: string,
+	{ fonts }: ReadBlock,
+	fallback: FontCharacters,
+): string[] {
+	const missing = fallback.missing(line);
+	const nowhere = missing.filter((char) =>
+		[...fonts.values()].every(
+			(font) => font === null || encodeWithFont(font, char) === null,
+		),
+	);
+	return nowhere.length > 0 ? nowhere : missing;
 }
 
 /**
@@ -111,7 +131,8 @@ export async function replaceAddedText(
 	const leading = LINE_HEIGHT * size;
 	try {
 		let usedFallbackFont = false;
-		let fallback: LineWriter | null = null;
+		let fallback: (LineWriter & FontCharacters) | null = null;
+		const missing = new Set<string>();
 		const writers = new Map<string, LineWriter>();
 		const written: AddedLine[] = [];
 		for (const [index, text] of lines.entries()) {
@@ -127,14 +148,23 @@ export async function replaceAddedText(
 					const noto = await doc.embedFont(await loadFont(block.font.style), {
 						subset: true,
 					});
-					fallback = embeddedWriter(page, noto, size);
+					fallback = {
+						...embeddedWriter(page, noto, size),
+						...charactersOf(noto),
+					};
 				}
 				writer = fallback;
+				for (const char of missingIn(text, block, fallback)) {
+					missing.add(char);
+				}
 				// A Noto that lacked a character looks the same with it.
 				usedFallbackFont ||= !isNoto(block.font);
 			}
 			const place = multiply([1, 0, 0, 1, 0, -index * leading], space);
 			written.push({ text, matrix: multiply(place, toContent), writer });
+		}
+		if (missing.size > 0) {
+			return fail({ kind: "missing-characters", characters: [...missing] });
 		}
 		const first = marked.operations[marked.begin];
 		const move = marked.operations[marked.begin + 1];
