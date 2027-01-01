@@ -1,6 +1,6 @@
 # 015 – Více dokumentů v záložkách
 
-- **Stav:** pripraveno
+- **Stav:** rozpracovano
 - **Priorita:** P2
 - **Závisí na:** 002 (prohlížení), 003 (ukládání), 014 (program pro Windows, otevírání z Průzkumníku), 017 (neuložené změny)
 
@@ -87,3 +87,12 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - V programu se mění `electron/main.ts`: druhé spuštění (`second-instance`) nepošle soubor do nového okna, ale do naposledy použitého okna. Zavírání okna řeší dotazy po záložkách.
 - Paměť: neaktivní záložka uvolní vykreslené stránky a nechá si jen dokument a náhledy; proto je limit spíš opatrnost, ne nutnost. Doporučení 10: běžný uživatel víc najednou nepotřebuje a velká PDF (stovky MB) mohou zabrat hodně paměti.
 - Odhad: 3–4 dávky — (1) rozdělení na okno a záložku bez viditelné změny, (2) lišta záložek a otevírání, (3) zavírání, klávesy a limit, (4) program (Průzkumník, zavření okna).
+
+2027-01-01 (začátek stavby, Claude Code):
+
+- **Dvě dávky k ručnímu testu** místo čtyř; samotné rozdělení kódu by nebylo co zkoušet:
+  1. rozdělení na okno a záložku, lišta záložek, otevírání (tlačítko, přetažení), přepínání, zavírání záložek, klávesy a limit;
+  2. otevírání z Průzkumníku do záložky, zavření okna s dotazy po záložkách, rychlost přepnutí u 200 stránek, paměť.
+- **Každá záložka má všechno vlastní:** stránky, náhledy, úpravy, rozepsaná pole, podpisy i panel Skrýt citlivé údaje s označenými místy. Společná je jen lišta, nabídky, dialogy a lišta hledání; ukazují vždy aktivní záložku. Neaktivní záložka je z okna vyjmutá.
+- **Přepnutí** nejdřív potvrdí rozepsaný text a počká, až doběhne rozdělaná úprava. Neaktivní záložka se proto nemění.
+- Spolu s tím se dělí `editor.ts` (Z-006).
