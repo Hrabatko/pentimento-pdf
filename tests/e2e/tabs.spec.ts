@@ -475,6 +475,38 @@ test.describe("přepínání (015)", () => {
 		expect(wide).toBeGreaterThan(0);
 	});
 
+	// Random walk 359993007.
+	test("„Celá stránka“ se návratem do záložky nepřepočítá podle jiné stránky", async ({
+		page,
+	}) => {
+		await openSome(page, ["a.pdf", "b.pdf"]);
+		await thumb(page, 1).click();
+		await page.locator("#rotate-right").click();
+		await expect(page).toHaveTitle(/^\*/);
+		// The first page is fitted, the turned second one would be fitted otherwise.
+		await page.locator("#page-input").fill("1");
+		await page.keyboard.press("Enter");
+		await (await fromMenu(page, "Celá stránka")).click();
+		await page.locator("#page-input").fill("2");
+		await page.keyboard.press("Enter");
+		await page.waitForTimeout(500);
+		const state = async () => ({
+			zoom: await zoomPercent(page),
+			page: await page.locator("#page-input").inputValue(),
+			top: await page
+				.locator("#viewer-container")
+				.evaluate((each) => each.scrollTop),
+		});
+		const before = await state();
+		await nameOf(page, "a.pdf").click();
+		await expectShown(page, "a.pdf");
+		await page.waitForTimeout(300);
+		await nameOf(page, "b.pdf").click();
+		await expectShown(page, "b.pdf");
+		await page.waitForTimeout(500);
+		expect(await state()).toEqual(before);
+	});
+
 	test("rozepsaný řádek se přepnutím potvrdí, jako klik mimo pole", async ({
 		page,
 	}) => {

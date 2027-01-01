@@ -127,3 +127,5 @@ Testy, které popisovaly „v okně jeden dokument“ (002, 003, 019, 026, 027),
 - Po projití všech dokumentů zabere okno asi 640 MB místo 1 730 MB. Opakované přepínání paměť trvale nepřidává.
 - Přepnutí trvá kolem 15 ms (limit je 0,5 s), i při zvětšení 800 %.
 - Testy: `tests/program/files.spec.ts`, `tests/program/images.spec.ts` a `tests/e2e/tabs.spec.ts` (rychlost a uvolnění stránek).
+
+2027-01-01 (nález náhodných procházek, opraveno): po návratu do záložky se režim „Celá stránka“ přepočítal, i když se okno nezměnilo. Když uživatel mezitím přešel na stránku jiného rozměru, změnilo se přiblížení i místo. Teď se přepočítá jen po skutečné změně velikosti okna (`src/ui/pdf-view.ts`).

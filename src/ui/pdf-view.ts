@@ -347,6 +347,8 @@ export class PdfView {
 	 */
 	private refitOnResize(container: HTMLElement, closed: AbortSignal): void {
 		let pending = false;
+		/** What the view has been fitted to. */
+		let fitted = "";
 		const observer = new ResizeObserver(() => {
 			if (pending) {
 				return;
@@ -358,6 +360,13 @@ export class PdfView {
 					// Another tab is shown now (015).
 					return;
 				}
+				const size = `${container.clientWidth}×${container.clientHeight}`;
+				if (size === fitted) {
+					// The tab is shown again and the window has the same size: fitting
+					// could choose another page than the user did (random walk 359993007).
+					return;
+				}
+				fitted = size;
 				const value = this.scaleMode;
 				if (this.document !== null && isPreset(value)) {
 					this.applyScale(value);
