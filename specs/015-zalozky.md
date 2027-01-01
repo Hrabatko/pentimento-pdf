@@ -1,6 +1,6 @@
 # 015 – Více dokumentů v záložkách
 
-- **Stav:** rozpracovano
+- **Stav:** hotovo
 - **Priorita:** P2
 - **Závisí na:** 002 (prohlížení), 003 (ukládání), 014 (program pro Windows, otevírání z Průzkumníku), 017 (neuložené změny)
 
@@ -22,38 +22,38 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 ### Lišta záložek
 
-- [ ] Jakmile je otevřený aspoň jeden dokument, nad ním je lišta záložek; každá záložka ukazuje název souboru (dlouhý název zkrácený, celý v nápovědě), u neuložených změn hvězdičku a křížek pro zavření. Aktivní záložka je zřetelně odlišená, ve světlém i tmavém režimu (010). **(A)**
-- [ ] Bez otevřeného dokumentu vypadá okno jako dnes (úvodní obrazovka); lišta záložek není vidět. **(A)**
-- [ ] Když se záložky do šířky okna nevejdou, zúží se; při velmi úzkém okně jde lištou posouvat. Žádná záložka nezmizí. **(A)**
-- [ ] Titulek okna ukazuje název aktivního dokumentu (s hvězdičkou podle 003). Tlačítko Uložit (017) ukazuje stav aktivní záložky. **(A)**
+- [x] Jakmile je otevřený aspoň jeden dokument, nad ním je lišta záložek; každá záložka ukazuje název souboru (dlouhý název zkrácený, celý v nápovědě), u neuložených změn hvězdičku a křížek pro zavření. Aktivní záložka je zřetelně odlišená, ve světlém i tmavém režimu (010). **(A)**
+- [x] Bez otevřeného dokumentu vypadá okno jako dnes (úvodní obrazovka); lišta záložek není vidět. **(A)**
+- [x] Když se záložky do šířky okna nevejdou, zúží se; při velmi úzkém okně jde lištou posouvat. Žádná záložka nezmizí. **(A)**
+- [x] Titulek okna ukazuje název aktivního dokumentu (s hvězdičkou podle 003). Tlačítko Uložit (017) ukazuje stav aktivní záložky. **(A)**
 
 ### Otevírání
 
-- [ ] Otevřít (tlačítko, Ctrl+O) přidá dokument jako novou záložku vpravo a přepne se na ni. **(A)**
-- [ ] Přetažení jednoho nebo víc souborů do okna otevře každý soubor v samostatné záložce (dnes se otevře jen první). Přetažení na Sloučit se nemění (004).
-- [ ] Otevření PDF z Průzkumníku, když program už běží, přidá záložku do naposledy použitého okna a okno přenese do popředí (už ne nové okno).
-- [ ] Když je stejný soubor už otevřený, program se přepne na jeho záložku místo otevření druhé kopie. **(A)**
-- [ ] Soubor chráněný heslem se zeptá na heslo jako dnes (005); zrušení dotazu záložku neotevře.
+- [x] Otevřít (tlačítko, Ctrl+O) přidá dokument jako novou záložku vpravo a přepne se na ni. **(A)**
+- [x] Přetažení jednoho nebo víc souborů do okna otevře každý soubor v samostatné záložce (dnes se otevře jen první). Přetažení na Sloučit se nemění (004).
+- [x] Otevření PDF z Průzkumníku, když program už běží, přidá záložku do naposledy použitého okna a okno přenese do popředí (už ne nové okno).
+- [x] Když je stejný soubor už otevřený, program se přepne na jeho záložku místo otevření druhé kopie. **(A)**
+- [x] Soubor chráněný heslem se zeptá na heslo jako dnes (005); zrušení dotazu záložku neotevře.
 
 ### Přepínání a zavírání
 
-- [ ] Přepnout jde klikem na záložku, Ctrl+Tab (další) a Ctrl+Shift+Tab (předchozí), dokola. **(A)**
-- [ ] Ctrl+W, křížek nebo prostřední tlačítko myši zavře záložku. Má-li neuložené změny, zeptá se Uložit / Neukládat / Zrušit jako dnes při zavření okna. **(A)**
-- [ ] Po zavření záložky se aktivuje záložka vlevo od ní (u první ta vpravo). Po zavření poslední záložky okno zůstane otevřené s úvodní obrazovkou. **(A)**
-- [ ] Po přepnutí se dokument ukáže přesně tak, jak ho uživatel opustil: stejná stránka a místo, přiblížení, výběr stránek, historie Zpět/Znovu, rozepsané hledání. Přepnutí se projeví do 0,5 s i u dokumentu s 200 stránkami.
-- [ ] Zavření okna s víc neuloženými dokumenty se ptá postupně po záložkách (Uložit / Neukládat / Zrušit); Zrušit u kterékoli záložky zavírání okna zastaví a nic dalšího nezavře. **(A)**
-- [ ] Rozepsaná úprava textu nebo odstavce (006, 018) se při přepnutí záložky potvrdí stejně jako klik mimo pole. **(A)**
+- [x] Přepnout jde klikem na záložku, Ctrl+Tab (další) a Ctrl+Shift+Tab (předchozí), dokola. **(A)**
+- [x] Ctrl+W, křížek nebo prostřední tlačítko myši zavře záložku. Má-li neuložené změny, zeptá se Uložit / Neukládat / Zrušit jako dnes při zavření okna. **(A)**
+- [x] Po zavření záložky se aktivuje záložka vlevo od ní (u první ta vpravo). Po zavření poslední záložky okno zůstane otevřené s úvodní obrazovkou. **(A)**
+- [x] Po přepnutí se dokument ukáže přesně tak, jak ho uživatel opustil: stejná stránka a místo, přiblížení, výběr stránek, historie Zpět/Znovu, rozepsané hledání. Přepnutí se projeví do 0,5 s i u dokumentu s 200 stránkami.
+- [x] Zavření okna s víc neuloženými dokumenty se ptá postupně po záložkách (Uložit / Neukládat / Zrušit); Zrušit u kterékoli záložky zavírání okna zastaví a nic dalšího nezavře. **(A)**
+- [x] Rozepsaná úprava textu nebo odstavce (006, 018) se při přepnutí záložky potvrdí stejně jako klik mimo pole. **(A)**
 
 ### Limit
 
-- [ ] Otevřených může být nejvýš 10 dokumentů v okně. Pokus o otevření dalšího nic neotevře a ohlásí, že je otevřeno nejvíc 10 dokumentů a ať uživatel nějaký zavře.
-- [ ] Přetažení víc souborů, než se vejde, otevře soubory do limitu a ohlásí, které se neotevřely.
+- [x] Otevřených může být nejvýš 10 dokumentů v okně. Pokus o otevření dalšího nic neotevře a ohlásí, že je otevřeno nejvíc 10 dokumentů a ať uživatel nějaký zavře.
+- [x] Přetažení víc souborů, než se vejde, otevře soubory do limitu a ohlásí, které se neotevřely.
 
 ### Návaznost
 
-- [ ] Funkce, které pracují se soubory (Uložit, Uložit jako, Rozdělit, Sloučit), pracují s aktivní záložkou; Uložit jako změní název záložky. **(A)**
-- [ ] S jednou záložkou se program chová stejně jako dnes (kromě viditelné lišty); stávající automatické testy dál platí.
-- [ ] Funguje česky i anglicky (011), v programu i ve webové verzi pro vývoj.
+- [x] Funkce, které pracují se soubory (Uložit, Uložit jako, Rozdělit, Sloučit), pracují s aktivní záložkou; Uložit jako změní název záložky. **(A)**
+- [x] S jednou záložkou se program chová stejně jako dnes (kromě viditelné lišty); stávající automatické testy dál platí.
+- [x] Funguje česky i anglicky (011), v programu i ve webové verzi pro vývoj.
 
 ## Mimo rozsah
 
@@ -129,3 +129,5 @@ Testy, které popisovaly „v okně jeden dokument“ (002, 003, 019, 026, 027),
 - Testy: `tests/program/files.spec.ts`, `tests/program/images.spec.ts` a `tests/e2e/tabs.spec.ts` (rychlost a uvolnění stránek).
 
 2027-01-01 (nález náhodných procházek, opraveno): po návratu do záložky se režim „Celá stránka“ přepočítal, i když se okno nezměnilo. Když uživatel mezitím přešel na stránku jiného rozměru, změnilo se přiblížení i místo. Teď se přepočítá jen po skutečné změně velikosti okna (`src/ui/pdf-view.ts`).
+
+2027-01-01 (ruční test vlastníka): dávka 2 (kroky 20–26) prošla; všechna kritéria splněna, stav `hotovo`. Otevření víc souborů z Průzkumníku přes „Otevřít v programu“ (krok 27) se vyzkouší s nainstalovanou další verzí.

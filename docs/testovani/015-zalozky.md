@@ -48,6 +48,7 @@ V Průzkumníku musí být soubory předané zkoušené verzi, ne nainstalované
 
 ## Výsledky
 
-| Datum      | Verze                                     | Výsledek                    |
-| ---------- | ----------------------------------------- | --------------------------- |
-| 2027-01-01 | 1.5.0 (rozpracovaná), větev `015-zalozky` | Kroky 1–19 (dávka 1) prošly |
+| Datum      | Verze                                     | Výsledek                                                                 |
+| ---------- | ----------------------------------------- | ------------------------------------------------------------------------ |
+| 2027-01-01 | 1.5.0 (rozpracovaná), větev `015-zalozky` | Kroky 1–19 (dávka 1) prošly                                              |
+| 2027-01-01 | 1.5.0 (rozpracovaná), větev `015-zalozky` | Kroky 20–26 (dávka 2) prošly; krok 27 čeká na nainstalovanou další verzi |
