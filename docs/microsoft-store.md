@@ -39,14 +39,14 @@ Snímky vytvoří `npm.cmd run store:screenshots` (`scripts/store-screenshots.ts
 | `cs-1-hide-data.png` / `en-1-hide-data.png`     | „Skrýt citlivé údaje“ — smyšlená smlouva s vyznačenými údaji    |
 | `cs-2-hidden-copy.png` / `en-2-hidden-copy.png` | hotová kopie téže smlouvy se štítky místo údajů                 |
 | `cs-3-fill-form.png` / `en-3-fill-form.png`     | vyplněná smyšlená objednávka se součtem, který spočítal program |
-| `cs-4-edit-text.png` / `en-4-edit-text.png`     | režim „Upravit text“ — přepis celkové ceny                      |
+| `cs-4-edit-text.png` / `en-4-edit-text.png`     | „Upravit text“ — přepis celého odstavce                         |
 | `cs-5-add-text.png` / `en-5-add-text.png`       | „Přidat text“ — jméno vepsané do řádku formuláře                |
 | `cs-6-images.png` / `en-6-images.png`           | PDF z obrázků — tři vyfocené účtenky (smyšlené)                 |
 | `cs-7-viewing.png` / `en-7-viewing.png`         | otevřený dokument s náhledy stránek                             |
 | `cs-8-split.png` / `en-8-split.png`             | dialog „Rozdělit dokument“                                      |
 | `cs-9-dark.png` / `en-9-dark.png`               | tmavý režim                                                     |
 
-Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí). U příští verze stačí příkaz spustit znovu. Pořadí a texty se skrytím údajů na prvním místě jsou od 2026-12-27 (dřív byl první přepis textu); vyplněný formulář je třetí od verze 1.4.0 (Store dovolí nejvýš 10 snímků na jazyk).
+Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí). U příští verze stačí příkaz spustit znovu. Pořadí a texty se skrytím údajů na prvním místě jsou od 2026-12-27 (dřív byl první přepis textu); vyplněný formulář je třetí od verze 1.4.0 a přepis textu ukazuje celý odstavec od verze 1.5.0 (Store dovolí nejvýš 10 snímků na jazyk).
 
 Čtyři z těchto snímků (česky i anglicky) jsou i v README, ve složce `docs/images/` pod jmény bez čísla. Když se vzhled programu znatelně změní, zkopírovat je tam znovu. Jiné obrázky kontrola před zveřejněním (`scripts/public-check.ts`) nepustí.
 
@@ -62,7 +62,7 @@ Skryjte citlivé údaje, než PDF pošlete dál nebo dáte AI. Přepište text, 
 > Chcete dát smlouvu umělé inteligenci nebo ji poslat dál, ale bez jmen, rodných čísel a účtů? Nebo jen opravit chybu v hotovém PDF? Pentimento PDF je bezplatný program na úpravy PDF, které bezplatný Adobe Reader neumí. Pracuje úplně offline: nic neodesílá, nesbírá žádná data a vaše dokumenty nikdy neopustí počítač. Skripty uvnitř dokumentů kvůli bezpečnosti záměrně nespouští.
 >
 > • Skrytí citlivých údajů (anonymizace, začernění): uloží kopii, ve které jsou místo jmen, čísel účtů, telefonů a dalších údajů štítky, třeba [JMÉNO 1]. Text zůstane srozumitelný i pro AI a jde se štítky rovnou zkopírovat. Rodná čísla, IČO, účty, telefony a e-maily navrhne program, ostatní označíte vy; podpis, logo nebo část skenu začerníte obdélníkem. Program nemusí najít všechno, kopii si před předáním projděte.
-> • Přepsání existujícího textu po řádcích — starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou.
+> • Přepsání existujícího textu, celých odstavců i jednotlivých řádků: starý text se opravdu odstraní a nový se zapíše stejným písmem, velikostí a barvou. Odstavec se sám přelije do řádků.
 > • Vyplnění formulářů: klikněte do pole a pište, zaškrtněte políčko nebo vyberte ze seznamu. Součty a další běžné výpočty spočítá program sám. Hotový formulář uložíte i jako uzamčenou kopii bez polí.
 > • Doplnění nového textu: vepište jméno, adresu nebo datum i tam, kde formulář vyplňovací pole nemá. Zvolíte písmo, velikost i barvu a text můžete přesunout nebo smazat.
 > • PDF z obrázků: z fotek a skenů (JPG, PNG) vznikne nové PDF, nebo je vložíte do otevřeného dokumentu. Velké fotky se zmenší.
@@ -92,6 +92,8 @@ Skryjte citlivé údaje, než PDF pošlete dál nebo dáte AI. Přepište text, 
 - Úplně offline, bez účtů a telemetrie
 
 **Klíčová slova** (nejvýš 7, každé do 30 znaků): upravit PDF, přepsat text v PDF, začernit PDF, anonymizace PDF, skrýt osobní údaje, vyplnit PDF, sloučit PDF
+
+**Novinky ve verzi 1.5.0:** Dvojklikem teď přepíšete celý odstavec, ne jen řádek: text se při psaní sám zalamuje a po potvrzení se přelije do řádků se stejným písmem a zarovnáním. Slova, kterých se změna netýká, si nechají svůj vzhled, třeba tučné písmo. Jeden řádek upravíte jako dosud, jen s klávesou Alt. I přidaný text s více řádky se upraví celý najednou. Když program některý znak zapsat neumí, řekne který a napsaný text nechá v poli k opravě; dřív se takový znak zapsal prázdný. Bezpečnostní opravy zabudovaného prohlížeče a další drobné opravy.
 
 **Novinky ve verzi 1.4.0:** Formuláře vyplníte přímo v programu: klikněte do pole a pište, zaškrtněte políčko nebo vyberte ze seznamu. Součty a další běžné výpočty spočítá program sám, klávesa Tab přejde na další pole a hotový formulář uložíte i jako uzamčenou kopii, ve které jsou údaje běžný text. Skripty uvnitř dokumentů program kvůli bezpečnosti nikdy nespouští; když je formulář potřebuje, řekne to. Panel „Skrýt citlivé údaje“ je přehlednější: každý údaj má jeden řádek s ikonou, barvou podle druhu a počtem míst. Bezpečnostní opravy zabudovaného prohlížeče. Opraveno: skrývání údajů nevidělo vyplněné hodnoty některých formulářů.
 
@@ -129,7 +131,7 @@ Hide personal data before you share a PDF or give it to an AI. Rewrite text, fil
 > Want to give a contract to an AI or send it on, but without names, phone numbers and accounts? Or just fix a mistake in a finished PDF? Pentimento PDF is a free program for the PDF edits that the free Adobe Reader can't do. It works completely offline: it sends nothing, collects no data, and your documents never leave your computer. For your security it deliberately never runs scripts inside documents.
 >
 > • Hide personal data (redact, anonymize): saves a copy with labels instead of names, account numbers, phone numbers and other data, for example [NAME 1]. The text still makes sense, also to an AI, and can be copied with the labels right away. The program suggests birth numbers, company IDs, accounts, phone numbers and emails, you mark the rest; a signature, a logo or part of a scan can be blacked out with a rectangle. The program may not find everything, so check the copy before you hand it over.
-> • Rewrite existing text line by line — the old text is really removed and the new one is written in the same font, size and colour.
+> • Rewrite existing text, whole paragraphs and single lines: the old text is really removed and the new one is written in the same font, size and colour. A paragraph flows into rows by itself.
 > • Fill in forms: click a field and type, tick a box or choose from a list. Totals and other usual calculations are done by the program itself. A finished form can also be saved as a locked copy without fields.
 > • Add new text: write your name, address or date also where a form has no fields. Choose the font, size and colour, and move or delete the text.
 > • Images to PDF: turn photos and scans (JPG, PNG) into a new PDF, or insert them into an open document. Large photos are scaled down.
@@ -159,6 +161,8 @@ Hide personal data before you share a PDF or give it to an AI. Rewrite text, fil
 - Fully offline, no accounts, no telemetry
 
 **Keywords:** edit PDF text, redact PDF, anonymize PDF, hide personal data, offline PDF editor, fill PDF, merge PDF
+
+**What's new in 1.5.0:** A double-click now edits a whole paragraph, not just a line: the text wraps by itself while you type, and after confirming it flows into rows with the same font and alignment. Words the change doesn't concern keep their look, for example bold. A single line can be edited as before, now with the Alt key. An added text with more lines is edited whole, too. When the program can't write a character, it says which one and leaves the typed text in the field to be corrected; before, such a character was written empty. Security fixes for the built-in browser and other small fixes.
 
 **What's new in 1.4.0:** Fill in forms right in the program: click a field and type, tick a box or choose from a list. Totals and other usual calculations are done by the program itself, the Tab key goes to the next field, and a finished form can also be saved as a locked copy, where the data are ordinary text. For your security the program never runs scripts inside documents; when a form needs them, it tells you. The “Hide personal data” panel is clearer: every item has one row with an icon, a colour by its kind and the number of places. Security fixes for the built-in browser. Fixed: hiding personal data didn't see the filled-in values of some forms.
 

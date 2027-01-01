@@ -4,6 +4,10 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.5.0 – Editing a whole paragraph (M5)
+
 - A double-click in the "Edit text" mode edits the whole paragraph, not just a line: the text wraps by itself while you type, and after confirming (Ctrl+Enter or a click elsewhere) it flows into rows with the same font, alignment and indent. Words the change doesn't concern keep their look, for example bold.
 - Alt and a double-click edit just one line, as before. Headings, addresses and table cells are still edited line by line.
 - When a paragraph grows over the text or picture below it or over the edge of the page, the program tells you; what is below doesn't move.
@@ -16,6 +20,7 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 - After a line is edited, the words the change doesn't concern keep exactly their look: small capitals, shapes of digits, distances of letters and the spaces of a justified line.
 - Fixed: a line with a separate space of another size before it got larger or smaller after an edit.
 - Fixed: a page with thousands of pieces of text of zero size delayed text editing by several seconds.
+- The program runs on Electron 45.8.3 with more security fixes for the built-in browser.
 
 ### 1.4.0 – Filling in forms, a clearer way to hide data and security fixes (M22, M23)
 

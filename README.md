@@ -12,7 +12,7 @@ A free Windows program for the PDF edits that the free Adobe Reader can't do: hi
 | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | ![An agreement with marked data and the Hide personal data panel with a list](docs/images/en-hide-data.png) | ![A copy of the agreement with labels such as NAME 1 instead of names, numbers and contacts](docs/images/en-hidden-copy.png) |
 | **Rewrite text right in the PDF**                                                                           | **Turn photos into a PDF**                                                                                                   |
-| ![A quote with its total price being rewritten](docs/images/en-edit-text.png)                               | ![A PDF made from three photographed receipts](docs/images/en-images.png)                                                    |
+| ![A quote with a whole paragraph being rewritten](docs/images/en-edit-text.png)                             | ![A PDF made from three photographed receipts](docs/images/en-images.png)                                                    |
 
 The documents in the pictures are made up.
 
