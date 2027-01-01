@@ -36,7 +36,7 @@ Přesné verze včetně nepřímých závislostí drží `package-lock.json`.
 - V `package.json` je oddíl `overrides`: `electron-builder` 26 si sám bere `tar` 7 a starší `semver` se známými chybami, proto se mu vnucuje `tar` 8.1.8 a `semver` 7.8.6. Ověřeno sestavením MSI i balíčku pro Store s prázdnou mezipamětí nástrojů. Až je bude `electron-builder` používat sám, oddíl se smaže.
 - **Zbývá:** střední chyby v `minimatch` (součást `electron-builder`; zpracovává jen naše vlastní nastavení, do programu nejde). `typescript` zůstává 7.0.2 (7.1.2 byla venku 11 dní), `@tabler/icons` 3.55.0 (jen obrázky).
 
-**Údržba 2027-01-01** (souhlas vlastníka 2027-01-01, čeká na ruční test; kontrola před vydáním 1.5.0):
+**Údržba 2027-01-01** (souhlas vlastníka 2027-01-01, ruční test vlastníka prošel 2027-01-01; kontrola před vydáním 1.5.0):
 
 - `electron` 45.8.3. Chromium 156.0.8078.159 a Node.js 24.24.0 zůstávají, přidává sedm změn převzatých z novějšího Chromia (rozložení stránky, styly, animace a kreslení obrázků; jedna z nich je jen test). Electron je na GitHubu označil štítkem „security“, závažnost ani čísla chyb neuvádí. Cizí PDF se může dotknout nejspíš jen ta o kreslení obrázků. Opravená chyba v `protocol.registerSource()` se programu netýká, tuhle funkci nepoužívá.
 - Výjimka z pravidla dvou týdnů (verze byla venku dva dny): bezpečnostní opravy nemají čekat.
