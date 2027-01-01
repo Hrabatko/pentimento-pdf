@@ -190,4 +190,6 @@ Hide personal data before you share a PDF or give it to an AI. Rewrite text, fil
 
 ## Vysvětlení k oprávnění runFullTrust
 
-> Pentimento PDF is a desktop application built with Electron and packaged as MSIX (desktop bridge). The runFullTrust capability is required for any desktop (Win32) app to run outside the UWP sandbox. The app uses it only to open and save PDF files the user explicitly picks or opens with it. It makes no network connections and collects no data.
+Partner Center na něj upozorňuje u balíčku („We detected the use of one or more restricted capabilities…“). Není to chyba ani zamítnutí a oprávnění se z balíčku neodebírá, program by bez něj nefungoval. Do pole se vejde jen asi 500 znaků. Tento text (437 znaků) je odeslaný od 2027-01-01:
+
+> Pentimento PDF is a desktop (Win32) app built with Electron and packaged as MSIX. Every such app needs runFullTrust to run outside the UWP sandbox; it cannot start without it. The app uses it only to open PDF files and images (JPG, PNG) that the user picks or opens with it, and to save PDF files where the user chooses. It makes no network connections and collects no data. Unchanged since version 1.0.0, already published in the Store.
