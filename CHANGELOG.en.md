@@ -4,6 +4,10 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.6.0 – More documents in tabs (M16)
+
 - One window can have up to 10 documents open in tabs. The Open button, Ctrl+O and dragging add a document as a new tab; several files dragged at once all open, each in its own.
 - A click, Ctrl+Tab and Ctrl+Shift+Tab switch between tabs; the cross, Ctrl+W or the middle mouse button closes them. With unsaved changes the program asks first.
 - When you come back to a document, its place, zoom, selected pages, Undo/Redo history, search and unfinished hiding of data are as you left them.

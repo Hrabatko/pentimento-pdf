@@ -4,6 +4,10 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+Zatím nic.
+
+### 1.6.0 – Více dokumentů v záložkách (M16)
+
 - V jednom okně jde mít otevřených až 10 dokumentů v záložkách. Tlačítko Otevřít, Ctrl+O i přetažení přidají dokument jako novou záložku; víc přetažených souborů se otevře najednou, každý ve své.
 - Mezi záložkami přepíná klik, Ctrl+Tab a Ctrl+Shift+Tab; zavře je křížek, Ctrl+W nebo prostřední tlačítko myši. U neuložených změn se program nejdřív zeptá.
 - Každý dokument si po návratu pamatuje místo, přiblížení, výběr stránek, historii Zpět/Znovu, hledání i rozpracované skrývání údajů.

@@ -26,6 +26,7 @@ The documents in the pictures are made up.
 - **Pages:** rotate, delete, reorder by drag and drop, insert pages from another PDF, extract pages to a new file.
 - **Merge and split** files (after every page, every N pages or by page ranges).
 - **Password:** lock a document with a password (AES-256), change or remove it.
+- **Tabs:** have up to 10 documents open in one window and switch between them; each remembers its place, zoom and Undo/Redo history.
 - **Document properties:** change the title, author and keywords; remove descriptive data, attachments and scripts with one button.
 - **Signature image:** turn a photo of your signature into a signature without the paper background and place it on a page.
 - **Scanned documents:** recognise text (Czech and English, offline) so you can search and copy text in scans.

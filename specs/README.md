@@ -308,3 +308,5 @@ Tisk se v podkladech objevuje málo; lidé ho nejspíš berou jako samozřejmost
 2027-01-01 (rozhodnutí vlastníka): jako další se staví záložky (015, milník M16), ve větvi `015-zalozky`. Spolu s nimi se vyřeší Z-006.
 
 2027-01-01 (rozhodnutí vlastníka): záložky (015, milník M16) jsou ručně ověřené, hotové a v `main`. Spolu s nimi je vyřešené Z-006 (`editor.ts` rozdělený na menší části). Zbývá krok 27 v `docs/testovani/015-zalozky.md`, až bude nainstalovaná další verze. Pořadí dalších funkcí určí vlastník.
+
+2027-01-01 (rozhodnutí vlastníka „Oprav a připrav“): připravuje se verze 1.6.0 se záložkami (015, M16) a opravou Z-059 (hledání po změně dokumentu), ve větvi `priprava-1.6.0`. Knihovny se nemění: kontrola nenašla bezpečnostní chybu v ničem, co je v programu; aktualizace vývojových nástrojů počkají na nejbližší údržbu. Nové funkce (024 a další) až po této verzi.

@@ -42,11 +42,11 @@ Snímky vytvoří `npm.cmd run store:screenshots` (`scripts/store-screenshots.ts
 | `cs-4-edit-text.png` / `en-4-edit-text.png`     | „Upravit text“ — přepis celého odstavce                         |
 | `cs-5-add-text.png` / `en-5-add-text.png`       | „Přidat text“ — jméno vepsané do řádku formuláře                |
 | `cs-6-images.png` / `en-6-images.png`           | PDF z obrázků — tři vyfocené účtenky (smyšlené)                 |
-| `cs-7-viewing.png` / `en-7-viewing.png`         | otevřený dokument s náhledy stránek                             |
+| `cs-7-viewing.png` / `en-7-viewing.png`         | otevřené dokumenty v záložkách a náhledy stránek                |
 | `cs-8-split.png` / `en-8-split.png`             | dialog „Rozdělit dokument“                                      |
 | `cs-9-dark.png` / `en-9-dark.png`               | tmavý režim                                                     |
 
-Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí). U příští verze stačí příkaz spustit znovu. Pořadí a texty se skrytím údajů na prvním místě jsou od 2026-12-27 (dřív byl první přepis textu); vyplněný formulář je třetí od verze 1.4.0 a přepis textu ukazuje celý odstavec od verze 1.5.0 (Store dovolí nejvýš 10 snímků na jazyk).
+Do české verze výpisu nahrát `cs-*`, do anglické `en-*` (v tomto pořadí). U příští verze stačí příkaz spustit znovu. Pořadí a texty se skrytím údajů na prvním místě jsou od 2026-12-27 (dřív byl první přepis textu); vyplněný formulář je třetí od verze 1.4.0 a přepis textu ukazuje celý odstavec od verze 1.5.0; od verze 1.6.0 je na všech snímcích lišta záložek, proto se vyměňují všechny (Store dovolí nejvýš 10 snímků na jazyk).
 
 Čtyři z těchto snímků (česky i anglicky) jsou i v README, ve složce `docs/images/` pod jmény bez čísla. Když se vzhled programu znatelně změní, zkopírovat je tam znovu. Jiné obrázky kontrola před zveřejněním (`scripts/public-check.ts`) nepustí.
 
@@ -72,6 +72,7 @@ Skryjte citlivé údaje, než PDF pošlete dál nebo dáte AI. Přepište text, 
 > • Vlastnosti dokumentu: název, autor a klíčová slova; odstranění skrytých údajů, příloh a skriptů.
 > • Obrázek podpisu: z fotky podpisu připraví podpis bez pozadí papíru a vloží ho na stránku.
 > • Rozpoznání textu ve skenech (čeština, angličtina, bez internetu) pro hledání a kopírování.
+> • Záložky: v jednom okně máte otevřených až 10 dokumentů a přepínáte mezi nimi.
 > • Zpět a Znovu ukážou, kde se co změnilo; světlý i tmavý režim; česky i anglicky.
 >
 > Pentimento PDF je svobodný software pod licencí GNU GPL verze 3 nebo novější; zdrojový kód je na GitHubu. Psaní komentářů, elektronické podpisy certifikátem a formuláře, které umí ukázat jen Adobe Reader (dynamické XFA), zůstávají na Adobe Readeru.
@@ -88,10 +89,13 @@ Skryjte citlivé údaje, než PDF pošlete dál nebo dáte AI. Přepište text, 
 - Heslo k souboru (AES-256)
 - Vlastnosti dokumentu a odstranění skrytých údajů
 - Vložení obrázku podpisu
+- Více dokumentů v záložkách jednoho okna
 - Rozpoznání textu ve skenech (OCR) bez internetu
 - Úplně offline, bez účtů a telemetrie
 
 **Klíčová slova** (nejvýš 7, každé do 30 znaků): upravit PDF, přepsat text v PDF, začernit PDF, anonymizace PDF, skrýt osobní údaje, vyplnit PDF, sloučit PDF
+
+**Novinky ve verzi 1.6.0:** V jednom okně teď máte otevřených až 10 dokumentů v záložkách. Přepínáte mezi nimi klikem nebo Ctrl+Tab a každý si pamatuje místo, přiblížení, hledání i historii Zpět a Znovu. Soubory otevřené z Průzkumníku se přidají jako záložky do okna, které už běží, a soubor, který už otevřený je, se neotevře podruhé. Při zavírání okna se program na neuložené změny zeptá u každého dokumentu zvlášť a rovnou je umí uložit. Opraveno: když dokument změníte při otevřeném hledání, nalezená místa zůstanou zvýrazněná a počet souhlasí.
 
 **Novinky ve verzi 1.5.0:** Dvojklikem teď přepíšete celý odstavec, ne jen řádek: text se při psaní sám zalamuje a po potvrzení se přelije do řádků se stejným písmem a zarovnáním. Slova, kterých se změna netýká, si nechají svůj vzhled, třeba tučné písmo. Jeden řádek upravíte jako dosud, jen s klávesou Alt. I přidaný text s více řádky se upraví celý najednou. Když program některý znak zapsat neumí, řekne který a napsaný text nechá v poli k opravě; dřív se takový znak zapsal prázdný. Bezpečnostní opravy zabudovaného prohlížeče a další drobné opravy.
 
@@ -141,6 +145,7 @@ Hide personal data before you share a PDF or give it to an AI. Rewrite text, fil
 > • Document properties: title, author and keywords; removal of hidden data, attachments and scripts.
 > • Signature image: turns a photo of your signature into a signature without the paper background and places it on a page.
 > • Text recognition in scans (Czech, English, offline) for search and copy.
+> • Tabs: keep up to 10 documents open in one window and switch between them.
 > • Undo and redo show where things changed; light and dark mode; Czech and English.
 >
 > Pentimento PDF is free software under the GNU GPL version 3 or later; the source code is on GitHub. Writing comments, certificate-based digital signatures and forms only Adobe Reader can show (dynamic XFA) remain with Adobe Reader.
@@ -157,10 +162,13 @@ Hide personal data before you share a PDF or give it to an AI. Rewrite text, fil
 - Password protection (AES-256)
 - Document properties and removal of hidden data
 - Place a signature image
+- More documents in tabs of one window
 - Offline text recognition in scans (OCR)
 - Fully offline, no accounts, no telemetry
 
 **Keywords:** edit PDF text, redact PDF, anonymize PDF, hide personal data, offline PDF editor, fill PDF, merge PDF
+
+**What's new in 1.6.0:** One window can now have up to 10 documents open in tabs. Switch between them with a click or Ctrl+Tab; each remembers its place, zoom, search and Undo/Redo history. Files opened from File Explorer are added as tabs to the window that is already running, and a file that is already open isn't opened twice. When you close the window, the program asks about unsaved changes for each document separately and can save them right away. Fixed: when you change a document while searching, the found places stay highlighted and the count is right.
 
 **What's new in 1.5.0:** A double-click now edits a whole paragraph, not just a line: the text wraps by itself while you type, and after confirming it flows into rows with the same font and alignment. Words the change doesn't concern keep their look, for example bold. A single line can be edited as before, now with the Alt key. An added text with more lines is edited whole, too. When the program can't write a character, it says which one and leaves the typed text in the field to be corrected; before, such a character was written empty. Security fixes for the built-in browser and other small fixes.
 

@@ -2,7 +2,7 @@
 // document (a quote from the fictional company Contoso for "Client A", Czech
 // and English) and takes screenshots of the real program with it at 1366×768
 // — hiding personal data (in a made-up agreement) and the finished copy,
-// filling in a form, rewriting text, adding text, images to PDF, viewing,
+// filling in a form, rewriting text, adding text, images to PDF, tabs,
 // splitting, dark mode.
 // The numbers give the order in the Store. No personal data: only placeholder
 // names (CLAUDE.md). Output: release/store/screenshots/.
@@ -586,7 +586,7 @@ async function demoDocument(language: Language): Promise<Uint8Array> {
 	return doc.save();
 }
 
-async function launch(language: Language, file: string) {
+async function launch(language: Language, ...files: readonly string[]) {
 	const userData = await mkdtemp(join(tmpdir(), "pentimento-shots-"));
 	const env: Record<string, string> = {};
 	for (const [key, value] of Object.entries(process.env)) {
@@ -598,7 +598,7 @@ async function launch(language: Language, file: string) {
 	// Without executablePath Playwright uses require("electron"), which
 	// downloads the Electron binary on first use (Electron 45 installs lazily).
 	const app = await electron.launch({
-		args: [".", `--lang=${language}`, file],
+		args: [".", `--lang=${language}`, ...files],
 		cwd: ROOT,
 		env,
 	});
@@ -617,7 +617,11 @@ async function launch(language: Language, file: string) {
 			version.style.visibility = "hidden";
 		}
 	});
-	await page.locator(".page canvas").first().waitFor({ state: "visible" });
+	await page
+		.locator(".page canvas")
+		.filter({ visible: true })
+		.first()
+		.waitFor();
 	await page.waitForTimeout(1500);
 	return { app, page };
 }
@@ -770,6 +774,23 @@ async function formShot(language: Language, folder: string): Promise<void> {
 		.catch(() => undefined);
 }
 
+/** More documents in tabs (015), the quote in front. */
+async function tabsShot(language: Language, folder: string): Promise<void> {
+	const { file, agreement, order } = DEMO[language];
+	// The form was written by formShot, the agreement by hidingShots.
+	const files = [file, agreement.file, order.file];
+	const { app, page } = await launch(
+		language,
+		...files.map((name) => join(folder, name)),
+	);
+	const tabs = page.locator(".tab-name");
+	await tabs.nth(files.length - 1).waitFor();
+	await tabs.first().click();
+	await page.waitForTimeout(1500);
+	await shot(page, language, "7-viewing");
+	await app.close();
+}
+
 /** The copy is written a moment after the dialog closes. */
 async function waitForFile(path: string): Promise<void> {
 	for (let attempt = 0; attempt < 100; attempt++) {
@@ -794,7 +815,6 @@ for (const language of ["cs", "en"] as const) {
 	await writeFile(file, await demoDocument(language));
 
 	const { app, page } = await launch(language, file);
-	await shot(page, language, "7-viewing");
 	await page.getByRole("button", { name: label.editText }).click();
 	await page
 		.locator('.page[data-page-number="1"] .textLayer span')
@@ -859,5 +879,6 @@ for (const language of ["cs", "en"] as const) {
 		.catch(() => undefined);
 	await hidingShots(language, documents);
 	await formShot(language, documents);
+	await tabsShot(language, documents);
 }
 console.log(`Snímky pro Microsoft Store: ${OUT}`);
