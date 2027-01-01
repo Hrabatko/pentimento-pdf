@@ -22,7 +22,8 @@ import { hasPdfSignature } from "../core/pdf-signature.ts";
 import { formatZoom, zoomIn, zoomOut } from "../core/zoom.ts";
 import { setupAboutDialog } from "./about-dialog.ts";
 import { askPassword, showProgress } from "./dialogs.ts";
-import { Editor, isPageAction } from "./editor.ts";
+import { isPageAction } from "./editing/page-edits.ts";
+import { Editor } from "./editor.ts";
 import { files, type OpenedFile } from "./files/index.ts";
 import { FormMode } from "./forms/form-mode.ts";
 import { loadHighlight, storeHighlight } from "./forms/highlight-setting.ts";
@@ -135,7 +136,7 @@ const view = new PdfView(ui.viewerContainer, ui.viewer, {
 		if (document.activeElement !== ui.pageInput) {
 			ui.pageInput.value = String(pageNumber);
 		}
-		editor.pageChanged(pageNumber, byUser);
+		editor.pages.pageChanged(pageNumber, byUser);
 	},
 	onZoomChange: (zoom) => {
 		shownZoom = zoom;
@@ -249,16 +250,16 @@ const textMode = new TextEditMode({
 	container: ui.viewerContainer,
 	button: ui.editText,
 	addButton: ui.addText,
-	addText: (...added) => editor.addText(...added),
-	formatOptions: (pageIndex, at) => editor.formatOptions(pageIndex, at),
+	addText: (...added) => editor.texts.add(...added),
+	formatOptions: (pageIndex, at) => editor.texts.formatOptions(pageIndex, at),
 	moveAddedText: (pageIndex, id, dx, dy) =>
-		editor.moveAddedText(pageIndex, id, dx, dy),
-	removeAddedText: (pageIndex, id) => editor.removeAddedText(pageIndex, id),
+		editor.texts.moveAdded(pageIndex, id, dx, dy),
+	removeAddedText: (pageIndex, id) => editor.texts.removeAdded(pageIndex, id),
 	currentBytes: () => editor.currentBytes(),
 	ready: () => editor.ready(),
-	commit: (...edited) => editor.editText(...edited),
-	commitAddedText: (...edited) => editor.editAddedText(...edited),
-	commitParagraph: (...edited) => editor.editParagraph(...edited),
+	commit: (...edited) => editor.texts.editLine(...edited),
+	commitAddedText: (...edited) => editor.texts.editAdded(...edited),
+	commitParagraph: (...edited) => editor.texts.editParagraph(...edited),
 	endOtherModes: () => {
 		signatureMode.cancel();
 		hidingMode.stopMarking();
@@ -279,13 +280,13 @@ const signatureMode = new SignatureMode({
 	view,
 	container: ui.viewerContainer,
 	currentBytes: () => editor.currentBytes(),
-	signatures: () => editor.editableSignatures(),
+	signatures: () => editor.signatures.editable(),
 	pagesStay: () => editor.pagesStay(),
 	place: (pageIndex, box, rotation, signature) =>
-		editor.placeSignature(pageIndex, box, rotation, signature),
+		editor.signatures.place(pageIndex, box, rotation, signature),
 	move: (id, pageIndex, from, to) =>
-		editor.moveSignature(id, pageIndex, from, to),
-	remove: (id, pageIndex, box) => editor.removeSignature(id, pageIndex, box),
+		editor.signatures.move(id, pageIndex, from, to),
+	remove: (id, pageIndex, box) => editor.signatures.remove(id, pageIndex, box),
 	isForText: (event) => textMode.takesPress(event),
 	// Placing a signature and editing text not at the same time (012).
 	onActivate: () => {
@@ -321,7 +322,7 @@ const hidingMode = new HidingMode({
 		signatureMode.cancel();
 	},
 	isEditing: () => textMode.isActive || signatureMode.isPlacing,
-	recognizeText: () => editor.recognizeText(true),
+	recognizeText: () => editor.recognition.recognize(true),
 	showMessage,
 });
 
@@ -642,7 +643,10 @@ for (const [button, action] of [
 	[ui.deletePages, "delete"],
 	[ui.extractPages, "extract"],
 ] as const) {
-	button.addEventListener("click", () => void editor.runAction(action));
+	button.addEventListener("click", () => {
+		editor.closeContextMenu();
+		void editor.pages.run(action);
+	});
 }
 
 // --- Zoom --------------------------------------------------------------------
@@ -822,7 +826,7 @@ function handleCtrlShortcut(event: KeyboardEvent): boolean {
 	} else if (key === "y" && hasDocument) {
 		void editor.redo();
 	} else if (key === "a" && inThumbnailPanel(event.target)) {
-		editor.selectAllPages();
+		editor.pages.selectAll();
 	} else {
 		return false;
 	}
@@ -871,7 +875,8 @@ window.addEventListener("keydown", (event) => {
 	}
 	if (event.key === "Delete" && inThumbnailPanel(event.target)) {
 		event.preventDefault();
-		void editor.runAction("delete");
+		editor.closeContextMenu();
+		void editor.pages.run("delete");
 	} else if (event.key === "Home") {
 		event.preventDefault();
 		view.goToPage(1);
