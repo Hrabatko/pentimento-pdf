@@ -32,11 +32,14 @@ export const isInSignature = (target: EventTarget | null): boolean =>
 const pageOf = (element: Element): HTMLElement | null =>
 	element.closest<HTMLElement>(".page");
 
-/** The clicked page and the place on it; null = outside the pages. */
+/**
+ * The clicked page and the place on it; null = outside the pages of the view
+ * (also when another document is shown meanwhile, 015).
+ */
 export function pagePoint(view: PdfView, event: ClickPoint): PagePoint | null {
 	const { target, clientX, clientY } = event;
 	const pageElement =
-		target instanceof Element
+		target instanceof Element && view.scrollContainer.contains(target)
 			? isInForm(target)
 				? // The fields lie over the pages, not in them.
 					(document

@@ -28,7 +28,7 @@ const KNOWN_KEYS: ReadonlySet<string> = new Set(messageKeys());
 
 let preference: LanguagePreference = DEFAULT_LANGUAGE_PREFERENCE;
 let current: Language = "cs";
-const listeners: Array<(language: Language) => void> = [];
+const listeners = new Set<(language: Language) => void>();
 
 /** Text in the current language. */
 export function tr(key: MessageKey, params?: MessageParams): string {
@@ -57,9 +57,16 @@ export function currentLanguagePreference(): LanguagePreference {
 	return preference;
 }
 
-/** Called after every language change (texts composed by code). */
-export function onLanguageChange(listener: (language: Language) => void): void {
-	listeners.push(listener);
+/**
+ * Called after every language change (texts composed by code), until `closed`
+ * says that the document the listener belongs to has been closed (015).
+ */
+export function onLanguageChange(
+	listener: (language: Language) => void,
+	closed?: AbortSignal,
+): void {
+	listeners.add(listener);
+	closed?.addEventListener("abort", () => listeners.delete(listener));
 }
 
 /** The stored choice; storage may be unavailable (then follow the system). */
@@ -71,8 +78,15 @@ function loadLanguagePreference(): LanguagePreference {
 	}
 }
 
-/** Rewrites the page's static texts (index.html) into the current language. */
-export function applyStaticTexts(root: ParentNode = document): void {
+/**
+ * Rewrites the static texts of index.html into the current language, in the
+ * whole page or in a part of it that isn't in the page now (015).
+ */
+export function applyStaticTexts(root: Document | Element = document): void {
+	const all = (selector: string): Element[] => [
+		...(root instanceof Element && root.matches(selector) ? [root] : []),
+		...root.querySelectorAll(selector),
+	];
 	const keyOf = (element: Element, attribute: string): MessageKey | null => {
 		const value = element.getAttribute(attribute);
 		if (value === null) {
@@ -84,7 +98,7 @@ export function applyStaticTexts(root: ParentNode = document): void {
 		}
 		return value as MessageKey;
 	};
-	for (const element of root.querySelectorAll("[data-i18n]")) {
+	for (const element of all("[data-i18n]")) {
 		const key = keyOf(element, "data-i18n");
 		if (key !== null) {
 			element.textContent = tr(key);
@@ -95,7 +109,7 @@ export function applyStaticTexts(root: ParentNode = document): void {
 		["data-i18n-label", "aria-label"],
 		["data-i18n-placeholder", "placeholder"],
 	] as const) {
-		for (const element of root.querySelectorAll(`[${attribute}]`)) {
+		for (const element of all(`[${attribute}]`)) {
 			const key = keyOf(element, attribute);
 			if (key !== null) {
 				element.setAttribute(target, tr(key));

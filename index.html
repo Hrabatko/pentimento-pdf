@@ -212,6 +212,11 @@
 			<button id="progress-cancel" type="button" hidden data-i18n="common.cancel">Zrušit</button>
 		</div>
 
+		<!-- Open documents (015); the items are created by window/tab-bar.ts. -->
+		<nav id="tab-bar" class="tab-bar" aria-label="Otevřené dokumenty" data-i18n-label="tabs.label" hidden>
+			<ul id="tab-list" class="tab-list"></ul>
+		</nav>
+
 		<aside id="thumbnail-panel" class="thumbnail-panel" aria-label="Náhledy stránek" data-i18n-label="pages.panel" hidden>
 			<div class="panel-tools" role="toolbar" aria-label="Úpravy stránek" data-i18n-label="pages.tools">
 				<button id="rotate-left" type="button" class="icon-button" data-icon="rotate" aria-label="Otočit vlevo" title="Otočit vybrané stránky vlevo" data-i18n-label="pages.rotateLeft" data-i18n-title="pages.rotateLeft.title"></button>
@@ -311,7 +316,7 @@
 					<p class="welcome-note" data-i18n="welcome.note">Soubory nikdy neopustí počítač.</p>
 				</div>
 			</div>
-			<!-- tabIndex is set by main.ts: the scrollable area must be keyboard-focusable. -->
+			<!-- tabIndex is set by window/tab-parts.ts: the scrollable area must be keyboard-focusable. -->
 			<div id="viewer-container" class="viewer-container">
 				<div id="viewer" class="pdfViewer"></div>
 			</div>

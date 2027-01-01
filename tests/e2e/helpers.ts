@@ -78,6 +78,12 @@ export async function openBytes(
 	await page.locator("#open-button").click();
 }
 
+/** Closes the only document, which has nothing unsaved (015). */
+export async function closeDocument(page: Page): Promise<void> {
+	await page.keyboard.press("Control+W");
+	await expect(page.locator("#empty-state")).toBeVisible();
+}
+
 /** Simulates dragging files from File Explorer into the app window. */
 export async function dropFiles(page: Page, names: string[]): Promise<void> {
 	const files = await Promise.all(

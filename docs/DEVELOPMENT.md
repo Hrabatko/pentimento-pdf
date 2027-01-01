@@ -44,6 +44,8 @@ After every push to `main`, GitHub runs the checks and the unit, UI and program 
 src/core/      PDF logic (pdf-lib, text editing, i18n dictionaries) — no DOM, testable in Node.js
 src/ui/        UI in plain DOM (no framework): shows state from core and passes user actions to it
 src/ui/files/  file access as one interface: web (File System Access) or desktop program (bridge)
+src/ui/window/ what there is once in the window: tab bar, toolbar, menus, find bar, messages, shortcuts (015)
+src/ui/editing/ edits of one open document; `document-tab.ts` puts everything of one tab together
 electron/      main process and preload bridge of the desktop program
 installer/     additions to the MSI installer ("Open with" without changing the default PDF program)
 scripts/       build helpers (pdf.js / OCR assets, third-party licenses, test PDFs, icons)

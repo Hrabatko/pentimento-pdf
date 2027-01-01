@@ -69,6 +69,8 @@ export function isPageAction(value: unknown): value is PageAction {
 export interface PageEditsDeps {
 	/** The list the thumbnails are shown in. */
 	readonly list: HTMLElement;
+	/** The document has been closed. */
+	readonly closed: AbortSignal;
 	/** The right mouse button on a thumbnail; the page is selected already. */
 	onContextMenu(x: number, y: number): void;
 	/** Saves the pages as a new file (inside an action of the queue). */
@@ -88,21 +90,20 @@ export class PageEdits {
 	constructor(context: EditingContext, deps: PageEditsDeps) {
 		this.#context = context;
 		this.#deps = deps;
-		this.thumbnails = new ThumbnailPanel(deps.list, {
-			onClick: (index, modifiers) => this.#click(index, modifiers),
-			onMove: (target) => {
-				void this.#withSelection((pages) => this.#move(pages, target));
+		this.thumbnails = new ThumbnailPanel(
+			deps.list,
+			{
+				onClick: (index, modifiers) => this.#click(index, modifiers),
+				onMove: (target) => {
+					void this.#withSelection((pages) => this.#move(pages, target));
+				},
+				onContextMenu: (index, x, y) => this.#openMenu(index, x, y),
 			},
-			onContextMenu: (index, x, y) => this.#openMenu(index, x, y),
-		});
+			deps.closed,
+		);
 	}
 
 	// --- The selection -----------------------------------------------------------
-
-	/** Another document: its first page is selected. */
-	reset(): void {
-		this.#selection = singleSelection(0);
-	}
 
 	#select(selection: Selection): void {
 		this.#selection = selection;

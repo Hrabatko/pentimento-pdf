@@ -17,18 +17,8 @@ import {
 	uncoveredPages,
 } from "../core/page-ranges.ts";
 import { validatePassword } from "../core/password.ts";
+import { element } from "./elements.ts";
 import { tp, tr, trm } from "./i18n.ts";
-
-export function element<T extends HTMLElement>(
-	id: string,
-	type: new () => T,
-): T {
-	const found = document.getElementById(id);
-	if (!(found instanceof type)) {
-		throw new Error(`V index.html chybí prvek #${id} (${type.name}).`);
-	}
-	return found;
-}
 
 /** Opens a dialog and waits for it to close; returns returnValue ("" = cancelled). */
 export function showAndWait(dialog: HTMLDialogElement): Promise<string> {
@@ -311,4 +301,10 @@ export function showProgress(text: string | null, onCancel?: () => void): void {
 	progress.hidden = text === null;
 	cancel.hidden = onCancel === undefined || text === null;
 	cancel.onclick = onCancel === undefined ? null : () => onCancel();
+}
+
+/** Is a longer work in progress, which the user can only wait for or cancel? */
+export function isInProgress(): boolean {
+	// `hidden` can also be "until-found".
+	return element("progress", HTMLElement).hidden === false;
 }

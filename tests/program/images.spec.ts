@@ -157,14 +157,15 @@ test("Vložit z obrázku: stránka se přidá do otevřeného PDF a Ctrl+S ho ul
 	]);
 });
 
-test("víc přetažených PDF: otevře se první, program to oznámí a Ctrl+S uloží jen do něj", async () => {
+test("víc přetažených PDF: každé má záložku a Ctrl+S uloží jen do toho, které je vidět (015)", async () => {
 	const first = await onDisk("prvni.pdf", await numberedPdf(3));
 	const second = await onDisk("druhy.pdf", await numberedPdf(2));
 	const untouched = await saved(second);
 	const { window } = await start();
 	await dropFromDisk(window, [first, second]);
+	await expectOpened(window, "druhy.pdf", 2);
+	await window.getByRole("button", { name: "prvni.pdf", exact: true }).click();
 	await expectOpened(window, "prvni.pdf", 3);
-	await expect(window.getByRole("alert")).toContainText("otevírá se jen první");
 
 	await window.locator('.thumb[data-index="0"]').click();
 	await window

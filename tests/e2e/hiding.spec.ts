@@ -11,7 +11,6 @@ import {
 	fsState,
 	readSimulatedFile,
 	setFsOption,
-	setNextOpen,
 	setNextSave,
 } from "./fs-mock.ts";
 import {
@@ -634,13 +633,12 @@ test("zavření panelu, okna i dokumentu s rozdělaným označením se zeptá", 
 	await button(question, "Zrušit").click();
 	await expect(items(page)).toHaveCount(1);
 
-	await setNextOpen(page, [NAME]);
-	await page.locator("#open-button").click();
+	await page.keyboard.press("Control+W");
 	await button(question, "Zrušit").click();
 	await expect(items(page)).toHaveCount(1);
-	await setNextOpen(page, [NAME]);
-	await page.locator("#open-button").click();
+	await page.keyboard.press("Control+W");
 	await button(question, "Zahodit").click();
+	await expect(page.locator("#empty-state")).toBeVisible();
 	await expect(panel(page)).toBeHidden();
 	await expect(marks(page)).toHaveCount(0);
 	expect(await asksWhenClosing(page)).toBe(false);

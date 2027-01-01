@@ -1056,18 +1056,18 @@ test.describe("Zpět a uložení (026)", () => {
 		expect(await asksWhenClosing(page)).toBe(false);
 	});
 
-	test("otevření jiného souboru rozepsané pole potvrdí a zeptá se", async ({
+	test("zavření dokumentu rozepsané pole potvrdí a zeptá se", async ({
 		page,
 	}) => {
 		await openForm(page);
 		await box(page, FILLABLE.name).click();
 		await page.keyboard.type("Jan");
-		await openViaPicker(page, DATA_FILES.textEdit);
+		await page.keyboard.press("Control+W");
 		await page
 			.getByRole("dialog")
 			.getByRole("button", { name: "Uložit", exact: true })
 			.click();
-		await expectOpened(page, DATA_FILES.textEdit, 5);
+		await expect(page.locator("#empty-state")).toBeVisible();
 		const saved = await readSimulatedFile(page, FILE);
 		expect((await valuesIn(saved ?? new Uint8Array()))["jmeno"]).toBe("Jan");
 	});
@@ -1236,7 +1236,6 @@ test.describe("uzamčená kopie (026)", () => {
 		await expectSameInWindows(page, bytes, { isLocked: true });
 
 		await openBytes(page, "kopie.pdf", bytes);
-		await page.getByRole("button", { name: "Neukládat" }).click();
 		await expectOpened(page, "kopie.pdf", 2);
 		await expect(page.locator(".form-field")).toHaveCount(0);
 		const written = page.locator(

@@ -12,7 +12,8 @@ import {
 	formatFileSize,
 } from "../core/property-texts.ts";
 import type { EditableItem, XmpChanges } from "../core/xmp.ts";
-import { element, showAndWait } from "./dialogs.ts";
+import { showAndWait } from "./dialogs.ts";
+import { element } from "./elements.ts";
 import { currentLanguage, tr, trm } from "./i18n.ts";
 
 export interface ShownProperties {

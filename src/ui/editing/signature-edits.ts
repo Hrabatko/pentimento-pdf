@@ -28,7 +28,7 @@ export class SignatureEdits {
 	 * Signatures already saved on disk (or that were in the file when it was
 	 * opened): they can no longer be moved or deleted.
 	 */
-	#frozen = new Set<string>();
+	readonly #frozen = new Set<string>();
 
 	/** `onFrozen` = signatures became baked in: they can no longer be edited. */
 	constructor(context: EditingContext, onFrozen: () => void) {
@@ -47,11 +47,6 @@ export class SignatureEdits {
 			this.#frozen.add(id);
 		}
 		this.#onFrozen();
-	}
-
-	/** Another document: nothing of the one before it is baked in. */
-	forget(): void {
-		this.#frozen = new Set();
 	}
 
 	async #listed(): Promise<PlacedSignature[]> {

@@ -114,24 +114,6 @@ test("přetažený soubor bez odkazu pro uložení se otevře; Ctrl+S pak nabíd
 	await expect(page).toHaveTitle("ulozeny.pdf – Pentimento PDF");
 });
 
-test("z více přetažených souborů se otevře první a aplikace to oznámí", async ({
-	page,
-}) => {
-	await dropFiles(page, [DATA_FILES.czech, DATA_FILES.long]);
-	await expectOpened(page, DATA_FILES.czech, 3);
-	await expect(page.locator("#message")).toContainText(
-		"Přetaženy 2 soubory; otevírá se jen první",
-	);
-});
-
-test("nový dokument nahradí otevřený", async ({ page }) => {
-	await openViaPicker(page, DATA_FILES.czech);
-	await expectOpened(page, DATA_FILES.czech, 3);
-	await openViaPicker(page, DATA_FILES.long);
-	await expectOpened(page, DATA_FILES.long, 200);
-	await expect(page.locator("#page-input")).toHaveValue("1");
-});
-
 for (const [name, text] of [
 	[DATA_FILES.notPdf, "Soubor není PDF"],
 	[DATA_FILES.corrupted, "poškozený"],
@@ -222,7 +204,7 @@ test("soubor se nikam neodesílá: žádné síťové požadavky mimo vlastní s
 	expect(requests.length).toBeGreaterThan(0);
 });
 
-test("otevření jiného souboru během běžící úpravy se zeptá a ukáže nový dokument (revize 2026-12-23)", async ({
+test("otevření jiného souboru během běžící úpravy ji nechá doběhnout a ukáže nový dokument (revize 2026-12-23)", async ({
 	page,
 }) => {
 	await openBytes(page, "stary.pdf", await numberedPdf(200));
@@ -236,11 +218,12 @@ test("otevření jiného souboru během běžící úpravy se zeptá a ukáže n
 		document.querySelector<HTMLElement>("#rotate-right")?.click();
 		document.querySelector<HTMLElement>("#open-button")?.click();
 	});
-	await page
-		.getByRole("dialog", { name: "Neuložené změny" })
-		.getByRole("button", { name: "Neukládat" })
-		.click();
 	await expectOpened(page, "novy.pdf", 3);
+	// The edit was finished in its own tab (015).
+	await expect(page.locator(".tab-name")).toHaveText([
+		"*stary.pdf",
+		"novy.pdf",
+	]);
 	await expect(page.locator(".page")).toHaveCount(3);
 	await expect(page.locator(".thumb")).toHaveCount(3);
 	await expect(page.locator("#page-count")).toHaveText("/ 3");

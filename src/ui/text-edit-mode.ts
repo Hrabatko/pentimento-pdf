@@ -58,9 +58,8 @@ import type { PdfView } from "./pdf-view.ts";
 export interface TextEditModeDeps {
 	readonly view: PdfView;
 	readonly container: HTMLElement;
-	readonly button: HTMLButtonElement;
-	/** The Add text button, shown only in the mode (020). */
-	readonly addButton: HTMLButtonElement;
+	/** The mode or "Add text" (020) was turned on or off. */
+	onChange(): void;
 	/** Current document bytes (null = the document can't be edited). */
 	currentBytes(): Uint8Array | null;
 	/** Resolves once edits already started are finished and shown. */
@@ -173,15 +172,15 @@ export class TextEditMode {
 		this.frame = document.createElement("div");
 		this.frame.className = "added-text-frame";
 		this.frame.hidden = true;
-		deps.button.addEventListener("click", () => this.setActive(!this.active));
-		deps.addButton.addEventListener("click", () =>
-			this.setAdding(!this.adding),
-		);
 		this.listen();
 	}
 
 	get isActive(): boolean {
 		return this.active;
+	}
+
+	get isAdding(): boolean {
+		return this.adding;
 	}
 
 	setActive(active: boolean): void {
@@ -197,8 +196,6 @@ export class TextEditMode {
 		this.active = active;
 		this.outline.hidden = true;
 		this.deps.container.classList.toggle("text-edit-mode", active);
-		this.deps.button.setAttribute("aria-pressed", String(active));
-		this.deps.addButton.hidden = !active;
 		this.setAdding(false);
 	}
 
@@ -216,7 +213,7 @@ export class TextEditMode {
 	}
 
 	/** Such a text isn't thrown away by a click on a button. */
-	private returnToRefused(): boolean {
+	returnToRefused(): boolean {
 		if (this.isRefused) {
 			this.input?.focus();
 		}
@@ -249,7 +246,7 @@ export class TextEditMode {
 			this.outline.hidden = true;
 		}
 		this.deps.container.classList.toggle("add-text-mode", on);
-		this.deps.addButton.setAttribute("aria-pressed", String(on));
+		this.deps.onChange();
 	}
 
 	/** Esc: first cancels an edit in progress, then Add text, then the mode. */
@@ -275,15 +272,6 @@ export class TextEditMode {
 			return true;
 		}
 		return false;
-	}
-
-	/** The document changed (another one was opened): turn the mode off. */
-	reset(): void {
-		this.refused = null;
-		this.setActive(false);
-		this.lines.clear();
-		this.added.clear();
-		this.addedReady.clear();
 	}
 
 	/** Delete / Backspace: deletes the selected added text (020). */

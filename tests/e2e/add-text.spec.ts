@@ -12,6 +12,7 @@ import { DATA_FILES } from "../data/test-data.ts";
 import { expectSameInWindows } from "../support/windows-reader.ts";
 import { readSimulatedFile, setNextOpen } from "./fs-mock.ts";
 import {
+	closeDocument,
 	collectErrors,
 	expectOpened,
 	gotoApp,
@@ -651,10 +652,10 @@ test.describe("přesun a smazání přidaného textu (020, dávka 3)", () => {
 		await addName(page);
 		await page.keyboard.press("Control+S");
 		await expect(page).toHaveTitle(`${DATA_FILES.textEdit} – Pentimento PDF`);
+		await closeDocument(page);
 		await setNextOpen(page, [DATA_FILES.textEdit]);
 		await page.locator("#open-button").click();
 		await expectOpened(page, DATA_FILES.textEdit, 5);
-		// Opening turns the edit mode off: that shows the file was opened again.
 		await expect(modeButton(page)).toHaveAttribute("aria-pressed", "false");
 		await modeButton(page).click();
 		const [x, y] = await centerOf(page, "Jan Novák");

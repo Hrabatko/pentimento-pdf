@@ -50,6 +50,8 @@ export interface FilledField {
 export interface FormDeps {
 	readonly view: PdfView;
 	readonly container: HTMLElement;
+	/** The document has been closed. */
+	readonly closed: AbortSignal;
 	/** Of the document as it is now; null = it can't be edited. */
 	form(): FormFacts | null;
 	/**
@@ -170,6 +172,7 @@ export class FormMode {
 		for (const element of [deps.container, ...deps.container.children]) {
 			observer.observe(element);
 		}
+		deps.closed.addEventListener("abort", () => observer.disconnect());
 		this.#layer.addEventListener("keydown", (event) => {
 			const from = this.#placedAt(event.target);
 			if (
@@ -528,7 +531,10 @@ export class FormMode {
 		this.#isPlacing = true;
 		requestAnimationFrame(() => {
 			this.#isPlacing = false;
-			this.#placePages([...this.#pages.keys()]);
+			// In a tab that isn't shown (015) the pages have no place.
+			if (this.#layer.isConnected) {
+				this.#placePages([...this.#pages.keys()]);
+			}
 		});
 	}
 

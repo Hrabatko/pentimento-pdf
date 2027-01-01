@@ -96,3 +96,16 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 - **Každá záložka má všechno vlastní:** stránky, náhledy, úpravy, rozepsaná pole, podpisy i panel Skrýt citlivé údaje s označenými místy. Společná je jen lišta, nabídky, dialogy a lišta hledání; ukazují vždy aktivní záložku. Neaktivní záložka je z okna vyjmutá.
 - **Přepnutí** nejdřív potvrdí rozepsaný text a počká, až doběhne rozdělaná úprava. Neaktivní záložka se proto nemění.
 - Spolu s tím se dělí `editor.ts` (Z-006).
+
+2027-01-01 (dávka 1, chování, které kritéria neříkají; pravidlo 4 v `CLAUDE.md`, vlastník o prvních dvou ví):
+
+- **Uložit jako přes soubor otevřený v jiné záložce** program odmítne a nabídne jiný název (jako Acrobat): jinak by se změny v té záložce ztratily. Totéž platí pro kopii bez údajů (027) a uzamčenou kopii (026).
+- **Přetažené obrázky a PDF dohromady:** každé PDF má vlastní záložku, obrázky dohromady jsou jeden nový dokument jako dosud (019).
+- **Během delší práce** (rozpoznávání textu, kopie bez údajů…) přepnout ani zavřít záložku nejde; program řekne proč. Práce jde dál zrušit.
+- **Text, který program neumí zapsat** (Z-062), od dokumentu nepustí: pole se vrátí i s textem, jako při uložení.
+- **Zavření neaktivní záložky** beze změn nechá uživatele, kde je. Má-li změny, program ji ukáže, zeptá se a vrátí se na předchozí dokument.
+- **Zprávy** v rohu patří k dokumentu: informace po přepnutí zmizí, chyba počká na návrat.
+- **Zobrazení panelu náhledů** si pamatuje každá záložka; podbarvení polí (026) platí pro celý program.
+- **Ve webové verzi pro vývoj** si Ctrl+W, Ctrl+Tab a Ctrl+Shift+Tab bere Chrome pro svoje karty; v programu fungují.
+
+Testy, které popisovaly „v okně jeden dokument“ (002, 003, 019, 026, 027), teď ověřují totéž při zavření záložky. Kritéria starších specifikací zůstávají v původním znění.

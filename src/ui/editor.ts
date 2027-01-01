@@ -1,115 +1,85 @@
-// Editing the open document: opening it for edits, showing its states, Undo,
+// Editing one open document: preparing it for edits, showing its states, Undo,
 // Redo and the values of forms. The document state is held by DocumentSession
-// in the core; the groups of edits are in editing/.
+// in the core; the groups of edits are in editing/. Every tab has its own (015).
 import { type PageBox, textChange } from "../core/change-place.ts";
 import { DocumentSession, stepPlace } from "../core/document-session.ts";
 import { editErrorMessage, VIEW_ONLY_MESSAGE } from "../core/edit-messages.ts";
-import { windowTitle } from "../core/file-choice.ts";
 import type { FieldValues } from "../core/forms/field-values.ts";
 import type { FormFacts } from "../core/forms/form-facts.ts";
 import { writeFields } from "../core/forms/write-fields.ts";
 import { message } from "../core/i18n/index.ts";
-import { NO_SCAN_MESSAGE } from "../core/ocr/text-layer.ts";
-import { formatPageIndicatorTotal } from "../core/page-input.ts";
-import { describePages } from "../core/page-order.ts";
 import { prepareForEditing } from "../core/pdf-editing.ts";
-import { saveButtonState } from "../core/save-state.ts";
 import { needsAdobe } from "./annotation-data.ts";
 import { ChangeHighlighter } from "./change-highlight.ts";
 import { choose } from "./dialogs.ts";
 import { ActionQueue } from "./editing/action-queue.ts";
 import type {
 	ActionOptions,
+	CurrentDocument,
 	EditingContext,
 	ShowMessage,
 } from "./editing/editing-context.ts";
 import { FileProperties } from "./editing/file-properties.ts";
-import { isPageAction, PageEdits } from "./editing/page-edits.ts";
+import { PageEdits } from "./editing/page-edits.ts";
 import { Saving } from "./editing/saving.ts";
 import { SignatureEdits } from "./editing/signature-edits.ts";
 import { TextEdits } from "./editing/text-edits.ts";
 import { TextRecognition } from "./editing/text-recognition.ts";
 import { loadFallbackFont } from "./fallback-fonts.ts";
 import type { FileRef } from "./files/index.ts";
+import type { PickTarget } from "./files/pick-copy.ts";
 import type { FilledField } from "./forms/form-mode.ts";
-import { onLanguageChange, tr, trm } from "./i18n.ts";
+import { tr } from "./i18n.ts";
 import type { PdfView } from "./pdf-view.ts";
+
+/** How long a big document may take to be laid out before it is left (ms). */
+const LAYOUT_BEFORE_LEAVING = 10_000;
 
 export interface EditorDeps {
 	readonly view: PdfView;
 	readonly showMessage: ShowMessage;
+	readonly pickTarget: PickTarget;
+	/** The document has been closed. */
+	readonly closed: AbortSignal;
+	/** The list the thumbnails are shown in. */
+	readonly thumbnails: HTMLElement;
+	/** Something the buttons, the title or the tab shows has changed. */
+	onStateChange(): void;
 	/** The document is shown again after a change. */
-	readonly onChangeShown: () => void;
+	onChangeShown(): void;
 	/** What the app has found out about the form of the opened document (026). */
-	readonly onFormKnown: (form: FormFacts) => void;
+	onFormKnown(form: FormFacts): void;
 	/** The shown document can be edited, or only viewed. */
-	readonly onEditable: (isEditable: boolean) => void;
+	onEditable(isEditable: boolean): void;
 	/** Signatures became baked in (saving, opening): they can no longer be edited (012). */
-	readonly onSignaturesFrozen: () => void;
+	onSignaturesFrozen(): void;
+	/** The right mouse button on a thumbnail; the page is selected already. */
+	onContextMenu(x: number, y: number): void;
 	/** Text being typed into an open field (006, 020, 026), not in the document yet. */
 	readonly typing: {
-		/** There is text that closing the window would lose. */
-		hasText(): boolean;
 		/** Confirms the open field, like a click elsewhere. */
 		finish(): void;
 		/** The open field holds a text that can't be written (Z-062). */
 		isRefused(): boolean;
 	};
-	readonly elements: {
-		readonly panel: HTMLElement;
-		readonly list: HTMLElement;
-		readonly documentArea: HTMLElement;
-		readonly panelToggle: HTMLButtonElement;
-		readonly pageCount: HTMLElement;
-		readonly undo: HTMLButtonElement;
-		readonly redo: HTMLButtonElement;
-		readonly save: HTMLButtonElement;
-		readonly saveAs: HTMLButtonElement;
-		/** "⋯ → Save locked copy…" (026). */
-		readonly lockedCopy: HTMLButtonElement;
-		readonly split: HTMLButtonElement;
-		readonly password: HTMLButtonElement;
-		/** "⋯ → Document properties…" (021). */
-		readonly properties: HTMLButtonElement;
-		/** "⋯ → Hide personal data…" (027). */
-		readonly hideData: HTMLButtonElement;
-		/** Lock icon in the toolbar: the document will be saved with a password (005, 010). */
-		readonly lock: HTMLButtonElement;
-		readonly editText: HTMLButtonElement;
-		/** The Sign button (012). */
-		readonly sign: HTMLButtonElement;
-		readonly ocr: HTMLButtonElement;
-		readonly pageTools: readonly HTMLButtonElement[];
-		readonly contextMenu: HTMLElement;
-		/** The Insert button and its menu: from PDF / from image (019). */
-		readonly insertButton: HTMLButtonElement;
-		readonly insertMenu: HTMLElement;
-	};
 }
 
-/** A document just shown in the viewer, to be prepared for editing. */
-export interface ShownDocument {
+/** A document just read by the viewer, to be prepared for editing. */
+export interface OpenedDocument {
 	readonly fileName: string;
 	readonly bytes: Uint8Array;
-	readonly password: string | undefined;
+	/** null = it isn't protected by any. */
+	readonly password: string | null;
 	/** Where to save it back; null = not known. */
 	readonly handle: FileRef | null;
 	/** A new document (from images, 019): it has unsaved changes right away. */
-	readonly unsaved?: boolean;
-}
-
-/** The document as it is now, for an action that doesn't change it. */
-export interface CurrentDocument {
-	readonly bytes: Uint8Array;
-	readonly fileName: string;
-	/** The file it is saved in; null = a new document. */
-	readonly handle: FileRef | null;
-	readonly hasPassword: boolean;
+	readonly unsaved: boolean;
 }
 
 export class Editor implements EditingContext {
 	readonly view: PdfView;
 	readonly showMessage: ShowMessage;
+	readonly pickTarget: PickTarget;
 	readonly pages: PageEdits;
 	readonly texts: TextEdits;
 	readonly signatures: SignatureEdits;
@@ -119,23 +89,28 @@ export class Editor implements EditingContext {
 	readonly #properties: FileProperties;
 	readonly #highlighter: ChangeHighlighter;
 	readonly #queue = new ActionQueue();
+	readonly #opened: OpenedDocument;
 	#session: DocumentSession | null = null;
-	#fileName: string | null = null;
-	/** Counts the opened documents: an action belongs to the one it started on. */
-	#documentNumber = 0;
 
-	constructor(deps: EditorDeps) {
+	constructor(opened: OpenedDocument, deps: EditorDeps) {
+		this.#opened = opened;
 		this.#deps = deps;
 		this.view = deps.view;
 		this.showMessage = deps.showMessage;
+		this.pickTarget = deps.pickTarget;
 		this.#saving = new Saving(this, () => this.signatures.freezeShown());
+		this.#saving.setFile(
+			opened.handle,
+			opened.unsaved ? null : opened.bytes.length,
+		);
 		this.#properties = new FileProperties(this);
 		this.texts = new TextEdits(this);
-		this.signatures = new SignatureEdits(this, deps.onSignaturesFrozen);
+		this.signatures = new SignatureEdits(this, () => deps.onSignaturesFrozen());
 		this.recognition = new TextRecognition(this);
 		this.pages = new PageEdits(this, {
-			list: deps.elements.list,
-			onContextMenu: (x, y) => this.#openContextMenu(x, y),
+			list: deps.thumbnails,
+			closed: deps.closed,
+			onContextMenu: (x, y) => deps.onContextMenu(x, y),
 			extract: (pages) => this.#saving.extract(pages),
 		});
 		this.#highlighter = new ChangeHighlighter({
@@ -143,33 +118,28 @@ export class Editor implements EditingContext {
 			thumbnails: this.pages.thumbnails,
 			showMessage: deps.showMessage,
 		});
-		this.#wireButtons();
-		// Tooltip of the Recognise text button and the window title in the new language (011).
-		onLanguageChange(() => this.updateState());
-		window.addEventListener("beforeunload", (event) => {
-			if (
-				this.isDirty ||
-				deps.typing.hasText() ||
-				// An edit counts as a change only when it is done.
-				this.#queue.isWorking
-			) {
-				// Chrome then shows its own warning about unsaved changes (003).
-				event.preventDefault();
-			}
-		});
 	}
 
 	get session(): DocumentSession | null {
 		return this.#session;
 	}
 
+	get fileName(): string {
+		return this.#session?.fileName ?? this.#opened.fileName;
+	}
+
+	/** The file it is saved in; null = a new document. */
+	get handle(): FileRef | null {
+		return this.#saving.handle;
+	}
+
 	get isDirty(): boolean {
 		return this.#session?.isDirty ?? false;
 	}
 
-	/** The document can be edited (pdf-lib managed to load it). */
-	get isEditable(): boolean {
-		return this.#session !== null;
+	/** An edit counts as a change only when it is done. */
+	get isWorking(): boolean {
+		return this.#queue.isWorking;
 	}
 
 	/** Bytes for reading the document; null = the document can't be edited. */
@@ -178,21 +148,20 @@ export class Editor implements EditingContext {
 	}
 
 	/**
-	 * Runs the action after the ones started before it. When another document is
-	 * opened meanwhile, the action doesn't run and the result is `skipped`.
-	 * Values filled into form fields are written into the document first, unless
-	 * the action keeps them as they are. After a text that can't be written the
-	 * action doesn't run either: saving without it would lose it (Z-062).
+	 * Runs the action after the ones started before it. In a document closed
+	 * meanwhile it doesn't run and the result is `skipped`. Values filled into
+	 * form fields are written into the document first, unless the action keeps
+	 * them as they are. After a text that can't be written the action doesn't run
+	 * either: saving without it would lose it (Z-062).
 	 */
 	enqueue<T>(
 		action: () => Promise<T>,
 		skipped: T,
 		{ harmless = false, keepsValues = false }: ActionOptions = {},
 	): Promise<T> {
-		const started = this.#documentNumber;
 		return this.#queue.run(
 			async () =>
-				started === this.#documentNumber &&
+				!this.#deps.closed.aborted &&
 				!this.#deps.typing.isRefused() &&
 				(keepsValues || (await this.#writeValues()))
 					? action()
@@ -233,56 +202,48 @@ export class Editor implements EditingContext {
 		);
 	}
 
-	// --- Opening ---------------------------------------------------------------
-
 	/**
-	 * Replaces the open document: `show` shows the new one in the viewer (null =
-	 * it didn't, the current document stays). In the queue, so that a running
-	 * edit can't show its result over the new document (review 2026-12-23).
+	 * Confirms what is being typed and waits until nothing is being done and the
+	 * document is shown, so that the user may go to another one (015). false = a
+	 * text can't be written; it waits for the user.
 	 */
-	openDocument(show: () => Promise<ShownDocument | null>): Promise<boolean> {
-		return this.enqueue(
-			async () => {
-				const shown = await show();
-				if (shown === null) {
-					return false;
-				}
-				this.#documentNumber++;
-				await this.#prepareDocument(shown);
-				return true;
-			},
-			false,
-			{ harmless: true, keepsValues: true },
-		);
+	async finish(): Promise<boolean> {
+		this.#deps.typing.finish();
+		await this.#queue.idle(() => this.view.whenLaidOut(LAYOUT_BEFORE_LEAVING));
+		return !this.#deps.typing.isRefused();
 	}
 
+	// --- Opening and closing -----------------------------------------------------
+
 	/**
-	 * Prepares the shown document for editing. When pdf-lib can't handle it, it
-	 * stays view-only.
+	 * Prepares the document for editing, after `show` has shown it. When pdf-lib
+	 * can't handle it, it stays view-only. Edits started meanwhile wait.
 	 */
-	async #prepareDocument(shown: ShownDocument): Promise<void> {
-		const { fileName, bytes, password, handle, unsaved = false } = shown;
-		this.#fileName = fileName;
-		this.#saving.setFile(handle, unsaved ? null : bytes.length);
-		this.pages.reset();
-		const prepared = await prepareForEditing(bytes, password);
-		this.#session = prepared.ok
-			? new DocumentSession(fileName, prepared.value, password ?? null, {
-					unsaved,
-				})
-			: null;
-		this.signatures.forget();
-		await this.signatures.freezeShown();
+	start(show: () => Promise<void>): Promise<void> {
+		return this.#queue.run(async () => {
+			await show();
+			await this.#prepare();
+		}, true);
+	}
+
+	async #prepare(): Promise<void> {
+		const { fileName, bytes, password, unsaved } = this.#opened;
+		const prepared = await prepareForEditing(bytes, password ?? undefined);
+		if (this.#deps.closed.aborted) {
+			return;
+		}
 		if (prepared.ok) {
+			this.#session = new DocumentSession(fileName, prepared.value, password, {
+				unsaved,
+			});
 			this.#deps.onFormKnown(prepared.value.form);
 		}
+		await this.signatures.freezeShown();
 		if (await this.#needsAdobe()) {
 			this.showMessage(message("form.needsAdobe"), "notice");
 		} else if (!prepared.ok) {
 			this.showMessage(VIEW_ONLY_MESSAGE, "info");
 		}
-		this.#deps.elements.panel.hidden = false;
-		this.#setPanelVisible(true);
 		await this.pages.refreshThumbnails();
 		this.updateState();
 		this.recognition.findScans();
@@ -301,12 +262,9 @@ export class Editor implements EditingContext {
 		}
 	}
 
-	/** Asks about unsaved changes; true = it may continue (open another file). */
+	/** Asks about unsaved changes; true = the document may be closed. */
 	async confirmDiscard(): Promise<boolean> {
-		this.#deps.typing.finish();
-		// A running edit isn't an unsaved change yet; it is once it finishes.
-		await this.#queue.idle();
-		if (this.#deps.typing.isRefused()) {
+		if (!(await this.finish())) {
 			return false;
 		}
 		const session = this.#session;
@@ -326,42 +284,6 @@ export class Editor implements EditingContext {
 			return this.save();
 		}
 		return answer === "discard";
-	}
-
-	// --- Menus -------------------------------------------------------------------
-
-	#openContextMenu(x: number, y: number): void {
-		const menu = this.#deps.elements.contextMenu;
-		menu.style.left = `${x}px`;
-		menu.style.top = `${y}px`;
-		menu.hidden = false;
-		menu.querySelector("button")?.focus();
-	}
-
-	closeContextMenu(): void {
-		this.#deps.elements.contextMenu.hidden = true;
-		this.#closeInsertMenu();
-	}
-
-	/** The Insert button menu (019): from PDF or from image. */
-	#toggleInsertMenu(): void {
-		const { insertButton, insertMenu } = this.#deps.elements;
-		if (!insertMenu.hidden) {
-			this.#closeInsertMenu();
-			return;
-		}
-		const box = insertButton.getBoundingClientRect();
-		insertMenu.style.left = `${box.left}px`;
-		insertMenu.style.top = `${box.bottom + 4}px`;
-		insertMenu.hidden = false;
-		insertButton.setAttribute("aria-expanded", "true");
-		insertMenu.querySelector("button")?.focus();
-	}
-
-	#closeInsertMenu(): void {
-		const { insertButton, insertMenu } = this.#deps.elements;
-		insertMenu.hidden = true;
-		insertButton.setAttribute("aria-expanded", "false");
 	}
 
 	// --- Undo and redo ---------------------------------------------------------
@@ -404,7 +326,7 @@ export class Editor implements EditingContext {
 			place?.kind === "pages" ? place.pages : null,
 		);
 		await this.showState(page, true);
-		if (place !== null && this.#session === session) {
+		if (place !== null) {
 			await this.view.whenLaidOut();
 			this.#highlighter.show(place);
 		}
@@ -420,23 +342,26 @@ export class Editor implements EditingContext {
 			return;
 		}
 		const { bytes, values, form, pageCount } = session.current;
-		const shown = await this.view.open(bytes, () => Promise.resolve(null), {
+		const shown = await this.view.reload(bytes, {
 			page: Math.min(Math.max(page, 0), pageCount - 1) + 1,
 			samePlace,
 			values,
 			form,
 		});
 		this.pages.shown(pageCount);
-		if (!shown.ok) {
+		if (!shown) {
 			this.showMessage(editErrorMessage("load-failed"), "error");
 			return;
 		}
-		this.#deps.elements.pageCount.textContent =
-			formatPageIndicatorTotal(pageCount);
 		await this.pages.refreshThumbnails();
 		this.updateState();
 		this.#deps.onChangeShown();
 		this.recognition.findScans();
+	}
+
+	updateState(): void {
+		this.#deps.onEditable(this.#session !== null);
+		this.#deps.onStateChange();
 	}
 
 	// --- Actions that need the text being typed in the document --------------------
@@ -453,9 +378,19 @@ export class Editor implements EditingContext {
 		return this.#saving.saveAs();
 	}
 
-	#saveLockedCopy(): Promise<void> {
+	saveLockedCopy(): Promise<void> {
 		this.#deps.typing.finish();
 		return this.#saving.saveLockedCopy();
+	}
+
+	split(): Promise<void> {
+		this.#deps.typing.finish();
+		return this.#saving.split();
+	}
+
+	editPassword(): Promise<void> {
+		this.#deps.typing.finish();
+		return this.#properties.editPassword();
 	}
 
 	/** Ctrl+D. */
@@ -537,117 +472,5 @@ export class Editor implements EditingContext {
 	/** For reading the document: the filled-in values get into its bytes. */
 	valuesWritten(): Promise<void> {
 		return this.enqueue(() => Promise.resolve(), undefined, { harmless: true });
-	}
-
-	// --- Button states and title -----------------------------------------------
-
-	#togglePanel(): void {
-		// `hidden` can also be "until-found"; anything other than false = hidden.
-		this.#setPanelVisible(this.#deps.elements.panel.hidden !== false);
-	}
-
-	#setPanelVisible(visible: boolean): void {
-		const { panel, documentArea, panelToggle } = this.#deps.elements;
-		panel.hidden = !visible;
-		documentArea.classList.toggle("with-panel", visible);
-		panelToggle.setAttribute("aria-pressed", String(visible));
-	}
-
-	updateState(): void {
-		const session = this.#session;
-		const { elements } = this.#deps;
-		const { undo, redo, save } = elements;
-		const editable = session !== null;
-		this.#deps.onEditable(editable);
-		undo.disabled = !(session?.canUndo ?? false);
-		redo.disabled = !(session?.canRedo ?? false);
-		// Save: inactive without changes, highlighted after a change (017).
-		// aria-disabled, not disabled: the tooltip "No changes to save" must be
-		// able to show.
-		const saveState = saveButtonState(editable, session?.isDirty ?? false);
-		save.setAttribute("aria-disabled", String(!saveState.active));
-		save.classList.toggle("primary", saveState.highlighted);
-		save.title = tr(saveState.title);
-		for (const button of [
-			elements.saveAs,
-			elements.lockedCopy,
-			elements.split,
-			elements.password,
-			elements.properties,
-			elements.hideData,
-			elements.editText,
-			elements.sign,
-			...elements.pageTools,
-		]) {
-			button.disabled = !editable;
-		}
-		this.#updateOcrButton(editable);
-		// The lock icon in the toolbar shows that the document will be saved with a password (005, 010).
-		elements.lock.hidden = session?.current.password == null;
-		document.title = windowTitle(
-			session?.fileName ?? this.#fileName,
-			session?.isDirty ?? false,
-		);
-	}
-
-	#updateOcrButton(editable: boolean): void {
-		const { ocr } = this.#deps.elements;
-		const { pages } = this.recognition;
-		const active = editable && pages !== null && pages.length > 0;
-		// Only the look of an inactive button (aria-disabled), not disabled: its
-		// tooltip must be able to show, and a click explains why there is nothing
-		// to recognise.
-		ocr.setAttribute("aria-disabled", String(!active));
-		ocr.title = !editable
-			? tr("ocr.title.notEditable")
-			: pages === null
-				? tr("ocr.title.checking")
-				: pages.length === 0
-					? trm(NO_SCAN_MESSAGE)
-					: tr("ocr.title.ready", { pages: describePages(pages) });
-	}
-
-	#wireButtons(): void {
-		const { elements } = this.#deps;
-		const on = (button: HTMLButtonElement, action: () => unknown): void =>
-			button.addEventListener("click", () => void action());
-		on(elements.password, () => this.#properties.editPassword());
-		on(elements.lock, () => this.#properties.editPassword());
-		on(elements.properties, () => this.showProperties());
-		on(elements.ocr, () => this.recognition.recognize());
-		on(elements.undo, () => this.undo());
-		on(elements.redo, () => this.redo());
-		// Also when it looks inactive: the click may have just confirmed typed text.
-		// Whether there is anything to save is decided in the queue, as for Ctrl+S.
-		on(elements.save, () => this.save());
-		on(elements.saveAs, () => this.saveAs());
-		on(elements.lockedCopy, () => this.#saveLockedCopy());
-		on(elements.split, () => this.#saving.split());
-		on(elements.panelToggle, () => this.#togglePanel());
-		on(elements.insertButton, () => this.#toggleInsertMenu());
-		const { contextMenu, insertButton, insertMenu } = elements;
-		for (const menu of [contextMenu, insertMenu]) {
-			menu.addEventListener("click", (event) => {
-				const target = event.target;
-				const action =
-					target instanceof HTMLElement ? target.dataset["action"] : undefined;
-				if (isPageAction(action)) {
-					this.closeContextMenu();
-					void this.pages.run(action);
-				}
-			});
-		}
-		document.addEventListener("click", (event) => {
-			const target = event.target;
-			const inside = (element: HTMLElement) =>
-				target instanceof Node && element.contains(target);
-			if (
-				!inside(contextMenu) &&
-				!inside(insertMenu) &&
-				!inside(insertButton)
-			) {
-				this.closeContextMenu();
-			}
-		});
 	}
 }

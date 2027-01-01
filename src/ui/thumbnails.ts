@@ -74,14 +74,19 @@ export class ThumbnailPanel {
 	private redrawTimer: ReturnType<typeof setTimeout> | null = null;
 	private renders = 0;
 
-	constructor(list: HTMLElement, callbacks: ThumbnailCallbacks) {
+	constructor(
+		list: HTMLElement,
+		callbacks: ThumbnailCallbacks,
+		closed: AbortSignal,
+	) {
 		this.list = list;
 		this.callbacks = callbacks;
 		this.dropMarker = document.createElement("div");
 		this.dropMarker.className = "drop-marker";
 		this.dropMarker.hidden = true;
 		this.listenForDrag();
-		onLanguageChange(() => this.relabel());
+		onLanguageChange(() => this.relabel(), closed);
+		closed.addEventListener("abort", () => this.observer?.disconnect());
 	}
 
 	/** Thumbnail names for screen readers in the new language (011). */

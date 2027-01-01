@@ -136,7 +136,7 @@ export class Saving {
 			return false;
 		}
 		const target = await this.#context.answer(
-			files.pickSaveTarget(session.fileName),
+			this.#context.pickTarget(session.fileName),
 		);
 		if (target === null || !(await this.#write(target, bytes))) {
 			return false;
@@ -215,6 +215,7 @@ export class Saving {
 		}
 		const target = await this.#context.answer(
 			pickCopyTarget(
+				this.#context.pickTarget,
 				lockedFileName(session.fileName, tr("form.locked.fileName")),
 				this.#handle,
 				"form.locked.original",
@@ -249,7 +250,7 @@ export class Saving {
 			return;
 		}
 		const target = await this.#context.answer(
-			files.pickSaveTarget(
+			this.#context.pickTarget(
 				extractFileName(
 					session.fileName,
 					describePages(pages),

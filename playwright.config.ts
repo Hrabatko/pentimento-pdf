@@ -25,6 +25,8 @@ export default defineConfig({
 		// Browser language: the app picks its language by it (011). The existing tests
 		// check Czech texts; English tests set en-US themselves.
 		locale: "cs-CZ",
+		// 720 px for the document as before, 36 px more for the tab bar (015).
+		viewport: { width: 1280, height: 756 },
 		trace: onGitHub ? "retain-on-failure" : "on-first-retry",
 	},
 	// Tests that measure time (the @vykon tag, limits from the specs) run after
