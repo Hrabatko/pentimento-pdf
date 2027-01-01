@@ -38,7 +38,7 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 
 ### Další úpravy a přesun
 
-- [ ] Přidaný text jde znovu upravit dvojklikem jako ostatní text (006); víceřádkový jako odstavec (po 018) — do té doby po řádcích.
+- [x] Přidaný text jde znovu upravit dvojklikem jako ostatní text (006); víceřádkový jako odstavec (po 018) — do té doby po řádcích.
 - [x] V režimu úprav se přidaný text pod myší orámuje a jde ho tažením přesunout na jiné místo na stejné stránce; Esc během tažení přesun zruší. **(A)**
 - [x] Přesouvat jde přidaný text i po uložení a znovuotevření dokumentu v Pentimento PDF.
 - [x] Delete nebo Backspace u orámovaného (vybraného) přidaného textu ho smaže. **(A)**
@@ -139,3 +139,20 @@ Kritéria označená **(A)** nejsou přímo z odpovědí vlastníka, ale z chov�
 2026-12-26 (nalezeno testy při stavbě 027, oprava): kliknutí pro nový text se ztratilo, když se stránka po Zpět nebo jiné úpravě zrovna překreslovala. Místo na stránce se teď počítá ze stránky samotné, ne z jejího obrázku (`src/ui/page-point.ts`); stejně i u podpisu (012) a přepsání řádku (006). Test: „Přidat text: kliknutí na stránku, která se po Zpět zrovna překresluje…“ v `tests/e2e/unsaved-text.spec.ts`.
 
 2026-12-30: úprava odstavce (018) je hotová, ale text přidaný v programu záměrně vynechává (`addedOperations` v `paragraphs.ts`), protože má vlastní značku, přesun, smazání a podtržení. Kritérium „víceřádkový jako odstavec (po 018)“ je proto dál otevřené, už ale na nic nečeká; kdy se udělá, určí vlastník.
+
+2026-12-30 (rozhodnutí vlastníka, dodělání otevřeného kritéria): víceřádkový přidaný text se dvojklikem upraví celý najednou. Čeká na ruční test vlastníka (kroky 40–51 v [checklistu](../docs/testovani/020-pridani-textu.md)); kritérium se odškrtne po něm. Volby Claude Code:
+
+- Řádky zůstanou tak, jak je uživatel oddělil Enterem; program je sám nezalamuje, stejně jako při přidání textu. Na příliš dlouhý text upozorní. Pole roste s nejdelším řádkem a na otočené stránce se otáčí s textem.
+- Písmo, velikost, barva, podtržení, místo i značka přidaného textu zůstanou. Změna formátu dál patří do nápadu [022](022-uprava-pridaneho-textu.md).
+- Text s jedním řádkem se upravuje jako dosud (006, Enter potvrdí). Alt a dvojklik upraví i u delšího textu jen jeden řádek, stejně jako u odstavce (018).
+- Text přidaný na otočené stránce dřív nešel upravit vůbec; teď jde, i když má jen jeden řádek.
+- Vymazaný text zmizí celý i s podtržením, jako po klávese Delete.
+- Když text mezitím změnil jiný program tak, že už nemá podobu, v jaké ho Pentimento zapisuje, upravuje se dál po řádcích.
+
+Čtení je v `src/core/text/added-text-block.ts`, zápis v `src/core/text/added-text-edit.ts`; obsah skládá stejný kód jako při přidání (`addedContent` v `add-text.ts`). Testy: `tests/unit/text/added-text-edit.test.ts` porovnává upravený text s textem, který se tak rovnou přidal; v aplikaci `tests/e2e/add-text.spec.ts`; náhodné klikání má nový krok „přepsat přidaný text“.
+
+2026-12-30 (nahlášeno vlastníkem při ručním testu, oprava): Alt a dvojklik u přidaného textu nefungoval ve dvou situacích. Na otočené stránce program ohlásil „šikmý nebo otočený text“; když přidaný text ležel přes text dokumentu, otevřel se ten původní. Stejně se místo jednořádkového přidaného textu otevřel odstavec pod ním i obyčejným dvojklikem. Teď se vždy upravuje přidaný text, na který uživatel klikl, a kliknutí mezi dva řádky vezme ten bližší. S klávesou Alt se orámuje jen řádek a nápověda to říká. Testy: čtyři nové v `tests/e2e/add-text.spec.ts` (před opravou selhaly) a „jeden řádek jde upravit samostatně…“ v `tests/unit/text/added-text-edit.test.ts`.
+
+2026-12-30 (příčina hlášení vlastníka, nalezená na jeho dokumentu): v rámečku přidaného textu fungovalo Alt a dvojklik jen přesně na písmenech. Vedle krátkého řádku (třeba města pod delší ulicí) program řekl, že tam žádný text není. Teď se v rámečku vždy otevře řádek, na jehož výšce uživatel klikl. Test: „Alt a dvojklik vedle krátkého řádku…“ v `tests/e2e/add-text.spec.ts` (ve verzi před opravou selhal).
+
+2027-01-01 (potvrzení vlastníka): úprava víceřádkového přidaného textu i oprava Alt a dvojkliku prošly ručním testem. Kritérium je odškrtnuté a specifikace tím má splněná všechna kritéria.

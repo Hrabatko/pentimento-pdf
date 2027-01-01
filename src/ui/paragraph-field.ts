@@ -1,19 +1,38 @@
 // The field for a whole paragraph (spec 018): it lies exactly over it and
-// divides the text into rows like the finished document will. Enter = a new
-// line, Ctrl+Enter or a click elsewhere confirms, Esc cancels. The text itself
-// is written by the core (src/core/text/paragraph-edit.ts).
+// divides the text into rows like the finished document will. A text added in
+// the program (020) has the same field, only its lines are divided just where
+// the user pressed Enter. Enter = a new line, Ctrl+Enter or a click elsewhere
+// confirms, Esc cancels. The text itself is written by the core
+// (src/core/text/paragraph-edit.ts, added-text-edit.ts).
+
+import { LINE_HEIGHT } from "../core/text/add-text.ts";
+import {
+	type AddedTextBlock,
+	inBlock,
+	widthOf,
+} from "../core/text/added-text-block.ts";
+import { apply } from "../core/text/geometry.ts";
 import { caretAt, type ParagraphInfo } from "../core/text/paragraph-info.ts";
 import type { TypingField } from "./add-text-field.ts";
 import { tr } from "./i18n.ts";
 import { keyName } from "./keys.ts";
 import type { PagePoint } from "./page-point.ts";
 
-export interface ParagraphFieldOptions {
+interface FieldOptions {
 	/** Where the user clicked: the caret goes there. */
 	readonly target: PagePoint;
-	readonly paragraph: ParagraphInfo;
 	/** text = null: cancelled (Esc). */
 	onFinish(text: string | null): void;
+}
+
+export interface ParagraphFieldOptions extends FieldOptions {
+	readonly paragraph: ParagraphInfo;
+}
+
+export interface AddedTextFieldOptions extends FieldOptions {
+	readonly block: AddedTextBlock;
+	/** Only a single line is edited: Enter confirms it. */
+	readonly onlyLine: boolean;
 }
 
 export interface ParagraphField extends TypingField {
@@ -24,6 +43,8 @@ export interface ParagraphField extends TypingField {
 const BASELINE = 0.34;
 /** Letters aren't moved closer or further apart more than this. */
 const MAX_SPACING = 0.15;
+/** Room for the caret behind the longest line (in font sizes). */
+const CARET_ROOM = 0.2;
 
 /**
  * Fonts to show the text in. The font of the document is often installed in
@@ -111,11 +132,7 @@ export function openParagraphField({
 		style.italic ? "italic" : "normal",
 	];
 
-	const input = document.createElement("textarea");
-	input.className = "text-paragraph-editor";
-	input.value = text;
-	input.spellcheck = false;
-	input.setAttribute("aria-label", tr("textEdit.paragraphInput"));
+	const input = createInput(text, tr("textEdit.paragraphInput"));
 	Object.assign(input.style, {
 		left: `${x}px`,
 		top: `${y}px`,
@@ -136,6 +153,84 @@ export function openParagraphField({
 		input.style.height = `${Math.max(least, input.scrollHeight)}px`;
 	};
 	pageElement.append(input);
+	const caret = caretAt(paragraph, pdfX, pdfY, paragraph.fontSize);
+	return startField(input, grow, caret, onFinish);
+}
+
+/**
+ * The field for all lines of an added text. It is as wide as its longest line
+ * and lies in the direction of the text, whichever way the page is turned.
+ */
+export function openAddedTextField({
+	target,
+	block,
+	onlyLine,
+	onFinish,
+}: AddedTextFieldOptions): ParagraphField {
+	const { viewport, pageElement, pdfX, pdfY } = target;
+	const { space, size, text } = block;
+	const { style, name } = block.font;
+	const { scale } = viewport;
+	const fontSize = size * scale;
+	const rowHeight = LINE_HEIGHT * fontSize;
+	const top = BASELINE * size + (LINE_HEIGHT * size) / 2;
+	const onScreen = (x: number, y: number): readonly number[] =>
+		viewport.convertToViewportPoint(...apply(space, x, y));
+	const [left = 0, above = 0] = onScreen(0, top);
+	const [right = 0, below = 0] = onScreen(1, top);
+	const angle = (Math.atan2(below - above, right - left) * 180) / Math.PI;
+
+	const label = tr(onlyLine ? "textEdit.input" : "addText.editInput");
+	const input = createInput(text, label);
+	input.classList.add("unwrapped");
+	input.wrap = "off";
+	Object.assign(input.style, {
+		left: `${left}px`,
+		top: `${above}px`,
+		fontFamily: fontFamilyOf(name, style.serif),
+		fontSize: `${fontSize}px`,
+		fontWeight: style.bold ? "700" : "400",
+		fontStyle: style.italic ? "italic" : "normal",
+		lineHeight: `${rowHeight}px`,
+		transform: `rotate(${angle}deg)`,
+	});
+	// The original text must not be seen beside a shorter one.
+	const least = widthOf(block) * scale;
+	const count = text.split("\n").length;
+	const grow = (): void => {
+		if (onlyLine && input.value.includes("\n")) {
+			// Pasted lines are put on this one.
+			input.value = input.value.replace(/\n/g, " ");
+		}
+		const lines = Math.max(count, input.value.split("\n").length);
+		input.style.height = `${lines * rowHeight}px`;
+		input.style.width = "0px";
+		const width = Math.max(least, input.scrollWidth);
+		input.style.width = `${width + CARET_ROOM * fontSize}px`;
+	};
+	pageElement.append(input);
+	const caret = caretAt(block, ...inBlock(block, pdfX, pdfY), size);
+	return startField(input, grow, caret, onFinish, onlyLine);
+}
+
+function createInput(text: string, label: string): HTMLTextAreaElement {
+	const input = document.createElement("textarea");
+	input.className = "text-paragraph-editor";
+	input.value = text;
+	input.spellcheck = false;
+	input.setAttribute("aria-label", label);
+	return input;
+}
+
+/** What both fields have in common: growing, keys and finishing. */
+function startField(
+	input: HTMLTextAreaElement,
+	grow: () => void,
+	caret: number,
+	onFinish: (text: string | null) => void,
+	enterConfirms = false,
+): ParagraphField {
+	const text = input.value;
 	grow();
 
 	let finished = false;
@@ -154,7 +249,7 @@ export function openParagraphField({
 			event.preventDefault();
 			event.stopPropagation();
 			finish(false);
-		} else if (keyName(event) === "enter" && event.ctrlKey) {
+		} else if (keyName(event) === "enter" && (event.ctrlKey || enterConfirms)) {
 			event.preventDefault();
 			finish(true);
 		}
@@ -165,7 +260,6 @@ export function openParagraphField({
 
 	// The place was clicked, so it can be seen: nothing needs to scroll.
 	input.focus({ preventScroll: true });
-	const caret = caretAt(paragraph, pdfX, pdfY, paragraph.fontSize);
 	input.setSelectionRange(caret, caret);
 	return {
 		input,

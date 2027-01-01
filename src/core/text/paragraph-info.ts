@@ -105,7 +105,13 @@ export function paragraphInfos(page: PageText): ParagraphInfo[] {
 
 /** The place in the text between two letters nearest to the point. */
 export function caretAt(
-	{ rows, text }: Pick<ParagraphInfo, "rows" | "text">,
+	{
+		rows,
+		text,
+	}: {
+		readonly rows: readonly Omit<InfoRow, "width">[];
+		readonly text: string;
+	},
 	x: number,
 	y: number,
 	size: number,
@@ -115,7 +121,8 @@ export function caretAt(
 		return text.length;
 	}
 	// A letter reaches from its baseline up, so its middle decides.
-	const away = (row: InfoRow): number => Math.abs(row.y + 0.3 * size - y);
+	const away = (row: Pick<InfoRow, "y">): number =>
+		Math.abs(row.y + 0.3 * size - y);
 	const row = others.reduce((a, b) => (away(b) < away(a) ? b : a), first);
 	const place = row.edges.reduce(
 		(best, edge, i) =>

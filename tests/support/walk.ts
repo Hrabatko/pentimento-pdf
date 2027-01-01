@@ -644,10 +644,13 @@ export class Walk {
 		const pagesWith = (what: (page: ModelPage) => boolean) =>
 			this.#model.pages.flatMap((item, index) => (what(item) ? [index] : []));
 		const hasFields = (item: ModelPage) => (item.fields ?? []).length > 0;
-		const hasEditable = (item: ModelPage) => item.texts.some((t) => !t.turned);
 		const hasParagraph = (item: ModelPage) => item.paragraph !== undefined;
 		const hasText = (item: ModelPage) => item.texts.length > 0;
 		const hasAdded = (item: ModelPage) => item.texts.some((t) => t.added);
+		/** Added texts edited as a whole: more lines, or on a turned page (020). */
+		const isWhole = (text: ModelText) =>
+			text.added && (text.lines.length > 1 || text.turned === true);
+		const hasWhole = (item: ModelPage) => item.texts.some(isWhole);
 		const pagesWithSignatures = () =>
 			this.#model.pages.flatMap((_, index) =>
 				this.#model.editableSignatures(index).length > 0 ? [index] : [],
@@ -1360,13 +1363,11 @@ export class Walk {
 			{
 				name: "přepsat řádek",
 				weight: 6,
-				possible: () => pagesWith(hasEditable).length > 0,
+				possible: () => pagesWith(hasText).length > 0,
 				run: async () => {
-					const index = random.pick(pagesWith(hasEditable));
+					const index = random.pick(pagesWith(hasText));
 					const texts = this.#model.pages[index]?.texts ?? [];
-					const t = random.pick(
-						texts.flatMap((text, i) => (text.turned ? [] : [i])),
-					);
+					const t = random.whole(0, texts.length - 1);
 					const lines = texts[t]?.lines ?? [];
 					const l = random.whole(0, lines.length - 1);
 					const before = lines[l] ?? "";
@@ -1376,11 +1377,22 @@ export class Walk {
 					]);
 					await this.#setEditing(true);
 					const at = await this.#lineOnScreen(index, before);
-					if (!(await this.#fitsOnPage(index, before, after))) {
+					// One line of an added text edited as a whole: with Alt.
+					const text = texts[t];
+					const alt = text !== undefined && isWhole(text);
+					if (!alt && !(await this.#fitsOnPage(index, before, after))) {
 						return `strana ${index + 1}: „${after}“ se na stránku nevejde`;
 					}
+					if (alt) {
+						await page.keyboard.down("Alt");
+					}
 					await page.mouse.dblclick(at.x, at.y);
-					const field = page.locator(".text-line-editor");
+					if (alt) {
+						await page.keyboard.up("Alt");
+					}
+					const field = page.locator(
+						alt ? ".text-paragraph-editor" : ".text-line-editor",
+					);
 					await expect(field).toHaveValue(before);
 					await field.fill(after);
 					await field.press("Enter");
@@ -1397,7 +1409,8 @@ export class Walk {
 								: text,
 						),
 					}));
-					return `strana ${index + 1}: „${before}“ → „${after}“`;
+					const back = alt ? await this.#takeBackCutOff(index, [after]) : "";
+					return `strana ${index + 1}: „${before}“ → „${after}“${back}`;
 				},
 			},
 			{
@@ -1472,6 +1485,45 @@ export class Walk {
 					}));
 					const back = await this.#takeBackCutOff(index, lines);
 					return `strana ${index + 1}: „${lines.join("/")}“${back}`;
+				},
+			},
+			{
+				name: "přepsat přidaný text",
+				weight: 4,
+				possible: () => pagesWith(hasWhole).length > 0,
+				run: async () => {
+					const index = random.pick(pagesWith(hasWhole));
+					const texts = this.#model.pages[index]?.texts ?? [];
+					const t = random.pick(
+						texts.flatMap((text, i) => (isWhole(text) ? [i] : [])),
+					);
+					const before = texts[t]?.lines ?? [];
+					// Not more lines than before: they could lie over another text.
+					const after = before.map((line) =>
+						random.next() < 0.6 ? `Změna ${++this.#counter}` : line,
+					);
+					if (after.length > 1 && random.next() < 0.3) {
+						after.splice(random.whole(0, after.length - 1), 1);
+					}
+					await this.#setEditing(true);
+					const place = await this.#lineOnScreen(index, random.pick(before));
+					await page.mouse.dblclick(place.x, place.y);
+					const field = page.locator(".text-paragraph-editor");
+					await expect(field).toHaveValue(before.join("\n"));
+					await field.fill(after.join("\n"));
+					await field.press("Control+Enter");
+					// The same text isn't written: nothing is drawn again.
+					if (after.join("\n") === before.join("\n")) {
+						return `strana ${index + 1}: „${before.join("/")}“ beze změny`;
+					}
+					this.#model.editPage(index, (item) => ({
+						...item,
+						texts: item.texts.map((text, i) =>
+							i === t ? { ...text, lines: after } : text,
+						),
+					}));
+					const back = await this.#takeBackCutOff(index, after);
+					return `strana ${index + 1}: „${before.join("/")}“ → „${after.join("/")}“${back}`;
 				},
 			},
 			{

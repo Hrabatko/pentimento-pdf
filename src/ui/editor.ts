@@ -102,6 +102,12 @@ import {
 } from "../core/signature/signature-pdf.ts";
 import { addText, placementNotice } from "../core/text/add-text.ts";
 import {
+	addedTextNotice,
+	type EditedAddedText,
+	type ReplacedAddedText,
+	replaceAddedText,
+} from "../core/text/added-text-edit.ts";
+import {
 	type ChangedText,
 	fitUnderlines,
 	moveAddedText,
@@ -1458,9 +1464,25 @@ export class Editor {
 		);
 	}
 
-	private changeAddedText(
+	/** Rewrites an added text as a whole (020; in the edit queue). */
+	editAddedText(
 		pageIndex: number,
-		change: (bytes: Uint8Array) => Promise<Result<ChangedText, TextEditError>>,
+		edited: EditedAddedText,
+		text: string,
+	): Promise<void> {
+		return this.changeAddedText<ReplacedAddedText>(
+			pageIndex,
+			(bytes) =>
+				replaceAddedText(bytes, pageIndex, edited, text, loadFallbackFont),
+			addedTextNotice,
+		);
+	}
+
+	private changeAddedText<T extends ChangedText>(
+		pageIndex: number,
+		change: (bytes: Uint8Array) => Promise<Result<T, TextEditError>>,
+		noticeOf: (changed: T) => Message | null = ({ placement }) =>
+			placement === null ? null : placementNotice(placement),
 	): Promise<void> {
 		return this.enqueue(async () => {
 			const session = this.session;
@@ -1482,8 +1504,7 @@ export class Editor {
 						changed.value.oldBox,
 						changed.value.newBox,
 					);
-					const { placement } = changed.value;
-					notice = placement === null ? null : placementNotice(placement);
+					notice = noticeOf(changed.value);
 					return ok(changed.value.bytes);
 				},
 				() => place,

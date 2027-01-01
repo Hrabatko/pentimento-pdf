@@ -14,17 +14,24 @@ import {
 import { fail, ok, type Result } from "../result.ts";
 import { type Placement, placementOf, UNDERLINE_TAG } from "./add-text.ts";
 import {
+	type AddedTextBlock,
+	isEditedWhole,
+	type MarkedRange,
+	readBlock,
+} from "./added-text-block.ts";
+import {
 	ContentSyntaxError,
 	formatNumber,
 	latin1,
 	type Operation,
 	parseContentStream,
 } from "./content-stream.ts";
-import { readPageText } from "./content-units.ts";
+import { type PageText, readPageText } from "./content-units.ts";
 import { applyEdits, type Edit } from "./content-writer.ts";
 import { streamBytes } from "./fonts.ts";
 import type { Box } from "./geometry.ts";
 import type { TextEditError } from "./text-edit.ts";
+import type { TextLine } from "./text-lines.ts";
 
 /** Marked-content tag of added text (the same as in add-text.ts). */
 const TAG = "PentimentoText";
@@ -33,19 +40,21 @@ export interface AddedTextInfo {
 	readonly id: string;
 	/** Rectangle of the text on the page. */
 	readonly box: Box;
+	/** Indexes of its lines among the text lines of the page. */
+	readonly lines: readonly number[];
+	/** The text to edit as a whole; null = it is edited line by line. */
+	readonly whole: AddedTextBlock | null;
 }
 
-interface Marked {
+/**
+ * Where an added text is. `begin` and `end` are indexes of the BDC and the
+ * matching EMC, `joinedStart` and `joinedEnd` the same range in the joined page
+ * content (as text lines are read).
+ */
+export interface Marked extends MarkedRange {
 	readonly id: string;
 	readonly ref: PDFRef;
 	readonly content: Uint8Array;
-	readonly operations: readonly Operation[];
-	/** Indexes of the BDC and the matching EMC in `operations`. */
-	readonly begin: number;
-	readonly end: number;
-	/** The same range in the joined page content (as text lines are read). */
-	readonly joinedStart: number;
-	readonly joinedEnd: number;
 }
 
 function parse(bytes: Uint8Array): Operation[] | null {
@@ -103,7 +112,7 @@ function contentRefs(doc: PDFDocument, page: PDFPage): PDFRef[] | null {
 }
 
 /** All added texts of the page with their place in the content. */
-function findMarked(doc: PDFDocument, page: PDFPage): Marked[] {
+export function findMarked(doc: PDFDocument, page: PDFPage): Marked[] {
 	const refs = contentRefs(doc, page) ?? [];
 	const found: Marked[] = [];
 	let offset = 0;
@@ -137,9 +146,9 @@ function findMarked(doc: PDFDocument, page: PDFPage): Marked[] {
 }
 
 /** Rectangle of an added text: all its lines together. */
-function boxOf(doc: PDFDocument, page: PDFPage, marked: Marked): Box | null {
-	const lines =
-		readPageText(doc, page)?.lines.filter(
+const linesOf = (page: PageText | null, marked: Marked): TextLine[] =>
+	(page?.lines ?? [])
+		.filter(
 			({ line, unit }) =>
 				unit.form === null &&
 				line.records.some(
@@ -147,11 +156,16 @@ function boxOf(doc: PDFDocument, page: PDFPage, marked: Marked): Box | null {
 						operation.start >= marked.joinedStart &&
 						operation.end <= marked.joinedEnd,
 				),
-		) ?? [];
+		)
+		.map(({ line }) => line);
+
+/** Rectangle of the added text; null = it has nothing to show. */
+export function boxOf(page: PageText | null, marked: Marked): Box | null {
+	const lines = linesOf(page, marked);
 	if (lines.length === 0) {
 		return null;
 	}
-	const boxes = lines.map(({ line }) => line.bbox);
+	const boxes = lines.map(({ bbox }) => bbox);
 	return [
 		Math.min(...boxes.map((b) => b[0])),
 		Math.min(...boxes.map((b) => b[1])),
@@ -160,7 +174,7 @@ function boxOf(doc: PDFDocument, page: PDFPage, marked: Marked): Box | null {
 	];
 }
 
-async function load(
+export async function load(
 	bytes: Uint8Array,
 	pageIndex: number,
 ): Promise<{ doc: PDFDocument; page: PDFPage } | null> {
@@ -176,7 +190,7 @@ async function load(
 }
 
 /** Writes the changed stream under the same reference (it keeps its place). */
-function rewrite(
+export function rewrite(
 	doc: PDFDocument,
 	marked: Marked,
 	edits: readonly Edit[],
@@ -204,10 +218,18 @@ export async function listAddedTexts(
 		return fail({ kind: "load-failed" });
 	}
 	const { doc, page } = loaded;
+	const found = findMarked(doc, page);
+	const text = found.length === 0 ? null : readPageText(doc, page);
 	return ok(
-		findMarked(doc, page).flatMap((marked) => {
-			const box = boxOf(doc, page, marked);
-			return box === null ? [] : [{ id: marked.id, box }];
+		found.flatMap((marked) => {
+			const box = boxOf(text, marked);
+			if (text === null || box === null) {
+				return [];
+			}
+			const block = readBlock(text, marked);
+			const whole = block !== null && isEditedWhole(block) ? block : null;
+			const lines = linesOf(text, marked).map(({ index }) => index);
+			return [{ id: marked.id, box, lines, whole }];
 		}),
 	);
 }
@@ -233,7 +255,8 @@ async function change(
 	}
 	const { doc, page } = loaded;
 	const marked = findMarked(doc, page).find((m) => m.id === id);
-	const oldBox = marked === undefined ? null : boxOf(doc, page, marked);
+	const oldBox =
+		marked === undefined ? null : boxOf(readPageText(doc, page), marked);
 	if (marked === undefined || oldBox === null) {
 		return fail({ kind: "no-such-line" });
 	}
