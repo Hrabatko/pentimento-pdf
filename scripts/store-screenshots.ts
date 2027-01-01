@@ -34,9 +34,10 @@ interface DemoText {
 	readonly title: string;
 	readonly meta: readonly string[];
 	readonly intro: readonly string[];
+	/** What is rewritten in the paragraph above (018). */
+	readonly introChange: readonly [string, string];
 	readonly items: readonly (readonly [string, string])[];
 	readonly total: string;
-	readonly totalEdited: string;
 	readonly terms: readonly string[];
 	/** A form line on page 1 and the name added to it (020). */
 	readonly signLine: string;
@@ -104,13 +105,16 @@ const DEMO: Record<Language, DemoText> = {
 			"nabídku na návrh a dodání firemních tiskovin podle níže uvedeného",
 			"rozpisu. Ceny jsou uvedeny bez DPH.",
 		],
+		introChange: [
+			"Ceny jsou uvedeny bez DPH.",
+			"Ceny jsou uvedeny bez DPH, sleva 5 % je už odečtená.",
+		],
 		items: [
 			["Grafický návrh firemní identity", "18 000 Kč"],
 			["Tisk katalogů (500 ks)", "21 400 Kč"],
 			["Doprava a montáž výstavních panelů", "9 000 Kč"],
 		],
 		total: "Celkem: 48 400 Kč",
-		totalEdited: "Celkem: 46 900 Kč",
 		terms: [
 			"Splatnost faktury je 14 dní ode dne vystavení. Termín dodání",
 			"je do 6 týdnů od podpisu objednávky.",
@@ -205,13 +209,16 @@ const DEMO: Record<Language, DemoText> = {
 			"to submit our quote for designing and delivering company print",
 			"materials as itemised below. Prices exclude VAT.",
 		],
+		introChange: [
+			"Prices exclude VAT.",
+			"Prices exclude VAT and include 5% off.",
+		],
 		items: [
 			["Corporate identity design", "GBP 720"],
 			["Catalogue printing (500 pcs)", "GBP 860"],
 			["Delivery and installation of display panels", "GBP 360"],
 		],
 		total: "Total: GBP 1,940",
-		totalEdited: "Total: GBP 1,880",
 		terms: [
 			"Invoices are payable within 14 days. Delivery within 6 weeks",
 			"of signing the order.",
@@ -309,7 +316,7 @@ const LABELS: Record<Language, Labels> = {
 	cs: {
 		more: "Další možnosti",
 		editText: "Upravit text",
-		editor: "Upravit řádek textu",
+		editor: "Upravit odstavec",
 		addText: "Přidat text",
 		split: "Rozdělit",
 		splitTitle: "Rozdělit dokument",
@@ -325,7 +332,7 @@ const LABELS: Record<Language, Labels> = {
 	en: {
 		more: "More options",
 		editText: "Edit text",
-		editor: "Edit text line",
+		editor: "Edit paragraph",
 		addText: "Add text",
 		split: "Split",
 		splitTitle: "Split document",
@@ -791,11 +798,12 @@ for (const language of ["cs", "en"] as const) {
 	await page.getByRole("button", { name: label.editText }).click();
 	await page
 		.locator('.page[data-page-number="1"] .textLayer span')
-		.filter({ hasText: text.total })
+		.filter({ hasText: text.intro[1] ?? "" })
 		.first()
 		.dblclick();
-	const field = page.getByLabel(label.editor);
-	await field.fill(text.totalEdited);
+	const field = page.getByLabel(label.editor, { exact: true });
+	const before = await field.inputValue();
+	await field.fill(before.replace(...text.introChange));
 	await page.waitForTimeout(400);
 	await shot(page, language, "4-edit-text");
 	await page.keyboard.press("Escape");

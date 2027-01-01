@@ -12,7 +12,7 @@ Bezplatný program pro Windows na úpravy PDF, které bezplatný Adobe Reader ne
 | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | ![Smlouva s vyznačenými údaji a panel „Skrýt citlivé údaje“ se seznamem](docs/images/cs-hide-data.png) | ![Kopie smlouvy, ve které jsou místo jmen, čísel a kontaktů štítky jako JMÉNO 1](docs/images/cs-hidden-copy.png) |
 | **Přepíšete text přímo v PDF**                                                                         | **Z fotek uděláte PDF**                                                                                          |
-| ![Nabídka, ve které se přepisuje celková cena](docs/images/cs-edit-text.png)                           | ![PDF vytvořené ze tří vyfocených účtenek](docs/images/cs-images.png)                                            |
+| ![Nabídka, ve které se přepisuje celý odstavec](docs/images/cs-edit-text.png)                          | ![PDF vytvořené ze tří vyfocených účtenek](docs/images/cs-images.png)                                            |
 
 Dokumenty na obrázcích jsou smyšlené.
 
