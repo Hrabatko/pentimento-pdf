@@ -298,3 +298,5 @@ Tisk se v podkladech objevuje málo; lidé ho nejspíš berou jako samozřejmost
 2027-01-01 (rozhodnutí vlastníka): úprava víceřádkového přidaného textu (020) je ručně ověřená, hotová a v `main`; specifikace 020 má splněná všechna kritéria. Vyjde spolu s úpravou odstavce (018). Pořadí dalších funkcí a opravy Z-062 určí vlastník.
 
 2027-01-01 (rozhodnutí vlastníka): před verzí 1.5.0 se opraví Z-062 (znaky, které se zapíšou prázdné), ve větvi `oprava-z062-chybejici-znaky`. Vyjde spolu s 018 a 020.
+
+2027-01-01 (rozhodnutí vlastníka): oprava Z-062 je ručně ověřená a v `main`; vyjde spolu s 018 a 020. Písmo se šipkami, zaškrtnutím a matematickými znaky (Z-063) je nová závislost a čeká na rozhodnutí vlastníka.
