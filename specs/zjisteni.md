@@ -32,14 +32,6 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [002](002-prohlizeni.md).
 - **Zjištěno:** 2026-12-25, náhodná procházka `npm.cmd run walk -- opakovat 109573046` ve verzi z commitu `c820ef2` (od 021 má procházka krok navíc, stejné číslo tedy dá jiný postup); stejně se chová i verze před 023.
 
-### Z-059 – Hledání po změně dokumentu nezvýrazní nalezená místa
-
-- **Dopad:** když je otevřené hledání a dokument se změní (např. otočení stránky nebo Zpět), zvýraznění nalezených míst zmizí a počet zůstane starý, dokud se nehledá dál. Když se hledá přesně ve chvíli změny, může výsledek zůstat prázdný nebo „Nenalezeno“. Zavření a nové otevření hledání to spraví.
-- **Závažnost:** nízká.
-- **Návrh:** po ukázání nového stavu dokumentu hledání zopakovat, když je jeho lišta otevřená.
-- **Patří k:** [002](002-prohlizeni.md).
-- **Zjištěno:** 2026-12-25 při stavbě 021 (náhodné procházky a pokus); chová se tak i dosavadní verze.
-
 ### Z-060 – Vložený podpis ani přidaný text nejde přetáhnout na jinou stránku
 
 - **Dopad:** když si uživatel rozmyslí, na kterou stránku podpis patří, musí ho smazat a vložit znovu; podpis se při tažení zastaví na okraji své stránky. Přidaný text se také přesouvá jen v rámci stránky.

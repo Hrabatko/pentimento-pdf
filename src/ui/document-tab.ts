@@ -3,13 +3,14 @@
 // and always work with the tab the user sees. A tab that isn't seen never
 // changes: it is left only when everything in it is finished.
 import type { MessageKey } from "../core/i18n/index.ts";
+import type { FindResult } from "./document-search.ts";
 import type { ShowMessage } from "./editing/editing-context.ts";
 import { Editor, type OpenedDocument } from "./editor.ts";
 import type { FileRef } from "./files/index.ts";
 import type { PickTarget } from "./files/pick-copy.ts";
 import { FormMode } from "./forms/form-mode.ts";
 import { HidingMode } from "./hiding/hiding-mode.ts";
-import { type FindResult, type LoadedPdf, PdfView } from "./pdf-view.ts";
+import { type LoadedPdf, PdfView } from "./pdf-view.ts";
 import { SignatureMode } from "./signature-mode.ts";
 import { TextEditMode } from "./text-edit-mode.ts";
 import type { TabParts } from "./window/tab-parts.ts";

@@ -15,8 +15,6 @@ import {
 import workerUrl from "pdfjs-dist/build/pdf.worker.mjs?url";
 import {
 	EventBus,
-	FindState,
-	PDFFindController,
 	PDFLinkService,
 	PDFViewer,
 } from "pdfjs-dist/web/pdf_viewer.mjs";
@@ -27,6 +25,11 @@ import { classifyLoadError, type LoadErrorKind } from "../core/load-error.ts";
 import { fail, ok, type Result } from "../core/result.ts";
 import { clampZoom } from "../core/zoom.ts";
 import { prepareValues } from "./annotation-data.ts";
+import {
+	DocumentSearch,
+	type FindOptions,
+	type FindResult,
+} from "./document-search.ts";
 import { setCaptions, startWith } from "./forms/filled-fields.ts";
 import { NOTE_ICON_URL } from "./note-icon.ts";
 
@@ -63,11 +66,6 @@ export interface KeptView {
 /** Asks the user for a password; `null` means cancelled. */
 export type PasswordPrompt = (incorrect: boolean) => Promise<string | null>;
 
-export type FindResult =
-	| { state: "pending" }
-	| { state: "not-found" }
-	| { state: "found"; current: number; total: number };
-
 export type ZoomPreset = "page-fit" | "page-width";
 
 export interface PdfViewCallbacks {
@@ -85,11 +83,6 @@ export interface PdfViewCallbacks {
 	onLayerDrawn(pageIndex: number): void;
 	/** Another document, or another state of it, has replaced the shown one. */
 	onDocumentChange(): void;
-}
-
-interface FindMatchesCount {
-	current: number;
-	total: number;
 }
 
 /** Zoom given by a mode (recomputed with the window), not a fixed number. */
@@ -228,11 +221,10 @@ export async function loadWithPassword(
 export class PdfView {
 	private readonly eventBus = new EventBus();
 	private readonly linkService: PDFLinkService;
-	private readonly findController: PDFFindController;
+	private readonly search: DocumentSearch;
 	private readonly viewer: PDFViewer;
 	private loadingTask: PDFDocumentLoadingTask | null = null;
 	private document: PDFDocumentProxy | null = null;
-	private lastQuery = "";
 	private restoreView: {
 		scaleMode: string;
 		scale: number;
@@ -301,16 +293,23 @@ export class PdfView {
 		this.linkService = new PDFLinkService({ eventBus: this.eventBus });
 		// Links don't open anything yet (024); see also keepLayerInert.
 		this.linkService.externalLinkEnabled = false;
-		this.findController = new PDFFindController({
+		this.search = new DocumentSearch({
 			eventBus: this.eventBus,
-			linkService: this.linkService,
+			pageCount: () => this.linkService.pagesCount,
+			currentPage: () => this.linkService.page,
+			showPage: (pageNumber) => {
+				// The view from before the edit must not take the found text away.
+				this.pendingView = null;
+				this.linkService.page = pageNumber;
+			},
+			onResult: (result) => callbacks.onFindResult(result),
 		});
 		this.viewer = new PDFViewer({
 			container,
 			viewer: viewerElement,
 			eventBus: this.eventBus,
 			linkService: this.linkService,
-			findController: this.findController,
+			findController: this.search,
 			// Fields and comments are drawn as pictures, never as controls (023).
 			// STORAGE: also values without a picture in the file.
 			annotationMode: AnnotationMode.ENABLE_STORAGE,
@@ -674,7 +673,6 @@ export class PdfView {
 		this.loadingTask = task;
 		this.document = document;
 		this.valuesReady = valuesReady;
-		this.lastQuery = "";
 		// pdf.js starts every loaded document on page 1 without reporting it; the
 		// page is reported once the view is restored (pagesinit).
 		this.shownPage = null;
@@ -795,25 +793,12 @@ export class PdfView {
 		this.settle();
 	}
 
-	find(query: string, options: { again: boolean; previous: boolean }): void {
-		const again = options.again && query === this.lastQuery;
-		this.lastQuery = query;
-		this.eventBus.dispatch("find", {
-			source: this,
-			type: again ? "again" : "",
-			query,
-			caseSensitive: false,
-			entireWord: false,
-			highlightAll: true,
-			findPrevious: options.previous,
-			// Accent-sensitive: "rez" doesn't find "řež" (002).
-			matchDiacritics: true,
-		});
+	find(query: string, options: FindOptions): void {
+		this.search.find(query, options);
 	}
 
 	closeFind(): void {
-		this.lastQuery = "";
-		this.eventBus.dispatch("findbarclose", { source: this });
+		this.search.close();
 	}
 
 	/** pdf.js has the pages: the zoom and the place from before the edit (003). */
@@ -973,35 +958,6 @@ export class PdfView {
 				this.callbacks.onZoomChange(event.scale);
 			},
 		);
-		this.eventBus.on(
-			"updatefindmatchescount",
-			(event: { matchesCount: FindMatchesCount }) => {
-				// Running counts while searching; "not found" is reported only by the final state.
-				if (event.matchesCount.total > 0) {
-					this.reportFind(FindState.FOUND, event.matchesCount);
-				}
-			},
-		);
-		this.eventBus.on(
-			"updatefindcontrolstate",
-			(event: { state: number; matchesCount: FindMatchesCount }) => {
-				this.reportFind(event.state, event.matchesCount);
-			},
-		);
-	}
-
-	private reportFind(state: number, count: FindMatchesCount): void {
-		if (state === FindState.PENDING) {
-			this.callbacks.onFindResult({ state: "pending" });
-		} else if (state === FindState.NOT_FOUND || count.total === 0) {
-			this.callbacks.onFindResult({ state: "not-found" });
-		} else {
-			this.callbacks.onFindResult({
-				state: "found",
-				current: count.current,
-				total: count.total,
-			});
-		}
 	}
 }
 
