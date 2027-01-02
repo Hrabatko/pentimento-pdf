@@ -395,18 +395,25 @@ test.describe("zavření okna s neuloženými dokumenty (015)", () => {
 		expect(await launchAgain(running, [image])).toBe(0);
 		await window.getByRole("button", { name: "Vytvořit PDF" }).click();
 		await expectOpened(window, "*foto.pdf", 1);
-		await answerDialogs(running, {});
+		const savesAsked = await answerDialogs(running, {});
 		await closeWindow(running);
 		await answer("prvni.pdf", "Neukládat");
 		await answer("treti.pdf", "Neukládat");
 		await answer("foto.pdf", "Uložit");
+		// Not before the program has asked: it would get the next answer, save the
+		// document and close (GitHub 2027-01-02).
+		await expect.poll(savesAsked).toBe(1);
 		await expect(tabNames(window)).toHaveCount(4);
 		await expect(window).toHaveTitle("*foto.pdf – Pentimento PDF");
 
 		const target = join(folder, "foto.pdf");
 		await answerDialogs(running, { save: target });
 		const closed = running.app.waitForEvent("close");
-		await closeWindow(running);
+		// The first closing may be just ending; during it another one is ignored.
+		await expect(async () => {
+			await closeWindow(running);
+			await expect(question("prvni.pdf")).toBeVisible({ timeout: 500 });
+		}).toPass();
 		await answer("prvni.pdf", "Neukládat");
 		await answer("treti.pdf", "Neukládat");
 		await answer("foto.pdf", "Uložit");

@@ -470,10 +470,16 @@ test("celý postup úprav a uložení proběhne bez chyb v konzoli", async ({
 	await thumb(page, 2).click();
 	await tool(page, "Otočit vpravo").click();
 	await tool(page, "Smazat").click();
+	await expect(page.locator("#page-count")).toHaveText("/ 2");
 	await page.keyboard.press("Control+Z");
+	// Dragging a thumbnail that is being replaced wouldn't start (GitHub
+	// 2027-01-02: the mouse stayed pressed and the next click was lost).
+	await expect(page.locator("#page-count")).toHaveText("/ 3");
+	await expect(thumb(page, 3).locator("canvas")).toBeVisible();
 	await thumb(page, 3).dragTo(thumb(page, 1), {
 		targetPosition: { x: 20, y: 5 },
 	});
+	await expect(thumb(page, 1)).toHaveAttribute("aria-selected", "true");
 	await seedFile(page, "a.pdf", await numberedPdf(1, 10));
 	await setNextOpen(page, ["a.pdf"]);
 	await tool(page, "Vložit").click();

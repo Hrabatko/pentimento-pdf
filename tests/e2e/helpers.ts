@@ -129,6 +129,38 @@ export function asksWhenClosing(page: Page): Promise<boolean> {
 	});
 }
 
+/**
+ * The same question asked from inside the page at the moment the progress shows
+ * `text`. Call it before the work starts: a short work could be over before a
+ * question from the test gets to the page (GitHub 2027-01-02).
+ */
+export function asksWhenClosingDuring(
+	page: Page,
+	text: string,
+): Promise<boolean> {
+	return page.evaluate(
+		(shown) =>
+			new Promise<boolean>((resolve) => {
+				const progress = document.querySelector("#progress-text");
+				const observer = new MutationObserver(() => {
+					if (progress?.textContent?.includes(shown) !== true) {
+						return;
+					}
+					observer.disconnect();
+					const event = new Event("beforeunload", { cancelable: true });
+					window.dispatchEvent(event);
+					resolve(event.defaultPrevented);
+				});
+				observer.observe(document.body, {
+					childList: true,
+					subtree: true,
+					characterData: true,
+				});
+			}),
+		text,
+	);
+}
+
 /** Number from the zoom indicator ("125 %" → 125). */
 export async function zoomPercent(page: Page): Promise<number> {
 	const text = (await page.locator("#zoom-value").textContent()) ?? "";

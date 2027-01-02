@@ -12,6 +12,7 @@ import {
 } from "./fs-mock.ts";
 import {
 	asksWhenClosing,
+	asksWhenClosingDuring,
 	expectOpened,
 	fromMenu,
 	gotoApp,
@@ -162,9 +163,9 @@ test.describe("dialog rozdělení", () => {
 		await expect(dialog).toBeVisible();
 		// Nothing has changed and nothing is being done.
 		expect(await asksWhenClosing(page)).toBe(false);
+		const asked = asksWhenClosingDuring(page, "z 60");
 		await dialog.getByRole("button", { name: "Rozdělit" }).click();
-		await expect(page.locator("#progress-text")).toContainText("z 60");
-		expect(await asksWhenClosing(page)).toBe(true);
+		expect(await asked).toBe(true);
 		await expect(page.getByRole("alert")).toContainText("60 souborů");
 		expect(await asksWhenClosing(page)).toBe(false);
 	});

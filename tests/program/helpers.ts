@@ -134,22 +134,31 @@ export interface DialogAnswers {
 /**
  * Replaces Windows dialogs in the main process with the test's answers (a real
  * dialog would stop the test). Without an answer the dialog is "cancelled by
- * the user".
+ * the user". Returns how many times the program has asked where to save.
  */
 export async function answerDialogs(
 	program: Program,
 	answers: DialogAnswers,
-): Promise<void> {
+): Promise<() => Promise<number>> {
 	await program.app.evaluate(({ dialog }, { open, save }) => {
+		let saves = 0;
+		Reflect.set(globalThis, "savesAsked", () => saves);
 		dialog.showOpenDialog = async () =>
 			open === undefined
 				? { canceled: true, filePaths: [] }
 				: { canceled: false, filePaths: [...open] };
-		dialog.showSaveDialog = async () =>
-			save === undefined
+		dialog.showSaveDialog = async () => {
+			saves++;
+			return save === undefined
 				? { canceled: true, filePath: "" }
 				: { canceled: false, filePath: save };
+		};
 	}, answers);
+	return () =>
+		program.app.evaluate(() => {
+			const asked: unknown = Reflect.get(globalThis, "savesAsked");
+			return typeof asked === "function" ? Number(asked()) : 0;
+		});
 }
 
 /**

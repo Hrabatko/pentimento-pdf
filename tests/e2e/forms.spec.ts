@@ -1472,9 +1472,12 @@ test.describe("spolu s ostatními funkcemi (026)", () => {
 		await page.keyboard.press("Delete");
 		await expect(frame).toBeHidden();
 		await expect(undo(page)).toBeEnabled();
-		// The field can be filled in again.
-		await page.mouse.click(x, y);
-		await expect(field(page, FILLABLE.amount)).toBeFocused();
+		// The field can be filled in again. While the page is still being drawn
+		// without the signature, the click doesn't stay in the field (Z-065).
+		await expect(async () => {
+			await page.mouse.click(x, y);
+			await expect(field(page, FILLABLE.amount)).toBeFocused({ timeout: 500 });
+		}).toPass();
 	});
 
 	test("po odstranění skriptů formulář už nic nepočítá a na skripty neupozorňuje", async ({

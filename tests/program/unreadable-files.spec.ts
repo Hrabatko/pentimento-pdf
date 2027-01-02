@@ -46,8 +46,11 @@ const start = async (names: readonly string[] = []): Promise<Page> => {
 	return program.window;
 };
 
-const pick = (...names: readonly string[]): Promise<void> =>
-	answerDialogs(program, { open: names.map((name) => join(folder, name)) });
+const pick = async (...names: readonly string[]): Promise<void> => {
+	await answerDialogs(program, {
+		open: names.map((name) => join(folder, name)),
+	});
+};
 
 test("z Průzkumníku: řekne, že soubor nejde načíst", async () => {
 	const window = await start([LOCKED]);
