@@ -142,5 +142,6 @@ Kód: `src/ui/document-search.ts`. Testy: `tests/e2e/find-after-edit.spec.ts` (�
 
 - **Dvojklik označí jen slovo**, a to v celém programu: na stránce, v polích pro úpravu textu (006, 018, 020), ve formulářích (026), v hledání i v dialozích. Stejné slovo se nabídne při skrývání údajů (027).
 - Dvojklik přímo na mezeru nebo interpunkci na stránce označí je, jako dosud. V polích program neví, kde přesně písmena leží, a vezme slovo před nimi.
-- Trojklik a výběr tažením se nemění; mezera označená tažením zůstane.
+- Trojklik a výběr tažením se nemění; mezera označená tažením zůstane. Dvojklik a tažení dál vybírá po celých slovech.
+- Výběr dvojklikem se ukáže až po puštění tlačítka myši, tedy už opravený. Prohlížeč totiž mezeru označí hned při stisku a ta pak na okamžik problikla (nahlášeno vlastníkem při ručním testu téhož dne). Opravit výběr už při stisku nejde: přestalo by fungovat tažení po slovech.
 - Kód: `src/core/selected-word.ts`, `src/ui/word-selection.ts`. Testy: `tests/unit/core/selected-word.test.ts`, `tests/e2e/word-selection.spec.ts` (bez opravy selhaly).

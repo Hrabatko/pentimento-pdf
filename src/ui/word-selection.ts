@@ -5,6 +5,11 @@ import { selectedWord } from "../core/selected-word.ts";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
+/** The selection isn't drawn (styles.css). */
+const NOT_DRAWN = "is-choosing-word";
+/** A hand moves this little even when it only clicks (pixels). */
+const STILL = 4;
+
 const fieldOf = (target: EventTarget | null): Field | null =>
 	target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
 		? target
@@ -63,26 +68,69 @@ function correctSelection(selection: Selection, event: PointerEvent): void {
 	}
 }
 
+/**
+ * The browser selects when the button is pressed, but only the selection of a
+ * finished click can be corrected: changed sooner, it would no longer grow by
+ * whole words when the user drags on. Until then it isn't drawn, otherwise the
+ * space would flash (2027-01-02).
+ */
 export function setupWordSelection(): void {
-	/** What the double click in progress corrects when the mouse is released. */
-	let correct: ((event: PointerEvent) => void) | null = null;
+	const { classList } = document.documentElement;
+	/** The double click in progress: what to correct and where it began. */
+	let pressed: {
+		readonly x: number;
+		readonly y: number;
+		correct(event: PointerEvent): void;
+	} | null = null;
+
+	/** The pages draw the corrected selection a while after it has changed. */
+	const drawAgain = (): void => {
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => {
+				if (pressed === null) {
+					classList.remove(NOT_DRAWN);
+				}
+			}),
+		);
+	};
+	const correctionFor = (
+		target: EventTarget | null,
+	): ((event: PointerEvent) => void) | null => {
+		const field = fieldOf(target);
+		if (field !== null) {
+			return () => correctField(field);
+		}
+		const selection = window.getSelection();
+		// The first click cancels the selection, except in places where nothing
+		// can be selected: what is marked elsewhere stays as it is.
+		return selection?.isCollapsed === true
+			? (event) => correctSelection(selection, event)
+			: null;
+	};
+
 	window.addEventListener(
 		"mousedown",
-		({ button, detail, target }) => {
-			correct = null;
-			if (button !== 0 || detail !== 2) {
-				return;
+		({ button, detail, target, clientX: x, clientY: y }) => {
+			pressed = null;
+			classList.remove(NOT_DRAWN);
+			const correct =
+				button === 0 && detail === 2 ? correctionFor(target) : null;
+			if (correct !== null) {
+				pressed = { x, y, correct };
+				classList.add(NOT_DRAWN);
 			}
-			const field = fieldOf(target);
-			if (field !== null) {
-				correct = () => correctField(field);
-				return;
-			}
-			const selection = window.getSelection();
-			// The first click cancels the selection, except in places where nothing
-			// can be selected: what is marked elsewhere stays as it is.
-			if (selection?.isCollapsed === true) {
-				correct = (event) => correctSelection(selection, event);
+		},
+		true,
+	);
+	window.addEventListener(
+		"pointermove",
+		({ clientX, clientY }) => {
+			// Dragging on selects by words without the space: it can be seen.
+			if (
+				pressed !== null &&
+				Math.hypot(clientX - pressed.x, clientY - pressed.y) >= STILL
+			) {
+				classList.remove(NOT_DRAWN);
 			}
 		},
 		true,
@@ -91,9 +139,20 @@ export function setupWordSelection(): void {
 	window.addEventListener(
 		"pointerup",
 		(event) => {
-			correct?.(event);
-			correct = null;
+			if (pressed !== null) {
+				const { correct } = pressed;
+				pressed = null;
+				drawAgain();
+				correct(event);
+			}
 		},
 		true,
 	);
+	// The button may be released where the program doesn't learn about it.
+	for (const end of ["pointercancel", "blur"]) {
+		window.addEventListener(end, () => {
+			pressed = null;
+			classList.remove(NOT_DRAWN);
+		});
+	}
 }
