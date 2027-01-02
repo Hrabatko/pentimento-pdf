@@ -16,6 +16,7 @@ Zatím nic.
 - Zavření okna s neuloženými změnami se ptá na jeden dokument po druhém (Uložit / Neukládat / Zrušit); dřív šlo okno jen zavřít bez uložení. Zrušit nechá otevřené všechno.
 - Když se dokument změní při otevřeném hledání (úprava textu, otočení stránky, Zpět…), nalezená místa zůstanou zvýrazněná, počet se opraví a stránka se nepohne; dřív zvýraznění zmizelo. Po opravě nalezeného slova vede Enter na další výskyt a žádný nepřeskočí.
 - Při psaní do řádku, odstavce nebo nového textu dvojklik označí celé slovo a trojklik celý řádek nebo odstavec; dřív se neoznačilo nic.
+- Dvojklik v celém programu (na stránce, v polích formuláře i v hledání) označí jen slovo, bez mezery za ním. Označí ho i tehdy, když trefí konec posledního písmene; dřív se místo slova označila jen mezera nebo tečka za ním.
 
 ### 1.5.0 – Úprava celého odstavce (M5)
 

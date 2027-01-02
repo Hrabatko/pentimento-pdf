@@ -137,3 +137,10 @@ Kritéria označená **(R)** nejsou z odpovědí vlastníka, ale z chování Ado
 - zavřené hledání se po změně samo neotevře.
 
 Kód: `src/ui/document-search.ts`. Testy: `tests/e2e/find-after-edit.spec.ts` (čtyři ze šesti před opravou selhaly); náhodné procházky mění dokument i při otevřeném hledání.
+
+2027-01-02 (nahlášeno vlastníkem při ručním testu verze 1.6.0, oprava): dvojklik na slovo při čtení označil i mezeru za ním. Dělá to zabudovaný prohlížeč na Windows, stejně jako Chrome. Při opravě se ukázala druhá chyba z téhož místa: dvojklik na pravou půlku posledního písmene neoznačil slovo, ale mezeru nebo tečku za ním, na konci řádku nic.
+
+- **Dvojklik označí jen slovo**, a to v celém programu: na stránce, v polích pro úpravu textu (006, 018, 020), ve formulářích (026), v hledání i v dialozích. Stejné slovo se nabídne při skrývání údajů (027).
+- Dvojklik přímo na mezeru nebo interpunkci na stránce označí je, jako dosud. V polích program neví, kde přesně písmena leží, a vezme slovo před nimi.
+- Trojklik a výběr tažením se nemění; mezera označená tažením zůstane.
+- Kód: `src/core/selected-word.ts`, `src/ui/word-selection.ts`. Testy: `tests/unit/core/selected-word.test.ts`, `tests/e2e/word-selection.spec.ts` (bez opravy selhaly).

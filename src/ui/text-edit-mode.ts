@@ -141,26 +141,6 @@ interface Drag {
 	stop(): void;
 }
 
-/**
- * Windows selects the space after a word too, so a word typed over it would
- * join the next one.
- */
-function selectWordOnly(field: EventTarget | null): void {
-	if (
-		!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-	) {
-		return;
-	}
-	const { value, selectionStart, selectionEnd } = field;
-	if (selectionStart === null || selectionEnd === null) {
-		return;
-	}
-	const word = value.slice(selectionStart, selectionEnd).trimEnd();
-	if (word !== "") {
-		field.setSelectionRange(selectionStart, selectionStart + word.length);
-	}
-}
-
 /** Where the user clicked: an event, or the same place looked up later. */
 export class TextEditMode {
 	private readonly deps: TextEditModeDeps;
@@ -562,10 +542,6 @@ export class TextEditMode {
 		container.addEventListener(
 			"dblclick",
 			(event) => {
-				if (isInTextField(event.target)) {
-					selectWordOnly(event.target);
-					return;
-				}
 				if (!this.active || this.adding || this.input !== null) {
 					return;
 				}

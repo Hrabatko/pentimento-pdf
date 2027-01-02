@@ -16,6 +16,7 @@ Nothing yet.
 - Closing a window with unsaved changes asks about one document after another (Save / Don't save / Cancel); before, the window could only be closed without saving. Cancel leaves everything open.
 - When the document changes while searching (an edit of text, a turned page, Undo…), the found places stay highlighted, the count is corrected and the page doesn't move; before, the highlights disappeared. After a found word is corrected, Enter goes to the next one and skips none.
 - While you type in a line, a paragraph or a new text, a double-click selects the whole word and a triple-click the whole line or paragraph; before, nothing was selected.
+- A double-click anywhere in the program (on a page, in form fields and in search) selects just the word, without the space after it. It does so even when it hits the end of the last letter; before, only the space or the full stop after the word was selected.
 
 ### 1.5.0 – Editing a whole paragraph (M5)
 

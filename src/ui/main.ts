@@ -28,6 +28,7 @@ import { Messages } from "./window/messages.ts";
 import { Opening } from "./window/opening.ts";
 import { Shortcuts } from "./window/shortcuts.ts";
 import { Tabs } from "./window/tabs.ts";
+import { setupWordSelection } from "./word-selection.ts";
 
 // Theme right at the start, so that the app doesn't flash in another mode (010).
 const theme = loadThemePreference();
@@ -56,6 +57,7 @@ const tabs = new Tabs(messages);
 const opening = new Opening(tabs, messages);
 new Shortcuts(tabs, opening);
 setupClosing(tabs);
+setupWordSelection();
 
 // --- Menus -------------------------------------------------------------------
 
