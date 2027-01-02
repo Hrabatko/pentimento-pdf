@@ -42,7 +42,8 @@ Specifikace: [`specs/002-prohlizeni.md`](../../specs/002-prohlizeni.md)
 
 ## Výsledky
 
-| Datum      | Verze | Tester      | Výsledek             | Poznámka                 |
-| ---------- | ----- | ----------- | -------------------- | ------------------------ |
-| 2026-11-05 | 0.1.0 | Claude Code | prošlo (automaticky) | 28 testů UI v Chrome 156 |
-| 2026-11-05 | 0.1.0 | Hrabatko    | prošlo (kroky 1–22)  | ruční test vlastníka     |
+| Datum      | Verze                                       | Tester      | Výsledek             | Poznámka                                                                                         |
+| ---------- | ------------------------------------------- | ----------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| 2026-11-05 | 0.1.0                                       | Claude Code | prošlo (automaticky) | 28 testů UI v Chrome 156                                                                         |
+| 2026-11-05 | 0.1.0                                       | Hrabatko    | prošlo (kroky 1–22)  | ruční test vlastníka                                                                             |
+| 2027-01-02 | 1.6.0 před vydáním (větev `priprava-1.6.0`) | Hrabatko    | prošlo (kroky 23–26) | ruční test vlastníka; zjištěno Z-064 (podbarvení nesedí přesně na písmenech), opraví se po 1.6.0 |

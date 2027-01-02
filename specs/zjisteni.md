@@ -63,6 +63,7 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Závažnost:** nízká, jen vzhled; roste s délkou řádku.
 - **Příčina:** text k označování kreslí pdf.js neviditelně přes stránku písmem Arial (nebo podobným) a celý řádek roztáhne na správnou délku. Začátek a konec řádku proto sedí, slova uprostřed jen přibližně. V dokumentech s písmem Arial to sedí přesně (`upravy-textu.pdf`), s jiným písmem ne (`odstavce.pdf`, slovo „zavazuje“ v prvním řádku odstavce: o šířku mezery).
 - **Návrh:** buď text k označování psát písmem dokumentu, když je nainstalované ve Windows (menší zásah, pomůže jen u části dokumentů), nebo podbarvení kreslit podle skutečných míst písmen, která už program zná ze skrývání údajů (větší zásah, přesné všude). Obojí je potřeba nejdřív vyzkoušet.
+- **Stav:** opraví se hned po verzi 1.6.0 (rozhodnutí vlastníka 2027-01-02).
 - **Patří k:** [002](002-prohlizeni.md).
 - **Zjištěno:** 2027-01-02 vlastníkem při ručním testu verze 1.6.0, ověřeno snímky.
 
