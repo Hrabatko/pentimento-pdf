@@ -32,14 +32,6 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [002](002-prohlizeni.md).
 - **Zjištěno:** 2026-12-25, náhodná procházka `npm.cmd run walk -- opakovat 109573046` ve verzi z commitu `c820ef2` (od 021 má procházka krok navíc, stejné číslo tedy dá jiný postup); stejně se chová i verze před 023.
 
-### Z-059 – Hledání po změně dokumentu nezvýrazní nalezená místa
-
-- **Dopad:** když je otevřené hledání a dokument se změní (např. otočení stránky nebo Zpět), zvýraznění nalezených míst zmizí a počet zůstane starý, dokud se nehledá dál. Když se hledá přesně ve chvíli změny, může výsledek zůstat prázdný nebo „Nenalezeno“. Zavření a nové otevření hledání to spraví.
-- **Závažnost:** nízká.
-- **Návrh:** po ukázání nového stavu dokumentu hledání zopakovat, když je jeho lišta otevřená.
-- **Patří k:** [002](002-prohlizeni.md).
-- **Zjištěno:** 2026-12-25 při stavbě 021 (náhodné procházky a pokus); chová se tak i dosavadní verze.
-
 ### Z-060 – Vložený podpis ani přidaný text nejde přetáhnout na jinou stránku
 
 - **Dopad:** když si uživatel rozmyslí, na kterou stránku podpis patří, musí ho smazat a vložit znovu; podpis se při tažení zastaví na okraji své stránky. Přidaný text se také přesouvá jen v rámci stránky.
@@ -64,6 +56,16 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Návrh:** přidat písmo se symboly (třeba Noto Sans Math a Noto Sans Symbols 2, licence OFL-1.1) a brát z něj znaky, které ostatní písma nemají. Je to nová závislost a program o něco naroste; rozhodne vlastník.
 - **Patří k:** [006](006-prepsani-textu.md), [018](018-uprava-odstavce.md), [020](020-pridani-textu.md), [026](026-vyplnovani-formularu.md).
 - **Zjištěno:** 2027-01-01 při opravě Z-062, ověřeno v souborech písem.
+
+### Z-064 – Podbarvení označeného nebo nalezeného textu nesedí přesně na písmenech
+
+- **Dopad:** v některých dokumentech je modré podbarvení o pár bodů posunuté nebo širší než slovo, takže to vypadá, že je označená i mezera za ním. Označí a zkopíruje se správný text. Ze stejného důvodu je posunuté i zvýraznění při hledání a kliknutí těsně na kraj slova může vybrat sousední.
+- **Závažnost:** nízká, jen vzhled; roste s délkou řádku.
+- **Příčina:** text k označování kreslí pdf.js neviditelně přes stránku písmem Arial (nebo podobným) a celý řádek roztáhne na správnou délku. Začátek a konec řádku proto sedí, slova uprostřed jen přibližně. V dokumentech s písmem Arial to sedí přesně (`upravy-textu.pdf`), s jiným písmem ne (`odstavce.pdf`, slovo „zavazuje“ v prvním řádku odstavce: o šířku mezery).
+- **Návrh:** buď text k označování psát písmem dokumentu, když je nainstalované ve Windows (menší zásah, pomůže jen u části dokumentů), nebo podbarvení kreslit podle skutečných míst písmen, která už program zná ze skrývání údajů (větší zásah, přesné všude). Obojí je potřeba nejdřív vyzkoušet.
+- **Stav:** opraví se hned po verzi 1.6.0 (rozhodnutí vlastníka 2027-01-02).
+- **Patří k:** [002](002-prohlizeni.md).
+- **Zjištěno:** 2027-01-02 vlastníkem při ručním testu verze 1.6.0, ověřeno snímky.
 
 ## Údržba kódu
 

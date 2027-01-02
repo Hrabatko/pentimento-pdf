@@ -4,12 +4,19 @@ English translation of [CHANGELOG.md](CHANGELOG.md) (Czech, authoritative). Ever
 
 ## Unreleased
 
+Nothing yet.
+
+### 1.6.0 – More documents in tabs (M16)
+
 - One window can have up to 10 documents open in tabs. The Open button, Ctrl+O and dragging add a document as a new tab; several files dragged at once all open, each in its own.
 - A click, Ctrl+Tab and Ctrl+Shift+Tab switch between tabs; the cross, Ctrl+W or the middle mouse button closes them. With unsaved changes the program asks first.
 - When you come back to a document, its place, zoom, selected pages, Undo/Redo history, search and unfinished hiding of data are as you left them.
 - A file that is already open isn't opened twice: the program shows its tab.
 - A PDF or an image opened from File Explorer is added as a tab to the window of the running program and the window comes forward; before, another window opened. When the program is busy, for example recognising text, the file waits and opens afterwards.
 - Closing a window with unsaved changes asks about one document after another (Save / Don't save / Cancel); before, the window could only be closed without saving. Cancel leaves everything open.
+- When the document changes while searching (an edit of text, a turned page, Undo…), the found places stay highlighted, the count is corrected and the page doesn't move; before, the highlights disappeared. After a found word is corrected, Enter goes to the next one and skips none.
+- While you type in a line, a paragraph or a new text, a double-click selects the whole word and a triple-click the whole line or paragraph; before, nothing was selected.
+- A double-click anywhere in the program (on a page, in form fields and in search) selects just the word, without the space after it. It does so even when it hits the end of the last letter; before, only the space or the full stop after the word was selected.
 
 ### 1.5.0 – Editing a whole paragraph (M5)
 

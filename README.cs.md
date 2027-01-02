@@ -26,6 +26,7 @@ Dokumenty na obrázcích jsou smyšlené.
 - **Stránky:** otočit, smazat, přeřadit přetažením, vložit stránky z jiného PDF, vyjmout stránky do nového souboru.
 - **Sloučit a rozdělit** soubory (po každé stránce, po N stránkách nebo podle rozsahů).
 - **Heslo:** zamknout dokument heslem (AES-256), heslo změnit nebo odstranit.
+- **Záložky:** mít v jednom okně otevřených až 10 dokumentů a přepínat mezi nimi; každý si pamatuje místo, přiblížení i historii Zpět a Znovu.
 - **Vlastnosti dokumentu:** změnit název, autora a klíčová slova; jedním tlačítkem odstranit popisné údaje, přílohy a skripty.
 - **Obrázek podpisu:** z fotky podpisu připravit podpis bez pozadí papíru a vložit ho na stránku.
 - **Skeny:** rozpoznat text (čeština a angličtina, bez internetu), aby šlo ve skenech hledat a kopírovat.

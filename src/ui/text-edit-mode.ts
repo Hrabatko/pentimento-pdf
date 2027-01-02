@@ -44,6 +44,7 @@ import {
 	type ClickPoint,
 	isInForm,
 	isInSignature,
+	isInTextField,
 	type PagePoint,
 	pageCorner,
 	pagePoint,
@@ -523,10 +524,16 @@ export class TextEditMode {
 			this.outline.hidden = true;
 		});
 		// A double click in edit mode shouldn't select a word but edit the line.
+		// In the field opened by it, it selects a word like in any other field.
 		container.addEventListener(
 			"mousedown",
 			(event) => {
-				if (this.active && event.detail > 1 && !this.isForForm(event)) {
+				if (
+					this.active &&
+					event.detail > 1 &&
+					!isInTextField(event.target) &&
+					!this.isForForm(event)
+				) {
 					event.preventDefault();
 				}
 			},

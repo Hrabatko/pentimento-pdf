@@ -4,12 +4,19 @@ Každá dokončená změna se sem zapíše jednou větou z pohledu uživatele. N
 
 ## Nevydáno
 
+Zatím nic.
+
+### 1.6.0 – Více dokumentů v záložkách (M16)
+
 - V jednom okně jde mít otevřených až 10 dokumentů v záložkách. Tlačítko Otevřít, Ctrl+O i přetažení přidají dokument jako novou záložku; víc přetažených souborů se otevře najednou, každý ve své.
 - Mezi záložkami přepíná klik, Ctrl+Tab a Ctrl+Shift+Tab; zavře je křížek, Ctrl+W nebo prostřední tlačítko myši. U neuložených změn se program nejdřív zeptá.
 - Každý dokument si po návratu pamatuje místo, přiblížení, výběr stránek, historii Zpět/Znovu, hledání i rozpracované skrývání údajů.
 - Soubor, který už je otevřený, se neotevře podruhé: program ukáže jeho záložku.
 - PDF nebo obrázek otevřený z Průzkumníku se přidá jako záložka do okna běžícího programu a okno se ukáže; dřív se otevřelo další okno. Když program zrovna pracuje, třeba rozpoznává text, soubor počká a otevře se potom.
 - Zavření okna s neuloženými změnami se ptá na jeden dokument po druhém (Uložit / Neukládat / Zrušit); dřív šlo okno jen zavřít bez uložení. Zrušit nechá otevřené všechno.
+- Když se dokument změní při otevřeném hledání (úprava textu, otočení stránky, Zpět…), nalezená místa zůstanou zvýrazněná, počet se opraví a stránka se nepohne; dřív zvýraznění zmizelo. Po opravě nalezeného slova vede Enter na další výskyt a žádný nepřeskočí.
+- Při psaní do řádku, odstavce nebo nového textu dvojklik označí celé slovo a trojklik celý řádek nebo odstavec; dřív se neoznačilo nic.
+- Dvojklik v celém programu (na stránce, v polích formuláře i v hledání) označí jen slovo, bez mezery za ním. Označí ho i tehdy, když trefí konec posledního písmene; dřív se místo slova označila jen mezera nebo tečka za ním.
 
 ### 1.5.0 – Úprava celého odstavce (M5)
 

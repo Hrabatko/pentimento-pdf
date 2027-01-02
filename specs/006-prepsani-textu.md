@@ -192,3 +192,9 @@ Kritéria označená **(A)** nejsou z odpovědí vlastníka, ale z chování Ado
 - **Znak, který v řádku nebo slově už byl, zůstane v písmu dokumentu,** i když jiný znak potřebuje náhradní písmo. Dřív se celý řádek (nebo slovo odstavce) zapsal náhradním písmem a „≤“ z něj zmizelo. Řádek se pak při další úpravě nabídne po částech, jako každý řádek s víc písmy; u odstavce se to neprojeví. U přidaného textu (020) program takovou úpravu odmítne.
 - **Neviditelné znaky** (přidávají je telefony a webové stránky) se vynechají a zvláštní mezera se zapíše jako obyčejná; upozornění by u nich jen mátlo.
 - Které znaky písmo má, zjišťuje `src/core/text/font-characters.ts`. Testy: `tests/unit/text/missing-characters.test.ts` (před opravou všechny selhaly), `tests/e2e/missing-characters.spec.ts`; náhodné klikání takový znak občas napíše. Psát tyto znaky by umožnilo až další písmo ([Z-063](zjisteni.md)).
+
+2027-01-02 (nahlášeno vlastníkem při ručním testu, oprava): dvojklik v otevřeném poli neoznačil slovo, v řádku, odstavci (018) ani v novém a přidaném textu (020). Program v režimu úprav označování slov dvojklikem vypíná, aby dvojklik na stránce otevřel pole, a omylem ho vypínal i uvnitř pole. Teď v poli dvojklik označí slovo a trojklik celý řádek nebo odstavec, jako v jiných programech.
+
+- **Označí se jen slovo, bez mezery za ním** (volba Claude Code). Windows mezeru přidává; přepsané slovo by se pak spojilo s dalším („1300CZK“). Od stejného dne to platí v celém programu, viz [002](002-prohlizeni.md).
+- Dvojklik na stránce dál jen otevře pole a dá kurzor, kam uživatel klikl (kritérium z etapy 1); slovo se označí až dalším dvojklikem v poli.
+- Testy: `tests/e2e/word-in-field.spec.ts` (před opravou všechny selhaly); náhodné klikání v otevřeném poli občas dvojklikne.

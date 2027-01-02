@@ -128,3 +128,20 @@ Kritéria označená **(R)** nejsou z odpovědí vlastníka, ale z chování Ado
 - **„Celá stránka“** se přizpůsobovala stránce, kterou za aktuální považuje pdf.js, a ta se může lišit od čísla nahoře (různě velké stránky). Teď nejdřív skočí na stránku z čísla nahoře. Test: „Celá stránka ukáže celou stránku, jejíž číslo je nahoře“, před opravou selhal.
 
 2026-12-22 (oprava, nalezeno testem): po úpravě se dokument načte znovu a program po načtení všech stránek zopakuje původní místo. Když uživatel mezitím skočil na jinou stránku (číslo stránky, náhled, Home, End), vrátilo ho to zpět; čím delší dokument, tím snáz. Skok teď původní místo nahradí. Test „skok na stránku hned po úpravě se po načtení dokumentu nevrátí zpět“ ve `tests/e2e/view.spec.ts` před opravou selhal.
+
+2027-01-01 (oprava Z-059, rozhodnutí vlastníka „Oprav a připrav“): každá úprava dává pdf.js nový dokument, a ten hledání zapomene. Program ho teď po změně zopakuje:
+
+- zvýraznění i počet odpovídají změněnému dokumentu a pohled se nepohne;
+- aktuální zůstane stejný výskyt; když ho uživatel právě opravil, je na řadě ten po něm a Enter (Další) na něj přejde, nepřeskočí ho. Po přidání nebo smazání stránek se pokračuje od stránky, kterou uživatel vidí;
+- hledání napsané nebo Enter stisknutý přesně při změně se neztratí, jen chvíli počká;
+- zavřené hledání se po změně samo neotevře.
+
+Kód: `src/ui/document-search.ts`. Testy: `tests/e2e/find-after-edit.spec.ts` (čtyři ze šesti před opravou selhaly); náhodné procházky mění dokument i při otevřeném hledání.
+
+2027-01-02 (nahlášeno vlastníkem při ručním testu verze 1.6.0, oprava): dvojklik na slovo při čtení označil i mezeru za ním. Dělá to zabudovaný prohlížeč na Windows, stejně jako Chrome. Při opravě se ukázala druhá chyba z téhož místa: dvojklik na pravou půlku posledního písmene neoznačil slovo, ale mezeru nebo tečku za ním, na konci řádku nic.
+
+- **Dvojklik označí jen slovo**, a to v celém programu: na stránce, v polích pro úpravu textu (006, 018, 020), ve formulářích (026), v hledání i v dialozích. Stejné slovo se nabídne při skrývání údajů (027).
+- Dvojklik přímo na mezeru nebo interpunkci na stránce označí je, jako dosud. V polích program neví, kde přesně písmena leží, a vezme slovo před nimi.
+- Trojklik a výběr tažením se nemění; mezera označená tažením zůstane. Dvojklik a tažení dál vybírá po celých slovech.
+- Výběr dvojklikem se ukáže až po puštění tlačítka myši, tedy už opravený. Prohlížeč totiž mezeru označí hned při stisku a ta pak na okamžik problikla (nahlášeno vlastníkem při ručním testu téhož dne). Opravit výběr už při stisku nejde: přestalo by fungovat tažení po slovech.
+- Kód: `src/core/selected-word.ts`, `src/ui/word-selection.ts`. Testy: `tests/unit/core/selected-word.test.ts`, `tests/e2e/word-selection.spec.ts` (bez opravy selhaly).

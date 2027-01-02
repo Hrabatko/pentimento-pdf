@@ -25,6 +25,12 @@ export function pageCorner(pageElement: HTMLElement): { x: number; y: number } {
 export const isInForm = (target: EventTarget | null): boolean =>
 	target instanceof Element && target.closest(".form-layer") !== null;
 
+/** Is it an open field for the text of the page, or its bar (006, 018, 020)? */
+export const isInTextField = (target: EventTarget | null): boolean =>
+	target instanceof Element &&
+	target.closest(".text-line-editor, .text-paragraph-editor, .text-add-box") !==
+		null;
+
 /** Is it the frame of the selected signature (012)? */
 export const isInSignature = (target: EventTarget | null): boolean =>
 	target instanceof Element && target.closest(".signature-frame") !== null;

@@ -645,6 +645,25 @@ export class Walk {
 		const page = this.#page;
 		const randomIndex = () => random.whole(0, this.#model.pages.length - 1);
 		const click = (selector: string) => page.locator(selector).click();
+		const turn = async () => {
+			const selected = await this.#select(randomIndex());
+			const left = random.next() < 0.5;
+			await click(left ? "#rotate-left" : "#rotate-right");
+			this.#model.edit(
+				this.#model.pages.map((item, index) =>
+					selected.includes(index)
+						? {
+								...item,
+								rotation: (item.rotation + (left ? 270 : 90)) % 360,
+								signatures: (item.signatures ?? []).map((signature) =>
+									turnedSignature(signature, left ? 270 : 90),
+								),
+							}
+						: item,
+				),
+			);
+			return `${selected.map((i) => i + 1)} ${left ? "vlevo" : "vpravo"}`;
+		};
 		const key = (weight: number, name: string): Step => ({
 			name: `klávesa ${name}`,
 			weight,
@@ -789,36 +808,35 @@ export class Walk {
 						.filter((other) => other.includes(line)).length;
 					await page.keyboard.press("Control+F");
 					await page.locator("#find-input").fill(line);
-					await expect(page.locator("#find-result")).toHaveText(
-						new RegExp(`\\D${expected}$`),
-					);
-					await page.keyboard.press("Escape");
-					return `„${line}“`;
+					const found = new RegExp(`\\D${expected}$`);
+					await expect(page.locator("#find-result")).toHaveText(found);
+					// Half of the time the document changes meanwhile (Z-059).
+					let turned = "";
+					if (random.next() < 0.5) {
+						turned = `, otočit ${await turn()}`;
+						const shown = this.#model.pages.findIndex((item) =>
+							item.texts.some((text) =>
+								text.lines.some((other) => other.includes(line)),
+							),
+						);
+						await this.#goTo(shown);
+						await expect(
+							page
+								.locator(`.page[data-page-number="${shown + 1}"] .highlight`)
+								.first(),
+						).toBeAttached();
+						await expect(page.locator("#find-result")).toHaveText(found);
+					}
+					await click("#find-close");
+					await expect(page.locator("#find-bar")).toBeHidden();
+					return `„${line}“${turned}`;
 				},
 			},
 			// Pages.
 			{
 				name: "otočit",
 				weight: 5,
-				run: async () => {
-					const selected = await this.#select(randomIndex());
-					const left = random.next() < 0.5;
-					await click(left ? "#rotate-left" : "#rotate-right");
-					this.#model.edit(
-						this.#model.pages.map((item, index) =>
-							selected.includes(index)
-								? {
-										...item,
-										rotation: (item.rotation + (left ? 270 : 90)) % 360,
-										signatures: (item.signatures ?? []).map((signature) =>
-											turnedSignature(signature, left ? 270 : 90),
-										),
-									}
-								: item,
-						),
-					);
-					return `${selected.map((i) => i + 1)} ${left ? "vlevo" : "vpravo"}`;
-				},
+				run: turn,
 			},
 			{
 				name: "smazat stránky",
@@ -1408,6 +1426,7 @@ export class Walk {
 						alt ? ".text-paragraph-editor" : ".text-line-editor",
 					);
 					await expect(field).toHaveValue(before);
+					await this.#chooseWord(field);
 					await this.#tryUnwritable(field, after, "Enter");
 					await field.fill(after);
 					await field.press("Enter");
@@ -1452,6 +1471,7 @@ export class Walk {
 					await page.mouse.dblclick(place.x, place.y);
 					const field = page.locator(".text-paragraph-editor");
 					await expect(field).toHaveValue(before);
+					await this.#chooseWord(field);
 					await this.#tryUnwritable(field, after, "Control+Enter");
 					await field.fill(after);
 					await field.press("Control+Enter");
@@ -1531,6 +1551,7 @@ export class Walk {
 					await page.mouse.dblclick(place.x, place.y);
 					const field = page.locator(".text-paragraph-editor");
 					await expect(field).toHaveValue(before.join("\n"));
+					await this.#chooseWord(field);
 					await this.#tryUnwritable(field, after.join("\n"), "Control+Enter");
 					await field.fill(after.join("\n"));
 					await field.press("Control+Enter");
@@ -1867,6 +1888,17 @@ export class Walk {
 		});
 		expect(Math.abs(middle.x - scan.x), "slovo vodorovně").toBeLessThan(0.04);
 		expect(Math.abs(middle.y - scan.y), "slovo svisle").toBeLessThan(0.05);
+	}
+
+	/** A double click in the open field changes nothing but the selection. */
+	async #chooseWord(field: Locator): Promise<void> {
+		if (this.#random.next() >= 0.3) {
+			return;
+		}
+		const text = await field.inputValue();
+		await field.dblclick();
+		await expect(field).toBeFocused();
+		await expect(field).toHaveValue(text);
 	}
 
 	/**
