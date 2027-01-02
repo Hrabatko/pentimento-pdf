@@ -15,6 +15,7 @@ import {
 	expectOpened,
 	gotoApp,
 	openViaPicker,
+	settledBox,
 } from "./helpers.ts";
 import { numberedPdf, pageTexts } from "./pdf-inspect.ts";
 import { expect, type Page, test } from "./test.ts";
@@ -50,10 +51,12 @@ async function typeLine(
 
 async function typeNewText(page: Page, text: string): Promise<void> {
 	await page.getByRole("button", { name: "Přidat text" }).click();
-	const box = await page.locator('.page[data-page-number="1"]').boundingBox();
+	const box = await settledBox(page, () =>
+		page.locator('.page[data-page-number="1"]').boundingBox(),
+	);
 	await page.mouse.click(
-		(box?.x ?? 0) + (box?.width ?? 0) * 0.2,
-		(box?.y ?? 0) + Math.max(150, (box?.height ?? 0) * 0.3),
+		box.x + box.width * 0.2,
+		box.y + Math.max(150, box.height * 0.3),
 	);
 	await expect(newTextField(page)).toBeFocused();
 	await page.keyboard.type(text);

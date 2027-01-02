@@ -67,6 +67,22 @@ Chyby a slabiny, které se našly (revize kódu, ruční test, náhodné klikán
 - **Patří k:** [002](002-prohlizeni.md).
 - **Zjištěno:** 2027-01-02 vlastníkem při ručním testu verze 1.6.0, ověřeno snímky.
 
+### Z-065 – Kliknutí do pole formuláře se ztratí, když se stránka po úpravě zrovna překresluje
+
+- **Dopad:** když uživatel hned po úpravě (třeba po smazání podpisu) klikne do pole formuláře, pole kurzor nedostane, nebo o něj hned přijde, a musí kliknout znovu. Běžně to trvá zlomek vteřiny, na pomalém počítači nebo u velkého dokumentu déle. Co už bylo v poli napsané, se neztratí.
+- **Závažnost:** nízká.
+- **Návrh:** zapamatovat si pole, do kterého uživatel během překreslení klikl, a po něm mu vrátit kurzor; pro přidání textu a podpis to tak už funguje (012, 020). Po opravě vrátit test „podpis přes pole: kliknutí i tažení patří podpisu“ na jediné kliknutí.
+- **Patří k:** [026](026-vyplnovani-formularu.md).
+- **Zjištěno:** 2027-01-02, neúspěšná kontrola na GitHubu po nahrání 1.6.0; ověřeno na uměle zpomaleném programu.
+
+### Z-066 – Po rychlých úpravách stránek se může objevit hlášení o neplatném čísle stránky
+
+- **Dopad:** jen hlášení v konzoli, uživatel ho nevidí: „currentPageNumber: "3" is not a valid page“. Objevilo se jednou, když se náhled přetáhl hned po smazání stránky a Zpět. Skok na stránku se v tu chvíli nejspíš neprovede; jiný dopad se neukázal.
+- **Závažnost:** nízká.
+- **Návrh:** na stránku skočit, až když má dokument v okně po úpravě správný počet stránek.
+- **Patří k:** [003](003-stranky.md).
+- **Zjištěno:** 2027-01-02 na uměle zpomaleném programu při hledání příčiny neúspěšné kontroly na GitHubu.
+
 ## Údržba kódu
 
 Žádné.
