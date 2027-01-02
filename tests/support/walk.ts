@@ -1426,6 +1426,7 @@ export class Walk {
 						alt ? ".text-paragraph-editor" : ".text-line-editor",
 					);
 					await expect(field).toHaveValue(before);
+					await this.#chooseWord(field);
 					await this.#tryUnwritable(field, after, "Enter");
 					await field.fill(after);
 					await field.press("Enter");
@@ -1470,6 +1471,7 @@ export class Walk {
 					await page.mouse.dblclick(place.x, place.y);
 					const field = page.locator(".text-paragraph-editor");
 					await expect(field).toHaveValue(before);
+					await this.#chooseWord(field);
 					await this.#tryUnwritable(field, after, "Control+Enter");
 					await field.fill(after);
 					await field.press("Control+Enter");
@@ -1549,6 +1551,7 @@ export class Walk {
 					await page.mouse.dblclick(place.x, place.y);
 					const field = page.locator(".text-paragraph-editor");
 					await expect(field).toHaveValue(before.join("\n"));
+					await this.#chooseWord(field);
 					await this.#tryUnwritable(field, after.join("\n"), "Control+Enter");
 					await field.fill(after.join("\n"));
 					await field.press("Control+Enter");
@@ -1885,6 +1888,17 @@ export class Walk {
 		});
 		expect(Math.abs(middle.x - scan.x), "slovo vodorovně").toBeLessThan(0.04);
 		expect(Math.abs(middle.y - scan.y), "slovo svisle").toBeLessThan(0.05);
+	}
+
+	/** A double click in the open field changes nothing but the selection. */
+	async #chooseWord(field: Locator): Promise<void> {
+		if (this.#random.next() >= 0.3) {
+			return;
+		}
+		const text = await field.inputValue();
+		await field.dblclick();
+		await expect(field).toBeFocused();
+		await expect(field).toHaveValue(text);
 	}
 
 	/**

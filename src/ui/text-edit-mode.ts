@@ -44,6 +44,7 @@ import {
 	type ClickPoint,
 	isInForm,
 	isInSignature,
+	isInTextField,
 	type PagePoint,
 	pageCorner,
 	pagePoint,
@@ -138,6 +139,26 @@ interface EditedText {
 interface Drag {
 	/** Stops following the mouse. */
 	stop(): void;
+}
+
+/**
+ * Windows selects the space after a word too, so a word typed over it would
+ * join the next one.
+ */
+function selectWordOnly(field: EventTarget | null): void {
+	if (
+		!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+	) {
+		return;
+	}
+	const { value, selectionStart, selectionEnd } = field;
+	if (selectionStart === null || selectionEnd === null) {
+		return;
+	}
+	const word = value.slice(selectionStart, selectionEnd).trimEnd();
+	if (word !== "") {
+		field.setSelectionRange(selectionStart, selectionStart + word.length);
+	}
 }
 
 /** Where the user clicked: an event, or the same place looked up later. */
@@ -523,10 +544,16 @@ export class TextEditMode {
 			this.outline.hidden = true;
 		});
 		// A double click in edit mode shouldn't select a word but edit the line.
+		// In the field opened by it, it selects a word like in any other field.
 		container.addEventListener(
 			"mousedown",
 			(event) => {
-				if (this.active && event.detail > 1 && !this.isForForm(event)) {
+				if (
+					this.active &&
+					event.detail > 1 &&
+					!isInTextField(event.target) &&
+					!this.isForForm(event)
+				) {
 					event.preventDefault();
 				}
 			},
@@ -535,6 +562,10 @@ export class TextEditMode {
 		container.addEventListener(
 			"dblclick",
 			(event) => {
+				if (isInTextField(event.target)) {
+					selectWordOnly(event.target);
+					return;
+				}
 				if (!this.active || this.adding || this.input !== null) {
 					return;
 				}

@@ -15,6 +15,7 @@ Zatím nic.
 - PDF nebo obrázek otevřený z Průzkumníku se přidá jako záložka do okna běžícího programu a okno se ukáže; dřív se otevřelo další okno. Když program zrovna pracuje, třeba rozpoznává text, soubor počká a otevře se potom.
 - Zavření okna s neuloženými změnami se ptá na jeden dokument po druhém (Uložit / Neukládat / Zrušit); dřív šlo okno jen zavřít bez uložení. Zrušit nechá otevřené všechno.
 - Když se dokument změní při otevřeném hledání (úprava textu, otočení stránky, Zpět…), nalezená místa zůstanou zvýrazněná, počet se opraví a stránka se nepohne; dřív zvýraznění zmizelo. Po opravě nalezeného slova vede Enter na další výskyt a žádný nepřeskočí.
+- Při psaní do řádku, odstavce nebo nového textu dvojklik označí celé slovo a trojklik celý řádek nebo odstavec; dřív se neoznačilo nic.
 
 ### 1.5.0 – Úprava celého odstavce (M5)
 

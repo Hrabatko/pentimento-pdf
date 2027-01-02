@@ -62,6 +62,16 @@ Projekt je ve větvi `oprava-z062-chybejici-znaky`; spustit `spustit.cmd` a otev
 | 38  | „Přidat text“, zapnout tučné, napsat text s emotikonem a vložit ho (Ctrl+Enter); emotikon smazat a vložit znovu | Poprvé se pole vrátí s textem i tučným písmem; podruhé se text vloží                       | Oprava Z-062 |
 | 39  | V prvním odstavci přepsat „≤ 5“ na „≤57“ a „vypne“ na „VYPNE žluťoučký“; uložit a otevřít v **Adobe Readeru**   | Všechny znaky ≤, ≥ a → jsou na svém místě; program řekne jen to, že použil náhradní písmo  | Oprava Z-062 |
 
+### Doplněno 2027-01-02: označení slova v otevřeném poli
+
+Otevřít `tests/data/upravy-textu.pdf` a zapnout **Upravit text**.
+
+| #   | Krok                                                                               | Očekávaný výsledek                                                  | Kritérium |
+| --- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------- |
+| 40  | Dvojklik na „Total: 1250 CZK“; v otevřeném poli dvojklik na „1250“ a napsat „1300“ | Označí se jen „1250“ bez mezery za ním; v poli je „Total: 1300 CZK“ | Úprava 1  |
+| 41  | V poli trojklik                                                                    | Označí se celý řádek                                                | Úprava 1  |
+| 42  | Totéž v odstavci (`odstavce.pdf`) a v novém textu přes „Přidat text“               | Dvojklik označí slovo                                               | 018, 020  |
+
 Ke krokům 18 a 30 prosím zapište do poznámky, co se dělo u každého dokumentu (jaký program ho vytvořil, co šlo a co ne) — zjištění se zapíší do specifikace a budou podkladem pro etapu 2.
 
 ## Výsledky

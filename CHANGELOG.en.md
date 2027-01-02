@@ -15,6 +15,7 @@ Nothing yet.
 - A PDF or an image opened from File Explorer is added as a tab to the window of the running program and the window comes forward; before, another window opened. When the program is busy, for example recognising text, the file waits and opens afterwards.
 - Closing a window with unsaved changes asks about one document after another (Save / Don't save / Cancel); before, the window could only be closed without saving. Cancel leaves everything open.
 - When the document changes while searching (an edit of text, a turned page, Undo…), the found places stay highlighted, the count is corrected and the page doesn't move; before, the highlights disappeared. After a found word is corrected, Enter goes to the next one and skips none.
+- While you type in a line, a paragraph or a new text, a double-click selects the whole word and a triple-click the whole line or paragraph; before, nothing was selected.
 
 ### 1.5.0 – Editing a whole paragraph (M5)
 
